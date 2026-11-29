@@ -1,12 +1,13 @@
 # Upstreaming status of the mpv_kit patches
 
-Base: **mpv master snapshot `v0.42.0-228-g35efcf53d`** (2026-11-23, the
-`0.43.0`-dev base; 228 commits past the v0.42.0 tag). `native/mpv/MPV_VERSION`
-carries the git-describe string, stamped by the revived patch 0008 —
-upstream master commits carry `0.42.0-UNKNOWN` until a release tags the
-version file, so the vendor-stamp patch is back.
-Previously the base was the **v0.42.0 release tag**
-(`b0841e8c4d156b8403dc1876c4cbd9011eb583f3`, 2026-11-04); before that
+Base: **official v0.42.0 release tag**
+(`b0841e8c4d156b8403dc1876c4cbd9011eb583f3`, 2026-11-04). `native/mpv/MPV_VERSION`
+carries the bare release form `0.42.0` committed by the tag itself — the
+vendor-stamp patch 0008 stays deleted (nothing rewrites the version file).
+Previously the base was the **mpv master snapshot `v0.42.0-228-g35efcf53d`**
+(2026-11-23, the `0.43.0`-dev base; 228 commits past the v0.42.0 tag,
+`MPV_VERSION` git-describe stamped by the revived 0008); before that the
+same v0.42.0 release tag (2026-11-07 rebase); before that
 `v0.41.0-1115-gb2c255c13` (2026-10-09 master snapshot).
 
 **Provenance gate (2026-11-07):** `tools/check_patches.sh` now accepts
@@ -20,6 +21,52 @@ It clones upstream blobless with `core.autocrlf=false`, applies every
 be byte-identical to `native/mpv` (only `.git` and `.gitignore` are
 excluded). GNU patch is required; `git apply` reports false success on
 these files on this host.
+
+## Reverse rebase to official v0.42.0 (2026-11-29)
+
+Base: **official v0.42.0 release tag** `b0841e8c4d156b8403dc1876c4cbd9011eb583f3`
+(2026-11-04). `native/mpv/MPV_VERSION` = bare `0.42.0`; the provenance gate
+parses the release form to the tag (`tools/check_patches.sh:24-27`). The
+forward rebase of 2026-11-24 is undone — this is a **restore, not a re-port**
+(the 0.42-era patch set already passed this exact gate on 2026-11-15).
+
+Per-patch state:
+
+| Patch | State | What changed in this reverse rebase |
+|---|---|---|
+| 0001 vo_libmpv Vulkan render backend | **restored** | Byte-restored from `2290e99^` — the 0.42-era form carrying the private-range `MPV_RENDER_PARAM_VULKAN_RENDERER` (0x6d6b0003) define + doc: one param, two roles (creation-time selection and get_info report). The master-era upstream `MPV_RENDER_PARAM_RENDERER` (23) and the repurposed `MPV_RENDER_PARAM_ACTIVE_RENDERER` do not exist on this base. |
+| 0002 hwdec_vulkan extensions | untouched | Byte-identical between eras. |
+| 0003 persistent shader cache | untouched | Byte-identical between eras. On 0.42.0 it is again the only shader cache on *both* gpu and gpu-next paths (upstream's `mppl_video` shadow is gone with the reverted 228 commits). |
+| 0004 gpu-next backend + renderer report | **restored** | Byte-restored from `2290e99^` — the full 0.42-era form (24 hunks, 4 files: `render_vk.h`, `libmpv.h`, `vo_gpu_next.c`, `vo_libmpv.c`): gpu-next render backend, Windows D3D11 gpu-next branch, the get_info report answering `MPV_RENDER_PARAM_VULKAN_RENDERER` with "gpu-next"/"gpu"/"sw", and the DRM render-node registration (`drm_params_v2`), so `render_vk_smoke_drm` needs no manual re-landing. |
+| 0006 stream bridge | untouched | Byte-identical between eras. |
+| 0007 audio fixes | untouched | Byte-identical between eras. |
+| 0008 vendor stamp | **deleted** | Release tags commit `MPV_VERSION` (`0.42.0`) — the stamp is a no-op, and a no-op patch only fuzzes on the next rebase (VD-1). |
+| 0012 libdrm floor | untouched | Byte-identical between eras; 0.42.0 still requires libdrm >= 2.4.114 and the release job still builds in `ubuntu:22.04`. |
+
+Source verification (T-23-03/T-23-04): the official tarball
+`github.com/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz` was downloaded
+fresh for this swap; sha256 =
+`bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd`
+(matches the 2026-11-15 record below). The extracted tarball and the local
+`C:/Users/35490/Downloads/mpv-0.42.0/mpv-0.42.0` copy are byte-identical —
+`diff -rq` **without** `--strip-trailing-cr` is empty, so the Downloads copy
+kept LF line endings and is the copy source. `native/mpv` = this base with
+the seven restored patches applied (GNU `patch -p1`, name order, no
+.orig/.rej), cross-checked byte-identical to the repo's own proven 0.42-era
+vendor state (`git 2290e99^:native/mpv`, 905 files). Gate result:
+
+```text
+$ bash tools/check_patches.sh
+PATCH-DRIFT OK base=b0841e8c4d156b8403dc1876c4cbd9011eb583f3 patches=7
+```
+
+D-04: the four v3.0 leftover todos (GTX960+iGPU software fallback, D3D11
+slower than Vulkan on Maxwell, second-controller first-frame stall, example
+HUD enlargement) are keyword false-positives and are NOT folded into this
+phase — they stay pending.
+
+give-back delta: 见 23-04 补充 (placeholder — the "what the downgrade gives
+back" section lands with Phase 23's 23-04 plan).
 
 ## Rebase to v0.42.0-228-g35efcf53d (2026-11-24)
 
