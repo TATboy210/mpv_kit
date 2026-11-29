@@ -60,6 +60,27 @@ $ bash tools/check_patches.sh
 PATCH-DRIFT OK base=b0841e8c4d156b8403dc1876c4cbd9011eb583f3 patches=7
 ```
 
+Plugin header/glue evidence (2026-11-29): `client.h` differs from the
+0.43-dev copy only in the `MPV_CLIENT_API_VERSION` macro line (2.7 → 2.6)
+and is byte-identical to `2290e99^`; `render.h`/`render_vk.h` restored to
+the 0.42-era forms (`git diff 2290e99^ -- src/include/mpv/` empty);
+`render_gl.h`/`render_d3d11.h` byte-identical to the official 0.42.0
+copies and untouched (`stream_cb.h` is not vendored in the plugin include
+dir — 5 headers, never carried it). `vulkan_backend.cc`,
+`windows/d3d11_backend.cpp`, `linux/opengl_backend.cc` byte-identical to
+`2290e99^` (the 0.42-era OpenGL backend passes no renderer param —
+selection relies on `render_backends[]` order); `video_renderer.cc`
+differs from `2290e99^` only by the alloc-timing instrumentation
+(`RecordAlloc`), its param query back on
+`MPV_RENDER_PARAM_VULKAN_RENDERER`. Dart surface: `MpvRenderParamType`
+back to the 0.42-era form ending at `d3d11Fbo = 22`; `MpvRenderApiType.vulkan`
+retained (the constant is true in both eras).
+
+Dart surface reduction, separately recorded: `MpvRenderParamType.renderer`
+(23) removed — it had no Dart user, so the FFI symbol surface is zero
+change (the 54 symbols are backed by `bindings.dart` with no lookup/symbol
+additions or removals).
+
 D-04: the four v3.0 leftover todos (GTX960+iGPU software fallback, D3D11
 slower than Vulkan on Maxwell, second-controller first-frame stall, example
 HUD enlargement) are keyword false-positives and are NOT folded into this
