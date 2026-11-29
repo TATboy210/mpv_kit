@@ -1,0 +1,1 @@
+No external API integration: Phase 23 is an in-repo vendor base swap (git-tree replacement + patch restore + native glue revert + CI/pin metadata) plus a local evidence archive; the `gh` CLI calls in 23-01/23-03 consume GitHub's own repo data for capture/release mechanics and integrate no external API capability surface into any shipped artifact.

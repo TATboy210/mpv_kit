@@ -7,6 +7,7 @@
 - ✅ **v3.0 统一渲染生命周期与平台原生图形后端** — Phases 12-17.1 (shipped 2026-10-31; 29/31 requirements delivered; GitHub Release v0.1.0-dev.4, pub.dev 0.1.0-dev.4)
 - ⛔ **v3.1 依赖内存、体积与 API 优化** — Phases 18-22（**已被 v0.1.1 取代，2026-11-07；不执行**；保留为历史）
 - ✅ **v0.1.1 简化与低内存** — Phases P0-P5 (shipped 2026-11-07; GitHub Release `v0.1.1`; pub.dev 0.1.1; 详见 `.planning/v0.1.1/PLAN.md`)
+- 🚧 **v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查** — Phases 23-28 (in progress; started 2026-11-29)
 
 ## ✅ v0.1.1 简化与低内存（已发布 2026-11-07）
 
@@ -183,15 +184,170 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 **发布门禁**: 批准本路线图不等于批准任何发布。tag 只打在经托管 CI 全绿的候选上并需用户明确 go；pin 推送与 pub.dev 发布各自需要单独确认。顺序是 REL-01 → REL-02 → REL-03：pub 发布的源码必须已含钉到 dev.5 的 `bundles.dart`，否则 pub 消费者取不到 dev.5 bundle，所以 pin 提交先于 pub 发布。
 **Plans**: TBD
 
+## 🚧 v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
+
+**Milestone Goal:** vendored mpv 从 master 快照（v0.42.0-228-g35efcf53d，client API 2.7）换回官方 v0.42.0 正式版，在保持 v3.0 统一 `RenderBackend` 生命周期状态机行为不变的前提下重放全部补丁；保留并改进播放列表 API；Anime4K 以「全后端可用 + 用户可开关/选模式」方式集成；对预编译构建的「丝滑分辨率切换」特性做哈希验证 + REA/Ghidra 深度逆向调查并沉淀技术细节记忆（实现不在本里程碑，后续专门工程计划）；全程许可合规。
+
+**里程碑约束（对每个阶段都成立）：**
+- 统一 `RenderBackend` 生命周期接口与 golden 测试零改动（LCYC-01）；golden 只能在行为审查后重新生成，绝不为了 CI 变绿而静默重冻。
+- PATCH-DRIFT 字节级门禁：`PATCH-DRIFT OK base=<v0.42.0 tag> patches=7`（GNU patch -p1 验证；git apply 在本机会假成功）。
+- `MPV_KIT_EXPECT_LIBMPV_API` 的 `'2.7'→'2.6'` 翻转与 vendor 替换**同一提交**；renderer 选择在每个 backend 显式进行，永不依赖上游默认值。
+- 公共 API 只增不破（API-freeze 反射测试）；ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举冻结。
+- RESZ 只调查不实现：RE 派生代码不进任何发布产物（MIT 包 GPL 污染红线），预构建二进制不入库；sha256+MANIFEST bundle 流程不变；发布仍需用户逐次批准。
+
+**Phase Numbering:** v3.1 声明了 Phase 18-22 但从未执行（⛔ 已被 v0.1.1 取代，保留为历史），v0.1.8 从第一个未占用的 **Phase 23** 开始；小数阶段（如 25.1）为计划后的紧急插入。
+
+**Phases:**
+- [ ] **Phase 23: VENDOR 换基座** - vendored mpv 换回官方 v0.42.0、7 补丁重放、PATCH-DRIFT 恢复绿、bundle 重新 pin；并行轨道：RESZ-01 证据抢救（时间盒，里程碑一开始就跑）
+- [ ] **Phase 24: LCYC 基线重验** - golden 冻结零改动 + 既有门禁在新基线重验，为 feature 工作立不可漂移的基线
+- [ ] **Phase 25: PLIST 播放列表** - 高层播放列表 API（边看边加 / 按编号删 / 导航 / 信息补齐 / 文档），纯 Dart 只增不破
+- [ ] **Phase 26: A4K Anime4K** - shader 资产分发 + 开关/模式 API + 自动档位 + 三后端矩阵 + example 面板
+- [ ] **Phase 27: RESZ 平滑分辨率切换调查** - 溯源验证链 + A/B 帧时间阶梯 + 技术细节沉淀持久记忆（只调查不实现；RESZ-04 报告是最后一个技术收尾）
+- [ ] **Phase 28: LEGAL 合规与发布** - Anime4K MIT 署名 + README 许可清偿 + RE 姿态审查门 + GitHub Release/pin + pub.dev（逐次批准）
+
+**执行顺序：** 23（内含 RESZ-01 并行轨道）→ 24 → 25 → 26 → 27 → 28。25 与 26 之间没有依赖、可互换顺序（串行建议先 25 后 26：PLIST 是低风险热身，A4K 依赖面最大）。**RESZ-01 不等 vendor 替换**——zhongfly workflow run `37941083740` 的日志 ~2027-01 过期，时间盒强制它在里程碑一开始（与 Phase 23 并行）抢救；RESZ-02..04 需要重基后的新基线做 A/B 阶梯，独立成 Phase 27，RESZ-04 的报告在 Phase 26 之后收尾、其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交。
+
+### Phase 23: VENDOR 换基座
+
+**Goal**: vendored mpv 整树换回官方 v0.42.0 正式版（本地源码经官方 tarball sha256 校验），补丁集恢复为 0.42 时代 7 补丁，renderer 选择回到 0.42 私有参数语义，PATCH-DRIFT 字节级门禁恢复绿，六目标 CI 全绿并重新 pin bundle——v0.1.8 所有后续工作都落在这个基座上。并行轨道（**Phase 23 并行轨道：RESZ 证据抢救 RESZ-01**）：GitHub Actions 日志 ~2027-01 过期，证据抢救在本阶段开始时同步执行，不等 vendor 替换进度。
+
+**Depends on**: Nothing（v0.1.8 首个阶段；基于 `feat/mpv-master-upgrade` 当前树与本地官方 0.42.0 源码 `C:\Users\35490\Downloads\mpv-0.42.0\mpv-0.42.0`）
+
+**Requirements**: VENDOR-01, VENDOR-02, VENDOR-03, VENDOR-04, VENDOR-05, VENDOR-06, RESZ-01
+
+**Success Criteria** (what must be TRUE):
+  1. `tools/check_patches.sh` 输出 `PATCH-DRIFT OK base=<v0.42.0 tag> patches=7`：vendor 树 == 官方 v0.42.0（tarball sha256 `bcfebbfa…70dd` 校验本地源码一致性，结果记入 UPSTREAM.md）+ 补丁字节级成立；0001/0004 从 `2290e99^` git 历史恢复、0008 删除（UPSTREAM.md 记录 drop 理由：release tag 自带 `MPV_VERSION`）、0002/0003/0006/0007/0012 字节不变。
+  2. `MPV_KIT_EXPECT_LIBMPV_API: '2.7'→'2.6'` 与 vendor 替换**同一提交**翻转；验证证据落盘：`client.h` diff 仅 1 行（版本宏）、`render_gl.h` / `render_d3d11.h` / `stream_cb.h` 字节相同、54 个 FFI 符号零变化；3 个 native 调用点（vulkan / opengl / d3d11 backend）恢复私有参数 `0x6d6b0003`，`ActiveRendererName` get_info 上报回 0.42 语义，`MPV_KIT_VIDEO_API` 强制后端矩阵在六目标断言 reason 首 token（gpu-next vs gpu 显式选择，不靠上游默认——2.6 上游默认会静默翻回 gpu），ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举字节级不变。
+  3. 属性/命令/选项目录用 `tools/gen_catalog.dart` / `tools/gen_options.dart` 对 0.42.0 文档重新生成，生成物 diff 审查记录在案；UPSTREAM.md 记录降级的给出面（v0.42.0..v0.42.0-228 差异限定在 `libmpv/` + `video/out/`；interface-changes 0.43.0 节为空——无属性/命令面丢失）；API-freeze 反射测试对既有公共签名零变化。
+  4. 六目标 CI 全绿（native-verify、sanitizers、flutter-plugin、macos-route）；新 bundle 版本号 pin（`bundles.dart` 由 pin 工具生成、不手改，sha256+MANIFEST 自证流程不变），pin 新鲜度检查通过。
+  5. RESZ-01 并行轨道（时间盒）：zhongfly workflow run `37941083740` 日志（`gh run view --log`）、构建配方 pin、mpv.exe 二进制自报信息（SHA256 `b9eef8b7…99e8`，内嵌 `v0.41.0-1113-gfd9265a90`，检出 mpv-winbuild 构建标记）归档到 `.planning/research/resz-evidence/`，每条证据带「artifact identity ≠ provenance」限定；在日志过期（~2027-01）前完成，零产品代码改动。
+
+**验证分层**: PATCH-DRIFT、头文件 diff、FFI 符号核对本地静态完成；renderer 语义与 reason 断言靠 `MPV_KIT_VIDEO_API` 强制矩阵在 hosted CI 六目标证明；bundle pin 走既有 release/pin 流程；RESZ-01 只做 `gh` 抓取与归档。
+
+**阶段注意**:
+  - **恢复而非重移植**（VD-1）：绝不逐 hunk 重解释当前 8 补丁集——部分移植的 0004 能过 GNU patch 但只在运行时失败（Windows `render_init`、缺 `render_vk_smoke_drm` DRM 注册、reason 前缀丢失、golden 漂移）。`native/build/deps.sh` 的 pin 就是为这个目标建的，无需改动。
+  - grep-first：除 fixture 外，先盘点所有 `mpv-version | MPV_VERSION | 2.7 | bundleTag` 形态假设再动手。
+  - Linux `opengl_backend.cc` 需核对回到 v0.1.4-era 形态（0.42-era glue 依赖 backend 顺序而非显式传 renderer）。
+
+**Plans**: 4 plans
+
+Plans:
+- [ ] 23-01-PLAN.md — RESZ-01 证据抢救（时间盒并行轨道：run 37941083740 日志/配方 pin/二进制身份归档，零产品代码）
+- [ ] 23-02-PLAN.md — vendor 原子换基（官方 0.42.0 整树 + 7 补丁恢复 + renderer 0.42 语义 + fixture 同提交翻转，PATCH-DRIFT 恢复绿）
+- [ ] 23-03-PLAN.md — 六目标 CI 全绿 + 预发布 tag 发布 + bundle 重新 pin（VENDOR-06）
+- [ ] 23-04-PLAN.md — catalog/options 对 0.42.0 再生成 + UPSTREAM.md 降级给出面（VENDOR-05）
+
+### Phase 24: LCYC 基线重验
+
+**Goal**: 在重基后的 bundle 上证明统一 `RenderBackend` 生命周期状态机行为不变：golden 冻结零改动、reason 语法字节级重现、既有门禁（4K 30 分钟零丢帧、resize/dispose soak、API 反射冻结、dispose 后 StateError 套件）在新基线全部重验——v0.1.3 时代的等价结论不转移（此后 Dart/native 代码向 2.7 假设漂移过），这是后续 feature 工作不可漂移的基线，也是整个降级的验收门。
+
+**Depends on**: Phase 23
+
+**Requirements**: LCYC-01, LCYC-02
+
+**Success Criteria** (what must be TRUE):
+  1. golden 冻结字节级对比通过：统一 `RenderBackend` 生命周期接口的 golden（软件路径场景 + Vulkan/D3D11 链 golden，含 golden-freeze sha256 清单）在重基前后一致；为让 CI 变绿而重新生成的 golden 数 = 0（任何再生成先经行为审查并记录理由——LCYC-01 零改动约束）。
+  2. ADR 0004 reason 字符串在新基线字节级重现（head = `api (renderer) on device`，trail 逐候选）；`MPV_KIT_VIDEO_API` 强制后端矩阵（含强制 software、永不回退）六目标通过。
+  3. RTX 4060 真机重验：4K 30 分钟零丢帧 + 100 轮 resize/dispose soak 在新 bundle 通过，与 Phase 4/17 记录带逐项对比；任何 delta 先按 expected-difference 记录再重定基线（#15099 血统：gpu-next 大视频循环内存增长），不静默放行也不静默恶化。
+  4. 公共 API 反射冻结测试、dispose 后 31 入口 StateError 套件、失败注入回归与 1000-cycle lifecycle soak（`-t lifecycle --run-skipped`）在新基线全绿。
+  5. patch-0003 shader-cache attach 断言在 gpu 与 gpu-next 两个 renderer 上都验证（其上游 `mppl_video` 遮蔽在 0.42.0 消失——这是 Phase 26 shader-cache 所有权的前提）。
+
+**验证分层**: golden / API 冻结 / StateError / 失败注入为本地可跑测试；强制矩阵与六目标为 hosted CI；4K 30 分钟与 soak 只在 RTX 4060 真机（唯一真机）。
+
+**阶段注意**: 基准与耐久 delta 对比「预期差异直到重定基线」——先记录对比带，再宣布新基线；不把环境噪声写成回归，也不把回归写成环境。
+
+**Plans**: TBD
+
+### Phase 25: PLIST 播放列表
+
+**Goal**: 应用能以 typed、只增不破的高层 API 管理播放列表：边看边加片不打断当前播放、按编号安全删片、跳转导航、条目信息补齐、语义文档补全；mpv 始终是播放状态的唯一权威，Dart 只持投影与意图，从不持权威副本。
+
+**Depends on**: Phase 24（在重基重验后的最终基座上验证；纯 Dart 增量工作，与 Phase 26 无依赖、可互换顺序）
+
+**Requirements**: PLIST-01, PLIST-02, PLIST-03, PLIST-04, PLIST-05
+
+**Success Criteria** (what must be TRUE):
+  1. 边看边加片不打断当前播放：`insertAt(index, path)` / `insertNext(path)` / `insertPrevious(path)` 默认不播、`appendPlay(path)` 立即播——`+play` 语义逐个有真实 libmpv 测试（CI runner 上跑，mock 不替代）。
+  2. `removeById(id)` 删除前做 id→index 解析、删除后校验；mpv 并发变更（eof 前进、`end-file(redirect)` 重写、`autocreate-playlist`、coalesced 属性事件）导致失配时走全量快照 reconcile（benign，绝不向用户代码抛错、绝不删错片）；悖论性 `playlist-move`（index1 < index2 时目标语义不是「移到 index N」）用例有单元测试。
+  3. 派生 `playlistEvents` 流（全量快照 diff + 已 typed 的 `playlistEntryId` 关联）能区分 `playlist-current-pos` 与 `playlist-playing-pos` 两种真实不同的状态；「命令在接受时 resolve、不在生效时 resolve」的异步排序契约写入文档；id 记为不透明、实例作用域。
+  4. `MpvPlaylistEntry` 新增 `title/duration/isCurrent`，属性缺失时诚实为空、不编造；`open()` 单文件行为（替换列表 vs 配合 `--autocreate-playlist` 自动建本地列表）有显式决策记录（含「不暴露」的理由），在计划阶段决定、不静默继承。
+  5. 文档补全落地：`playlist-move` 悖论语义、`openPlaylist([m3uPath])` 自动展开、loop / shuffle 三概念映射表、`unshufflePlaylist` 还原语义；API-freeze 反射测试对既有签名零变化，新增符号全有 `///` 文档与 CHANGELOG 条目。
+
+**验证分层**: `dart test`（含真实 libmpv 测试）+ CI 覆盖率门禁（不低于 80%）；mpv 并发变更用例在真实播放器上验证。
+
+**Plans**: TBD
+
+### Phase 26: A4K Anime4K
+
+**Goal**: Anime4K v4.0.1（MIT，final release）以「全后端可用 + 用户可开关/选模式」方式集成：shader 资产随包分发（copy-to-cache + sha256 清单）、typed 开关/模式 API（A/B/C + 二级 × HQ/Fast）、按分辨率/GPU 的自动强度档、软件后端诚实 unsupported、三后端验证矩阵与 example 面板——本里程碑唯一依赖所有先前层的 feature（renderer 选择面、shader-cache 所有权、reason 上报），最后落地的代码 feature。
+
+**Depends on**: Phase 24（renderer surface、cache 所有权、reason 上报已在新基座重验）；与 Phase 25 无依赖、可互换顺序
+
+**Requirements**: A4K-01, A4K-02, A4K-03, A4K-04, A4K-05
+
+**Success Criteria** (what must be TRUE):
+  1. Anime4K v4.0.1 shader 文件集（覆盖 A4K-02 模式清单的最小集或全 36 文件，计划阶段按模式清单确定）作为 Flutter assets 打进 `mpv_kit_video`：per-file sha256 清单 + LICENSE 随包；首次启用时 copy-to-cache 成功（绝对/正斜杠路径——`config=no` 会禁用 `~~/` 展开，package assets 不在磁盘上），含空格路径的 Windows 测试；加载成功从 mpv 日志验证；绝不 runtime 下载、绝不跟踪 master。
+  2. 用户开关 + 模式 API runtime 生效（不重启播放）：enable/disable + 模式选择（A/B/C + A+A/B+B/C+A × HQ/Fast），整链原子替换、每文件一条 `glsl-shaders-append`（规避逗号/空格列表陷阱）、模式切换前先清空；软件后端返回 typed unsupported 状态，绝不静默无效（mpv 会接受并忽略 sw renderer 的 `glsl-shaders`——门控必须在 Dart 层经 reason/backend 发生，延续「无静默降级」教义）。
+  3. 自动档位（按源分辨率 + GPU 能力选 S/M/L/VL/UL 强度档）可独立回滚：关闭自动档时行为与手动模式逐项一致；正确性优先于自动档可用性，运行时成本高的部分允许在计划阶段拆为独立 plan。
+  4. 三后端验证矩阵（Vulkan gpu-next / D3D11 gpu / GL gpu，CI 含 llvmpipe/lavapipe）各模式编译 + 渲染冒烟通过——作为本阶段第一个实现步骤而非最后一步；RTX 4060 上 hwdec 零拷贝（d3d11va 与 Vulkan）+ shaders 集成测试带帧预算参考（官方 60fps→16ms）与丢帧预算；`gpu-shader-cache-dir` 显式设置，冷/热启动 hitch 有测量记录。
+  5. example 面板可切换模式并显示状态（含软件后端 unsupported 状态展示）；公共 API 只增不破——API-freeze 反射测试既有签名零变化，新增类型从 barrel 导出。
+
+**UI hint**: yes
+
+**阶段注意**: SDR-only 范围（10-bit/HDR 是 A4K-F1，REQUIREMENTS Out of Scope）；按内容类型自动选模式是 A4K-F2，本阶段只做按分辨率/GPU 选强度档；per-backend GLSL 方言差异是研究标注的唯一 MEDIUM 缺口，用矩阵冒烟在阶段内解决。
+
+**Plans**: TBD
+
+### Phase 27: RESZ 平滑分辨率切换调查
+
+**Goal**: 在最终基座上完成「丝滑分辨率切换」的系统性调查并沉淀持久记忆——只调查不实现：溯源验证链（含 Ghidra 结构比对）、A/B 帧时间阶梯实验、成因假说与修复方向建议；RESZ-04 的报告是里程碑最后一个技术收尾，其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交/发布。
+
+**Depends on**: Phase 24（A/B 阶梯需要重基线后的新 bundle；Phase 23 并行轨道抢救的 RESZ-01 证据是输入）；执行位于 Phase 26 之后（A4K 关闭态测量、最终基座上结论）
+
+**Requirements**: RESZ-02, RESZ-03, RESZ-04
+
+**Success Criteria** (what must be TRUE):
+  1. 溯源验证链完成：上游 commit `fd9265a905` describe 核对 + zhongfly 仓库配方 pin + 运行日志交叉验证 + Ghidra（`D:\ghidra_12.2_PUBLIC`，工具阶梯 `--version` → 运行日志 → strings → Ghidra 最后一步、时间盒、带命名问题）结构比对；「对应开源仓库」结论写入 `docs/reverse-engineering/`，带「best-effort provenance」不确定性限定（release 资产已清空、live checksum 永久不可能）。
+  2. A/B 帧时间阶梯实验完成：扩展 `v0.1.2/resize_lab.dart.bak` 既有实验台，版本列对照（预构建 mpv.exe / mpv_kit 新基线，含 `autoTuneDemuxer: false` core-suspect 腿），REAL-SWITCH 场景（不同分辨率视频来回切换），Anime4K 关闭态（帧时间冲突规避）；每行 JSON 带版本 + reason 戳；量化原生窗口 vs Flutter 纹理环两条路径的帧时间差，一次只变一个变量（core vintage × presentation path）。
+  3. RESZ-04 技术细节系统性沉淀持久记忆：成因假说明确标注为「假说」而非「发现」（架构层结论必须由阶梯隔离出层级后才可入记忆——错层归因恢复成本最高；PR #18842 晚于预构建核心与 0.42.0 两个基线，「不是落后于上游」）；证据与修复方向建议（纹理环重分配优化 / 双环预分配 / 原生窗口路径）记录为未来专门工程计划（RESZ-F1）的输入；本阶段产品代码 diff = 0。
+  4. 调查报告落盘 `docs/reverse-engineering/`（只写行为规格，反编译伪代码不进任何 MIT 包、预构建二进制不入库）；RESZ-04 在 Phase 28 的 LEGAL-01 审查门之前完成——它是里程碑最后一个技术活动。
+
+**验证分层**: 全部为调查活动：证据归档、RTX 4060 真机测量、文档与记忆沉淀；零实现、零发布产物变更（RESZ-F1 实现延后）。
+
+**阶段注意**: 不做「可复现重建/字节比对 mpv-winbuild 二进制」（研究判死的死路，禁止作为 plan 条目）；Ghidra 只作最后手段（剥离的 121 MB 静态 MinGW 二进制会产出数天噪声）。
+
+**Plans**: TBD
+
+### Phase 28: LEGAL 合规与发布
+
+**Goal**: 许可合规清偿与发布：Anime4K MIT 署名入 NOTICE、README 虚假许可声明修正、RE 姿态文档固化（含对 Phase 27 notes 的审查门）；全部门禁绿后 GitHub Release（bundle 重新 pin + SHA256SUMS 自证）与 pub.dev 三包发布，每个对外发布动作用户逐次批准。
+
+**Depends on**: Phase 26, Phase 27（LEGAL-01 审查门在 RESZ notes 之上；REL-01 需要全部门禁绿）
+
+**Requirements**: LEGAL-01, LEGAL-02, LEGAL-03, REL-01, REL-02
+
+**Success Criteria** (what must be TRUE):
+  1. NOTICE 更新含 Anime4K v4.0.1 MIT 版权署名条目；随 shader 分发的 LICENSE 与版权署名核对通过（对 Phase 26 资产许可面的复查，不重做分发）。
+  2. `packages/mpv_kit/README.md` 的虚假 "LGPL-2.1-or-later" 声明修正为与实际构建一致（`-Dgpl=true` + libdvdcss/libaacs/libbdplus）；`.github/workflows/release.yml` 过期审计注释清理。
+  3. RE 姿态文档落地并作为审查门执行：逆向派生代码不进任何发布产物（MIT 包 GPL 污染红线）、预构建二进制不再分发、调查证据仅本地保存；Phase 27 的 notes 通过该门后才提交/发布。
+  4. 用户明确批准后 GitHub Release：bundle 重新 pin（Phase 23 的新版本号）+ SHA256SUMS 与归档、API digest 一致；用户另行批准后 pub.dev 三包发布（先 dry-run）；未获批准的发布动作（打 tag、创建 Release、推送 pin、`pub publish`）一个都没有发生，每次批准有记录。
+
+**发布门禁**: 批准本路线图不等于批准任何发布。tag 只打在门禁全绿的候选上并需用户明确 go；pin 推送与 pub.dev 发布各自单独确认；顺序 REL-01 → REL-02（pub 发布的源码必须已含新 pin 的 `bundles.dart`，否则 pub 消费者取不到新 bundle）。
+
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-18 → {19, 20, 21} → 22（小数阶段按数值顺序插入其间）
+23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28（小数阶段按数值顺序插入其间）
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 18. 基线与问题验证 | v3.1 | 0/TBD | Not started | - |
-| 19. Dart 层内存优化 | v3.1 | 0/TBD | Not started | - |
-| 20. 构建体积优化 | v3.1 | 0/TBD | Not started | - |
-| 21. 依赖功能 API 增补 | v3.1 | 0/TBD | Not started | - |
-| 22. 发布 0.1.0-dev.5 | v3.1 | 0/TBD | Not started | - |
+| 23. VENDOR 换基座 | v0.1.8 | 0/4 | Not started | - |
+| 24. LCYC 基线重验 | v0.1.8 | 0/TBD | Not started | - |
+| 25. PLIST 播放列表 | v0.1.8 | 0/TBD | Not started | - |
+| 26. A4K Anime4K | v0.1.8 | 0/TBD | Not started | - |
+| 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 0/TBD | Not started | - |
+| 28. LEGAL 合规与发布 | v0.1.8 | 0/TBD | Not started | - |
+
+（v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）
