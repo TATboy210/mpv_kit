@@ -416,4 +416,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" release/* \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "GPL-3.0+ libmpv (mpv 0.42.0 + Vulkan render patch, FFmpeg 8.1.3, CD/DVD/Blu-ray/UHD HDMV) for mpv_kit. Verify downloads against SHA256SUMS; the corresponding source is sources-$GITHUB_REF_NAME.tar.gz."
+            --prerelease \
+            --notes "GPL-3.0+ libmpv (official mpv v0.42.0 base, Vulkan render patches 0001/0004 in 0.42-era form, client API 2.6, FFmpeg 8.1.3, CD/DVD/Blu-ray/UHD HDMV) for mpv_kit. Prerelease bundle; promotion to a stable release is a later, separately approved step. Verify downloads against SHA256SUMS; the corresponding source is sources-$GITHUB_REF_NAME.tar.gz."
