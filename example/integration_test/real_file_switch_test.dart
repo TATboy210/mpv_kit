@@ -31,7 +31,6 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' show min;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -145,21 +144,6 @@ Future<_Frame> _sampleFrame(WidgetTester tester, GlobalKey key) async {
   }
 }
 
-/// Contain-fit size of the displayed video inside [box], honouring rotation.
-///
-/// Returns null while mpv has not reported the geometry yet. This mirrors the
-/// fit that [MpvVideo] uses for `BoxFit.contain`, so a settled texture rect
-/// must equal it.
-Size? _expectedFit(MpvVideoParams? p, Size box) {
-  final w = p?.width, h = p?.height;
-  if (p == null || w == null || h == null || w == 0 || h == 0) return null;
-  final rotated = p.rotate % 180 != 0;
-  final vw = (rotated ? h : w).toDouble();
-  final vh = (rotated ? w : h).toDouble();
-  final scale = min(box.width / vw, box.height / vh);
-  return Size(vw * scale, vh * scale);
-}
-
 /// Measurements for one switch, serialised into the REAL-SWITCH line.
 final class _SwitchResult {
   const _SwitchResult({
@@ -270,9 +254,8 @@ Future<_SwitchResult> _switchTo({
     }
 
     // Fixed render target (contain): the texture is the whole box.
-    final expected = const Size(_boxWidth, _boxHeight);
+    const expected = Size(_boxWidth, _boxHeight);
     final matches =
-        expected != null &&
         (frame.size.width - expected.width).abs() <= _sizeTolerance &&
         (frame.size.height - expected.height).abs() <= _sizeTolerance &&
         !frame.isBlack;
