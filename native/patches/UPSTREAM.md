@@ -86,8 +86,83 @@ slower than Vulkan on Maxwell, second-controller first-frame stall, example
 HUD enlargement) are keyword false-positives and are NOT folded into this
 phase — they stay pending.
 
-give-back delta: 见 23-04 补充 (placeholder — the "what the downgrade gives
-back" section lands with Phase 23's 23-04 plan).
+## Downgrade give-back ledger: v0.42.0-228..v0.42.0 (2026-11-30, VENDOR-05 / PITFALLS VD-5)
+
+The 23-02 vendor swap (d084027) moved the tree from the master snapshot
+`v0.42.0-228-g35efcf53d` (client API 2.7 era) back to the official `v0.42.0`
+tag (client API 2.6). VD-5 requires "what the downgrade gives back" to be a
+first-class ledger entry, not a silent behavior rollback. All numbers below are
+`git diff d084027^ d084027 -- native/mpv` (the swap commit).
+
+### Delta distribution
+
+VD-5 names the scope "libmpv/ + video/out/". This vendored layout has no
+`native/mpv/libmpv/` directory — the libmpv-facing surface lives in
+`include/mpv/` (public headers) and `video/out/` (render backend
+implementations), so that scope materializes as:
+
+```
+$ git diff --stat d084027^ d084027 -- native/mpv/include native/mpv/video/out | tail -1
+ 39 files changed, 3887 insertions(+), 4675 deletions(-)
+```
+
+Whole-swap top-level distribution (115 files, `git diff --name-only d084027^
+d084027 -- native/mpv | cut -d/ -f3 | sort | uniq -c | sort -rn`): video 38,
+player 13, osdep 12, DOCS 10, fuzzers 8, stream 7, include 3, demux 3, ci 3,
+TOOLS 3, test 2, options 2, misc 2, audio 2, meson.build 1, input 1, filters 1,
+etc 1, common 1, MPV_VERSION 1, .github 1. The render-API portion of the
+give-back is include/mpv/{client.h 2.7->2.6 macro line, render.h -41,
+render_vk.h private-param forms} plus video/out/{gpu/libmpv_gpu.c,
+gpu_next/{context.c,libmpv_gpu_next.c,video.c}, vo_libmpv.c, libmpv.h}; the
+rest of video/out is platform video-out fixes (d3d11/context.c, w32_common.c,
+present_sync.c, wayland/x11/drm common, mac/cocoa swift, vo glue).
+
+### interface-changes evidence (no property/command surface change)
+
+`git show d084027^:native/mpv/DOCS/interface-changes.rst` — the 0.43.0
+section in the old (v0.42.0-228) tree is an empty section header, quoted
+verbatim:
+
+```
+ --- mpv 0.43.0 ---
+ --- mpv 0.42.0 ---
+```
+
+Conclusion: the 0.43.0 section is empty — v0.42.0..v0.42.0-228 has no
+property/command interface changes, so the Dart-side catalog loses nothing.
+Fresh execution evidence (23-04 Task 1): regenerating `catalog.dart` against
+the swapped 0.42.0 DOCS/man is a byte-identical no-op vs the previously
+committed catalog (1009 entries — 160 properties / 101 commands / 748 options;
+zero structural or prose delta; gen+format double-run byte-identical).
+
+### What comes back (behavior rollback, NOT interface rollback)
+
+1. **Render API selection/default** (client.h 2.7->2.6 macro line; render.h
+   drops `MPV_RENDER_PARAM_RENDERER` and its "Renderers" selection docs;
+   render_vk.h returns to the private-range param forms): creation-time
+   renderer selection goes back to patch 0001's private
+   `MPV_RENDER_PARAM_VULKAN_RENDERER` and the 0.42-era default (gpu, not
+   gpu-next); `MpvRenderParamType.renderer` (23) is gone again — plugin side
+   reverted in 73ffbb9/9299dd7 with zero Dart users (FFI symbol surface
+   unchanged, recorded above).
+2. **gpu-next shader-cache ownership back to patch 0003** (video/out/gpu_next/
+   {video.c,libmpv_gpu_next.c,context.c,context.h}: the `mppl_video`
+   abstraction and its own mpv file cache disappear, so patch 0003's
+   persistent shader cache is again the only cache on both render paths —
+   the premise Phase 26 (A4K-4) builds on.
+3. **~2 months of video/out fixes rolled back** (d3d11 swapchain
+   context.c, w32_common.c, present_sync.c, wayland/x11/drm common, mac/cocoa
+   swift, vo glue): post-v0.42.0 presentation and platform-window fixes are
+   given back; Phase 24 (LCYC) re-baselines against the 0.42.0 base.
+4. **Long-run memory behavior**: not inferred here. The 4K 30-min endurance
+   baseline is re-established in Phase 24 against the 0.42.0 core per the
+   upstream #15099 lineage (VD-5) — version-stamped comparisons only.
+
+Companion evidence (23-04 Task 2): `options.dart` was regenerated against the
+real 0.42.0 libmpv of the shipping v0.1.6-pre bundle; the beyond-stamp delta
+(855 -> 817 options) is fully classified as the shipping bundle's build
+configuration plus upstream option-table changes between the stale
+v0.41.0-689-generation table and 0.42.0 — item table in 23-04-SUMMARY.
 
 ## Rebase to v0.42.0-228-g35efcf53d (2026-11-24)
 
