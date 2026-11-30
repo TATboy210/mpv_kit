@@ -229,12 +229,17 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
   - grep-first：除 fixture 外，先盘点所有 `mpv-version | MPV_VERSION | 2.7 | bundleTag` 形态假设再动手。
   - Linux `opengl_backend.cc` 需核对回到 v0.1.4-era 形态（0.42-era glue 依赖 backend 顺序而非显式传 renderer）。
 
-**Plans**: 4 plans
+**Plans**: 3/4 plans executed
 
 Plans:
-- [ ] 23-01-PLAN.md — RESZ-01 证据抢救（时间盒并行轨道：run 37941083740 日志/配方 pin/二进制身份归档，零产品代码）
-- [ ] 23-02-PLAN.md — vendor 原子换基（官方 0.42.0 整树 + 7 补丁恢复 + renderer 0.42 语义 + fixture 同提交翻转，PATCH-DRIFT 恢复绿）
-- [ ] 23-03-PLAN.md — 六目标 CI 全绿 + 预发布 tag 发布 + bundle 重新 pin（VENDOR-06）
+**Wave 1**
+- [x] 23-01-PLAN.md — RESZ-01 证据抢救（时间盒并行轨道：run 37941083740 日志/配方 pin/二进制身份归档，零产品代码）
+- [x] 23-02-PLAN.md — vendor 原子换基（官方 0.42.0 整树 + 7 补丁恢复 + renderer 0.42 语义 + fixture 同提交翻转，PATCH-DRIFT 恢复绿）
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 23-03-PLAN.md — 六目标 CI 全绿 + 预发布 tag 发布 + bundle 重新 pin（VENDOR-06：三 workflow 严格同 sha 绿 @8a5143e；v0.1.6-pre 预发布 8 资产本地 sha256 全验证；bundles.dart 工具化重钉）
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 23-04-PLAN.md — catalog/options 对 0.42.0 再生成 + UPSTREAM.md 降级给出面（VENDOR-05）
 
 ### Phase 24: LCYC 基线重验
@@ -343,7 +348,7 @@ Plans:
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 23. VENDOR 换基座 | v0.1.8 | 0/4 | Not started | - |
+| 23. VENDOR 换基座 | v0.1.8 | 2/4 | In Progress | - |
 | 24. LCYC 基线重验 | v0.1.8 | 0/TBD | Not started | - |
 | 25. PLIST 播放列表 | v0.1.8 | 0/TBD | Not started | - |
 | 26. A4K Anime4K | v0.1.8 | 0/TBD | Not started | - |
