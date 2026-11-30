@@ -1,40 +1,40 @@
 ---
 gsd_state_version: "1.0"
-milestone: v0.1.1
-milestone_name: 简化与低内存（1080p <250MB）
-current_phase: 5
-current_phase_name: 发布 0.1.1
-status: completed
-stopped_at: null
-last_updated: "2026-11-07T09:07:20Z"
-last_activity: 2026-11-07
-last_activity_desc: v0.1.1 发布完成：GitHub Release v0.1.1 + pub.dev 三包 0.1.1 + 消费者解析验证
-state_head: 55f2556
+milestone: v0.1.8
+milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
+current_phase: 23
+current_phase_name: VENDOR 换基座
+status: executing
+stopped_at: Completed 23-03-PLAN.md (23-04 Tasks 2-3 resume separately)
+last_updated: "2026-11-30T06:50:00Z"
+last_activity: 2026-11-30
+last_activity_desc: "Phase 23 plan 23-03 completed (VENDOR-06: 六目标 CI 同 sha 绿 + v0.1.6-pre 预发布 + bundle 重钉)"
+state_head: 0754bc9ce7006ca86dd6ae8a016d8e017cb18fa7
 progress:
   total_phases: 6
-  completed_phases: 6
-  total_plans: 0
-  completed_plans: 0
-  percent: 100
+  completed_phases: 0
+  total_plans: 4
+  completed_plans: 3
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-07)
+See: .planning/PROJECT.md (updated 2026-11-29)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** v0.1.1 已发布；下一里程碑 TBD
+**Current focus:** Phase 23 — VENDOR 换基座
 
 ## Current Position
 
-Phase: P5 complete — v0.1.1 shipped
-Plan: `.planning/v0.1.1/PLAN.md`
-Status: Released — GitHub Release `v0.1.1`; pub.dev `mpv_kit`/`mpv_kit_libs`/`mpv_kit_video` 0.1.1; consumer resolution verified
-Last activity: 2026-11-07 — tag release run 42353713357; six bundles + SHA256SUMS; pin `55f2556`
+Phase: 23 (VENDOR 换基座) — EXECUTING
+Plan: 3 of 4
+Status: Executing — 23-03 complete (VENDOR-06 closed); 23-04 Tasks 2-3 resume separately
+Last activity: 2026-11-30 — 23-03 completed (六目标 CI 严格同 sha 绿 @8a5143e；v0.1.6-pre 预发布 isPrerelease=true、8 资产本地 sha256 全验证；bundles.dart 工具化重钉 @0754bc9；发布推送按用户「先做后续阶段、最后推送」授权在阶段末执行)
 
-Progress: [██████████] 100% (6/6 phases)
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Performance Metrics
@@ -59,6 +59,7 @@ Progress: [██████████] 100% (6/6 phases)
 | 12 | 12 | - | - |
 | 17 | 5 | - | - |
 | 17.1 | 7 | - | - |
+| 23 | 3 | ~2h11m | ~44 min |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -145,6 +146,9 @@ Progress: [██████████] 100% (6/6 phases)
 | Phase 17.1 P05 | 1 session | 3 tasks | 9 files |
 | Phase 17.1 P06 | 2min hw | 3 tasks | 10 files |
 | Phase 17.1 P07 | 35min | 2 tasks | 3 files |
+| Phase 23 P01 | 7 min | 3 tasks | 12 files |
+| Phase 23 P02 | 31 min | 3 tasks | 138 files |
+| Phase 23 P03 | 1h33m (+CI/release waits) | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -153,6 +157,9 @@ Progress: [██████████] 100% (6/6 phases)
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
+- [v0.1.8 Roadmap]: 27/27 需求映射（6 phases，无孤儿、无重复）：23 VENDOR 换基座（含 RESZ-01 并行轨道）→ 24 LCYC 基线重验 → 25 PLIST 播放列表 → 26 A4K Anime4K → 27 RESZ-02..04 调查 → 28 LEGAL 合规与发布；25/26 无依赖可互换。编号接续 v3.1 声明的 Phase 22（未执行），从 23 起。
+- [v0.1.8 Roadmap]: RESZ-01 证据抢救时间盒（zhongfly workflow run 37941083740 日志 ~2027-01 过期）→ 作为 Phase 23 并行轨道在里程碑一开始执行，不等 vendor 替换；RESZ-02..04 需要重基后的新基线做 A/B 阶梯，独立成 Phase 27；RESZ-04 报告是最后一个技术收尾，其 notes 过 Phase 28 的 LEGAL-01 审查门后才能提交。LEGAL+Release 因此从研究建议的 27 号顺移到 28。
+- [v0.1.8 Roadmap]: 硬约束入每个阶段——PATCH-DRIFT 字节级（patches=7，GNU patch -p1）；MPV_KIT_EXPECT_LIBMPV_API '2.7'→'2.6' 与 vendor 替换同一提交；golden 冻结零改动（LCYC-01，重新生成须先过行为审查）；公共 API 只增不破；ADR 0004 reason 语法与 MpvVideoBackend 枚举冻结；RESZ 只调查不实现（RE 派生代码不进发布产物）。
 - [v3.1 Roadmap]: 阶段 18-22：18 基线（只测量）→ {19 Dart 层内存, 20 构建体积, 21 依赖 API} → 22 发布；20/20 需求映射，无孤儿、无重复。19/20/21 各自只依赖 18。
 - [v3.1 Roadmap]: MEM-01..04 以 Phase 18 的 `BASELINE.md` 为准入：confirmed 才实施；not-confirmed（含「未能测量」）关闭且不改代码。
 - [v3.1 Roadmap]: 19 与 21 都改 `player.dart` / `models.dart`，且 API-02 开关包住 MEM-03 改动的 `_autoTuneDemuxer`，串行时先 19 后 21；20 只动构建脚本与 hook，与 Dart 代码无文件重叠。
@@ -287,6 +294,14 @@ Recent decisions affecting current work:
 - [Phase 17.1]: 17.1-04: v0.1.0-dev.4 published from 47cbbf2 (tag run 41123644028, 6 bundles + SHA256SUMS, digests match); Plan 05 pins from evidence/release-runs.txt SHA256SUMS
 - [Phase 17.1]: 17.1-05: bundles pinned to v0.1.0-dev.4 (pin commit 10f5bd1, gated sha 95c2b6d); D-06 macos-route parity ok, no stop
 - [Phase 17.1]: 17.1-07: INT-1/INT-2 closed for git/path, hosted CI and RTX 4060 only; pub.dev publication of 0.1.0-dev.4 is decided (user pubdev_decision) and pending, superseding D-04
+- [Phase 23]: 23-01 溯源修正：fd9265a905 构建出自 37921161855（首发 release）与 37927355727（Daily 替换资产），pinned 37941083740 实际构建 06ee185d3f；两个真实 run 的日志已抢救进 resz-evidence/（日志 ~2027-01 过期）
+- [Phase 23]: 23-01 配方双仓 pin：zhongfly/mpv-winbuild @ 139f1eed320e + shinchiro/mpv-winbuild-cmake @ b2856ee6deed（实际构建脚本，git 历史永久不抢救）；release 清空后的 18 项资产 digest 从 Daily 日志恢复，含用户包 .7z 两个版本 digest
+- [Phase 23]: 23-01 零 commit 落实：.planning/ gitignored，证据刻意 local-only；RESZ-01 零 tracked 改动以执行起点 dirty-baseline（20 文件）差量门实测确认；mpv.exe 全程未执行，身份仅经 sha256+strings 提取
+- [Phase 23]: 23-02 vendor 树构造=官方 tarball(sha256 校验)+7 恢复补丁 GNU patch -p1 应用，与 2290e99^ 树 905 文件字节互证——裸 tarball 拷贝缺 patch 新增文件使 PATCH-DRIFT 必红 — check_patches.sh 契约是 base+patches==native/mpv（UPSTREAM.md 2026-11-15 验证模型）；verify 的 EXPECT 侧（PATCH-DRIFT OK patches=7）是权威通过条件
+- [Phase 23]: 23-02 CHANGELOG.md 0.1.5 历史条目的 master-era 参数名保留不改（append-only 发布历史，非源码，验收准则范围为 packages 源码） — 重写历史发布记录会伪造审计轨迹；整目录 grep 唯一残留即此行，已在 SUMMARY/UPSTREAM.md 显式记录
+- [Phase 23]: 23-03 六目标 CI 走严格同 sha 门——flutter-plugin 首跑败于 2 个既有 analyzer 警告（ad3796d 引入），用户授权 fix-now（8a5143e，删 b2f9b28 遗留死代码 `_expectedFit` + 孤儿 dart:math import + 恒真 null 检查）后三 workflow 全部在修复 sha 重派发：验收标准字面要求「HEAD sha 一致」，delta 门会弱化成文门禁，且被改的 example 测试在 native-verify 集成测试爆炸半径内。
+- [Phase 23]: 23-03 D-01 预发布姿态由 tag ref 前置保证：tag v0.1.6-pre 打在含 `--prerelease` 的 4e1bff7 上（推送前机器门：远端 tag 数 0、`git show v0.1.6-pre:.github/workflows/release.yml` 含 --prerelease、tag commit==HEAD）；发布推送按用户「先把后续阶段做好后，最后推送」授权在阶段末执行，未转正、未触 pub.dev。
+- [Phase 23]: 23-03 bundles.dart 的 sha 数据只经 `dart run tools/pin_bundles.dart` 重写（--check PINS OK targets=6 + bundle_test 27 通过双复核），doc provenance 手写；release 8 资产本地 `sha256sum -c` 全 OK（gh 下载路径确定性截断换 curl 完成——客户端问题非资产问题）。
 
 ### CI Deferral
 
@@ -323,6 +338,7 @@ Recent decisions affecting current work:
 ### Roadmap Evolution
 
 - v3.1 roadmap created 2026-11-01: Phases 18-22 (基线与问题验证 / Dart 层内存优化 / 构建体积优化 / 依赖功能 API 增补 / 发布 0.1.0-dev.5), numbering continues from Phase 17.1.
+- v0.1.8 roadmap created 2026-11-29: Phases 23-28 (23 VENDOR 换基座含 RESZ-01 并行轨道 / 24 LCYC 基线重验 / 25 PLIST 播放列表 / 26 A4K Anime4K / 27 RESZ 平滑分辨率切换调查 / 28 LEGAL 合规与发布), numbering skips past v3.1's declared-but-never-executed Phases 18-22 (superseded by v0.1.1, retained as history). 27/27 requirements mapped; Phase 26 carries a UI hint (A4K-05 example 面板).
 - Phase 17.1 inserted after Phase 17: Close gap INT-1/INT-2: release and pin a libmpv bundle with the D3D11 and OpenGL backends (milestone audit v3.0 INT-1/INT-2) (URGENT)
 
 ## Deferred Items
@@ -354,12 +370,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-07T00:21:00.333Z
-Stopped at: context exhaustion at 75% (2026-11-07)
-Resume file: None
+Last session: 2026-11-30T06:50:00Z
+Stopped at: Completed 23-03-PLAN.md (23-04 Tasks 2-3 resume separately)
+Resume file: .planning/phases/23-vendor/23-04-PLAN.md (Task 1 evidence: .planning/phases/23-vendor/plan-pre-contributions/23-04-task1-evidence.md)
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
 ## Operator Next Steps
 
 
-- Discuss Phase 18 with /gsd-discuss-phase 18, or plan it directly with /gsd-plan-phase 18
+- Discuss Phase 23 with /gsd-discuss-phase 23, or plan it directly with /gsd-plan-phase 23 (RESZ-01 并行轨道在 Phase 23 内第一时间执行)

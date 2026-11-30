@@ -1,101 +1,115 @@
 # Requirements: mpv_kit
 
-**Defined:** 2026-11-01
-**Milestone:** v3.1 依赖内存、体积与 API 优化（0.1.0-dev.5）
+**Defined:** 2026-11-29
+**Milestone:** v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
 **Core Value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
 
 **里程碑约束：**
-- 不改 `mpv_kit_video` 原生渲染代码与渲染生命周期。
-- 不改 Windows shaderc/SPIRV-Cross/D3D11、libplacebo 图形选项、MoltenVK 与 Vulkan loader。
-- 保留 FFmpeg 网络协议；不禁用 decoder/demuxer/BSF；不使用 `-Os`/`--enable-small`。
-- 公共 API 只增不破。
-- MEM-* 每一项都必须先由 BASE-* 的测量证实问题存在才实施；未被证实的项标记为 `not-confirmed` 并关闭，不改代码。
+- 统一 `RenderBackend` 生命周期接口与 golden 测试零改动（LCYC-01）。
+- 公共 API 只增不破；ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举冻结。
+- PATCH-DRIFT 字节级门禁与 sha256+MANIFEST bundle 流程不变。
+- RESZ 只调查不实现；RE 派生代码不进任何发布产物。
+- 发布仍需用户逐次批准。
 
-## v3.1 Requirements
+## v0.1.8 Requirements
 
-### Baseline（只测量，不改产品代码）
+### Vendor 换基座
 
-- [ ] **BASE-01**: 维护者能看到 dev.4 六个目标 bundle 的逐库体积明细（解包与压缩），以及 FFmpeg 等库是否仍含可剥离符号/段的检查结果
-- [ ] **BASE-02**: 维护者能看到 4K 与 8K 本地播放各 30 分钟的 RSS/commit 曲线，以及 `demuxer-donate-buffer=no` 与软件解码 `vd-lavc-threads` 取不同值时的对照数据
-- [ ] **BASE-03**: 维护者能看到 60 秒播放期间 `videoParams`/`audioParams`/`trackList` 等状态的发射次数与重复值比例
-- [ ] **BASE-04**: 维护者能看到上游 mpv 泄漏修复（#16619、#17737、#16260 等）在 vendored 树中是否已包含，以及 `bindings.dart` 中是否有触发这些泄漏的调用路径
-- [ ] **BASE-05**: `BASELINE.md` 对每个候选问题给出 confirmed / not-confirmed 结论，作为后续阶段的准入依据
+- [x] **VENDOR-01**: `native/mpv` 整树替换为官方 mpv v0.42.0 release（优先本地源码 `C:\Users\35490\Downloads\mpv-0.42.0\mpv-0.42.0`，并用官方 tarball sha256 `bcfebbfa…70dd` 校验一致性）
+- [x] **VENDOR-02**: 补丁集恢复为 0.42.0 时代 7 补丁（删除 0008——release tag 自带 MPV_VERSION；0004 恢复大形态含 gpu-next DRM 注册与 renderer 选择参数；从 `2290e99^` git 历史恢复 0.42-era 版本），PATCH-DRIFT 字节级门禁恢复绿
+- [x] **VENDOR-03**: renderer 选择回退到 0.42 语义：3 个 native 调用点（vulkan/opengl/d3d11 backend）从 `MPV_RENDER_PARAM_RENDERER`(23) 恢复私有参数 `0x6d6b0003`，`ActiveRendererName` get_info 上报改回 0.42 语义；ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举不变
+- [x] **VENDOR-04**: CI fixture `MPV_KIT_EXPECT_LIBMPV_API` 翻转为 2.6（与 vendor 替换同一提交）；54 个 FFI 符号零变化的验证证据（client.h 1 行 diff）
+- [ ] **VENDOR-05**: 属性/命令/选项目录对 0.42.0 文档重新生成（`tools/gen_catalog.dart` / `tools/gen_options.dart`），生成物 diff 审查
+- [x] **VENDOR-06**: 六目标 CI 全绿 + bundle 重新 pin（新 bundle 版本号，sha256+MANIFEST 流程不变）——v0.1.6-pre 预发布（D-01），三 workflow 同 sha 绿，8 资产 sha256 验证，pin 工具化重钉
 
-### Memory（Dart 层与默认选项，不触碰渲染）
+### Lifecycle 生命周期冻结
 
-- [ ] **MEM-01**: `MpvVideoParams`、`MpvAudioParams`、`MpvTrack`、播放列表与章节模型具备值相等语义，`MpvState` 对等值列表不再重复发射（需 BASE-03 证实）
-- [ ] **MEM-02**: 软件解码且分辨率超过 4K 时，`Player` 自动限制 `vd-lavc-threads`；用户显式设置过该值则不再干预（需 BASE-02 证实）
-- [ ] **MEM-03**: UHD-01 的 demuxer 预算把 `demuxer-donate-buffer` 纳入计算，8K 播放的 commit 峰值低于基线（需 BASE-02 证实）
-- [ ] **MEM-04**: 基线核对出缺失的上游 mpv 泄漏修复，以 verbatim backport 补丁加入 `native/patches/`，`UPSTREAM.md` 同步更新，PATCH-DRIFT 通过（需 BASE-04 证实）
+- [ ] **LCYC-01**: 统一 `RenderBackend` 生命周期接口与 golden 测试通过重基**零改动**（golden 冻结字节级对比，重基前后一致）
+- [ ] **LCYC-02**: 新基线上重验既有门禁：4K 30 分钟零丢帧 + 100 轮 resize/dispose soak + 公共 API 反射冻结测试 + dispose 后 StateError 套件
 
-### Size（构建与分发，不改图形后端选项）
+### Playlist 播放列表
 
-- [ ] **SIZE-01**: `package.sh` 对 bundle 闭包内所有库统一 strip（macOS 在 codesign 之前）；meson/cmake 依赖与 FFmpeg 启用 LTO，Linux 加 `--gc-sections`；smoke 测试与 UHD 基准无性能回退
-- [ ] **SIZE-02**: mpv 构建显式设置 `-Dcplugins=disabled` 与 `-Dbuild-date=false`；发布归档改用 `gzip -9`，hook 仍能校验并解压
-- [ ] **SIZE-03**: 构建钩子安装新 bundle tag 成功后，删除共享缓存中其他 tag 的目录，并有对应测试
-- [ ] **SIZE-04**: dev.5 每个目标的解包与压缩体积不大于 dev.4，体积对比写入 `docs/perf/`
+- [ ] **PLIST-01**: 边看边加片（不打断当前播放）：`insertAt(index, path)` / `insertNext(path)` / `insertPrevious(path)` / `appendPlay(path)`，`+play` 语义正确（insert 默认不播、append-play 立即播）
+- [ ] **PLIST-02**: open() 行为显式决策 + 文档：单文件 open 是替换列表还是配合 `--autocreate-playlist` 自动建本地列表；相关 API 暴露决定（含"不暴露"的理由）
+- [ ] **PLIST-03**: 按编号删片 `removeById(id)`：id→index 解析 + 删除后校验 + 失败时快照 reconcile（防删错片）
+- [ ] **PLIST-04**: 条目信息补齐：`MpvPlaylistEntry` 增加 `title/duration/isCurrent`（属性缺失时诚实为空）
+- [ ] **PLIST-05**: 文档补全：`playlist-move` 悖论语义、m3u/pls 用法（`openPlaylist([m3uPath])` 自动展开）、loop/shuffle 三概念映射表、`unshufflePlaylist` 还原语义
 
-### API（只增不破）
+### Anime4K
 
-- [ ] **API-01**: 应用能通过 `Player.demuxerCacheState` 懒观测 demuxer 缓存状态（`fwBytes`、`totalBytes`、`cacheEnd`、`seekableRanges`、`rawInputRate`），不访问时不注册 observer
-- [ ] **API-02**: 应用能在构造 `Player` 时用 `autoTuneDemuxer: false` 关闭 UHD-01 自动调参；默认值为 `true`，行为不变
-- [ ] **API-03**: 应用能通过 `Player.eventQueueOverflows` 流获知 mpv 客户端事件队列溢出
-- [ ] **API-04**: 所有新增 API 都有 `///` 文档、单元测试、真实 libmpv 测试和 CHANGELOG 条目；现有公共签名零变化
+- [ ] **A4K-01**: shader 资产分发：Anime4K v4.0.1（MIT），shader 文件集（覆盖全部请求模式的最小集或全 36 文件，由计划阶段按 A4K-02 模式清单确定）作为 Flutter assets 打进 `mpv_kit_video`，copy-to-cache（绝对/正斜杠路径）+ per-file sha256 清单 + LICENSE 随包
+- [ ] **A4K-02**: 用户开关 + 模式 API：enable/disable + 模式选择（A/B/C + 二级 A+A/B+B/C+A × HQ/Fast）；每文件一条 `glsl-shaders-append`（逗号列表陷阱规避）；renderer 门控——软件后端返回 typed unsupported 状态，绝不静默无效
+- [ ] **A4K-03**: 自动档位：按源分辨率 + GPU 能力自动选强度档（S/M/L/VL/UL）；可独立回滚、正确性优先于自动档可用性（运行时成本高的方案允许在计划阶段拆分为独立 plan）
+- [ ] **A4K-04**: 三后端验证矩阵：Vulkan gpu-next / D3D11 gpu / GL gpu 各模式编译+渲染冒烟，帧预算参考官方（60fps→16ms）
+- [ ] **A4K-05**: example 面板 UI：模式切换/状态显示（含软件后端 unsupported 状态展示）
 
-### Release
+### RESZ 平滑分辨率切换调查（只调查，不实现）
 
-- [ ] **REL-01**: 三个包与 example 的版本及依赖约束更新为 `0.1.0-dev.5`，CHANGELOG 记录本里程碑改动
-- [ ] **REL-02**: 用户批准后发布 GitHub Release `v0.1.0-dev.5`（六个 LGPL bundle），用 `tools/pin_bundles.dart` 把 `bundles.dart` 钉到 dev.5，托管 CI 全绿
-- [ ] **REL-03**: 用户批准后将三个包的 0.1.0-dev.5 发布到 pub.dev，消费者路径验证通过
+- [x] **RESZ-01**: 证据抢救（**里程碑第一批工作，时间盒**）：zhongfly/mpv-winbuild GitHub Actions run `37941083740` 日志（~2027-01 过期）、构建配方 pin、mpv.exe 二进制自报信息（SHA256 `b9eef8b7…99e8`，内嵌 v0.41.0-1113-gfd9265a90）归档到 `.planning/research/resz-evidence/`
+- [ ] **RESZ-02**: 溯源验证链：上游 commit `fd9265a905` describe 核对 + 仓库配方 pin + 运行日志交叉验证 + Ghidra（`D:\ghidra_12.2_PUBLIC`）结构比对；产出"对应开源仓库"的验证结论（含不确定性限定）
+- [ ] **RESZ-03**: A/B 帧时间阶梯实验：扩展 `v0.1.2/resize_lab.dart.bak` 既有实验台，版本列对照（预构建 mpv.exe / mpv_kit 新基线），REAL-SWITCH 场景（不同分辨率视频来回切换），Anime4K 关闭态；量化两条路径（原生窗口 vs Flutter 纹理环）的帧时间差
+- [ ] **RESZ-04**: 技术细节系统性沉淀持久记忆 + 调查报告（成因假说、证据、修复方向建议）；**实现延后到未来专门工程计划**
+
+### Legal 合规
+
+- [ ] **LEGAL-01**: Anime4K MIT 合规：LICENSE + 版权署名随 shader 分发；NOTICE 更新（新增 Anime4K 条目）
+- [ ] **LEGAL-02**: 许可声明清偿：`packages/mpv_kit/README.md` 虚假 "LGPL-2.1-or-later" 声明修正为与实际构建（`-Dgpl=true` + libdvdcss/libaacs/libbdplus）一致；`.github/workflows/release.yml` 过期审计注释清理
+- [ ] **LEGAL-03**: RE 姿态文档：逆向派生代码不进任何发布产物（MIT 包 GPL 污染红线）、预构建二进制不再分发、调查证据仅本地保存
+
+### Release 发布
+
+- [ ] **REL-01**: 全部门禁绿后 GitHub Release（bundle 重新 pin + SHA256SUMS 自证流程）
+- [ ] **REL-02**: pub.dev 三包发布（仍逐次批准）
 
 ## Future Requirements
 
-- **SIZE-F1**: FFmpeg `--disable-filters` 加 mpv 实际依赖的 filter 白名单（风险最高，本里程碑未选；需完整格式矩阵覆盖后再议）
-- **SIZE-F2**: 在仅本地播放的前提下禁用网络协议和 Linux OpenSSL（用户决定保留网络）
+- **SIZE-F1**: FFmpeg `--disable-filters` + mpv 实际依赖 filter 白名单（风险最高，需完整格式矩阵覆盖后再议）
+- **SIZE-F2**: 仅本地播放前提下禁用网络协议和 Linux OpenSSL（用户决定保留网络）
 - **MEM-F1**: 8K 7680x4320 × 30 分钟门禁（UHD-02，延续自 v2.0）
+- **RESZ-F1**: 平滑分辨率切换的**实现**（依据 RESZ-01..04 调查结论的专门工程计划；候选方向：纹理环重分配优化 / 双环预分配 / 原生窗口路径）
+- **A4K-F1**: HDR/10-bit 内容的 Anime4K 支持
+- **A4K-F2**: 按内容类型自动选模式（区别于 A4K-03 的按分辨率/GPU 选强度档）
 
 ## Out of Scope
 
-| 项目 | 原因 |
-|------|------|
-| mpv_kit_video 原生渲染代码、渲染生命周期 | 用户明确要求保持不变 |
-| 移除 Windows shaderc/SPIRV-Cross（约 10 MiB） | 属于 D3D11 图形后端依赖，用户决定保持不变 |
-| `-Os` / `--enable-small` | 可能影响 4K/8K 满帧解码性能 |
-| 禁用 decoder/demuxer/BSF | 损害本地播放格式覆盖；部分 decoder 依赖 BSF |
-| 禁用 libavdevice/lavfi | 测试依赖 `av://lavfi` 测试源 |
-| 破坏性 API 变更 | 只增不破 |
+- **平滑分辨率切换的实现** — v0.1.8 只调查（RESZ-01..04）；实现留给未来专门工程计划（用户 2026-11-29 决定"不着急"）
+- **loop-playlist 次数 N** — 用户确认不做；主流产品只有三态循环（media_kit/Media3/VLC 一致）
+- **HDR-aware Anime4K** — A4K-F1
+- **按内容类型自动选模式** — A4K-F2（A4K-03 是按分辨率/GPU 选强度档，不是按内容选模式）
+- **RE 派生代码进入发布产物 / 预构建二进制再分发** — GPL 污染与许可红线（LEGAL-03）
+- **移动端（Android/iOS/web）** — 延续既有约束
+- **ADR-0004 常量/公共枚举变更** — reason 语法与 `MpvVideoBackend` 冻结
 
 ## Traceability
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BASE-01 | Phase 18 | Pending |
-| BASE-02 | Phase 18 | Pending |
-| BASE-03 | Phase 18 | Pending |
-| BASE-04 | Phase 18 | Pending |
-| BASE-05 | Phase 18 | Pending |
-| MEM-01 | Phase 19 | Pending |
-| MEM-02 | Phase 19 | Pending |
-| MEM-03 | Phase 19 | Pending |
-| MEM-04 | Phase 19 | Pending |
-| SIZE-01 | Phase 20 | Pending |
-| SIZE-02 | Phase 20 | Pending |
-| SIZE-03 | Phase 20 | Pending |
-| SIZE-04 | Phase 20 | Pending |
-| API-01 | Phase 21 | Pending |
-| API-02 | Phase 21 | Pending |
-| API-03 | Phase 21 | Pending |
-| API-04 | Phase 21 | Pending |
-| REL-01 | Phase 22 | Pending |
-| REL-02 | Phase 22 | Pending |
-| REL-03 | Phase 22 | Pending |
+| VENDOR-01 | Phase 23 | Complete |
+| VENDOR-02 | Phase 23 | Complete |
+| VENDOR-03 | Phase 23 | Complete |
+| VENDOR-04 | Phase 23 | Complete |
+| VENDOR-05 | Phase 23 | Pending |
+| VENDOR-06 | Phase 23 | Complete |
+| RESZ-01 | Phase 23（并行轨道，时间盒） | Complete |
+| LCYC-01 | Phase 24 | Pending |
+| LCYC-02 | Phase 24 | Pending |
+| PLIST-01 | Phase 25 | Pending |
+| PLIST-02 | Phase 25 | Pending |
+| PLIST-03 | Phase 25 | Pending |
+| PLIST-04 | Phase 25 | Pending |
+| PLIST-05 | Phase 25 | Pending |
+| A4K-01 | Phase 26 | Pending |
+| A4K-02 | Phase 26 | Pending |
+| A4K-03 | Phase 26 | Pending |
+| A4K-04 | Phase 26 | Pending |
+| A4K-05 | Phase 26 | Pending |
+| RESZ-02 | Phase 27 | Pending |
+| RESZ-03 | Phase 27 | Pending |
+| RESZ-04 | Phase 27 | Pending |
+| LEGAL-01 | Phase 28 | Pending |
+| LEGAL-02 | Phase 28 | Pending |
+| LEGAL-03 | Phase 28 | Pending |
+| REL-01 | Phase 28 | Pending |
+| REL-02 | Phase 28 | Pending |
 
-**Coverage:**
-- v3.1 requirements: 20 total
-- Mapped to phases: 20（Phase 18: 5 · Phase 19: 4 · Phase 20: 4 · Phase 21: 4 · Phase 22: 3）
-- Unmapped: 0
-- Duplicates: 0
-
----
-*Requirements defined: 2026-11-01*
-*Last updated: 2026-11-01 after roadmap creation (traceability filled)*
+**Coverage:** 27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。
