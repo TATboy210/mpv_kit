@@ -199,10 +199,12 @@ Order within session: soaks first (d3d11/vulkan/software, ~30-40 s each, `--vram
 
 ## Open Questions
 
-1. **SC5 gpu-renderer cache evidence form** — extend `render_d3d11_smoke.c` with a `gpu --cache-dir` scenario (new scenario in a non-frozen binary: allowed pattern) vs log-based assertion vs both. What we know: patch 0003 explicitly claims both-renderer cache sharing (vo_gpu_next layout); the existing test is gpu-next/Windows only. Recommendation: planner picks the minimal form; a log assertion on a hosted-windows `gpu` smoke run may suffice for SC5's "attach" while Phase 26 owns behavioral cache ownership.
-2. **Re-freeze manifest scope** — existing manifests cover 5 files; SC1 wording covers the golden face broadly (9 fixtures + binaries). Recommendation: Phase 24 writes one new manifest covering all 9 fixtures + harness + 5 golden .cc (supersession chain 12→14→14-rcc→17→24), using the same 5-line format.
-3. **HEVC 4K run inclusion** — the 17 band contains `uhd4k-hevc-1800-d3d11` under `MPV_KIT_REQUIRE_HWDEC=d3d11va`; ROADMAP SC3 names only "4K 30 分钟零丢帧 + 100 轮 soak". Recommendation: include it (band completeness; it is the only run exercising the zero-copy decode path at 4K on the new dylib) — but it is the planner's cost/scope call.
-4. **Whether SC3 compares to P4 band rows at all** — P4 ran a non-rendered variant on a 0.41-era dylib; P17's rendered rows are the like-for-like base. Recommendation: compare against P17 rows primarily; cite P4 for the metric-gate definitions only.
+All four resolved during planning (24-01/24-02 PLAN decisions); kept for the research trail.
+
+1. **(RESOLVED → 24-01 Task 3 (5)/(6), ledger W8)** SC5 gpu-renderer cache evidence form — minimal form taken per CONTEXT discretion: gpu-next behavioral side = CI `render_d3d11_smoke_cache` green; gpu side = log-based proof (CI `render_d3d11_smoke_gpu` + release-run gpu variant lines + patch-0003 context-layer argument). No smoke extension (protected read-only surface forbids touching native/tests/); Phase 26 owns behavioral cache ownership. Discretion record filed as W8 in expected-differences.md.
+2. **(RESOLVED → 24-01 Task 2)** Re-freeze manifest scope — one new manifest `golden-freeze-24.sha256` covering all 9 fixtures + harness + 5 golden .cc, supersession chain 12→14→14-rcc→17→24, same `<sha> *<path>` format; the 5 rows shared with golden-freeze-17.sha256 must be byte-identical (regenerations = 0).
+3. **(RESOLVED → 24-02 Task 3 (1)c)** HEVC 4K run inclusion — included: `uhd4k-hevc-1800-d3d11` under `MPV_KIT_REQUIRE_HWDEC=d3d11va` with positive + negative legs (hwdec-neg via session wrapper), the only 4K zero-copy decode run on the new dylib.
+4. **(RESOLVED → 24-02 Task 3 (2), VER-04)** Whether SC3 compares to P4 band rows — comparison base is P17 VER-04 (like-for-like rendered rows); P4 doc cited for metric-gate definitions only.
 
 ## Sources
 
