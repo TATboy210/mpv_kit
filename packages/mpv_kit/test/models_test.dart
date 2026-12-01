@@ -53,16 +53,158 @@ void main() {
     });
   });
 
-  test('MpvPlaylistEntry.fromNode', () {
-    final e = MpvPlaylistEntry.fromNode({
-      'filename': 'a.mkv',
-      'title': 'A',
-      'current': true,
-      'id': 7,
+  group('MpvPlaylistEntry', () {
+    test('fromNode parses every documented field', () {
+      final e = MpvPlaylistEntry.fromNode({
+        'filename': 'a.mkv',
+        'title': 'A',
+        'current': true,
+        'playing': true,
+        'duration': 12.5,
+        'id': 7,
+      });
+      expect(e.filename, 'a.mkv');
+      expect(e.title, 'A');
+      expect(e.current, isTrue);
+      expect(e.isCurrent, isTrue);
+      expect(e.playing, isTrue);
+      expect(e.duration, const Duration(milliseconds: 12500));
+      expect(e.id, 7);
     });
-    expect((e.filename, e.title, e.current, e.id), ('a.mkv', 'A', true, 7));
-    final empty = MpvPlaylistEntry.fromNode(const {});
-    expect((empty.filename, empty.current, empty.id), ('', false, null));
+
+    test('fromNode is honestly empty when fields are omitted', () {
+      final empty = MpvPlaylistEntry.fromNode(const {});
+      expect(empty.filename, '');
+      expect(empty.title, isNull);
+      expect(empty.current, isFalse);
+      expect(empty.isCurrent, isFalse);
+      expect(empty.playing, isFalse);
+      expect(empty.duration, isNull);
+      expect(empty.id, isNull);
+    });
+
+    test('fromNode tolerates wrong types, negative, non-finite, and '
+        'overflowing numbers without throwing', () {
+      final bad = MpvPlaylistEntry.fromNode({
+        'filename': 123,
+        'title': 456,
+        'current': 'yes',
+        'playing': 1,
+        'duration': 'soon',
+        'id': 'seven',
+      });
+      expect(bad.filename, '');
+      expect(bad.title, isNull);
+      expect(bad.current, isFalse);
+      expect(bad.isCurrent, isFalse);
+      expect(bad.playing, isFalse);
+      expect(bad.duration, isNull);
+      expect(bad.id, isNull);
+
+      for (final hostile in <Object?>[
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+        -0.001,
+        -5.0,
+        1e305,
+        1e20,
+      ]) {
+        final e = MpvPlaylistEntry.fromNode({
+          'filename': 'f.mkv',
+          'duration': hostile,
+          'id': hostile,
+        });
+        expect(e.duration, isNull, reason: 'hostile duration $hostile');
+        if (hostile is double && (!hostile.isFinite || hostile.abs() > 1e19)) {
+          expect(e.id, isNull, reason: 'hostile id $hostile');
+        }
+      }
+
+      // Zero duration is finite and non-negative.
+      final zero = MpvPlaylistEntry.fromNode({
+        'filename': 'z.mkv',
+        'duration': 0.0,
+      });
+      expect(zero.duration, Duration.zero);
+    });
+
+    test('value equality, hashCode, and toString', () {
+      const a = MpvPlaylistEntry(
+        filename: 'a.mkv',
+        title: 'A',
+        current: true,
+        playing: true,
+        duration: Duration(seconds: 5),
+        id: 7,
+      );
+      const b = MpvPlaylistEntry(
+        filename: 'a.mkv',
+        title: 'A',
+        current: true,
+        playing: true,
+        duration: Duration(seconds: 5),
+        id: 7,
+      );
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(
+        a.toString(),
+        contains('MpvPlaylistEntry(a.mkv, title: A, current, playing'),
+      );
+      expect(
+        a,
+        isNot(
+          const MpvPlaylistEntry(
+            filename: 'a.mkv',
+            title: 'A',
+            current: true,
+            playing: false,
+            duration: Duration(seconds: 5),
+            id: 7,
+          ),
+        ),
+      );
+      expect(
+        a,
+        isNot(
+          const MpvPlaylistEntry(
+            filename: 'a.mkv',
+            title: 'A',
+            current: true,
+            playing: true,
+            duration: Duration(seconds: 6),
+            id: 7,
+          ),
+        ),
+      );
+      expect(
+        a,
+        isNot(
+          const MpvPlaylistEntry(
+            filename: 'a.mkv',
+            title: 'A',
+            current: false,
+            playing: true,
+            duration: Duration(seconds: 5),
+            id: 7,
+          ),
+        ),
+      );
+      expect(
+        a,
+        isNot(
+          const MpvPlaylistEntry(
+            filename: 'a.mkv',
+            title: 'A',
+            current: true,
+            playing: true,
+            duration: Duration(seconds: 5),
+            id: 8,
+          ),
+        ),
+      );
+    });
   });
 
   test('MpvChapter.fromNode converts seconds to Duration', () {

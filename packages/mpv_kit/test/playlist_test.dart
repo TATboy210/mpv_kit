@@ -318,4 +318,50 @@ void main() {
       },
     );
   });
+
+  group('PLIST-04 MpvPlaylistEntry metadata (real libmpv)', () {
+    test('populates title, isCurrent, playing, and id while keeping duration '
+        'honestly null even when Player.duration is non-zero', () async {
+      final player = _newHeadlessPlayer();
+      addTearDown(player.dispose);
+
+      await player.openPlaylist([wavA, wavB], startIndex: 0);
+      await _until(player.idle, (v) => !v);
+      await _until(player.duration, (d) => d > Duration.zero);
+
+      player.mpv.setProperty('playlist/0/title', 'Custom Title');
+      final list = await _until(
+        player.playlist,
+        (l) =>
+            l.length == 2 &&
+            l[0].title == 'Custom Title' &&
+            l[0].isCurrent &&
+            l[0].playing,
+      );
+
+      final first = list[0];
+      final second = list[1];
+
+      expect(first.filename, wavA);
+      expect(first.title, 'Custom Title');
+      expect(first.current, isTrue);
+      expect(first.isCurrent, isTrue);
+      expect(first.playing, isTrue);
+      expect(first.id, isNotNull);
+      // D-03: mpv 0.42 playlist/N nodes do not carry duration; never
+      // fabricate it from Player.duration.
+      expect(player.duration.value, greaterThan(Duration.zero));
+      expect(first.duration, isNull);
+
+      expect(second.filename, wavB);
+      expect(second.title, isNull);
+      expect(second.current, isFalse);
+      expect(second.isCurrent, isFalse);
+      expect(second.playing, isFalse);
+      expect(second.duration, isNull);
+      expect(second.id, isNotNull);
+      expect(second.id, isNot(first.id));
+      expect(first, isNot(second));
+    });
+  });
 }

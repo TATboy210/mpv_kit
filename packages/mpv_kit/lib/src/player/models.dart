@@ -108,27 +108,90 @@ final class MpvPlaylistEntry {
     this.title,
     this.current = false,
     this.id,
+    this.playing = false,
+    this.duration,
   });
 
-  /// Parses one `playlist` node.
+  /// Parses one `playlist` node without throwing on missing or malformed
+  /// fields.
+  ///
+  /// Missing or non-string `filename` becomes `''`; missing or non-string
+  /// `title` becomes `null`; non-boolean `current`/`playing` become `false`;
+  /// missing, negative, non-finite, or overflowing `duration` becomes `null`.
   factory MpvPlaylistEntry.fromNode(Map<String, Object?> m) => MpvPlaylistEntry(
-    filename: m['filename'] as String? ?? '',
-    title: m['title'] as String?,
+    filename: m['filename'] is String ? m['filename'] as String : '',
+    title: m['title'] is String ? m['title'] as String : null,
     current: m['current'] == true,
+    playing: m['playing'] == true,
+    duration: _nonNegativeDuration(m['duration']),
     id: _int(m['id']),
   );
 
   /// File name or URL as added to the playlist.
   final String filename;
 
-  /// Title, if the file or entry provides one.
+  /// Title (`playlist/N/title`), or `null` when mpv does not provide one.
   final String? title;
 
-  /// Whether this entry is the one being played.
+  /// Whether this entry is the current playlist entry (`playlist/N/current`,
+  /// matching `playlist-current-pos`).
+  ///
+  /// Distinct from [playing], which is only `true` during the
+  /// `start-file`..`end-file` playback window.
   final bool current;
 
-  /// Stable playlist entry id (`playlist/N/id`).
+  /// Alias for [current] (`playlist/N/current`, matching
+  /// `playlist-current-pos`).
+  ///
+  /// Distinct from [playing], which reflects `playlist-playing-pos`.
+  bool get isCurrent => current;
+
+  /// Whether this entry is actively playing (`playlist/N/playing`, matching
+  /// `playlist-playing-pos`).
+  ///
+  /// Only `true` while mpv is loading, playing, or unloading this entry
+  /// (`start-file`..`end-file`); `false` while idle or when only
+  /// `playlist-current-pos` points here.
+  final bool playing;
+
+  /// Entry duration, when the input node carries a finite non-negative duration
+  /// in seconds.
+  ///
+  /// mpv 0.42's `playlist/N` property node does not include a `duration` key,
+  /// so this field is honestly `null` in live libmpv snapshots and is never
+  /// fabricated from `Player.duration`. Read `Player.duration` for the
+  /// currently loaded file's duration.
+  final Duration? duration;
+
+  /// Opaque, instance-scoped playlist entry id (`playlist/N/id`).
+  ///
+  /// Automatically assigned and unique only for the lifetime of a single mpv
+  /// core instance; do not persist across sessions or compare across instances.
   final int? id;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MpvPlaylistEntry &&
+      other.filename == filename &&
+      other.title == title &&
+      other.current == current &&
+      other.playing == playing &&
+      other.duration == duration &&
+      other.id == id;
+
+  @override
+  int get hashCode =>
+      Object.hash(filename, title, current, playing, duration, id);
+
+  @override
+  String toString() =>
+      'MpvPlaylistEntry($filename'
+      '${title == null ? '' : ', title: $title'}'
+      '${current ? ', current' : ''}'
+      '${playing ? ', playing' : ''}'
+      '${duration == null ? '' : ', duration: $duration'}'
+      '${id == null ? '' : ', id: $id'}'
+      ')';
 }
 
 /// `chapter-list/N`。
@@ -470,9 +533,15 @@ enum MpvReplayGain {
   final String value;
 }
 
+/// Largest IEEE 754 double strictly below `2^63` (signed 64-bit int bound).
+const _maxInt64Double = 9223372036854774784.0;
+const _minInt64Double = -9223372036854775808.0;
+
 int? _int(Object? v) => switch (v) {
   final int i => i,
-  final double d => d.round(),
+  final double d
+      when d.isFinite && d >= _minInt64Double && d <= _maxInt64Double =>
+    d.round(),
   _ => null,
 };
 
@@ -482,9 +551,21 @@ Duration? _duration(Object? v) => switch (v) {
   _ => null,
 };
 
-/// 有限秒数 → Duration；NaN/inf（`round()` 会抛错）返回 null。
-Duration? _finiteDuration(Object? v) =>
-    v is num && v.isFinite ? _duration(v) : null;
+/// 有限秒数 → Duration；NaN/inf 或微秒换算溢出（`round()` 会抛错）返回 null。
+Duration? _finiteDuration(Object? v) {
+  if (v is! num || !v.isFinite) return null;
+  final us = v * 1e6;
+  if (!us.isFinite || us < _minInt64Double || us > _maxInt64Double) return null;
+  return Duration(microseconds: us.round());
+}
+
+/// 有限非负秒数 → Duration；缺失、负值、NaN/inf 或微秒换算溢出均返回 null。
+Duration? _nonNegativeDuration(Object? v) {
+  if (v is! num || !v.isFinite || v < 0) return null;
+  final us = v * 1e6;
+  if (!us.isFinite || us > _maxInt64Double) return null;
+  return Duration(microseconds: us.round());
+}
 
 /// 非负整数；负数（只可能来自损坏的 node）与 NaN/inf 返回 null。
 int? _nonNegativeInt(Object? v) => switch (v) {
