@@ -12,10 +12,14 @@
     verification and full-snapshot reconcile. Concurrent mpv changes (eof
     advance, `end-file(redirect)` rewrites, `autocreate-playlist`
     expansion, coalesced notifications) and stale or cross-instance ids
-    reconcile benignly and return `false` — they never throw at user code
-    and never remove the wrong entry; at most one bounded retry. Calling
-    it on a disposed `Player` throws `StateError` like every other
-    command.
+    reconcile benignly and return `false`, never throwing at user code; at
+    most one bounded retry. mpv has no id-taking remove, so the
+    pre-command check compresses but cannot close the race: a concurrent
+    rewrite landing inside the final dispatch hop can still remove the
+    entry that shifted into the resolved index — collateral detection
+    downgrades such calls to `false` when another known entry vanished in
+    the same hop. Calling it on a disposed `Player` throws `StateError`
+    like every other command.
   - `Player.playlistPlayingIndex` — the `playlist-playing-pos` state (-1
     outside the `start-file`..`end-file` window), distinct from the
     `playlistIndex` cursor.

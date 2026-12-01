@@ -334,8 +334,16 @@ final class MpvPlaylistCurrentChanged extends MpvPlaylistEvent {
   /// Cursor index now, -1 when the playlist is empty.
   final int index;
 
-  /// Opaque instance-scoped id of the entry at [index], null when the entry
-  /// is unknown (empty playlist / out of range).
+  /// Best-effort opaque instance-scoped id of the entry at [index].
+  ///
+  /// Resolved against the player's most recently observed playlist snapshot
+  /// when the event was built. While a fresher `playlist` property is still
+  /// in flight (redirect index shifts, coalesced notifications) it can
+  /// briefly correspond to the entry that *used to* sit at [index]. Null
+  /// when the projection has no entry there (empty playlist / out of
+  /// range) or the snapshot predates id assignment. Ids are valid only for
+  /// the lifetime of the emitting player instance (see
+  /// [MpvPlaylistEntry.id]).
   final int? playlistEntryId;
 
   @override
@@ -377,7 +385,18 @@ final class MpvPlaylistPlayingChanged extends MpvPlaylistEvent {
   /// end-file, stop and playlist end).
   final int index;
 
-  /// Opaque instance-scoped id of the entry at [index], null when unknown.
+  /// Best-effort opaque instance-scoped id of the playing entry.
+  ///
+  /// Resolved against the player's most recently observed playlist
+  /// snapshot, with a fallback to the id recorded from the `start-file`
+  /// that opened the playing window. Two honest caveats: the snapshot may
+  /// lag the core (redirect index shifts, coalesced notifications), so the
+  /// id can briefly correspond to the entry that *used to* be at [index];
+  /// and the `end-file(redirect)` backfill event carries `index == -1`
+  /// together with the id of the entry the redirect just replaced — a
+  /// non-null id therefore does not imply a valid [index]. Null when
+  /// neither source knows it. Ids are valid only for the lifetime of the
+  /// emitting player instance (see [MpvPlaylistEntry.id]).
   final int? playlistEntryId;
 
   /// The `end-file` reason recorded immediately before this change, when
