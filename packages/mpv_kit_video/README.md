@@ -134,6 +134,40 @@ diagnostics. It never falls back: if that API cannot be used, `create` throws `r
 [ADR 0004](https://github.com/TATboy210/mpv_kit/blob/main/docs/adr/0004-render-backend-reporting.md)
 for the `reason` grammar and the exact semantics.
 
+## Anime4K
+
+`mpv_kit_video` bundles the 14-file Anime4K v4.0.1 GLSL covering set (extracted
+into a per-user cache with per-file SHA-256 verification) and exposes the gated
+`Anime4k` facade plus opt-in `Anime4kAutoTier`:
+
+```dart
+final anime4k = Anime4k(player, video);
+await anime4k.enable(Anime4kMode.a); // defaults to Anime4kVariant.fast
+await anime4k.disable();
+
+final autoTier = Anime4kAutoTier(anime4k, player, video);
+autoTier.start(); // opt-in (off by default); stop() restores the pre-start chain
+await autoTier.stop();
+```
+
+* **Renderer constraint (no silent degradation):** Anime4K requires a GPU
+  renderer (`gpu-next` or `gpu` on Vulkan, D3D11, or OpenGL). On the software
+  renderer — or whenever `controller.reason` does not identify a known GPU API
+  — `enable()`, `disable()`, and `status()` return a typed unsupported
+  `Anime4kStatus` (`supported: false`) and never write `glsl-shaders`.
+* **Presets and tier vocabulary:** `Anime4kVariant.fast` (manual default) maps
+  to upstream Anime4K v4.0.1's low-end preset and `Anime4kVariant.hq` maps to
+  the high-end preset. Upstream `S/M/L/VL/UL` terms describe the single-stage
+  CNN cost model; all 12 official chains (`a`, `b`, `c`, `aa`, `bb`, `ca` ×
+  `fast`/`hq`) use the vendored 14-file S/M/VL set.
+* **Opt-in auto-tier:** `Anime4kAutoTier` performs zero writes until `start()`
+  is called, conservatively selects `fast` on integrated/Apple-MoltenVK/unknown
+  GPUs and stays off on 4K+ sources, restores the pre-start manual chain on
+  `stop()`, and permanently disables itself if external code modifies
+  `glsl-shaders`.
+* **Third-party provenance:** upstream tag, archive SHA-256, and license details
+  for the vendored Anime4K shaders are recorded in `third_party/README.md`.
+
 ## Diagnostics
 
 * `controller.events` — `MpvVideoEvent`s: `resize`, `idle`, `active`,
@@ -152,5 +186,6 @@ libmpv itself is loaded by `mpv_kit` (bundled binaries or
 
 ## License
 
-MIT for this package. Vendored Vulkan-Headers (Apache-2.0 OR MIT) and volk
-(MIT) are listed in `third_party/README.md`.
+MIT for this package. Vendored Vulkan-Headers (Apache-2.0 OR MIT), volk (MIT),
+and Anime4K v4.0.1 GLSL shaders (MIT; AutoDownscalePre: Unlicense) are listed
+in `third_party/README.md`.

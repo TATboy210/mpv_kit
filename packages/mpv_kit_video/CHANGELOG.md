@@ -1,3 +1,36 @@
+## 0.1.8
+
+- Added (`Anime4k` facade): gated `enable`, `disable`, and `status` API for
+  Anime4K v4.0.1 shader chains (`packages/mpv_kit_video/lib/src/anime4k/anime4k.dart`,
+  exported from `mpv_kit_video.dart`). Gates on both `controller.backend` and
+  the ADR 0004 `controller.reason` first token: the software renderer and
+  empty/unknown reasons return a typed unsupported `Anime4kStatus` without
+  writing `glsl-shaders` (no silent degradation). Manual `enable()` defaults to
+  `Anime4kVariant.fast` (upstream low-end preset; `Anime4kVariant.hq` maps to
+  the high-end preset, while upstream S/M/L/VL/UL describes the single-stage
+  cost model rather than additional executable preset chains). Chains are
+  applied atomically via `MPV_FORMAT_NODE` array writes with immediate live
+  read-back verification (`Anime4kApplyException` on mismatch).
+- Added (`Anime4kAutoTier` and `Anime4kAutoPolicy`): opt-in automatic tier
+  selection driven by `Player.videoParams` (off by default — zero writes before
+  `start()`; `Player` constructor untouched because renderer gating requires
+  `MpvVideoController`). Uses a conservative pure strategy (unknown/integrated/
+  Apple-MoltenVK GPUs -> `fast`, discrete GeForce/Radeon RX/Arc -> `hq`, 4K+
+  sources -> off, upscale ratio < 2x -> primary modes only), independently
+  restores the pre-`start()` manual chain (or clears it) on `stop()`, swallows
+  benign tick races without dropping the subscription, and permanently disables
+  automation when external code writes `glsl-shaders`.
+- Added (`Anime4kShaderStore`): vendored the 14-file Anime4K v4.0.1 covering
+  set (`assets/anime4k/` + `LICENSE` + `MANIFEST.txt`, provenance in
+  `third_party/README.md`) with per-file SHA-256 verified copy-to-cache to
+  absolute forward-slash per-user paths and partial-failure rollback cleanup.
+  Verified end-to-end on Windows (RTX 4060, `vulkan (gpu-next)`): 6/6 Mode A
+  Fast shaders loaded at 60 fps with `gpu-shader-cache-dir` populated and empty
+  read-back after disable.
+- Added (dependency): `crypto: ^3.0.8` in `mpv_kit_video` for runtime SHA-256
+  manifest verification (`mpv_kit_libs`'s `bundle.dart` helper is build-hook
+  internal and not exported).
+
 ## 0.1.7
 
 - Changed: `MpvVideo` with the default `BoxFit.contain` renders into the whole
