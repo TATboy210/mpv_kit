@@ -1252,6 +1252,25 @@ final class Player {
   /// for the next decoder (mpv reinitialises the current one).
   void setHardwareDecoding(String mode) => mpv.setPropertyString('hwdec', mode);
 
+  // --- Anime4K -----------------------------------------------------------
+
+  /// Atomically replaces the active `glsl-shaders` chain via an
+  /// `MPV_FORMAT_NODE` array (separator-free, whole-list replace).
+  ///
+  /// Every entry in [shaderPaths] must be an absolute forward-slash path
+  /// (`config=no` disables `~~/` expansion). Switching chains replaces the
+  /// entire list in one call (implicitly clearing the previous chain).
+  ///
+  /// Software renderers silently ignore `glsl-shaders`; callers must check
+  /// [Anime4kGate.resolve] first (or use the `mpv_kit_video` facade).
+  void setAnime4kChain(List<String> shaderPaths) =>
+      mpv.setProperty('glsl-shaders', shaderPaths);
+
+  /// Clears `glsl-shaders` by writing an empty `MPV_FORMAT_NODE` array
+  /// (whole-list replace, without action-string commands).
+  void clearAnime4kChain() =>
+      mpv.setProperty('glsl-shaders', const <String>[]);
+
   /// Current frame as raw pixels (`screenshot-raw`). With
   /// [includeSubtitles] the subtitles are drawn in (video resolution).
   Future<MpvScreenshot?> screenshot({bool includeSubtitles = false}) async {

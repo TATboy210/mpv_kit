@@ -1,5 +1,15 @@
 ## 0.1.8
 
+- Added the Anime4K typed API (additive only; existing signatures unchanged):
+  - `Anime4kMode`, `Anime4kVariant`, `Anime4kChain` (12 upstream-verified
+    v4.0.1 const chains with duplicate-free validation) and `Anime4kGate` /
+    `Anime4kGateDecision` (pure-Dart renderer gate rejecting software and
+    unknown renderers without guessing).
+  - `Player.setAnime4kChain(shaderPaths)` and `Player.clearAnime4kChain()` —
+    atomic whole-chain replace and clear via `MPV_FORMAT_NODE` node-array
+    writes to `glsl-shaders` (separator-free, no string joining or action
+    strings).
+
 - Added the playlist API (additive only; existing signatures unchanged):
   - `Player.insertAt(index, url, {play})`, `Player.insertNext(url, {play})`,
     `Player.insertPrevious(url, {play})` and `Player.appendPlay(url)` —
