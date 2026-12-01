@@ -731,4 +731,387 @@ void main() {
       });
     });
   });
+
+  group('MpvPlaylistEvent value semantics', () {
+    const a = MpvPlaylistEntry(filename: 'a.mkv', id: 1);
+    const b = MpvPlaylistEntry(filename: 'b.mkv', id: 2);
+    const c = MpvPlaylistEntry(filename: 'c.mkv', id: 3);
+
+    MpvPlaylistEntry entryWith(String filename, {int? id, String? title}) =>
+        MpvPlaylistEntry.fromNode({
+          'filename': filename,
+          'id': ?id,
+          'title': ?title,
+        });
+
+    test('entries added/removed compare by content and copy defensively', () {
+      final mutable = [a, b];
+      final e1 = MpvPlaylistEntriesAdded(entries: mutable, snapshot: mutable);
+      mutable.add(c);
+      expect(
+        e1.entries,
+        hasLength(2),
+        reason: 'snapshot is copied unmodifiable',
+      );
+
+      final e2 = MpvPlaylistEntriesAdded(entries: [a, b], snapshot: [a, b]);
+      expect(e1, equals(e2));
+      expect(e1.hashCode, e2.hashCode);
+      expect(e1, isNot(MpvPlaylistEntriesAdded(entries: [a], snapshot: [a])));
+      expect(e1.toString(), contains('MpvPlaylistEntriesAdded'));
+
+      final r1 = MpvPlaylistEntriesRemoved(entries: [b], snapshot: [a]);
+      final r2 = MpvPlaylistEntriesRemoved(entries: [b], snapshot: [a]);
+      expect(r1, equals(r2));
+      expect(r1.hashCode, r2.hashCode);
+      expect(r1, isNot(e1));
+      expect(r1.toString(), contains('MpvPlaylistEntriesRemoved'));
+    });
+
+    test('reordered, entry updated compare by value', () {
+      final r1 = MpvPlaylistReordered(snapshot: [b, a]);
+      final r2 = MpvPlaylistReordered(snapshot: [b, a]);
+      expect(r1, equals(r2));
+      expect(r1.hashCode, r2.hashCode);
+      expect(r1, isNot(MpvPlaylistReordered(snapshot: [a, b])));
+      expect(r1.toString(), contains('MpvPlaylistReordered'));
+
+      const u1 = MpvPlaylistEntryUpdated(previous: a, entry: b);
+      const u2 = MpvPlaylistEntryUpdated(previous: a, entry: b);
+      expect(u1, equals(u2));
+      expect(u1.hashCode, u2.hashCode);
+      expect(u1, isNot(const MpvPlaylistEntryUpdated(previous: b, entry: a)));
+      expect(u1.toString(), contains('MpvPlaylistEntryUpdated'));
+    });
+
+    test('current/playing changed compare position and id fields', () {
+      const c1 = MpvPlaylistCurrentChanged(
+        previousIndex: 0,
+        index: 1,
+        playlistEntryId: 7,
+      );
+      const c2 = MpvPlaylistCurrentChanged(
+        previousIndex: 0,
+        index: 1,
+        playlistEntryId: 7,
+      );
+      expect(c1, equals(c2));
+      expect(c1.hashCode, c2.hashCode);
+      expect(
+        c1,
+        isNot(const MpvPlaylistCurrentChanged(previousIndex: 0, index: 1)),
+      );
+      expect(c1.toString(), contains('MpvPlaylistCurrentChanged'));
+      expect(c1.toString(), contains('id: 7'));
+
+      const p1 = MpvPlaylistPlayingChanged(
+        previousIndex: 0,
+        index: -1,
+        playlistEntryId: 7,
+        endReason: EndFileReason.redirect,
+      );
+      const p2 = MpvPlaylistPlayingChanged(
+        previousIndex: 0,
+        index: -1,
+        playlistEntryId: 7,
+        endReason: EndFileReason.redirect,
+      );
+      expect(p1, equals(p2));
+      expect(p1.hashCode, p2.hashCode);
+      expect(
+        p1,
+        isNot(
+          const MpvPlaylistPlayingChanged(
+            previousIndex: 0,
+            index: -1,
+            playlistEntryId: 7,
+            endReason: EndFileReason.eof,
+          ),
+        ),
+      );
+      expect(p1.toString(), contains('MpvPlaylistPlayingChanged'));
+      expect(p1.toString(), contains('endReason'));
+    });
+
+    test('a sealed switch can enumerate every event kind', () {
+      final events = <MpvPlaylistEvent>[
+        MpvPlaylistEntriesAdded(entries: [a], snapshot: [a]),
+        MpvPlaylistEntriesRemoved(entries: [b], snapshot: [a]),
+        MpvPlaylistReordered(snapshot: [b, a]),
+        MpvPlaylistEntryUpdated(
+          previous: a,
+          entry: entryWith('a.mkv', id: 1, title: 'T'),
+        ),
+        const MpvPlaylistCurrentChanged(previousIndex: -1, index: 0),
+        const MpvPlaylistPlayingChanged(previousIndex: -1, index: 0),
+      ];
+      final kinds = <String>{};
+      for (final e in events) {
+        switch (e) {
+          case MpvPlaylistEntriesAdded():
+            kinds.add('added');
+          case MpvPlaylistEntriesRemoved():
+            kinds.add('removed');
+          case MpvPlaylistReordered():
+            kinds.add('reordered');
+          case MpvPlaylistEntryUpdated():
+            kinds.add('updated');
+          case MpvPlaylistCurrentChanged():
+            kinds.add('current');
+          case MpvPlaylistPlayingChanged():
+            kinds.add('playing');
+        }
+      }
+      expect(kinds, hasLength(6));
+    });
+  });
+
+  group('Player.diffPlaylistSnapshotsForTesting', () {
+    MpvPlaylistEntry e(
+      String filename, {
+      int? id,
+      String? title,
+      double? duration,
+    }) => MpvPlaylistEntry.fromNode({
+      'filename': filename,
+      'id': ?id,
+      'title': ?title,
+      'duration': ?duration,
+    });
+
+    test(
+      'empty to populated yields one EntriesAdded with the full snapshot',
+      () {
+        final current = [e('a.mkv', id: 1), e('b.mkv', id: 2)];
+        final events = Player.diffPlaylistSnapshotsForTesting(
+          previous: const [],
+          current: current,
+        );
+        expect(events, hasLength(1));
+        final added = events.single as MpvPlaylistEntriesAdded;
+        expect(added.entries.map((e) => e.filename), ['a.mkv', 'b.mkv']);
+        // The snapshot is copied unmodifiable, so it is content-equal but not
+        // the same instance.
+        expect(added.snapshot, equals(current));
+        expect(
+          () => added.snapshot.add(e('z.mkv', id: 9)),
+          throwsUnsupportedError,
+        );
+      },
+    );
+
+    test('removal yields EntriesRemoved with the vanished entry', () {
+      final events = Player.diffPlaylistSnapshotsForTesting(
+        previous: [e('a.mkv', id: 1), e('b.mkv', id: 2)],
+        current: [e('a.mkv', id: 1)],
+      );
+      expect(events, hasLength(1));
+      final removed = events.single as MpvPlaylistEntriesRemoved;
+      expect(removed.entries.single.id, 2);
+      expect(removed.snapshot, hasLength(1));
+    });
+
+    test('same id set in a new order yields exactly one Reordered', () {
+      final events = Player.diffPlaylistSnapshotsForTesting(
+        previous: [e('a.mkv', id: 1), e('b.mkv', id: 2), e('c.mkv', id: 3)],
+        current: [e('c.mkv', id: 3), e('b.mkv', id: 2), e('a.mkv', id: 1)],
+      );
+      expect(events, hasLength(1));
+      expect(events.single, isA<MpvPlaylistReordered>());
+    });
+
+    test(
+      'redirect: vanished old id plus a new id batch emits Removed then Added',
+      () {
+        final events = Player.diffPlaylistSnapshotsForTesting(
+          previous: [e('list.m3u', id: 10)],
+          current: [e('w1.wav', id: 11), e('w2.wav', id: 12)],
+        );
+        expect(events, hasLength(2));
+        final removed = events[0] as MpvPlaylistEntriesRemoved;
+        final added = events[1] as MpvPlaylistEntriesAdded;
+        expect(removed.entries.single.filename, 'list.m3u');
+        expect(added.entries.map((e) => e.filename), ['w1.wav', 'w2.wav']);
+      },
+    );
+
+    test('same-id metadata changes emit EntryUpdated per entry', () {
+      final events = Player.diffPlaylistSnapshotsForTesting(
+        previous: [e('a.mkv', id: 1), e('b.mkv', id: 2)],
+        current: [
+          e('a.mkv', id: 1, title: 'Alpha'),
+          e('b.mkv', id: 2, duration: 3.5),
+        ],
+      );
+      final updates = events.whereType<MpvPlaylistEntryUpdated>().toList();
+      expect(updates, hasLength(2));
+      expect(updates[0].previous.title, isNull);
+      expect(updates[0].entry.title, 'Alpha');
+      expect(updates[1].previous.duration, isNull);
+      expect(updates[1].entry.duration, const Duration(milliseconds: 3500));
+    });
+
+    test('identical snapshots and flag-only flips yield no events', () {
+      final list = [e('a.mkv', id: 1, title: 'T')];
+      expect(
+        Player.diffPlaylistSnapshotsForTesting(previous: list, current: list),
+        isEmpty,
+      );
+      expect(
+        Player.diffPlaylistSnapshotsForTesting(
+          previous: list,
+          current: List.of(list),
+        ),
+        isEmpty,
+      );
+      // current/playing flag flips are carried by the typed position events,
+      // not by EntryUpdated.
+      final flipped = [
+        MpvPlaylistEntry.fromNode({
+          'filename': 'a.mkv',
+          'id': 1,
+          'title': 'T',
+          'current': true,
+          'playing': true,
+        }),
+      ];
+      expect(
+        Player.diffPlaylistSnapshotsForTesting(
+          previous: list,
+          current: flipped,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('id-less entries fall back to position pairing and never throw', () {
+      // Same position pairs up; the appended id-less entry is new.
+      var events = Player.diffPlaylistSnapshotsForTesting(
+        previous: [e('a.mkv'), e('b.mkv')],
+        current: [e('a.mkv'), e('b.mkv'), e('c.mkv')],
+      );
+      expect(events, hasLength(1));
+      expect(events.single, isA<MpvPlaylistEntriesAdded>());
+
+      // Swapping id-less entries cannot be detected as a reorder: positional
+      // keys are identical in both snapshots. The fallback instead honestly
+      // reports what each position now holds — never throwing.
+      events = Player.diffPlaylistSnapshotsForTesting(
+        previous: [e('a.mkv'), e('b.mkv')],
+        current: [e('b.mkv'), e('a.mkv')],
+      );
+      expect(events.whereType<MpvPlaylistReordered>(), isEmpty);
+      expect(
+        events.whereType<MpvPlaylistEntryUpdated>().map(
+          (u) => (u.previous.filename, u.entry.filename),
+        ),
+        containsAllInOrder([('a.mkv', 'b.mkv'), ('b.mkv', 'a.mkv')]),
+      );
+
+      // A real id equal to a list position must not collide with the
+      // positional fallback keys.
+      events = Player.diffPlaylistSnapshotsForTesting(
+        previous: [e('x.mkv'), e('y.mkv', id: 1)],
+        current: [e('x.mkv'), e('y.mkv', id: 1), e('z.mkv', id: 2)],
+      );
+      expect(
+        events.whereType<MpvPlaylistEntriesRemoved>(),
+        isEmpty,
+        reason: 'pos-keyed x must not be considered removed by the id=1 entry',
+      );
+    });
+  });
+
+  group('Player.applyPlaylistMoveForTesting (playlist-move paradox)', () {
+    test(
+      'forward move paradox: index1 < index2 lands before the target entry',
+      () {
+        expect(
+          Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 0, 2),
+          ['B', 'A', 'C', 'D'],
+          reason: 'A lands at index 1, not 2 — inserted before the original C',
+        );
+      },
+    );
+
+    test('adjacent forward move is a no-op', () {
+      expect(Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 0, 1), [
+        'A',
+        'B',
+        'C',
+        'D',
+      ]);
+    });
+
+    test('moving to the end requires to == length', () {
+      expect(Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 0, 4), [
+        'B',
+        'C',
+        'D',
+        'A',
+      ]);
+      expect(Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 0, 3), [
+        'B',
+        'C',
+        'A',
+        'D',
+      ]);
+    });
+
+    test('backward move lands exactly at index2', () {
+      expect(Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 2, 0), [
+        'C',
+        'A',
+        'B',
+        'D',
+      ]);
+    });
+
+    test('adjacent backward move swaps', () {
+      expect(Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 1, 0), [
+        'B',
+        'A',
+        'C',
+        'D',
+      ]);
+    });
+
+    test('moving around the current entry and the playing entry itself', () {
+      // current = index 1 (B): move the entry after current before it.
+      expect(Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 2, 1), [
+        'A',
+        'C',
+        'B',
+        'D',
+      ]);
+      // Move the playing entry itself backward past one entry.
+      expect(Player.applyPlaylistMoveForTesting(['A', 'B', 'C', 'D'], 1, 3), [
+        'A',
+        'C',
+        'B',
+        'D',
+      ]);
+      // Same-position move is a copy, not the same instance.
+      final items = ['A', 'B'];
+      final moved = Player.applyPlaylistMoveForTesting(items, 1, 1);
+      expect(moved, items);
+      expect(moved, isNot(same(items)));
+    });
+
+    test('works for any element type and rejects out-of-range from', () {
+      expect(Player.applyPlaylistMoveForTesting([1, 2, 3], 0, 2), [2, 1, 3]);
+      expect(
+        () => Player.applyPlaylistMoveForTesting(['A'], -1, 0),
+        throwsRangeError,
+      );
+      expect(
+        () => Player.applyPlaylistMoveForTesting(['A'], 1, 0),
+        throwsRangeError,
+      );
+      expect(
+        () => Player.applyPlaylistMoveForTesting(['A'], 1, 99),
+        throwsRangeError,
+      );
+    });
+  });
 }

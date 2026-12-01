@@ -24,9 +24,9 @@ Future<void> _pollUntil(bool Function() ok, String description) async {
 }
 
 /// Writes [seconds] of silent 8 kHz mono 16-bit PCM as a WAV file.
-String _writeSilentWav(Directory dir, String name, {int seconds = 8}) {
+String _writeSilentWav(Directory dir, String name, {double seconds = 8}) {
   const rate = 8000, bytesPerSample = 2;
-  final dataBytes = seconds * rate * bytesPerSample;
+  final dataBytes = (seconds * rate * bytesPerSample).round();
   final b = ByteData(44 + dataBytes);
   void tag(int offset, String s) {
     for (var i = 0; i < 4; i++) {
@@ -69,6 +69,28 @@ Future<Player> _newIdlePlayer() async {
       .timeout(const Duration(seconds: 10));
   return player;
 }
+
+/// Same as [_newIdlePlayer] with extra mpv options (e.g. `keep-open: no` or
+/// `autocreate-playlist: same`).
+Future<Player> _newIdlePlayerWithOptions(Map<String, String> options) async {
+  final player = Player(options: options);
+  addTearDown(player.dispose);
+  await player.mpv.events
+      .firstWhere((e) => e is IdleEvent)
+      .timeout(const Duration(seconds: 10));
+  return player;
+}
+
+/// A fresh subdirectory under [parent] (the suite temp dir, cleaned by
+/// tearDownAll).
+Directory _subDir(Directory parent, String name) =>
+    Directory('${parent.path}${Platform.pathSeparator}$name')..createSync();
+
+/// Basenames of the live playlist projection, so assertions survive mpv's
+/// absolute/relative path spelling.
+List<String> _basenames(List<MpvPlaylistEntry> list) => list
+    .map((e) => e.filename.split(Platform.pathSeparator).last)
+    .toList(growable: false);
 
 void main() {
   late Directory tmp;
@@ -368,4 +390,463 @@ void main() {
       expect(first, isNot(second));
     });
   });
+
+  group('PLIST-03 removeById basics and id scoping (real libmpv)', () {
+    test('removes the exact middle entry by id and keeps the rest', () async {
+      final player = await _newIdlePlayer();
+      await player.openPlaylist([wavA, wavB, wavC], play: false);
+      final list = await _until(
+        player.playlist,
+        (l) => l.length == 3 && l.every((e) => e.id != null),
+      );
+      final idB = list[1].id!;
+      expect(await player.removeById(idB), isTrue);
+      expect(_basenames(player.playlist.value), ['a.wav', 'c.wav']);
+    });
+
+    test('unknown ids return false without throwing', () async {
+      final player = await _newIdlePlayer();
+      await player.openPlaylist([wavA], play: false);
+      await _until(player.playlist, (l) => l.length == 1);
+      expect(await player.removeById(999999), isFalse);
+      expect(await player.removeById(-1), isFalse);
+      expect(player.playlist.value, hasLength(1));
+    });
+
+    test(
+      'a foreign instance id is benign and never removes anything',
+      () async {
+        final p1 = await _newIdlePlayer();
+        await p1.openPlaylist([wavA, wavB], play: false);
+        final staleId = (await _until(
+          p1.playlist,
+          (l) => l.length == 2,
+        )).last.id!;
+
+        final p2 = await _newIdlePlayer();
+        await p2.openPlaylist([wavC], play: false);
+        final p2List = await _until(
+          p2.playlist,
+          (l) => l.length == 1 && l.first.id != null,
+        );
+        if (p2List.first.id != staleId) {
+          // ids are instance-scoped: p1's id must be unknown to p2.
+          expect(await p2.removeById(staleId), isFalse);
+          expect(p2.playlist.value, hasLength(1));
+        }
+        // ... while the owning instance still resolves it exactly.
+        expect(await p1.removeById(staleId), isTrue);
+        expect(_basenames(p1.playlist.value), ['a.wav']);
+      },
+    );
+
+    test('removeById throws StateError after dispose', () async {
+      final player = _newHeadlessPlayer();
+      await player.dispose();
+      await expectLater(player.removeById(42), throwsStateError);
+    });
+  });
+
+  group('PLIST-03 removeById mpv concurrency races (real libmpv)', () {
+    test(
+      'eof advance: concurrent removals neither throw nor remove wrongly',
+      () async {
+        final dir = _subDir(tmp, 'eof_race');
+        final a = _writeSilentWav(dir, 'a.wav', seconds: 1.2);
+        final b = _writeSilentWav(dir, 'b.wav', seconds: 2);
+        final c = _writeSilentWav(dir, 'c.wav', seconds: 0.4);
+        final player = await _newIdlePlayerWithOptions(const {
+          'vo': 'null',
+          'ao': 'null',
+          'keep-open': 'no',
+        });
+
+        await player.openPlaylist([a, b, c], play: true);
+        final list = await _until(
+          player.playlist,
+          (l) => l.length == 3 && l[0].id != null && l[2].id != null,
+        );
+        final idA = list[0].id!;
+        final idC = list[2].id!;
+        await _until(player.playlistIndex, (i) => i == 0);
+
+        // Fire the first removal while A is still playing (0.3 s more into
+        // A's 1.2 s), submitted without awaiting.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        final removeCFuture = player.removeById(idC);
+        // Wait for the natural eof advance to B, then remove A inside the
+        // transition window.
+        await _until(player.playlistIndex, (i) => i == 1);
+        final removeAFuture = await player.removeById(idA);
+
+        expect(
+          await removeCFuture,
+          isTrue,
+          reason: 'C was a queued future entry; eof must not disturb it',
+        );
+        expect(
+          removeAFuture,
+          isTrue,
+          reason: 'A stays in the playlist after eof advances past it',
+        );
+        final after = await _until(player.playlist, (l) => l.length == 1);
+        expect(_basenames(after), ['b.wav']);
+        expect(player.idle.value, isFalse, reason: 'b.wav (2 s) still plays');
+      },
+    );
+
+    test('end-file(redirect): stale m3u entry id is benign and expansion '
+        'survives; openPlaylist auto-expands too', () async {
+      final dir = _subDir(tmp, 'redirect');
+      final w1 = _writeSilentWav(dir, 'w1.wav', seconds: 2);
+      final w2 = _writeSilentWav(dir, 'w2.wav', seconds: 2);
+      final m3u = File('${dir.path}${Platform.pathSeparator}list.m3u')
+        ..writeAsStringSync('$w1\n$w2\n');
+
+      // Standard idle-startup wait (25-01) so open() cannot race mpv's
+      // prepare_playlist.
+      final player = await _newIdlePlayer();
+      final events = <MpvEventData>[];
+      final sub = player.mpv.events.listen(events.add);
+      addTearDown(sub.cancel);
+
+      await player.open(m3u.path);
+      final expanded = await _until(
+        player.playlist,
+        (l) => l.length == 2 && l.every((e) => e.filename != m3u.path),
+      );
+      expect(_basenames(expanded), ['w1.wav', 'w2.wav']);
+      final startIds = events
+          .whereType<StartFileEvent>()
+          .map((e) => e.playlistEntryId)
+          .toList();
+      expect(startIds, isNotEmpty);
+      expect(
+        events.whereType<EndFileEvent>().map((e) => e.reason),
+        contains(EndFileReason.redirect),
+      );
+      final idM3u = startIds.first;
+
+      // The m3u entry no longer exists after the redirect: benign false,
+      // and the expanded entries are untouched.
+      expect(await player.removeById(idM3u), isFalse);
+      expect(_basenames(player.playlist.value), ['w1.wav', 'w2.wav']);
+
+      // PLIST-05 evidence: openPlaylist([m3u]) auto-expands as well.
+      final player2 = await _newIdlePlayer();
+      await player2.openPlaylist([m3u.path], play: false);
+      final expanded2 = await _until(player2.playlist, (l) => l.length == 2);
+      expect(_basenames(expanded2), ['w1.wav', 'w2.wav']);
+    });
+
+    test('autocreate-playlist: removal targets the sibling-shifted entry '
+        'precisely', () async {
+      final dir = _subDir(tmp, 'autocreate');
+      _writeSilentWav(dir, '01.wav', seconds: 2);
+      final f02 = _writeSilentWav(dir, '02.wav', seconds: 2);
+      _writeSilentWav(dir, '03.wav', seconds: 2);
+      final player = await _newIdlePlayerWithOptions(const {
+        'vo': 'null',
+        'ao': 'null',
+        'autocreate-playlist': 'same',
+      });
+
+      await player.open(f02);
+      final list = await _until(player.playlist, (l) => l.length == 3);
+      expect(_basenames(list), [
+        '01.wav',
+        '02.wav',
+        '03.wav',
+      ], reason: '02.wav shifted from index 0 to 1 during auto-expansion');
+      final id02 = list[1].id!;
+      expect(await player.removeById(id02), isTrue);
+      expect(_basenames(player.playlist.value), [
+        '01.wav',
+        '03.wav',
+      ], reason: '01.wav must never be removed by mistake');
+    });
+
+    test('coalesced property events: removal resolves the live snapshot, not '
+        'the lagging Dart cache', () async {
+      final player = await _newIdlePlayer();
+      await player.insertAt(0, wavA);
+      final seeded = await _until(
+        player.playlist,
+        (l) => l.length == 1 && l.first.id != null,
+      );
+      final targetId = seeded.first.id!;
+
+      // Burst: several un-awaited playlist mutations so mpv coalesces the
+      // `playlist` notifications and the Dart cache lags the core.
+      final burst = <Future<void>>[
+        player.insertAt(0, wavB),
+        player.add(wavC),
+        player.insertAt(1, wavD),
+      ];
+      // mpv's dispatch queue is FIFO: removeById's live read observes the
+      // burst's effect and its command lands after it.
+      final removed = await player.removeById(targetId);
+      await Future.wait(burst);
+
+      expect(removed, isTrue);
+      final settled = await _until(
+        player.playlist,
+        (l) =>
+            l.length == 3 &&
+            l[0].filename == wavB &&
+            l[1].filename == wavD &&
+            l[2].filename == wavC,
+      );
+      expect(_basenames(settled), ['b.wav', 'd.wav', 'c.wav']);
+    });
+  });
+
+  group(
+    'SC3 playlistEvents / playlistPlayingIndex two-state (real libmpv)',
+    () {
+      test('writing playlist-current-pos emits CurrentChanged only; '
+          'playing-pos stays', () async {
+        final dir = _subDir(tmp, 'twostate');
+        final w1 = _writeSilentWav(dir, 'w1.wav', seconds: 2);
+        final w2 = _writeSilentWav(dir, 'w2.wav', seconds: 2);
+        final player = await _newIdlePlayer();
+
+        final events = <MpvPlaylistEvent>[];
+        final sub = player.playlistEvents.listen(events.add);
+        addTearDown(sub.cancel);
+
+        // play:false still loads (paused): playing-pos follows to 0, while a
+        // bare cursor move must not.
+        await player.openPlaylist([w1, w2], play: false);
+        await _until(player.playlist, (l) => l.length == 2);
+        await _until(player.playlistIndex, (i) => i == 0);
+        await _pollUntil(
+          () => player.playlistPlayingIndex.value == 0,
+          'paused load makes playlist-playing-pos 0',
+        );
+
+        events.clear();
+        player.mpv.setProperty('playlist-current-pos', 1);
+        final changed =
+            await player.playlistEvents
+                    .firstWhere(
+                      (e) => e is MpvPlaylistCurrentChanged && e.index == 1,
+                    )
+                    .timeout(const Duration(seconds: 10))
+                as MpvPlaylistCurrentChanged;
+        expect(changed.previousIndex, 0);
+        expect(changed.playlistEntryId, isNotNull);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(
+          player.playlistPlayingIndex.value,
+          0,
+          reason: 'playlist-playing-pos must not follow the cursor',
+        );
+        expect(
+          events.whereType<MpvPlaylistPlayingChanged>(),
+          isEmpty,
+          reason:
+              'cursor move without a playback switch emits no '
+              'PlayingChanged',
+        );
+      });
+
+      test('idle insert emits EntriesAdded with playing-pos -1; jump emits '
+          'PlayingChanged with the entry id', () async {
+        final player = await _newIdlePlayer();
+        final events = <MpvPlaylistEvent>[];
+        final sub = player.playlistEvents.listen(events.add);
+        addTearDown(sub.cancel);
+
+        // mpv may drain the `playlist` property notification before the
+        // insertAt command reply, so the event must be collected by the
+        // early listener, not awaited through a later firstWhere.
+        await player.insertAt(0, wavA);
+        await _pollUntil(
+          () => events.whereType<MpvPlaylistEntriesAdded>().isNotEmpty,
+          'EntriesAdded after insertAt on an idle player',
+        );
+        final added = events.whereType<MpvPlaylistEntriesAdded>().single;
+        expect(added.entries.single.filename, wavA);
+        expect(added.snapshot.single.filename, wavA);
+        expect(
+          player.playlistPlayingIndex.value,
+          -1,
+          reason: 'insert-at never starts playback',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(events.whereType<MpvPlaylistPlayingChanged>(), isEmpty);
+
+        player.jump(0);
+        final playing =
+            await player.playlistEvents
+                    .firstWhere(
+                      (e) => e is MpvPlaylistPlayingChanged && e.index == 0,
+                    )
+                    .timeout(const Duration(seconds: 10))
+                as MpvPlaylistPlayingChanged;
+        expect(playing.playlistEntryId, isNotNull);
+        expect(playing.endReason, isNull);
+        await _until(player.idle, (v) => !v);
+      });
+
+      test(
+        'm3u redirect expansion emits EntriesRemoved then EntriesAdded',
+        () async {
+          final dir = _subDir(tmp, 'events_redirect');
+          final w1 = _writeSilentWav(dir, 'w1.wav', seconds: 2);
+          final w2 = _writeSilentWav(dir, 'w2.wav', seconds: 2);
+          final m3u = File('${dir.path}${Platform.pathSeparator}list.m3u')
+            ..writeAsStringSync('$w1\n$w2\n');
+
+          // Standard idle-startup wait (25-01): a fresh player's insertAt can
+          // race prepare_playlist, and here the m3u could even load and
+          // redirect before the projection observed the entry.
+          final player = await _newIdlePlayer();
+          final events = <MpvPlaylistEvent>[];
+          final sub = player.playlistEvents.listen(events.add);
+          addTearDown(sub.cancel);
+
+          // Seed the m3u entry WITHOUT loading it, so the Dart projection
+          // provably observes [m3u] first; the redirect diff then guarantees
+          // an EntriesRemoved. (With open(m3u) directly, mpv may coalesce the
+          // playlist notification over the intermediate [m3u]-only state, and
+          // the projection honestly never saw the entry that vanished.)
+          await player.insertAt(0, m3u.path);
+          await _until(player.playlist, (l) => l.length == 1);
+          player.jump(0);
+          await _until(
+            player.playlist,
+            (l) => l.length == 2 && l.every((e) => e.filename != m3u.path),
+          );
+          // The playlistEvents controller delivers asynchronously, so poll
+          // instead of reading the captured list synchronously.
+          await _pollUntil(
+            () => events.whereType<MpvPlaylistEntriesRemoved>().isNotEmpty,
+            'EntriesRemoved after the redirect expansion',
+          );
+          final removed = events
+              .whereType<MpvPlaylistEntriesRemoved>()
+              .toList();
+          final added = events.whereType<MpvPlaylistEntriesAdded>().toList();
+          expect(removed.last.entries.single.filename, m3u.path);
+          expect(added, isNotEmpty);
+          expect(added.last.entries.map((e) => e.filename), [w1, w2]);
+          expect(
+            removed.last.snapshot.length,
+            2,
+            reason: 'the diff snapshot is the full post-expansion list',
+          );
+        },
+      );
+
+      test('end reason reaches PlayingChanged when playing-pos leaves the '
+          'window', () async {
+        final player = await _newIdlePlayer();
+        await player.open(wavA);
+        await _until(player.idle, (v) => !v);
+        await _pollUntil(
+          () => player.playlistPlayingIndex.value == 0,
+          'w1 loaded and playing',
+        );
+
+        final events = <MpvPlaylistEvent>[];
+        final sub = player.playlistEvents.listen(events.add);
+        addTearDown(sub.cancel);
+
+        player.stop();
+        final stopped =
+            await player.playlistEvents
+                    .firstWhere(
+                      (e) =>
+                          e is MpvPlaylistPlayingChanged &&
+                          e.index == -1 &&
+                          e.endReason != null,
+                    )
+                    .timeout(const Duration(seconds: 10))
+                as MpvPlaylistPlayingChanged;
+        expect(stopped.endReason, EndFileReason.stop);
+        expect(
+          events.whereType<MpvPlaylistPlayingChanged>(),
+          contains(stopped),
+        );
+      });
+
+      test('dispose closes playlistEvents and playlistPlayingIndex', () async {
+        final player = _newHeadlessPlayer();
+        final eventsDone = Completer<void>();
+        final playingDone = Completer<void>();
+        player.playlistEvents.listen((_) {}, onDone: eventsDone.complete);
+        player.playlistPlayingIndex.stream.listen(
+          (_) {},
+          onDone: playingDone.complete,
+        );
+        await player.dispose();
+        await eventsDone.future.timeout(const Duration(seconds: 10));
+        await playingDone.future.timeout(const Duration(seconds: 10));
+      });
+    },
+  );
+
+  group('PLIST-05 playlist-move paradox live cross-check (real libmpv)', () {
+    test(
+      'mpv actual order matches applyPlaylistMoveForTesting exactly',
+      () async {
+        final player = await _newIdlePlayer();
+        await player.openPlaylist([wavA, wavB, wavC, wavD], play: false);
+        await _until(player.playlist, (l) => l.length == 4);
+
+        Future<void> expectMove(int from, int to) async {
+          final expected = Player.applyPlaylistMoveForTesting(
+            _basenames(player.playlist.value),
+            from,
+            to,
+          );
+          player.move(from, to);
+          await _pollUntil(
+            () => _listEquals(_basenames(player.playlist.value), expected),
+            'playlist to settle at $expected after move($from, $to)',
+          );
+        }
+
+        await expectMove(0, 2);
+        await expectMove(0, 1);
+        await expectMove(2, 0);
+      },
+    );
+  });
+
+  group('PLIST-02 open() D-01 replace semantics (real libmpv)', () {
+    test(
+      'open replaces the playlist and never auto-scans sibling files',
+      () async {
+        final dir = _subDir(tmp, 'd01');
+        final f1 = _writeSilentWav(dir, 'one.wav', seconds: 2);
+        final f2 = _writeSilentWav(dir, 'two.wav', seconds: 2);
+        final f3 = _writeSilentWav(dir, 'three.wav', seconds: 2);
+        final player = await _newIdlePlayer(); // default options: no
+        // autocreate-playlist.
+
+        await player.openPlaylist([f1, f2], play: false);
+        await _until(player.playlist, (l) => l.length == 2);
+        await player.open(f3);
+        final after = await _until(player.playlist, (l) => l.length == 1);
+        expect(
+          _basenames(after),
+          ['three.wav'],
+          reason:
+              'D-01: open replaces the playlist and never expands '
+              'siblings by default',
+        );
+      },
+    );
+  });
+}
+
+bool _listEquals(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
