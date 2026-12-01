@@ -8,6 +8,9 @@
 /// 写入 `glsl-shaders`（「无静默降级」教义，STAB-04）。
 library;
 
+import 'dart:async';
+import 'dart:math' show min;
+
 import 'package:flutter/foundation.dart';
 import 'package:mpv_kit/mpv_kit.dart';
 
@@ -296,5 +299,466 @@ final class Anime4k {
     final backslash = path.lastIndexOf(r'\');
     final cut = slash > backslash ? slash : backslash;
     return cut < 0 ? path : path.substring(cut + 1);
+  }
+}
+
+/// Pure strategy selecting an Anime4K `(mode, variant)` tier from source
+/// resolution and GPU device capability, or `null` to keep Anime4K disabled.
+///
+/// ## Tier vocabulary
+///
+/// Upstream Anime4K v4.0.1 defines exactly two executable presets:
+/// - [Anime4kVariant.fast] — upstream low-end preset (first stage M, final S);
+/// - [Anime4kVariant.hq] — upstream high-end preset (first stage VL, final M).
+///
+/// Upstream's `S / M / L / VL / UL` labels describe the single-stage CNN cost
+/// model (~2x cost per step), not extra executable preset families; all 12
+/// official chains live inside the vendored 14-file S/M/VL covering set (no
+/// `L` or `UL` files exist in the official chains).
+///
+/// ## Conservative rules (correctness over auto-tier availability, T-26-04)
+///
+/// 1. **Unknown / invalid source resolution** (`width` or `height` is `null` or
+///    `<= 0`) → `null` (keep disabled).
+/// 2. **4K+ source** (`height >= 2160` or `width >= 3840`, covering landscape
+///    4K, portrait 4K, DCI 4K, and 8K) → `null` (keep disabled; upscaling a 4K
+///    source burns GPU budget with minimal benefit).
+/// 3. **GPU capability heuristic** from the ADR 0004 `reason` head
+///    (`api (renderer) on <device>`):
+///    - Integrated / Apple / software rasterizers (`Intel UHD`, `Intel HD
+///      Graphics`, `Intel Iris` / `Iris Xe`, `AMD Radeon(TM) Graphics` /
+///      `Vega`, `Apple` GPU — macOS renders via MoltenVK→IOSurface where
+///      VideoToolbox is hwdec only, `llvmpipe`, `lavapipe`, `SwiftShader`,
+///      `Microsoft Basic Render Driver`, `cpu`) → [Anime4kVariant.fast].
+///    - Discrete GPU markers (`GeForce`, `Radeon RX`, `Intel Arc`) →
+///      [Anime4kVariant.hq].
+///    - Unrecognised / empty device name → [Anime4kVariant.fast] (conservative).
+/// 4. **Secondary-mode gate (`< 2x` upscale ratio)**: secondary modes
+///    ([Anime4kMode.aa], [Anime4kMode.bb], [Anime4kMode.ca]) are never selected
+///    when target dimensions are unknown or when the short-edge upscale ratio
+///    `min(targetW, targetH) / min(width, height) < 2.0`. Even at `>= 2x`,
+///    only discrete GPUs ([Anime4kVariant.hq]) opt into [Anime4kMode.aa];
+///    integrated/unknown GPUs remain on primary [Anime4kMode.a] +
+///    [Anime4kVariant.fast].
+abstract final class Anime4kAutoPolicy {
+  static final RegExp _reasonHeadPattern = RegExp(
+    r'^[a-z0-9-]+\s+\([^)]+\)\s+on\s+(.+)$',
+  );
+  static final RegExp _integratedOrSoftPattern = RegExp(
+    r'\b(apple|uhd|iris|vega|llvmpipe|lavapipe|swiftshader|softpipe|cpu)\b'
+    r'|\bhd\s+graphics\b'
+    r'|basic\s+render'
+    r'|radeon(?:\(tm\))?\s+graphics\b',
+  );
+  static final RegExp _discreteGpuPattern = RegExp(
+    r'\bgeforce\b|\bradeon(?:\(tm\))?\s+rx\b|\barc\b',
+  );
+
+  /// Extracts the `<device>` name from an ADR 0004 backend [reason] string.
+  ///
+  /// Drops any `; trail ...` candidate-failure clauses and any ADR 0005
+  /// ` via <carrier>` suffix. If [reason] is already a plain device name,
+  /// returns it trimmed.
+  static String extractDeviceName(String reason) {
+    final head = reason.split(';').first.trim();
+    if (head.isEmpty) return '';
+    final match = _reasonHeadPattern.firstMatch(head);
+    var device = match != null ? match.group(1)!.trim() : head;
+    final viaIdx = device.toLowerCase().indexOf(' via ');
+    if (viaIdx >= 0) {
+      device = device.substring(0, viaIdx).trim();
+    }
+    return device;
+  }
+
+  /// Classifies [deviceHint] (raw device name or ADR 0004 `reason`) into
+  /// [Anime4kVariant.hq] for known discrete GPUs or [Anime4kVariant.fast] for
+  /// integrated, Apple/MoltenVK, software-rasterizer, and unknown devices.
+  static Anime4kVariant classifyVariant(String deviceHint) {
+    final normalized = extractDeviceName(deviceHint).toLowerCase();
+    if (normalized.isEmpty) return Anime4kVariant.fast;
+    if (_integratedOrSoftPattern.hasMatch(normalized)) {
+      return Anime4kVariant.fast;
+    }
+    if (_discreteGpuPattern.hasMatch(normalized)) {
+      return Anime4kVariant.hq;
+    }
+    return Anime4kVariant.fast;
+  }
+
+  /// Pure strategy function mapping source dimensions and [deviceHint] (plus
+  /// optional target display dimensions) to `(mode, variant)` or `null`.
+  static (Anime4kMode, Anime4kVariant)? select({
+    int? width,
+    int? height,
+    required String deviceHint,
+    int? targetWidth,
+    int? targetHeight,
+  }) {
+    if (width == null || height == null || width <= 0 || height <= 0) {
+      return null;
+    }
+    // 4K+ source (landscape, portrait, DCI 4K, 8K): keep Anime4K disabled.
+    if (height >= 2160 || width >= 3840) {
+      return null;
+    }
+
+    final variant = classifyVariant(deviceHint);
+
+    // Secondary modes only qualify when both target dimensions are known,
+    // short-edge upscale ratio is >= 2x, and the GPU is discrete (hq).
+    if (variant == Anime4kVariant.hq &&
+        targetWidth != null &&
+        targetHeight != null &&
+        targetWidth > 0 &&
+        targetHeight > 0) {
+      final srcShort = min(width, height);
+      final dstShort = min(targetWidth, targetHeight);
+      if (dstShort >= srcShort * 2) {
+        return (Anime4kMode.aa, variant);
+      }
+    }
+
+    return (Anime4kMode.a, variant);
+  }
+}
+
+/// Opt-in automatic Anime4K tier controller driven by `Player.videoParams`.
+///
+/// ## Ownership & opt-in guarantee (D-01)
+///
+/// Auto-tier lives in `mpv_kit_video` (never on `Player` in `mpv_kit`) because
+/// renderer gating requires [MpvVideoController.backend] and `.reason`
+/// (`mpv_kit` is pure Dart and has no render-backend identity). Constructing
+/// [Anime4kAutoTier] performs **zero** subscriptions and **zero** `glsl-shaders`
+/// writes; automation only begins after an explicit call to [start].
+///
+/// ## Independent rollback & permanent user override
+///
+/// - [start] snapshots the live `glsl-shaders` chain (the manual baseline).
+/// - If external code writes a non-empty `glsl-shaders` value that differs
+///   from what [Anime4kAutoTier] last applied (or from the pre-start snapshot
+///   before the first auto apply), automation permanently disables itself
+///   ([isOverridden] becomes `true`) and never writes `glsl-shaders` again
+///   (mirroring `Player._autoTuneDemuxer`).
+/// - [stop] cancels the `videoParams` subscription, waits for any in-flight
+///   tick, and restores the pre-start manual chain snapshot (or clears
+///   `glsl-shaders` if none was active before [start]) unless the user took
+///   manual override.
+/// - Transient errors during a tick (e.g. player dispose race) are swallowed
+///   for that tick without tearing down the subscription, so the next event
+///   retries cleanly without leaving a partial chain.
+final class Anime4kAutoTier {
+  /// Creates an opt-in [Anime4kAutoTier] controller (inactive until [start]).
+  Anime4kAutoTier(
+    this._facade,
+    Player player,
+    MpvVideoController controller, {
+    (int, int)? Function()? targetSizeProvider,
+  }) : _videoParamsStream = player.videoParams.stream,
+       _currentVideoParams = (() => player.videoParams.value),
+       _gateResolver = (() =>
+           Anime4k._evaluateGateValues(controller.reason, controller.backend)),
+       _deviceHintProvider = (() =>
+           Anime4kAutoPolicy.extractDeviceName(controller.reason)),
+       _targetSizeProvider = targetSizeProvider,
+       _applyChain = player.setAnime4kChain,
+       _clearChain = player.clearAnime4kChain,
+       _readChain = (() => Anime4k._readLiveShaders(player));
+
+  /// Creates an [Anime4kAutoTier] with injectable streams/channels for
+  /// headless unit testing without libmpv or a render context.
+  @visibleForTesting
+  Anime4kAutoTier.forTesting({
+    required Anime4k facade,
+    required Stream<MpvVideoParams?> videoParamsStream,
+    MpvVideoParams? Function()? currentVideoParams,
+    Anime4kGateDecision Function()? gateResolver,
+    String Function()? deviceHintProvider,
+    (int, int)? Function()? targetSizeProvider,
+    void Function(List<String> paths)? applyChain,
+    void Function()? clearChain,
+    List<String> Function()? readChain,
+  }) : _facade = facade,
+       _videoParamsStream = videoParamsStream,
+       _currentVideoParams = currentVideoParams ?? (() => null),
+       _gateResolver = gateResolver ?? facade._evaluateGate,
+       _deviceHintProvider =
+           deviceHintProvider ??
+           (() => Anime4kAutoPolicy.extractDeviceName(facade._binding.reason())),
+       _targetSizeProvider = targetSizeProvider,
+       _applyChain = applyChain ?? facade._binding.applyChain,
+       _clearChain = clearChain ?? facade._binding.clearChain,
+       _readChain = readChain ?? facade._binding.readChain;
+
+  /// Pure strategy seam pinned by unit tests (mirrors
+  /// `Player.demuxerQueueBudgetForTesting`).
+  @visibleForTesting
+  static (Anime4kMode, Anime4kVariant)? selectTierForTesting({
+    int? width,
+    int? height,
+    required String deviceHint,
+    int? targetWidth,
+    int? targetHeight,
+  }) => Anime4kAutoPolicy.select(
+    width: width,
+    height: height,
+    deviceHint: deviceHint,
+    targetWidth: targetWidth,
+    targetHeight: targetHeight,
+  );
+
+  final Anime4k _facade;
+  final Stream<MpvVideoParams?> _videoParamsStream;
+  final MpvVideoParams? Function() _currentVideoParams;
+  final Anime4kGateDecision Function() _gateResolver;
+  final String Function() _deviceHintProvider;
+  final (int, int)? Function()? _targetSizeProvider;
+  final void Function(List<String> paths) _applyChain;
+  final void Function() _clearChain;
+  final List<String> Function() _readChain;
+
+  StreamSubscription<MpvVideoParams?>? _sub;
+  Future<void>? _inFlightTick;
+  MpvVideoParams? _pendingParams;
+  bool _hasPendingParams = false;
+
+  int _generation = 0;
+  bool _running = false;
+  bool _overridden = false;
+
+  List<String> _manualSnapshot = const <String>[];
+  List<String>? _lastAppliedChain;
+  (Anime4kMode, Anime4kVariant)? _lastAppliedTier;
+  (int?, int?, int?, int?)? _lastHandledParams;
+  Anime4kStatus? _advisoryStatus;
+
+  /// Whether auto-tier is actively subscribed and managing `glsl-shaders`.
+  bool get isRunning => _running;
+
+  /// Whether an external `glsl-shaders` write permanently disabled auto-tier.
+  bool get isOverridden => _overridden;
+
+  /// Last unsupported-renderer advisory observed on a tick, if any.
+  Anime4kStatus? get lastAdvisoryStatus => _advisoryStatus;
+
+  /// Last `(mode, variant)` tier applied by auto-tier, or `null` when off.
+  (Anime4kMode, Anime4kVariant)? get lastAppliedTier => _lastAppliedTier;
+
+  /// Completes when any currently scheduled tick finishes (headless test seam).
+  @visibleForTesting
+  Future<void> get idleForTesting => _inFlightTick ?? Future<void>.value();
+
+  /// Opts into automatic tier selection.
+  ///
+  /// Idempotent when already running, and a no-op once permanently disabled by
+  /// an external user override ([isOverridden]).
+  void start() {
+    if (_running || _overridden) return;
+    _running = true;
+    _generation++;
+    _lastAppliedChain = null;
+    _lastAppliedTier = null;
+    _lastHandledParams = null;
+
+    final decision = _gateResolver();
+    if (decision.supported) {
+      _advisoryStatus = null;
+      try {
+        _manualSnapshot = List<String>.unmodifiable(_readChain());
+      } on Object {
+        _manualSnapshot = const <String>[];
+      }
+    } else {
+      _manualSnapshot = const <String>[];
+      _advisoryStatus = Anime4kStatus(
+        supported: false,
+        message: decision.reason,
+      );
+    }
+
+    _sub = _videoParamsStream.listen(_enqueueTick);
+
+    final initial = _currentVideoParams();
+    if (initial != null) {
+      _enqueueTick(initial);
+    }
+  }
+
+  /// Stops automatic tier selection and independently rolls back `glsl-shaders`
+  /// to the pre-[start] manual chain snapshot (or clears it when empty).
+  ///
+  /// If an external user override took control ([isOverridden] or observed on
+  /// live read-back), the user's manual chain is left untouched.
+  Future<void> stop() async {
+    final wasRunning = _running;
+    _running = false;
+    _generation++;
+    _hasPendingParams = false;
+    _pendingParams = null;
+
+    await _cancelSubscription();
+
+    final inflight = _inFlightTick;
+    if (inflight != null) {
+      try {
+        await inflight;
+      } on Object {
+        // Benign swallow: tick failure must not block rollback.
+      }
+    }
+
+    if (wasRunning && !_overridden) {
+      final decision = _gateResolver();
+      if (decision.supported) {
+        try {
+          final live = _readChain();
+          final last = _lastAppliedChain;
+          final externallyModified =
+              live.isNotEmpty &&
+              !(last == null
+                  ? listEquals(live, _manualSnapshot)
+                  : listEquals(live, last));
+          if (externallyModified) {
+            _overridden = true;
+          } else if (_manualSnapshot.isEmpty) {
+            if (live.isNotEmpty) {
+              _clearChain();
+            }
+          } else if (!listEquals(live, _manualSnapshot)) {
+            _applyChain(_manualSnapshot);
+          }
+        } on StateError {
+          // Player disposed before stop(): nothing left to roll back.
+        }
+      }
+    }
+
+    _lastAppliedTier = null;
+    _lastAppliedChain = null;
+    _lastHandledParams = null;
+    _manualSnapshot = const <String>[];
+  }
+
+  void _enqueueTick(MpvVideoParams? params) {
+    if (!_running || _overridden) return;
+    if (_inFlightTick != null) {
+      _pendingParams = params;
+      _hasPendingParams = true;
+      return;
+    }
+    final gen = _generation;
+    _inFlightTick = _drainTicks(params, gen);
+  }
+
+  Future<void> _drainTicks(MpvVideoParams? initial, int gen) async {
+    MpvVideoParams? current = initial;
+    try {
+      while (_running && !_overridden && _generation == gen) {
+        await _runSingleTick(current, gen);
+        if (!_hasPendingParams ||
+            !_running ||
+            _overridden ||
+            _generation != gen) {
+          break;
+        }
+        current = _pendingParams;
+        _pendingParams = null;
+        _hasPendingParams = false;
+      }
+    } finally {
+      _inFlightTick = null;
+    }
+  }
+
+  Future<void> _runSingleTick(MpvVideoParams? params, int gen) async {
+    try {
+      final decision = _gateResolver();
+      if (!decision.supported) {
+        _advisoryStatus = Anime4kStatus(
+          supported: false,
+          message: decision.reason,
+        );
+        return;
+      }
+      _advisoryStatus = null;
+
+      // Override detection (mirrors Player._autoTuneDemuxer): if live
+      // glsl-shaders is non-empty and matches neither our last applied chain
+      // nor the pre-start manual snapshot (before our first write), external
+      // code took manual control — disable automation permanently.
+      final live = _readChain();
+      final last = _lastAppliedChain;
+      final matchesBaseline =
+          live.isEmpty ||
+          (last == null && listEquals(live, _manualSnapshot)) ||
+          (last != null && listEquals(live, last));
+      if (!matchesBaseline) {
+        _overridden = true;
+        _running = false;
+        _generation++;
+        unawaited(_cancelSubscription());
+        return;
+      }
+
+      final target = _targetSizeProvider?.call();
+      final paramsKey = (params?.width, params?.height, target?.$1, target?.$2);
+      if (_lastHandledParams == paramsKey) {
+        return;
+      }
+
+      final selection = Anime4kAutoPolicy.select(
+        width: params?.width,
+        height: params?.height,
+        deviceHint: _deviceHintProvider(),
+        targetWidth: target?.$1,
+        targetHeight: target?.$2,
+      );
+
+      if (selection == null) {
+        if (live.isNotEmpty) {
+          final status = await _facade.disable();
+          if (!status.supported) {
+            _advisoryStatus = status;
+            return;
+          }
+        }
+        _lastAppliedTier = null;
+        _lastAppliedChain = const <String>[];
+        _lastHandledParams = paramsKey;
+        return;
+      }
+
+      final (mode, variant) = selection;
+      if (_lastAppliedTier == selection &&
+          _lastAppliedChain != null &&
+          listEquals(live, _lastAppliedChain)) {
+        _lastHandledParams = paramsKey;
+        return;
+      }
+
+      final status = await _facade.enable(mode, variant: variant);
+      if (!status.supported) {
+        _advisoryStatus = status;
+        return;
+      }
+      // Record applied chain even if stop() raced during enable(), so stop()'s
+      // rollback recognises this write as auto-tier's own and restores cleanly.
+      _lastAppliedTier = selection;
+      _lastAppliedChain = status.chainPaths;
+      if (_generation == gen) {
+        _lastHandledParams = paramsKey;
+      }
+    } on Object {
+      // 调参失败（如 dispose 竞态）只跳过本次 tick；下一次事件再试。
+    }
+  }
+
+  Future<void> _cancelSubscription() async {
+    final future = _sub?.cancel();
+    _sub = null;
+    if (future != null) {
+      await future;
+    }
   }
 }
