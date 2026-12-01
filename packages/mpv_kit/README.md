@@ -65,6 +65,110 @@ mpv.registerStreamProtocol(
 mpv.command(['loadfile', 'mem://clip']);
 ```
 
+## Playlist
+
+**`open()` replaces the playlist (decision D-01).** Opening a file clears
+the playlist and plays that file. mpv's `autocreate-playlist=no` default is
+kept, so opening a local file never silently expands into its sibling
+files. To opt into mpv's directory expansion, pass the existing option —
+there is deliberately no extra API parameter for it, because it is an mpv
+option already reachable through `options`:
+
+```dart
+final player = Player(options: {'vo': 'null', 'autocreate-playlist': 'same'});
+await player.open('/music/01-intro.flac'); // playlist grows to the folder
+```
+
+**Add while watching** — nothing interrupts the current entry:
+
+```dart
+await player.insertAt(0, 'a.mkv');      // queue at index (no auto-play)
+await player.insertNext('b.mkv');       // queue right after the current entry
+await player.insertPrevious('c.mkv');   // queue right before the current entry
+await player.appendPlay('d.mkv');       // append; plays it if idle
+await player.insertAt(2, 'e.mkv', play: true); // ... and start it if idle
+```
+
+**Remove by id, not by index** — mpv has no id-taking remove, so
+`removeById` resolves the id against the freshest live playlist, re-checks
+`playlist/<index>/id` right before the command, and verifies + reconciles
+afterwards. Concurrent mpv changes (eof advance, m3u redirect, autocreated
+playlists, coalesced notifications) and stale or foreign ids never throw
+and never remove the wrong entry — they reconcile and return `false`. It
+returns `true` only when this call verifiably removed the entry:
+
+```dart
+final id = player.playlist.value[1].id!;
+if (await player.removeById(id)) print('removed');
+```
+
+**Two position states and derived events.** mpv has a playlist *cursor*
+(`playlist-current-pos`) and an *actually playing* entry
+(`playlist-playing-pos`), and mpv_kit keeps them apart:
+
+```dart
+player.playlistIndex.value;        // the cursor (playlist-pos)
+player.playlistPlayingIndex.value; // -1 outside start-file..end-file
+player.playlistEvents.listen((e) {
+  switch (e) {
+    case MpvPlaylistEntriesAdded():   // ... full-snapshot diffs
+    case MpvPlaylistEntriesRemoved():
+    case MpvPlaylistReordered():
+    case MpvPlaylistEntryUpdated():
+    case MpvPlaylistCurrentChanged(): // cursor moved (no playback switch)
+    case MpvPlaylistPlayingChanged(): // start-file/end-file correlated,
+                                      // carries EndFileReason
+  }
+});
+```
+
+Writing `playlist-current-pos` moves the cursor *without* switching
+playback: a `MpvPlaylistCurrentChanged` arrives, `playlistPlayingIndex`
+stays. Events are pure diffs of complete mpv snapshots — never maintain
+your own list from them; mpv stays the only authority. Entry ids are opaque
+and valid only for this `Player` instance's lifetime.
+
+**`move(from, to)` follows mpv's `playlist-move` paradox** — `to` names the
+*target entry*, not the final index. With `[A, B, C, D]`:
+
+| call | result | why |
+|---|---|---|
+| `move(0, 2)` | `[B, A, C, D]` | forward: A lands at 1, inserted *before* the old C |
+| `move(0, 1)` | `[A, B, C, D]` | adjacent forward move is a no-op |
+| `move(0, 4)` | `[B, C, D, A]` | moving to the end: pass `to == length` |
+| `move(2, 0)` | `[C, A, B, D]` | backward lands exactly at `to` |
+| `move(1, 0)` | `[B, A, C, D]` | adjacent backward move swaps |
+
+**Playlist files.** `openPlaylist([m3uPath])` starts the file and mpv
+expands it via a demuxer redirect into its entries; the raw
+`mpv.command(['loadlist', m3uPath, 'replace'])` parses it directly without
+that bounce. HLS `.m3u8` is a streaming format — `open()` it as a single
+entry, never `loadlist` it. Entries resolve relative paths against the
+playlist file's directory; through a `custom://` stream bridge mpv cannot
+resolve relative paths, so make them absolute in Dart. Playlist files are
+assumed UTF-8.
+
+**Loop and shuffle** — three concepts, one table:
+
+| intent | media_kit | mpv_kit | mpv property/command |
+|---|---|---|---|
+| no looping | `PlaylistMode.none` | `setLoopMode(MpvLoopMode.none)` | `loop-file=no`, `loop-playlist=no` |
+| repeat current file | `PlaylistMode.single` | `setLoopMode(MpvLoopMode.file)` | `loop-file=inf` |
+| repeat playlist | `PlaylistMode.loop` | `setLoopMode(MpvLoopMode.playlist)` | `loop-playlist=inf` |
+| repeat N times | — | `mpv.setProperty('loop-playlist', N)` | `loop-playlist=N` |
+| shuffle | `setShuffle(true)` | `shufflePlaylist()` | `playlist-shuffle` |
+| restore order | `setShuffle(false)` | `unshufflePlaylist()` | `playlist-unshuffle` |
+
+`unshufflePlaylist` is a **single-step restore**: it only undoes the most
+recent `shufflePlaylist()` (mpv keeps one snapshot); a second call is a
+no-op, not a toggle.
+
+**Async ordering contract.** Command methods (`insertAt`, `add`, `move`,
+`jump`, …) resolve when mpv *accepts* the command, not when the effect is
+visible — observe `playlist` / `playlistEvents` for the actual state.
+`removeById` is the exception: its future resolves only after the
+post-removal live verification.
+
 ## Loading libmpv
 
 `MpvLibrary.open()` resolves libmpv from an explicit `libraryPath`, then
