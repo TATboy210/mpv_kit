@@ -638,6 +638,12 @@ final class Player {
   final playlist = MpvState<List<MpvPlaylistEntry>>._(const []);
 
   /// Index of the current playlist entry (`playlist-pos`), -1 if none.
+  ///
+  /// This is the playlist **cursor** (`playlist-current-pos`), not the
+  /// actually playing entry — writing `playlist-current-pos` moves it
+  /// without switching playback. For the playing window see
+  /// [playlistPlayingIndex] and [playlistEvents]
+  /// ([MpvPlaylistCurrentChanged] vs [MpvPlaylistPlayingChanged]).
   final playlistIndex = MpvState<int>._(-1);
 
   /// Index of the entry mpv is loading / playing / unloading
@@ -776,6 +782,21 @@ final class Player {
 
   /// 打开媒体（替换当前播放）。[options] are per-file options (e.g.
   /// `{'sub-file': path}`), [start] the initial position.
+  ///
+  /// **D-01 decision — `open` keeps replace semantics.** The previous
+  /// playlist is cleared and exactly this file plays. mpv's default
+  /// `autocreate-playlist=no` is left untouched, so opening a local file
+  /// never silently expands into its sibling files. To opt into that mpv
+  /// behaviour, pass the existing option:
+  /// `Player(options: {'autocreate-playlist': 'same'})` (or `'filter'`).
+  /// There is deliberately no separate API parameter for it: it is an mpv
+  /// option already reachable through the existing [options] map, and a
+  /// dedicated parameter would grow the frozen public surface without adding
+  /// capability.
+  ///
+  /// Asynchronous ordering contract: the returned [Future] completes once
+  /// mpv **accepts** the `loadfile` command, not when the file starts
+  /// playing and not when the `playlist` property has settled.
   Future<void> open(
     String url, {
     bool play = true,
@@ -803,6 +824,24 @@ final class Player {
   /// If one append fails, the later entries are already queued (unlike a
   /// per-URL await); the first error is still thrown. This method does not
   /// wait for the `playlist` property to settle.
+  ///
+  /// **Playlist files (`m3u`/`pls`)**: passing a single playlist file path,
+  /// e.g. `openPlaylist([m3uPath])`, appends it as one entry and starts it;
+  /// mpv then expands it through a demuxer redirect (`EndFileReason.redirect`)
+  /// into its entries — the playlist grows to the file's contents and the
+  /// original single entry disappears (observable as
+  /// [MpvPlaylistEntriesRemoved] + [MpvPlaylistEntriesAdded] on
+  /// [playlistEvents]). The alternative is the raw
+  /// `mpv.command(['loadlist', m3uPath, 'replace'])`, which parses the list
+  /// directly and avoids the redirect bounce; the redirect form keeps
+  /// `playlist-path` provenance on the entries and works with the same code
+  /// path as any media open. Note:
+  ///  - HLS `.m3u8` is a *streaming* format, not a playlist: `open` it as a
+  ///    single (streaming) entry; `loadlist` on it is wrong.
+  ///  - Playlist files are assumed UTF-8 (mpv's own behaviour).
+  ///  - Relative entry paths resolve against the playlist file's directory
+  ///    for local files. Through a `custom://` stream bridge mpv cannot
+  ///    resolve relative paths — convert them to absolute URLs in Dart.
   Future<void> openPlaylist(
     List<String> urls, {
     int startIndex = 0,
@@ -954,10 +993,32 @@ final class Player {
   /// Plays the previous playlist entry.
   void previous() => mpv.command(['playlist-prev']);
 
-  /// Plays playlist entry [index].
+  /// Plays playlist entry [index] (`playlist-play-index`).
+  ///
+  /// Even when [index] is the entry already playing, mpv deterministically
+  /// restarts it from the beginning (unlike writing `playlist-pos`, which
+  /// may not restart). Pass -1 to stop with an empty playlist.
   void jump(int index) => mpv.command(['playlist-play-index', index]);
 
   /// Moves playlist entry [from] to position [to] (`playlist-move`).
+  ///
+  /// **`playlist-move` paradox** (mpv's own documentation): [to] names the
+  /// *target entry*, not the final index. When [from] < [to], the moved
+  /// entry paradoxically lands at [to] - 1 — it is inserted *before* the
+  /// entry that was at [to]. With `[A, B, C, D]`:
+  ///
+  /// - `move(0, 2)` -> `[B, A, C, D]` (A lands at index 1, not 2)
+  /// - `move(0, 1)` -> `[A, B, C, D]` (adjacent forward move is a no-op)
+  /// - `move(0, 4)` -> `[B, C, D, A]` (moving to the end: pass `to ==
+  ///   length`; `move(0, 3)` would land A at index 2, before D)
+  /// - `move(2, 0)` -> `[C, A, B, D]` (backwards lands exactly at [to])
+  /// - `move(1, 0)` -> `[B, A, C, D]` (adjacent backward move swaps)
+  ///
+  /// The pure model of these semantics is
+  /// [applyPlaylistMoveForTesting]; assert UI logic against it, or observe
+  /// the resulting order through [playlistEvents] ([MpvPlaylistReordered]).
+  /// The command resolves when mpv accepts it, not when the order has been
+  /// observed.
   void move(int from, int to) => mpv.command(['playlist-move', from, to]);
 
   /// Removes playlist entry [index].
@@ -1052,31 +1113,52 @@ final class Player {
   void clearPlaylist() => mpv.command(['playlist-clear']);
 
   /// Shuffles the playlist (`playlist-shuffle`); [unshufflePlaylist]
-  /// restores the original order.
+  /// restores the original order. Emits [MpvPlaylistReordered] on
+  /// [playlistEvents] once the new order is observed.
   void shufflePlaylist() => mpv.command(['playlist-shuffle']);
 
-  /// Restores the order from before [shufflePlaylist].
+  /// Restores the order from before the most recent [shufflePlaylist].
+  ///
+  /// mpv's unshuffle is a **single-step restore** backed by one saved
+  /// snapshot: only the last shuffle is undone. Calling it without a prior
+  /// shuffle, or a second time after a successful restore, has no effect
+  /// (it does not toggle between two orders).
   void unshufflePlaylist() => mpv.command(['playlist-unshuffle']);
 
-  /// Repeats the current file.
+  /// Repeats the current file (`loop-file`; `inf`, not a repeat count).
+  ///
+  /// Three-concept mapping: [MpvLoopMode.none]/[MpvLoopMode.file] here ↔
+  /// `loop-file` in mpv ↔ media_kit's `PlaylistMode.none`/`single`. There is
+  /// no high-level wrapper for count-based looping (`loop-playlist=N` /
+  /// `loop-file=N`); set it directly via `mpv.setProperty('loop-file', N)`
+  /// when needed.
   void setLoopFile(bool loop) =>
       mpv.setProperty('loop-file', loop ? 'inf' : 'no');
 
   /// Sets [loopFile] / [loopPlaylist] at once (media_kit's PlaylistMode).
+  ///
+  /// Mapping: [MpvLoopMode.none] -> both off, [MpvLoopMode.file] ->
+  /// `loop-file=inf` (a looping file takes precedence in [loopMode]),
+  /// [MpvLoopMode.playlist] -> `loop-playlist=inf`. Direct counterpart of
+  /// media_kit's `setPlaylistMode`.
   void setLoopMode(MpvLoopMode mode) {
     setLoopFile(mode == MpvLoopMode.file);
     setLoopPlaylist(mode == MpvLoopMode.playlist);
   }
 
   /// Current loop mode, derived from [loopFile] and [loopPlaylist]
-  /// (a looping file takes precedence).
+  /// (a looping file takes precedence). See [setLoopMode] for the
+  /// media_kit/mpv mapping and [setLoopPlaylist] for the count-based
+  /// caveat.
   MpvLoopMode get loopMode => loopFile.value
       ? MpvLoopMode.file
       : loopPlaylist.value
       ? MpvLoopMode.playlist
       : MpvLoopMode.none;
 
-  /// Repeats the whole playlist.
+  /// Repeats the whole playlist (`loop-playlist`; `inf`, not a repeat
+  /// count — map of media_kit's `PlaylistMode.loop`). For
+  /// `loop-playlist=N` set the property directly via `mpv.setProperty`.
   void setLoopPlaylist(bool loop) =>
       mpv.setProperty('loop-playlist', loop ? 'inf' : 'no');
 

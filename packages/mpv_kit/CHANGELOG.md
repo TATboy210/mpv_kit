@@ -1,3 +1,44 @@
+## 0.1.8
+
+- Added the playlist API (additive only; existing signatures unchanged):
+  - `Player.insertAt(index, url, {play})`, `Player.insertNext(url, {play})`,
+    `Player.insertPrevious(url, {play})` and `Player.appendPlay(url)` —
+    queue entries with mpv 0.42's non-deprecated `loadfile` `insert-at` /
+    `insert-next` / `append` flags (`+play` combined form forces playback;
+    the deprecated hyphenated `append-play` is never sent). Queueing does
+    not interrupt active playback.
+  - `Player.removeById(id)` — removes by `playlist/N/id` with live
+    id->index resolution, pre-command re-verification, post-removal live
+    verification and full-snapshot reconcile. Concurrent mpv changes (eof
+    advance, `end-file(redirect)` rewrites, `autocreate-playlist`
+    expansion, coalesced notifications) and stale or cross-instance ids
+    reconcile benignly and return `false` — they never throw at user code
+    and never remove the wrong entry; at most one bounded retry. Calling
+    it on a disposed `Player` throws `StateError` like every other
+    command.
+  - `Player.playlistPlayingIndex` — the `playlist-playing-pos` state (-1
+    outside the `start-file`..`end-file` window), distinct from the
+    `playlistIndex` cursor.
+  - `Player.playlistEvents` — a broadcast stream of `MpvPlaylistEvent`
+    projections: `MpvPlaylistEntriesAdded`, `MpvPlaylistEntriesRemoved`,
+    `MpvPlaylistReordered`, `MpvPlaylistEntryUpdated`,
+    `MpvPlaylistCurrentChanged` (`playlist-current-pos`) and
+    `MpvPlaylistPlayingChanged` (`playlist-playing-pos` correlated with
+    `start-file`/`end-file`, carrying the `EndFileReason`). Events are pure
+    diffs of complete mpv snapshots; Dart never holds an authoritative
+    playlist copy.
+  - `MpvPlaylistEntry.isCurrent`, `MpvPlaylistEntry.playing`,
+    `MpvPlaylistEntry.duration` and value equality (`==`/`hashCode`).
+    `duration` is honestly `null` on live libmpv snapshots (mpv 0.42's
+    `playlist/N` node has no `duration` key); read `Player.duration` for
+    the loaded file instead.
+- Documented (D-01 decision): `Player.open` keeps replace semantics and
+  never auto-scans sibling files (`autocreate-playlist=no` default); the
+  mpv option stays reachable via `Player(options: {'autocreate-playlist':
+  'same'})` with no extra API parameter. `openPlaylist([m3uPath])`
+  auto-expands through mpv's demuxer redirect; `move` documents mpv's
+  `playlist-move` paradox; `unshufflePlaylist` is a single-step restore.
+
 ## 0.1.7
 
 - Version aligned with `mpv_kit_video` 0.1.7 (no code change in this package).
