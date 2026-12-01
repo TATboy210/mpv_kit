@@ -166,7 +166,7 @@ final class Player {
   ///
   /// [autoTuneDemuxer] has the same meaning as in [Player.new].
   Player.wrap(Mpv mpv, {bool autoTuneDemuxer = true})
-      : this._(mpv, autoTuneDemuxer);
+    : this._(mpv, autoTuneDemuxer);
 
   Player._(
     this.mpv,
@@ -192,19 +192,21 @@ final class Player {
     // 单调 Stopwatch 替代 DateTime.now()；Duration 只在真正 emit 时构造。
     final posThrottleClock = Stopwatch()..start();
     var lastPosEmitUs = 0;
-    _subs.add(mpv.observeProperty('time-pos').listen((v) {
-      final seconds = v is num ? v.toDouble() : null;
-      // 属性不可用（idle/无文件）视作位置 0,与旧行为一致；NaN/Inf 会令
-      // 旧路径 round() 抛错,现归零（Phase 3 解析容错的语义）。
-      final us = seconds == null || !seconds.isFinite
-          ? 0
-          : (seconds * 1e6).round();
-      final nowUs = posThrottleClock.elapsedMicroseconds;
-      final jumped = (us - position._value.inMicroseconds).abs() > 250000;
-      if (!jumped && nowUs - lastPosEmitUs < 100000) return;
-      lastPosEmitUs = nowUs;
-      position._set(Duration(microseconds: us));
-    }));
+    _subs.add(
+      mpv.observeProperty('time-pos').listen((v) {
+        final seconds = v is num ? v.toDouble() : null;
+        // 属性不可用（idle/无文件）视作位置 0,与旧行为一致；NaN/Inf 会令
+        // 旧路径 round() 抛错,现归零（Phase 3 解析容错的语义）。
+        final us = seconds == null || !seconds.isFinite
+            ? 0
+            : (seconds * 1e6).round();
+        final nowUs = posThrottleClock.elapsedMicroseconds;
+        final jumped = (us - position._value.inMicroseconds).abs() > 250000;
+        if (!jumped && nowUs - lastPosEmitUs < 100000) return;
+        lastPosEmitUs = nowUs;
+        position._set(Duration(microseconds: us));
+      }),
+    );
     _bind('duration', duration, (v) => secondsToDuration(v) ?? Duration.zero);
     _bind(
       'demuxer-cache-duration',
@@ -314,8 +316,11 @@ final class Player {
   @visibleForTesting
   static ({int fwd, int back})? demuxerQueueBudgetForTesting(int w, int h) {
     if (w <= 0 || h <= 0) return null;
-    const fwdCap = 400 << 20, giantThreshold = 32 << 20,
-        giantCap = 256 << 20, backMin = 32 << 20, backMax = 100 << 20,
+    const fwdCap = 400 << 20,
+        giantThreshold = 32 << 20,
+        giantCap = 256 << 20,
+        backMin = 32 << 20,
+        backMax = 100 << 20,
         fwdFloor = 150 << 20;
     final frameBytes = (w * h * 1.5).round();
     var fwd = 64 * frameBytes;
@@ -348,9 +353,11 @@ final class Player {
     final curFwd = mpv.tryGetProperty('demuxer-max-bytes');
     final curBack = mpv.tryGetProperty('demuxer-max-back-bytes');
     final last = _lastAppliedBudget;
-    final ours = (curFwd is int) &&
+    final ours =
+        (curFwd is int) &&
         (curFwd == packFwd || (last != null && curFwd == last.fwd));
-    final oursBack = (curBack is int) &&
+    final oursBack =
+        (curBack is int) &&
         (curBack == packBack || (last != null && curBack == last.back));
     if (!ours || !oursBack) {
       _demuxerAutoTune = false;
@@ -430,7 +437,8 @@ final class Player {
     // 下比固定 2 帧多约 50 MiB Working Set（P0 实测）。旧版 libmpv 没有
     // 该选项时 tryGetProperty 返回 null，不注册；退回值（6）语义上等价
     // 于 auto，同样注册调参。
-    final tuneExtraFrames = !userHwdecExtraFrames &&
+    final tuneExtraFrames =
+        !userHwdecExtraFrames &&
         mpv.tryGetProperty('hwdec-extra-frames')?.toString() ==
             _extraFramesAutoValue;
     if (!tuneThreads && !tuneExtraFrames) return;
@@ -516,6 +524,7 @@ final class Player {
 
   final _subs = <StreamSubscription<Object?>>[];
   final _states = <MpvState<Object?>>[];
+
   /// One re-read per bound property, used after an event-queue overflow.
   final _resync = <void Function()>[];
   final _errors = StreamController<MpvPlaybackError>.broadcast();
@@ -812,6 +821,78 @@ final class Player {
   }
 
   // --- Playlist ----------------------------------------------------------
+  /// Inserts [url] at playlist [index] (`loadfile` with `insert-at` or
+  /// `insert-at+play`).
+  ///
+  /// When [play] is `false` (the default), this does not start playback even if
+  /// the playlist was previously empty, and inserting while playing does not
+  /// interrupt the current entry. When [play] is `true` and nothing is
+  /// currently playing, mpv immediately starts playing [url] (even if other
+  /// entries were already queued).
+  ///
+  /// Per mpv's `loadfile` specification, a negative [index] or one past the end
+  /// of the playlist appends the entry to the end.
+  ///
+  /// The returned [Future] completes once mpv accepts the command, not when the
+  /// resulting `playlist` property update has been observed.
+  Future<void> insertAt(int index, String url, {bool play = false}) =>
+      mpv.commandAsync([
+        'loadfile',
+        url,
+        play ? 'insert-at+play' : 'insert-at',
+        index,
+      ]).result;
+
+  /// Inserts [url] immediately after the current playlist entry (`loadfile`
+  /// with `insert-next` or `insert-next+play`).
+  ///
+  /// When [play] is `false` (the default), this does not start playback while
+  /// idle and does not interrupt active playback. When [play] is `true` and
+  /// nothing is currently playing, mpv immediately starts playing [url].
+  ///
+  /// The returned [Future] completes once mpv accepts the command, not when the
+  /// resulting `playlist` property update has been observed.
+  Future<void> insertNext(String url, {bool play = false}) => mpv.commandAsync([
+    'loadfile',
+    url,
+    play ? 'insert-next+play' : 'insert-next',
+  ]).result;
+
+  /// Inserts [url] immediately before the current playlist entry.
+  ///
+  /// mpv 0.42 has no dedicated previous-insertion flag; this reads the live
+  /// `playlist-current-pos` property, clamps missing or negative values (such
+  /// as an empty playlist) to `0`, and submits `loadfile` with `insert-at` (or
+  /// `insert-at+play` when [play] is `true`).
+  ///
+  /// When [play] is `false` (the default), this does not start playback while
+  /// idle and does not interrupt active playback. When [play] is `true` and
+  /// nothing is currently playing, mpv immediately starts playing [url].
+  ///
+  /// The returned [Future] completes once mpv accepts the command, not when the
+  /// resulting `playlist` property update has been observed.
+  Future<void> insertPrevious(String url, {bool play = false}) {
+    final cur = nodeInt(mpv.tryGetProperty('playlist-current-pos'));
+    final target = cur == null || cur < 0 ? 0 : cur;
+    return mpv.commandAsync([
+      'loadfile',
+      url,
+      play ? 'insert-at+play' : 'insert-at',
+      target,
+    ]).result;
+  }
+
+  /// Appends [url] to the end of the playlist (`loadfile` with `append+play`).
+  ///
+  /// If nothing is currently playing (even if the playlist already contains
+  /// queued entries), mpv immediately starts playing [url]. If playback is
+  /// already active, [url] is appended without interrupting the current entry.
+  ///
+  /// The returned [Future] completes once mpv accepts the command, not when the
+  /// resulting `playlist` property update has been observed.
+  Future<void> appendPlay(String url) =>
+      mpv.commandAsync(['loadfile', url, 'append+play']).result;
+
   /// Plays the next playlist entry.
   void next() => mpv.command(['playlist-next']);
 
@@ -1082,7 +1163,11 @@ final class Player {
       try {
         state._set(parse(raw));
       } on Object catch (e, st) {
-        _reportObservationFailure('property resync parse failed ($name)', e, st);
+        _reportObservationFailure(
+          'property resync parse failed ($name)',
+          e,
+          st,
+        );
       }
     });
     _subs.add(
@@ -1156,7 +1241,8 @@ final class Player {
     _errors.add(
       MpvPlaybackError(
         error: code,
-        message: 'stream source $operation failed: '
+        message:
+            'stream source $operation failed: '
             '${error.runtimeType}: $error',
         playlistEntryId: -1,
       ),
