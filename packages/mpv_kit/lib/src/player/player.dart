@@ -244,6 +244,11 @@ final class Player {
       (v) => _maps(v).map(MpvPlaylistEntry.fromNode).toList(),
     );
     _bind('playlist-pos', playlistIndex, (v) => (v as int?) ?? -1);
+    _bind(
+      'playlist-playing-pos',
+      playlistPlayingIndex,
+      (v) => nodeInt(v) ?? -1,
+    );
     // `inf` / a count / `no` (false): any value but `no` loops.
     _bind('loop-file', loopFile, (v) => v != false && v != 'no');
     _bind('loop-playlist', loopPlaylist, (v) => v != false && v != 'no');
@@ -280,6 +285,13 @@ final class Player {
     _states
       ..add(position)
       ..add(decodeWarning);
+    // 播放列表投影：`playlist` 全量快照 diff + `playlist-current-pos` /
+    // `playlist-playing-pos` 双位置状态跟踪（实现见
+    // _emitPlaylistSnapshotDiff / _onPlaylistCurrentPosChanged /
+    // _onPlaylistPlayingPosChanged）。
+    _subs.add(playlist.stream.listen(_emitPlaylistSnapshotDiff));
+    _subs.add(playlistIndex.stream.listen(_onPlaylistCurrentPosChanged));
+    _subs.add(playlistPlayingIndex.stream.listen(_onPlaylistPlayingPosChanged));
     _subs.add(mpv.events.listen(_onEvent));
     _initFileTunes(
       userDecoderThreads: userDecoderThreads,
@@ -530,8 +542,26 @@ final class Player {
   final _errors = StreamController<MpvPlaybackError>.broadcast();
   final _logs = StreamController<LogMessageEvent>.broadcast();
   final _overflows = StreamController<void>.broadcast();
+  final _playlistEvents = StreamController<MpvPlaylistEvent>.broadcast();
   final _disposeHooks = <Future<void> Function()>[];
   var _disposed = false;
+
+  // --- Playlist projection baselines -------------------------------------
+  // mpv 始终是唯一权威：这里只保存上一帧**全量快照**用于纯 diff，每次
+  // `playlist` 更新都整体替换基线，绝不做增量就地修改（Dart 层绝不持有
+  // 可变播放列表副本）。
+  List<MpvPlaylistEntry> _prevPlaylist = const [];
+  int _prevCurrentPos = -1;
+  int _prevPlayingPos = -1;
+
+  /// `playlist/N/id` of the entry mpv is currently loading/playing/unloading,
+  /// recorded from `start-file` and cleared by its matching `end-file`.
+  int? _activePlayingEntryId;
+
+  /// Reason of the most recent `end-file`; consumed by the next
+  /// `playlist-playing-pos` change so [MpvPlaylistPlayingChanged] can carry
+  /// the accurate [EndFileReason].
+  EndFileReason? _lastEndReason;
 
   // --- Playback state ----------------------------------------------------
   /// Whether playback is paused (`pause`).
@@ -609,6 +639,31 @@ final class Player {
 
   /// Index of the current playlist entry (`playlist-pos`), -1 if none.
   final playlistIndex = MpvState<int>._(-1);
+
+  /// Index of the entry mpv is loading / playing / unloading
+  /// (`playlist-playing-pos`), -1 whenever nothing is inside that
+  /// `start-file`..`end-file` window.
+  ///
+  /// Deliberately distinct from [playlistIndex] (`playlist-pos` mirrors
+  /// `playlist-current-pos`), which follows the playlist cursor even while
+  /// nothing plays — a paused load or a bare cursor move updates
+  /// [playlistIndex] but not this state. See [playlistEvents].
+  final playlistPlayingIndex = MpvState<int>._(-1);
+
+  /// Derived playlist change events: full-snapshot diffs of the `playlist`
+  /// property ([MpvPlaylistEntriesAdded], [MpvPlaylistEntriesRemoved],
+  /// [MpvPlaylistReordered], [MpvPlaylistEntryUpdated]) plus the two
+  /// position states distinguished — cursor moves
+  /// ([MpvPlaylistCurrentChanged], `playlist-current-pos`) versus actual
+  /// playback ([MpvPlaylistPlayingChanged], `playlist-playing-pos`
+  /// correlated with `start-file` / `end-file`, carrying the
+  /// [EndFileReason] of a preceding end).
+  ///
+  /// mpv is the only authority: these events are a projection computed by
+  /// diffing complete snapshots, never an incrementally maintained list.
+  /// Entry ids ([MpvPlaylistEntry.id]) are opaque and valid only for this
+  /// [Player] instance's lifetime. The stream is closed on [dispose].
+  Stream<MpvPlaylistEvent> get playlistEvents => _playlistEvents.stream;
 
   /// Whether the current file repeats (`loop-file`).
   final loopFile = MpvState<bool>._(false);
@@ -908,6 +963,91 @@ final class Player {
   /// Removes playlist entry [index].
   void remove(int index) => mpv.command(['playlist-remove', index]);
 
+  /// Removes the playlist entry with [id] (`playlist/N/id`), racing mpv's
+  /// own playlist changes safely.
+  ///
+  /// mpv has no id-taking `playlist-remove` form, so this resolves
+  /// [id] -> index from the freshest live `playlist` snapshot, re-checks
+  /// `playlist/<index>/id` immediately before sending the command, and
+  /// re-reads the live snapshot afterwards to verify the removal and to
+  /// reconcile the Dart projection ([playlist], [playlistIndex],
+  /// [playlistPlayingIndex]) with mpv.
+  ///
+  /// Concurrent mpv changes (eof advancing to the next entry, an
+  /// `end-file(redirect)` rewriting the list mid-flight,
+  /// `--autocreate-playlist` expansion, coalesced property notifications) and
+  /// stale or foreign ids — ids are opaque and only valid for this player's
+  /// lifetime, never across instances or sessions — never throw and never
+  /// remove the wrong entry: every mismatch reconciles and returns `false`.
+  /// Returns `true` only when this call's own command verifiably removed
+  /// [id] from the live playlist. At most one bounded retry is made, so a
+  /// pathological core can never loop here. Calling this on a disposed
+  /// [Player] throws [StateError] like every other command.
+  ///
+  /// Asynchronous ordering contract: the underlying command resolves when
+  /// mpv accepts it, but the returned [Future] completes only after the
+  /// post-removal live verification — later than [insertAt]/[add], because
+  /// verification is the point of this method.
+  Future<bool> removeById(int id) async {
+    final first = _readLivePlaylistSnapshot();
+    if (first == null) {
+      // The live read failed benignly (an exotic property error): converge
+      // the projection and report the miss without ever removing blindly.
+      _reconcileFromLive();
+      return false;
+    }
+    var index = _indexOfPlaylistId(first, id);
+    if (index < 0) {
+      // Unknown id (never existed, already gone, or another instance's):
+      // benign — converge the projection and report false.
+      _reconcileFromLive();
+      return false;
+    }
+    // The snapshot can be stale the moment it is taken: verify the live
+    // per-index id before sending the command.
+    if (_tryReadPlaylistId(index) != id) {
+      final fresh = _readLivePlaylistSnapshot();
+      if (fresh == null) {
+        _reconcileFromLive();
+        return false;
+      }
+      index = _indexOfPlaylistId(fresh, id);
+      if (index < 0) {
+        _reconcileFromLive();
+        return false;
+      }
+    }
+    final outcome = await _playlistRemoveIndex(index, id);
+    if (outcome.gone) return true;
+    if (outcome.accepted) {
+      // mpv accepted the removal but [id] is still in the list (the core
+      // rewrote or expanded the list in the same instant). Stop immediately
+      // — never loop — and report the benign miss; the projection already
+      // converged inside _playlistRemoveIndex.
+      return false;
+    }
+    // The command failed benignly (an MpvException, or dispose raced the
+    // in-flight command). One bounded retry from a fresh snapshot, only if
+    // the id survived the race.
+    if (_disposed || mpv.isDisposed) return false;
+    final retrySnapshot = _readLivePlaylistSnapshot();
+    if (retrySnapshot == null) {
+      _reconcileFromLive();
+      return false;
+    }
+    final retryIndex = _indexOfPlaylistId(retrySnapshot, id);
+    if (retryIndex < 0) {
+      // mpv removed the entry during the race: benign.
+      _reconcileFromLive();
+      return false;
+    }
+    if (_tryReadPlaylistId(retryIndex) != id) {
+      _reconcileFromLive();
+      return false;
+    }
+    return (await _playlistRemoveIndex(retryIndex, id)).gone;
+  }
+
   /// Removes every entry except the one playing.
   void clearPlaylist() => mpv.command(['playlist-clear']);
 
@@ -1124,6 +1264,7 @@ final class Player {
       await stage(_errors.close);
       await stage(_logs.close);
       await stage(_overflows.close);
+      await stage(_playlistEvents.close);
       // Registered states — including position/decodeWarning — close here, so
       // every listener receives `done`.
       for (final state in _states) {
@@ -1251,15 +1392,59 @@ final class Player {
 
   void _onEvent(MpvEventData e) {
     switch (e) {
-      case EndFileEvent(reason: EndFileReason.error):
+      case StartFileEvent(:final playlistEntryId):
+        _activePlayingEntryId = playlistEntryId;
+        _lastEndReason = null;
+        // `jump(sameIndex)` deterministically restarts the current entry
+        // without moving `playlist-playing-pos`: surface the restart as a
+        // PlayingChanged so consumers still see the new file for the same
+        // index.
+        final playing = playlistPlayingIndex.value;
+        if (!_playlistEvents.isClosed &&
+            playing >= 0 &&
+            _playlistEntryIdAt(playlist.value, playing) == playlistEntryId) {
+          _playlistEvents.add(
+            MpvPlaylistPlayingChanged(
+              previousIndex: playing,
+              index: playing,
+              playlistEntryId: playlistEntryId,
+            ),
+          );
+        }
+      case EndFileEvent():
         // Same late-event guard as the logs branch below: teardown may have
         // closed the controller while this event was still draining.
-        if (!_errors.isClosed) {
+        if (e.reason == EndFileReason.error && !_errors.isClosed) {
           _errors.add(
             MpvPlaybackError(
               error: MpvError.fromCode(e.fileError),
               message: mpv.errorString(e.fileError),
               playlistEntryId: e.playlistEntryId,
+            ),
+          );
+        }
+        // Every end reason annotates the playing-position projection: it
+        // reaches consumers either via the redirect backfill below or with
+        // the following `playlist-playing-pos` change (to -1 when playback
+        // really ended).
+        _lastEndReason = e.reason;
+        if (e.playlistEntryId == _activePlayingEntryId) {
+          _activePlayingEntryId = null;
+        }
+        // A redirect replaces the loading entry with its expansion while
+        // `playlist-playing-pos` may jump straight to the first expanded
+        // entry or lag behind. Backfill a PlayingChanged when the playing
+        // position already reports idle so the redirect is never lost; when
+        // it lags, the later -1 notification carries `_lastEndReason`.
+        if (e.reason == EndFileReason.redirect &&
+            playlistPlayingIndex.value == -1 &&
+            !_playlistEvents.isClosed) {
+          _playlistEvents.add(
+            MpvPlaylistPlayingChanged(
+              previousIndex: _prevPlayingPos,
+              index: -1,
+              playlistEntryId: e.playlistEntryId,
+              endReason: EndFileReason.redirect,
             ),
           );
         }
@@ -1276,12 +1461,269 @@ final class Player {
         // flood listeners.
         if (!_overflows.isClosed) _overflows.add(null);
       case ShutdownEvent():
+        // Reset the projection baselines BEFORE the state resets: MpvState
+        // controllers are sync:true, so each _reset fires its listeners
+        // synchronously and they must not observe the reset values as
+        // changes against stale baselines (that would emit bogus
+        // shutdown-instant diff events).
+        _prevPlaylist = const [];
+        _prevCurrentPos = -1;
+        _prevPlayingPos = -1;
+        _activePlayingEntryId = null;
+        _lastEndReason = null;
         for (final s in _states) {
           s._reset();
         }
       default:
         break;
     }
+  }
+
+  // --- Playlist projection internals -------------------------------------
+
+  /// Emits [MpvPlaylistEvent]s by diffing the previous full snapshot against
+  /// the new one, then replaces the baseline wholesale. Never mutates a
+  /// Dart-owned list in place — mpv is the only authority.
+  void _emitPlaylistSnapshotDiff(List<MpvPlaylistEntry> list) {
+    final events = diffPlaylistSnapshotsForTesting(
+      previous: _prevPlaylist,
+      current: list,
+    );
+    _prevPlaylist = List.unmodifiable(list);
+    if (_playlistEvents.isClosed) return;
+    for (final event in events) {
+      _playlistEvents.add(event);
+    }
+  }
+
+  void _onPlaylistCurrentPosChanged(int index) {
+    if (index == _prevCurrentPos) return;
+    final previous = _prevCurrentPos;
+    _prevCurrentPos = index;
+    if (_playlistEvents.isClosed) return;
+    _playlistEvents.add(
+      MpvPlaylistCurrentChanged(
+        previousIndex: previous,
+        index: index,
+        playlistEntryId: _playlistEntryIdAt(playlist.value, index),
+      ),
+    );
+  }
+
+  void _onPlaylistPlayingPosChanged(int index) {
+    if (index == _prevPlayingPos) return;
+    final previous = _prevPlayingPos;
+    _prevPlayingPos = index;
+    final entryId =
+        _playlistEntryIdAt(playlist.value, index) ??
+        (index >= 0 ? _activePlayingEntryId : null);
+    if (_playlistEvents.isClosed) return;
+    _playlistEvents.add(
+      MpvPlaylistPlayingChanged(
+        previousIndex: previous,
+        index: index,
+        playlistEntryId: entryId,
+        endReason: index < 0 ? _lastEndReason : null,
+      ),
+    );
+  }
+
+  static int? _playlistEntryIdAt(List<MpvPlaylistEntry> list, int index) =>
+      index >= 0 && index < list.length ? list[index].id : null;
+
+  /// Pure snapshot diff powering [playlistEvents].
+  ///
+  /// Compares the previous full playlist snapshot with the current one by
+  /// entry id (entries without an id fall back to their list position; this
+  /// never throws), producing at most one [MpvPlaylistEntriesRemoved], one
+  /// [MpvPlaylistEntriesAdded], one [MpvPlaylistReordered] (when the
+  /// surviving entries' relative order changed) and per-entry
+  /// [MpvPlaylistEntryUpdated]s for same-id metadata changes
+  /// (`filename`/`title`/`duration` — the `current`/`playing` flags have
+  /// their own carriers in [MpvPlaylistCurrentChanged] and
+  /// [MpvPlaylistPlayingChanged]). Event order: removed, added, reordered,
+  /// updated.
+  @visibleForTesting
+  static List<MpvPlaylistEvent> diffPlaylistSnapshotsForTesting({
+    required List<MpvPlaylistEntry> previous,
+    required List<MpvPlaylistEntry> current,
+  }) {
+    if (previous.length == current.length &&
+        _listContentEquals(previous, current)) {
+      return const [];
+    }
+    // Namespaced keys keep id-less entries (keyed by position) from ever
+    // colliding with real ids.
+    String key(MpvPlaylistEntry e, int position) =>
+        e.id != null ? 'id:${e.id}' : 'pos:$position';
+    final previousKeys = <String>[
+      for (var i = 0; i < previous.length; i++) key(previous[i], i),
+    ];
+    final currentKeys = <String>[
+      for (var i = 0; i < current.length; i++) key(current[i], i),
+    ];
+    final previousKeySet = previousKeys.toSet();
+    final currentKeySet = currentKeys.toSet();
+    final previousByKey = <String, MpvPlaylistEntry>{
+      for (var i = 0; i < previous.length; i++) previousKeys[i]: previous[i],
+    };
+    final events = <MpvPlaylistEvent>[];
+    final removed = <MpvPlaylistEntry>[
+      for (var i = 0; i < previous.length; i++)
+        if (!currentKeySet.contains(previousKeys[i])) previous[i],
+    ];
+    if (removed.isNotEmpty) {
+      events.add(
+        MpvPlaylistEntriesRemoved(entries: removed, snapshot: current),
+      );
+    }
+    final added = <MpvPlaylistEntry>[
+      for (var i = 0; i < current.length; i++)
+        if (!previousKeySet.contains(currentKeys[i])) current[i],
+    ];
+    if (added.isNotEmpty) {
+      events.add(MpvPlaylistEntriesAdded(entries: added, snapshot: current));
+    }
+    // Relative order of the surviving (common) entries.
+    final commonInPrevious = previousKeys
+        .where(currentKeySet.contains)
+        .toList(growable: false);
+    final commonInCurrent = currentKeys
+        .where(previousKeySet.contains)
+        .toList(growable: false);
+    if (!_listContentEquals(commonInPrevious, commonInCurrent)) {
+      events.add(MpvPlaylistReordered(snapshot: current));
+    }
+    // Same-id metadata updates.
+    for (var i = 0; i < current.length; i++) {
+      final k = currentKeys[i];
+      final before = previousByKey[k];
+      if (before == null) continue;
+      final now = current[i];
+      if (before.filename != now.filename ||
+          before.title != now.title ||
+          before.duration != now.duration) {
+        events.add(MpvPlaylistEntryUpdated(previous: before, entry: now));
+      }
+    }
+    return List.unmodifiable(events);
+  }
+
+  /// Authoritative model of mpv's `playlist-move` semantics (vendored
+  /// `player/command.c` / `playlist.c`: index2 names the *target entry*, not
+  /// the final position — the moved entry paradoxically lands before index2
+  /// when index1 < index2).
+  ///
+  /// `[A, B, C, D]`: `move(0, 2)` -> `[B, A, C, D]` (A lands at 1, not 2);
+  /// `move(0, 1)` is a no-op; moving to the end requires `to == length`;
+  /// `move(2, 0)` -> `[C, A, B, D]` (backwards lands exactly at index2).
+  /// A [from] outside the list throws [RangeError]; a [to] past the end (or
+  /// negative) clamps to the end.
+  @visibleForTesting
+  static List<T> applyPlaylistMoveForTesting<T>(
+    List<T> items,
+    int from,
+    int to,
+  ) {
+    if (from < 0 || from >= items.length) {
+      throw RangeError.index(from, items, 'from');
+    }
+    final targetIndex = (to >= 0 && to < items.length) ? to : items.length;
+    final result = List<T>.of(items);
+    if (from == targetIndex) return result;
+    result
+      ..insert(targetIndex, result[from])
+      ..removeAt(from >= targetIndex ? from + 1 : from);
+    return result;
+  }
+
+  // --- removeById helpers -------------------------------------------------
+
+  static int _indexOfPlaylistId(List<MpvPlaylistEntry> list, int id) =>
+      list.indexWhere((e) => e.id == id);
+
+  /// Reads `playlist/<index>/id`; null on any read failure (benign — only
+  /// `propertyUnavailable`/`propertyNotFound` are suppressed by
+  /// `tryGetProperty`, everything else must not escape here).
+  int? _tryReadPlaylistId(int index) {
+    try {
+      return nodeInt(mpv.tryGetProperty('playlist/$index/id'));
+    } on MpvException {
+      return null;
+    }
+  }
+
+  /// Reads and parses the live `playlist` node.
+  ///
+  /// Null when the read fails for a reason `tryGetProperty` does not
+  /// suppress (only `propertyUnavailable`/`propertyNotFound` become null
+  /// there). A disposed [Mpv] still throws [StateError] through unchanged —
+  /// the documented lifecycle contract shared with every other command.
+  List<MpvPlaylistEntry>? _readLivePlaylistSnapshot() {
+    try {
+      final raw = mpv.tryGetProperty('playlist');
+      return _maps(raw).map(MpvPlaylistEntry.fromNode).toList();
+    } on MpvException {
+      return null;
+    }
+  }
+
+  /// Outcome of one `playlist-remove <index>` attempt: [accepted] = mpv
+  /// accepted the command; [gone] = [id] is verifiably absent from a fresh
+  /// live snapshot afterwards.
+  Future<({bool accepted, bool gone})> _playlistRemoveIndex(
+    int index,
+    int id,
+  ) async {
+    try {
+      await mpv.commandAsync(['playlist-remove', index]).result;
+    } on MpvException {
+      // Benign: the index went stale (mpv rewrote the list first) or the
+      // core rejected the command. Never escapes to user code.
+      return (accepted: false, gone: false);
+    } on StateError {
+      // dispose raced the in-flight command: safe no-op.
+      return (accepted: false, gone: false);
+    }
+    if (_disposed || mpv.isDisposed) return (accepted: true, gone: false);
+    final after = _readLivePlaylistSnapshot();
+    _reconcileFromLive();
+    if (after == null) return (accepted: true, gone: false);
+    return (accepted: true, gone: !after.any((e) => e.id == id));
+  }
+
+  /// Re-reads the live playlist projection trio (`playlist`,
+  /// `playlist-pos`, `playlist-playing-pos`) into the bound [MpvState]s so
+  /// the Dart projection converges with mpv after a race. Benign: any read
+  /// or parse failure keeps the last good value (the OBS-02 discipline used
+  /// by every property observation).
+  void _reconcileFromLive() {
+    if (_disposed || mpv.isDisposed) return;
+    void reread<T>(String name, MpvState<T> state, T Function(Object?) parse) {
+      Object? raw;
+      try {
+        raw = mpv.tryGetProperty(name);
+      } on Object {
+        return;
+      }
+      try {
+        state._set(parse(raw));
+      } on Object {
+        // Benign: the periodic observation delivers a good value later.
+      }
+    }
+
+    reread(
+      'playlist',
+      playlist,
+      (v) => _maps(v).map(MpvPlaylistEntry.fromNode).toList(),
+    );
+    reread('playlist-pos', playlistIndex, (v) => nodeInt(v) ?? -1);
+    reread(
+      'playlist-playing-pos',
+      playlistPlayingIndex,
+      (v) => nodeInt(v) ?? -1,
+    );
   }
 
   /// `vid`/`aid`/`sid`: a track id, or `no`/false when disabled.
@@ -1300,4 +1742,14 @@ final class Player {
 
   static Iterable<Map<String, Object?>> _maps(Object? v) =>
       v is List<Object?> ? v.whereType<Map<String, Object?>>() : const [];
+
+  /// Element-wise value equality for the playlist projection snapshots.
+  static bool _listContentEquals(List<Object?> a, List<Object?> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }

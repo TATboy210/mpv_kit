@@ -31,6 +31,8 @@ const _seams = <Type, Set<String>>{
     'stateStreamsForTesting',
     'demuxerQueueBudgetForTesting',
     'decoderThreadsForTesting',
+    'applyPlaylistMoveForTesting',
+    'diffPlaylistSnapshotsForTesting',
   },
 };
 
@@ -127,10 +129,13 @@ const _baseline = <Type, Set<String>>{
     'play',
     'playOrPause',
     'playlist',
+    'playlistEvents',
     'playlistIndex',
+    'playlistPlayingIndex',
     'position',
     'previous',
     'remove',
+    'removeById',
     'removeDisposeHook',
     'screenshot',
     'screenshotToFile',
