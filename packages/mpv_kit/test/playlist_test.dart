@@ -55,6 +55,21 @@ String _writeSilentWav(Directory dir, String name, {int seconds = 8}) {
 Player _newHeadlessPlayer() =>
     Player(options: const {'vo': 'null', 'ao': 'null'});
 
+/// Creates a headless player and waits until mpv's core thread finishes
+/// startup (`prepare_playlist`) and enters `idle_loop` (`IdleEvent`).
+///
+/// `Player.idle` starts at `true` before mpv reaches `prepare_playlist`, so
+/// sending `insertAt` immediately after construction can race with startup
+/// assigning `playlist->current` while the player is still idle.
+Future<Player> _newIdlePlayer() async {
+  final player = _newHeadlessPlayer();
+  addTearDown(player.dispose);
+  await player.mpv.events
+      .firstWhere((e) => e is IdleEvent)
+      .timeout(const Duration(seconds: 10));
+  return player;
+}
+
 void main() {
   late Directory tmp;
   late String wavA;
@@ -83,10 +98,7 @@ void main() {
   group('PLIST-01 insert and appendPlay (real libmpv)', () {
     test('idle player: default play=false queues without starting playback '
         'and honors edge indices', () async {
-      final player = _newHeadlessPlayer();
-      addTearDown(player.dispose);
-
-      await _until(player.idle, (v) => v);
+      final player = await _newIdlePlayer();
 
       // Empty playlist: insertPrevious clamps cur=-1 to 0.
       await player.insertPrevious(wavC);
@@ -179,10 +191,8 @@ void main() {
     );
 
     test('insertAt(play: true) starts playback on idle player', () async {
-      final player = _newHeadlessPlayer();
-      addTearDown(player.dispose);
+      final player = await _newIdlePlayer();
 
-      await _until(player.idle, (v) => v);
       await player.insertAt(0, wavA, play: true);
       await _until(player.idle, (v) => !v);
       final list = await _until(
@@ -197,10 +207,8 @@ void main() {
     });
 
     test('insertNext(play: true) starts playback on idle player', () async {
-      final player = _newHeadlessPlayer();
-      addTearDown(player.dispose);
+      final player = await _newIdlePlayer();
 
-      await _until(player.idle, (v) => v);
       await player.insertNext(wavB, play: true);
       await _until(player.idle, (v) => !v);
       final list = await _until(
@@ -215,10 +223,8 @@ void main() {
     });
 
     test('insertPrevious(play: true) starts playback on idle player', () async {
-      final player = _newHeadlessPlayer();
-      addTearDown(player.dispose);
+      final player = await _newIdlePlayer();
 
-      await _until(player.idle, (v) => v);
       await player.insertPrevious(wavC, play: true);
       await _until(player.idle, (v) => !v);
       final list = await _until(
@@ -233,10 +239,8 @@ void main() {
     });
 
     test('appendPlay starts playback on empty idle player', () async {
-      final player = _newHeadlessPlayer();
-      addTearDown(player.dispose);
+      final player = await _newIdlePlayer();
 
-      await _until(player.idle, (v) => v);
       await player.appendPlay(wavA);
       await _until(player.idle, (v) => !v);
       final list = await _until(
@@ -249,10 +253,8 @@ void main() {
     test(
       'appendPlay starts the appended file on a non-empty idle playlist',
       () async {
-        final player = _newHeadlessPlayer();
-        addTearDown(player.dispose);
+        final player = await _newIdlePlayer();
 
-        await _until(player.idle, (v) => v);
         await player.insertAt(0, wavA);
         await _until(player.playlist, (l) => l.length == 1);
         expect(player.idle.value, isTrue);
@@ -322,19 +324,21 @@ void main() {
   group('PLIST-04 MpvPlaylistEntry metadata (real libmpv)', () {
     test('populates title, isCurrent, playing, and id while keeping duration '
         'honestly null even when Player.duration is non-zero', () async {
-      final player = _newHeadlessPlayer();
-      addTearDown(player.dispose);
+      final player = await _newIdlePlayer();
 
-      await player.openPlaylist([wavA, wavB], startIndex: 0);
+      // Seed title via standard M3U #EXTINF metadata (works across libmpv
+      // 0.41+ without relying on writable `playlist/0/title`).
+      final m3u = File('${tmp.path}${Platform.pathSeparator}titled.m3u')
+        ..writeAsStringSync('#EXTM3U\n#EXTINF:-1,Track Alpha\n$wavA\n$wavB\n');
+      await player.mpv.commandAsync(['loadlist', m3u.path, 'replace']).result;
       await _until(player.idle, (v) => !v);
       await _until(player.duration, (d) => d > Duration.zero);
 
-      player.mpv.setProperty('playlist/0/title', 'Custom Title');
       final list = await _until(
         player.playlist,
         (l) =>
             l.length == 2 &&
-            l[0].title == 'Custom Title' &&
+            l[0].title == 'Track Alpha' &&
             l[0].isCurrent &&
             l[0].playing,
       );
@@ -343,7 +347,7 @@ void main() {
       final second = list[1];
 
       expect(first.filename, wavA);
-      expect(first.title, 'Custom Title');
+      expect(first.title, 'Track Alpha');
       expect(first.current, isTrue);
       expect(first.isCurrent, isTrue);
       expect(first.playing, isTrue);
