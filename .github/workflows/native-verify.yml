@@ -463,6 +463,51 @@ jobs:
           export PATH="$libdir:$PATH"
           export LD_LIBRARY_PATH="$libdir:${{ github.workspace }}/stage/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           cd example && xvfb-run -a flutter test integration_test/hwdec_zero_copy_test.dart -d linux
+      # Phase 26 (A4K-04): 12-chain Anime4K v4.0.1 matrix on Linux CPU
+      # rasterizers (lavapipe Vulkan gpu-next & llvmpipe OpenGL gpu) plus the
+      # software renderer unsupported gate. CPU legs are functional gates only
+      # (compile + render + exact read-back + cache populated; never perf/FPS
+      # thresholds). Hosted Windows has WARP only (treated as software), so real
+      # D3D11 gpu / Vulkan gpu-next 12-chain & hwdec runs happen on RTX 4060.
+      - name: A4K matrix (linux, lavapipe vulkan gpu-next)
+        if: matrix.target == 'linux'
+        shell: bash
+        env:
+          MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}/stage/${{ matrix.libname }}
+          MPV_KIT_REQUIRE_LIBMPV: '1'
+          MPV_KIT_VIDEO_API: vulkan
+          MPV_KIT_EXPECT_REASON_PREFIX: 'vulkan (gpu-next) on '
+        run: |
+          libdir="$(cd "$(dirname "$MPV_KIT_LIBMPV_PATH")" && pwd)"
+          export PATH="$libdir:$PATH"
+          export LD_LIBRARY_PATH="$libdir:${{ github.workspace }}/stage/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          cd example && xvfb-run -a flutter test integration_test/anime4k_matrix_test.dart -d linux
+      - name: A4K matrix (linux, llvmpipe opengl gpu)
+        if: matrix.target == 'linux'
+        shell: bash
+        env:
+          MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}/stage/${{ matrix.libname }}
+          MPV_KIT_REQUIRE_LIBMPV: '1'
+          MPV_KIT_VIDEO_API: opengl
+          MPV_KIT_VIDEO_RENDERER: gpu
+          MPV_KIT_EXPECT_REASON_PREFIX: 'opengl (gpu) on '
+        run: |
+          libdir="$(cd "$(dirname "$MPV_KIT_LIBMPV_PATH")" && pwd)"
+          export PATH="$libdir:$PATH"
+          export LD_LIBRARY_PATH="$libdir:${{ github.workspace }}/stage/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          cd example && xvfb-run -a flutter test integration_test/anime4k_matrix_test.dart -d linux
+      - name: A4K software gate (linux)
+        if: matrix.target == 'linux'
+        shell: bash
+        env:
+          MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}/stage/${{ matrix.libname }}
+          MPV_KIT_REQUIRE_LIBMPV: '1'
+          MPV_KIT_VIDEO_API: software
+        run: |
+          libdir="$(cd "$(dirname "$MPV_KIT_LIBMPV_PATH")" && pwd)"
+          export PATH="$libdir:$PATH"
+          export LD_LIBRARY_PATH="$libdir:${{ github.workspace }}/stage/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          cd example && xvfb-run -a flutter test integration_test/anime4k_matrix_test.dart -d linux
       # Phase 15 (GLX-03) spike: mounted-texture pixel/orientation probe on the
       # default chain (MPV_KIT_VIDEO_API unset). Hard assertions since 15-05;
       # prints `PROBE {json}` and the Flutter version line.
