@@ -9,5 +9,7 @@ library;
 
 export 'package:mpv_kit/mpv_kit.dart';
 
+export 'src/anime4k/anime4k.dart';
+export 'src/anime4k/shader_store.dart';
 export 'src/mpv_video.dart';
 export 'src/video_controller.dart';
