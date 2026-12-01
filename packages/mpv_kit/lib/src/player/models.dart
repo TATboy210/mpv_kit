@@ -2,6 +2,7 @@
 library;
 
 import '../core/errors.dart';
+import '../core/events.dart' show EndFileReason;
 
 /// `track-list` 中的轨道类型。
 enum MpvTrackType {
@@ -192,6 +193,215 @@ final class MpvPlaylistEntry {
       '${duration == null ? '' : ', duration: $duration'}'
       '${id == null ? '' : ', id: $id'}'
       ')';
+}
+
+/// 播放列表投影事件（`Player.playlistEvents` 流的基本单位）。
+///
+/// Every event is derived from a **full mpv playlist snapshot diff** (or from
+/// the `playlist-current-pos` / `playlist-playing-pos` properties and the
+/// `start-file` / `end-file` events that correlate with them). mpv remains the
+/// only authority: the Dart side never keeps a mutable playlist copy, so
+/// consumers must treat these events as a projection to react to, not as a
+/// list to maintain incrementally.
+sealed class MpvPlaylistEvent {
+  /// Allows subclass construction; this base class is never instantiated.
+  const MpvPlaylistEvent();
+}
+
+/// 播放列表出现了新条目（全量快照 diff 得出的新 `id` 批次）。
+final class MpvPlaylistEntriesAdded extends MpvPlaylistEvent {
+  /// Creates the event; [entries] and [snapshot] are copied unmodifiable.
+  MpvPlaylistEntriesAdded({
+    required List<MpvPlaylistEntry> entries,
+    required List<MpvPlaylistEntry> snapshot,
+  }) : entries = List.unmodifiable(entries),
+       snapshot = List.unmodifiable(snapshot);
+
+  /// The entries that appeared, in playlist order.
+  final List<MpvPlaylistEntry> entries;
+
+  /// The full post-change snapshot the diff was computed from.
+  final List<MpvPlaylistEntry> snapshot;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MpvPlaylistEntriesAdded &&
+      _listContentEquals(other.entries, entries) &&
+      _listContentEquals(other.snapshot, snapshot);
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(entries), Object.hashAll(snapshot));
+
+  @override
+  String toString() =>
+      'MpvPlaylistEntriesAdded(${entries.length} entr'
+      '${entries.length == 1 ? 'y' : 'ies'}, snapshot: ${snapshot.length})';
+}
+
+/// 播放列表删除了条目（全量快照 diff 得出的消失 `id` 批次）。
+final class MpvPlaylistEntriesRemoved extends MpvPlaylistEvent {
+  /// Creates the event; [entries] and [snapshot] are copied unmodifiable.
+  MpvPlaylistEntriesRemoved({
+    required List<MpvPlaylistEntry> entries,
+    required List<MpvPlaylistEntry> snapshot,
+  }) : entries = List.unmodifiable(entries),
+       snapshot = List.unmodifiable(snapshot);
+
+  /// The entries that disappeared, in their previous playlist order.
+  final List<MpvPlaylistEntry> entries;
+
+  /// The full post-change snapshot the diff was computed from.
+  final List<MpvPlaylistEntry> snapshot;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MpvPlaylistEntriesRemoved &&
+      _listContentEquals(other.entries, entries) &&
+      _listContentEquals(other.snapshot, snapshot);
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(entries), Object.hashAll(snapshot));
+
+  @override
+  String toString() =>
+      'MpvPlaylistEntriesRemoved(${entries.length} entr'
+      '${entries.length == 1 ? 'y' : 'ies'}, snapshot: ${snapshot.length})';
+}
+
+/// 播放列表相对顺序变化（条目集合不变、次序变化）。
+final class MpvPlaylistReordered extends MpvPlaylistEvent {
+  /// Creates the event; [snapshot] is copied unmodifiable.
+  MpvPlaylistReordered({required List<MpvPlaylistEntry> snapshot})
+    : snapshot = List.unmodifiable(snapshot);
+
+  /// The full post-change snapshot (the new order).
+  final List<MpvPlaylistEntry> snapshot;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MpvPlaylistReordered &&
+      _listContentEquals(other.snapshot, snapshot);
+
+  @override
+  int get hashCode => Object.hashAll(snapshot);
+
+  @override
+  String toString() => 'MpvPlaylistReordered(${snapshot.length} entries)';
+}
+
+/// 同一条目（相同 `id`）的元数据被更新。
+final class MpvPlaylistEntryUpdated extends MpvPlaylistEvent {
+  /// Creates the event.
+  const MpvPlaylistEntryUpdated({required this.previous, required this.entry});
+
+  /// The entry as it appeared in the previous snapshot.
+  final MpvPlaylistEntry previous;
+
+  /// The entry as it appears now.
+  final MpvPlaylistEntry entry;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MpvPlaylistEntryUpdated &&
+      other.previous == previous &&
+      other.entry == entry;
+
+  @override
+  int get hashCode => Object.hash(previous, entry);
+
+  @override
+  String toString() =>
+      'MpvPlaylistEntryUpdated(${previous.filename} -> ${entry.filename})';
+}
+
+/// 播放列表光标移动（`playlist-current-pos` / `playlist-pos`）。
+///
+/// Deliberately distinct from [MpvPlaylistPlayingChanged]: moving the cursor
+/// (even by writing `playlist-current-pos` directly) does not switch playback.
+final class MpvPlaylistCurrentChanged extends MpvPlaylistEvent {
+  /// Creates the event.
+  const MpvPlaylistCurrentChanged({
+    required this.previousIndex,
+    required this.index,
+    this.playlistEntryId,
+  });
+
+  /// Cursor index before the change, -1 when there was none.
+  final int previousIndex;
+
+  /// Cursor index now, -1 when the playlist is empty.
+  final int index;
+
+  /// Opaque instance-scoped id of the entry at [index], null when the entry
+  /// is unknown (empty playlist / out of range).
+  final int? playlistEntryId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MpvPlaylistCurrentChanged &&
+      other.previousIndex == previousIndex &&
+      other.index == index &&
+      other.playlistEntryId == playlistEntryId;
+
+  @override
+  int get hashCode => Object.hash(previousIndex, index, playlistEntryId);
+
+  @override
+  String toString() =>
+      'MpvPlaylistCurrentChanged($previousIndex -> $index'
+      '${playlistEntryId == null ? '' : ', id: $playlistEntryId'})';
+}
+
+/// 实际播放位置变化（`playlist-playing-pos` 与 `start-file`/`end-file`）。
+///
+/// `playlist-playing-pos` is only non-negative while mpv is loading, playing
+/// or unloading an entry (`start-file`..`end-file`); -1 outside that window.
+/// [endReason] carries the `end-file` reason (e.g.
+/// [EndFileReason.redirect] for an m3u expansion) that preceded the position
+/// change, when one is known.
+final class MpvPlaylistPlayingChanged extends MpvPlaylistEvent {
+  /// Creates the event.
+  const MpvPlaylistPlayingChanged({
+    required this.previousIndex,
+    required this.index,
+    this.playlistEntryId,
+    this.endReason,
+  });
+
+  /// Playing index before the change, -1 when nothing was playing.
+  final int previousIndex;
+
+  /// Playing index now, -1 when playback left the playing window (including
+  /// end-file, stop and playlist end).
+  final int index;
+
+  /// Opaque instance-scoped id of the entry at [index], null when unknown.
+  final int? playlistEntryId;
+
+  /// The `end-file` reason recorded immediately before this change, when
+  /// known (e.g. [EndFileReason.redirect], [EndFileReason.eof],
+  /// [EndFileReason.stop]).
+  final EndFileReason? endReason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MpvPlaylistPlayingChanged &&
+      other.previousIndex == previousIndex &&
+      other.index == index &&
+      other.playlistEntryId == playlistEntryId &&
+      other.endReason == endReason;
+
+  @override
+  int get hashCode =>
+      Object.hash(previousIndex, index, playlistEntryId, endReason);
+
+  @override
+  String toString() =>
+      'MpvPlaylistPlayingChanged($previousIndex -> $index'
+      '${playlistEntryId == null ? '' : ', id: $playlistEntryId'}'
+      '${endReason == null ? '' : ', endReason: $endReason'})';
 }
 
 /// `chapter-list/N`。
@@ -737,3 +947,14 @@ final class MpvMediaInfo {
 
 /// Reads an int-ish mpv value.
 int? nodeInt(Object? v) => _int(v);
+
+/// Element-wise value equality for the unmodifiable lists carried by
+/// [MpvPlaylistEvent]s.
+bool _listContentEquals(List<Object?> a, List<Object?> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
