@@ -1038,11 +1038,21 @@ final class Player {
   /// `end-file(redirect)` rewriting the list mid-flight,
   /// `--autocreate-playlist` expansion, coalesced property notifications) and
   /// stale or foreign ids — ids are opaque and only valid for this player's
-  /// lifetime, never across instances or sessions — never throw and never
-  /// remove the wrong entry: every mismatch reconciles and returns `false`.
-  /// Returns `true` only when this call's own command verifiably removed
-  /// [id] from the live playlist. At most one bounded retry is made, so a
-  /// pathological core can never loop here. Calling this on a disposed
+  /// lifetime, never across instances or sessions — never throw: every
+  /// mismatch reconciles from the fresh live snapshot and returns `false`.
+  ///
+  /// Honest removal limit: the pre-command re-check compresses the race to a
+  /// single core dispatch hop, but mpv offers no way to close it. If a
+  /// concurrent rewrite (a redirect expansion, or another client's
+  /// `stop` + `open`) lands inside that hop, the command can still remove
+  /// whichever entry shifted into [index]. Two guards shrink the blast
+  /// radius — after the command, any *other* known id vanishing from the
+  /// live playlist downgrades the result to a benign `false` (collateral
+  /// detection), and the projection converges to mpv's truth either way —
+  /// but "the wrong entry is never touched" is not an absolute promise.
+  /// `true` therefore means: [id] is gone afterwards *and* no other known
+  /// entry vanished in the same hop. At most one bounded retry is made, so
+  /// a pathological core can never loop here. Calling this on a disposed
   /// [Player] throws [StateError] like every other command.
   ///
   /// Asynchronous ordering contract: the underlying command resolves when
@@ -1058,6 +1068,7 @@ final class Player {
       return false;
     }
     var index = _indexOfPlaylistId(first, id);
+    var knownIds = _livePlaylistIds(first);
     if (index < 0) {
       // Unknown id (never existed, already gone, or another instance's):
       // benign — converge the projection and report false.
@@ -1073,18 +1084,21 @@ final class Player {
         return false;
       }
       index = _indexOfPlaylistId(fresh, id);
+      knownIds = _livePlaylistIds(fresh);
       if (index < 0) {
         _reconcileFromLive();
         return false;
       }
     }
-    final outcome = await _playlistRemoveIndex(index, id);
+    final outcome = await _playlistRemoveIndex(index, id, knownIds);
     if (outcome.gone) return true;
     if (outcome.accepted) {
-      // mpv accepted the removal but [id] is still in the list (the core
-      // rewrote or expanded the list in the same instant). Stop immediately
-      // — never loop — and report the benign miss; the projection already
-      // converged inside _playlistRemoveIndex.
+      // mpv accepted the removal but the result is not clean — [id] is
+      // still in the list, or another known entry vanished in the same
+      // dispatch hop (a concurrent rewrite landed between the final
+      // verification and the command). Stop immediately — never loop — and
+      // report the benign miss; the projection already converged inside
+      // _playlistRemoveIndex.
       return false;
     }
     // The command failed benignly (an MpvException, or dispose raced the
@@ -1106,7 +1120,11 @@ final class Player {
       _reconcileFromLive();
       return false;
     }
-    return (await _playlistRemoveIndex(retryIndex, id)).gone;
+    return (await _playlistRemoveIndex(
+      retryIndex,
+      id,
+      _livePlaylistIds(retrySnapshot),
+    )).gone;
   }
 
   /// Removes every entry except the one playing.
@@ -1613,9 +1631,11 @@ final class Player {
   static int? _playlistEntryIdAt(List<MpvPlaylistEntry> list, int index) =>
       index >= 0 && index < list.length ? list[index].id : null;
 
-  /// Pure snapshot diff powering [playlistEvents].
+  /// The production diff engine behind [playlistEvents], exposed verbatim
+  /// for testing under the repository's `*ForTesting` seam convention.
   ///
-  /// Compares the previous full playlist snapshot with the current one by
+  /// Pure snapshot diff. Compares the previous full playlist snapshot with
+  /// the current one by
   /// entry id (entries without an id fall back to their list position; this
   /// never throws), producing at most one [MpvPlaylistEntriesRemoved], one
   /// [MpvPlaylistEntriesAdded], one [MpvPlaylistReordered] (when the
@@ -1752,10 +1772,16 @@ final class Player {
 
   /// Outcome of one `playlist-remove <index>` attempt: [accepted] = mpv
   /// accepted the command; [gone] = [id] is verifiably absent from a fresh
-  /// live snapshot afterwards.
+  /// live snapshot afterwards *and* no other id from [knownIds] (the ids
+  /// known to exist immediately before the command) vanished in the same
+  /// dispatch hop — a collateral disappearance signals a concurrent rewrite
+  /// (redirect expansion, another client's `stop`/`open`) landing between
+  /// the final verification and the command, in which window the removal
+  /// may have hit whatever entry shifted into [index].
   Future<({bool accepted, bool gone})> _playlistRemoveIndex(
     int index,
     int id,
+    Set<int> knownIds,
   ) async {
     try {
       await mpv.commandAsync(['playlist-remove', index]).result;
@@ -1771,8 +1797,23 @@ final class Player {
     final after = _readLivePlaylistSnapshot();
     _reconcileFromLive();
     if (after == null) return (accepted: true, gone: false);
-    return (accepted: true, gone: !after.any((e) => e.id == id));
+    if (after.any((e) => e.id == id)) return (accepted: true, gone: false);
+    // Collateral detection: entries appearing is fine (a concurrent append
+    // or expansion), but a non-target id disappearing means the list was
+    // rewritten inside the hop — report the miss instead of a lying `true`.
+    final afterIds = _livePlaylistIds(after);
+    final collateral = knownIds.any(
+      (sid) => sid != id && !afterIds.contains(sid),
+    );
+    return (accepted: true, gone: !collateral);
   }
+
+  /// Non-null entry ids of a live snapshot (id-less entries cannot be
+  /// tracked across snapshots and are skipped).
+  static Set<int> _livePlaylistIds(List<MpvPlaylistEntry> snapshot) => {
+    for (final e in snapshot)
+      if (e.id != null) e.id!,
+  };
 
   /// Re-reads the live playlist projection trio (`playlist`,
   /// `playlist-pos`, `playlist-playing-pos`) into the bound [MpvState]s so

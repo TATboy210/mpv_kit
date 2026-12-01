@@ -429,11 +429,21 @@ void main() {
           p2.playlist,
           (l) => l.length == 1 && l.first.id != null,
         );
-        if (p2List.first.id != staleId) {
-          // ids are instance-scoped: p1's id must be unknown to p2.
-          expect(await p2.removeById(staleId), isFalse);
-          expect(p2.playlist.value, hasLength(1));
-        }
+        // Test premise, asserted explicitly so a future playlist-shape edit
+        // can never silently skip the foreign-id path: mpv assigns per-core
+        // monotonic ids from 1, so p1's two-entry id range ends above p2's
+        // single-entry id.
+        expect(
+          p2List.first.id,
+          isNot(staleId),
+          reason:
+              'mpv ids are monotonic per core; p1 (2 entries) must end '
+              'above p2 (1 entry) or this test no longer exercises the '
+              'foreign-id path',
+        );
+        // ids are instance-scoped: p1's id must be unknown to p2.
+        expect(await p2.removeById(staleId), isFalse);
+        expect(p2.playlist.value, hasLength(1));
         // ... while the owning instance still resolves it exactly.
         expect(await p1.removeById(staleId), isTrue);
         expect(_basenames(p1.playlist.value), ['a.wav']);
@@ -811,6 +821,7 @@ void main() {
 
         await expectMove(0, 2);
         await expectMove(0, 1);
+        await expectMove(0, 4);
         await expectMove(2, 0);
       },
     );

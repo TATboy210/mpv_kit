@@ -93,9 +93,15 @@ await player.insertAt(2, 'e.mkv', play: true); // ... and start it if idle
 `removeById` resolves the id against the freshest live playlist, re-checks
 `playlist/<index>/id` right before the command, and verifies + reconciles
 afterwards. Concurrent mpv changes (eof advance, m3u redirect, autocreated
-playlists, coalesced notifications) and stale or foreign ids never throw
-and never remove the wrong entry — they reconcile and return `false`. It
-returns `true` only when this call verifiably removed the entry:
+playlists, coalesced notifications) and stale or foreign ids never throw —
+mismatches reconcile from the fresh snapshot and return `false`. Honest
+limit: the re-check compresses the race to one core dispatch hop but
+cannot close it — a rewrite landing inside that hop can still remove
+whatever entry shifted into the index (mpv offers nothing better).
+Collateral detection downgrades the result to `false` when any *other*
+known entry vanished in the same hop, and the projection converges either
+way — `true` means the id is gone afterwards and no other known entry
+disappeared in that hop:
 
 ```dart
 final id = player.playlist.value[1].id!;
@@ -126,7 +132,12 @@ Writing `playlist-current-pos` moves the cursor *without* switching
 playback: a `MpvPlaylistCurrentChanged` arrives, `playlistPlayingIndex`
 stays. Events are pure diffs of complete mpv snapshots — never maintain
 your own list from them; mpv stays the only authority. Entry ids are opaque
-and valid only for this `Player` instance's lifetime.
+and valid only for this `Player` instance's lifetime. The
+`playlistEntryId` on the position events is a best-effort correlation
+against the most recently observed snapshot: under redirect shifts or
+coalesced notifications it can briefly reflect the entry that previously
+held the index, and the redirect backfill emits `index == -1` carrying the
+replaced entry's id.
 
 **`move(from, to)` follows mpv's `playlist-move` paradox** — `to` names the
 *target entry*, not the final index. With `[A, B, C, D]`:
