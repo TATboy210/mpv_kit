@@ -30,6 +30,7 @@ final class Anime4kPanelModel {
     required this.supported,
     this.activeMode,
     this.activeVariant,
+    this.chainCount = 0,
     this.message,
     this.autoOn = false,
   });
@@ -38,17 +39,24 @@ final class Anime4kPanelModel {
   final bool supported;
 
   /// Currently loaded Anime4K mode from live `glsl-shaders` read-back, or null
-  /// when disabled/unsupported.
+  /// when disabled/unsupported/custom.
   final Anime4kMode? activeMode;
 
   /// Currently loaded Anime4K variant (`fast` / `hq`), or null when disabled.
   final Anime4kVariant? activeVariant;
+
+  /// Number of active shader files in `glsl-shaders` (non-zero with null
+  /// [activeMode] indicates a custom non-preset GLSL shader chain).
+  final int chainCount;
 
   /// Diagnostic or unsupported reason text from the renderer gate / facade.
   final String? message;
 
   /// Whether opt-in [Anime4kAutoTier] is currently active.
   final bool autoOn;
+
+  /// Whether any shader chain (official Anime4K or custom) is active.
+  bool get isActive => supported && (activeMode != null || chainCount > 0);
 
   /// Formatted status line reflecting the live facade state (never send intent).
   String get statusLine {
@@ -60,7 +68,9 @@ final class Anime4kPanelModel {
     }
     final autoTag = autoOn ? ' [auto]' : '';
     final mode = activeMode;
-    if (mode == null) return 'off$autoTag';
+    if (mode == null) {
+      return chainCount > 0 ? 'custom ($chainCount)$autoTag' : 'off$autoTag';
+    }
     final variant = activeVariant ?? Anime4kVariant.fast;
     return '${anime4kModeLabel(mode)} (${variant.name})$autoTag';
   }
@@ -89,6 +99,7 @@ final class Anime4kPanelModel {
         supported: status.supported,
         activeMode: status.activeMode,
         activeVariant: status.activeVariant,
+        chainCount: status.chainPaths.length,
         message: status.message ?? advisory?.message,
         autoOn: running,
       );
@@ -107,6 +118,7 @@ final class Anime4kPanelModel {
     bool? supported,
     Anime4kMode? mode,
     Anime4kVariant? variant,
+    int chainCount = 0,
     bool autoOn = false,
     String? reason,
     String? message,
@@ -142,6 +154,7 @@ final class Anime4kPanelModel {
       activeVariant: resolvedSupported && mode != null
           ? (variant ?? Anime4kVariant.fast)
           : null,
+      chainCount: resolvedSupported ? chainCount : 0,
       message: resolvedMessage,
       autoOn: autoOn,
     );
@@ -238,23 +251,14 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
   );
   String? _actionError;
   Timer? _pollTimer;
+  int _inFlightActions = 0;
+  int _rebindGen = 0;
 
   bool get _isLive => widget._livePlayer != null;
   Anime4k? get _effectiveFacade => widget.facade ?? _liveFacade;
   Anime4kAutoTier? get _effectiveAutoTier => widget.autoTier ?? _liveAutoTier;
 
-  Anime4kPanelModel get _effectiveModel {
-    final base = widget.model ?? _liveModel;
-    final err = _actionError;
-    if (err == null) return base;
-    return Anime4kPanelModel(
-      supported: false,
-      activeMode: base.activeMode,
-      activeVariant: base.activeVariant,
-      message: err,
-      autoOn: base.autoOn,
-    );
-  }
+  Anime4kPanelModel get _effectiveModel => widget.model ?? _liveModel;
 
   @override
   void initState() {
@@ -264,7 +268,7 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
       _rebindLive();
       _pollTimer = Timer.periodic(
         const Duration(seconds: 1),
-        (_) => _refreshLive(),
+        (_) => _refreshLive(fromPoll: true),
       );
     }
   }
@@ -273,7 +277,9 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
   void didUpdateWidget(covariant Anime4kPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     final nextVariant = widget.model?.activeVariant;
-    if (nextVariant != null && nextVariant != oldWidget.model?.activeVariant) {
+    if (nextVariant != null &&
+        nextVariant != oldWidget.model?.activeVariant &&
+        _inFlightActions == 0) {
       _selectedVariant = nextVariant;
     }
     if (_isLive &&
@@ -285,6 +291,8 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
   }
 
   void _rebindLive() {
+    _rebindGen++;
+    _actionError = null;
     final player = widget._livePlayer;
     final controller = widget._liveController;
     if (player == null || controller == null) {
@@ -303,8 +311,11 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
     _liveModel = Anime4kPanelModel.capture(facade, autoTier);
   }
 
-  void _refreshLive() {
+  void _refreshLive({bool fromPoll = false}) {
     if (!mounted || !_isLive) return;
+    // Do not let the 1s background poll clobber _selectedVariant while an
+    // explicit user mode/variant switch is awaiting async asset unpacking.
+    if (fromPoll && _inFlightActions > 0) return;
     final captured = Anime4kPanelModel.capture(
       _liveFacade,
       _liveAutoTier,
@@ -312,10 +323,19 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
     );
     setState(() {
       _liveModel = captured;
-      if (captured.activeVariant != null) {
+      if (_inFlightActions == 0 && captured.activeVariant != null) {
         _selectedVariant = captured.activeVariant!;
       }
     });
+  }
+
+  void _syncAfterAction() {
+    if (!mounted) return;
+    if (_isLive) {
+      _refreshLive();
+    } else {
+      setState(() {});
+    }
   }
 
   @override
@@ -328,44 +348,68 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
   Future<void> _handleSelectMode(Anime4kMode mode) async {
     final variant = _selectedVariant;
     final custom = widget.onSelectMode;
-    if (custom != null) {
-      await custom(mode, variant);
-      return;
-    }
-    final facade = _effectiveFacade;
-    if (facade == null) return;
+    final gen = _rebindGen;
+    _inFlightActions++;
     try {
+      if (custom != null) {
+        await custom(mode, variant);
+        return;
+      }
+      final facade = _effectiveFacade;
+      if (facade == null) return;
       final autoTier = _effectiveAutoTier;
       if (autoTier != null && autoTier.isRunning) {
-        await autoTier.stop();
+        // Stop auto-tier without rolling back to the stale pre-start chain,
+        // avoiding an intermediate shader recompile right before enable().
+        await autoTier.stop(rollback: false);
       }
       await facade.enable(mode, variant: variant);
-      _actionError = null;
+      if (gen == _rebindGen) {
+        _actionError = null;
+      }
     } on Object catch (e) {
-      _actionError = '$e';
+      if (gen == _rebindGen) {
+        _actionError = '$e';
+      }
+    } finally {
+      _inFlightActions--;
+      if (gen == _rebindGen) {
+        _syncAfterAction();
+      }
     }
-    _refreshLive();
   }
 
   Future<void> _handleDisable() async {
     final custom = widget.onDisable;
-    if (custom != null) {
-      await custom();
-      return;
-    }
-    final facade = _effectiveFacade;
-    if (facade == null) return;
+    final gen = _rebindGen;
+    _inFlightActions++;
     try {
+      if (custom != null) {
+        await custom();
+        return;
+      }
+      final facade = _effectiveFacade;
+      if (facade == null) return;
       final autoTier = _effectiveAutoTier;
       if (autoTier != null && autoTier.isRunning) {
-        await autoTier.stop();
+        // Stop auto-tier without restoring an earlier manual chain right before
+        // clearing glsl-shaders.
+        await autoTier.stop(rollback: false);
       }
       await facade.disable();
-      _actionError = null;
+      if (gen == _rebindGen) {
+        _actionError = null;
+      }
     } on Object catch (e) {
-      _actionError = '$e';
+      if (gen == _rebindGen) {
+        _actionError = '$e';
+      }
+    } finally {
+      _inFlightActions--;
+      if (gen == _rebindGen) {
+        _syncAfterAction();
+      }
     }
-    _refreshLive();
   }
 
   Future<void> _handleSelectVariant(Anime4kVariant variant) async {
@@ -379,23 +423,33 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
 
   Future<void> _handleToggleAuto(bool enabled) async {
     final custom = widget.onToggleAuto;
-    if (custom != null) {
-      await custom(enabled);
-      return;
-    }
-    final autoTier = _effectiveAutoTier;
-    if (autoTier == null) return;
+    final gen = _rebindGen;
+    _inFlightActions++;
     try {
+      if (custom != null) {
+        await custom(enabled);
+        return;
+      }
+      final autoTier = _effectiveAutoTier;
+      if (autoTier == null) return;
       if (enabled) {
         autoTier.start();
       } else {
         await autoTier.stop();
       }
-      _actionError = null;
+      if (gen == _rebindGen) {
+        _actionError = null;
+      }
     } on Object catch (e) {
-      _actionError = '$e';
+      if (gen == _rebindGen) {
+        _actionError = '$e';
+      }
+    } finally {
+      _inFlightActions--;
+      if (gen == _rebindGen) {
+        _syncAfterAction();
+      }
     }
-    _refreshLive();
   }
 
   @override
@@ -415,6 +469,7 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
 
     final model = _effectiveModel;
     final statusColor = model.supported ? _normalColor : _errorColor;
+    final actionError = _actionError;
 
     return Positioned(
       right: 8,
@@ -440,6 +495,16 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
+              if (actionError != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  actionError,
+                  key: const Key('a4k_action_error'),
+                  style: _mono.copyWith(color: _errorColor),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
               const SizedBox(height: 8),
               Wrap(
                 spacing: 4,
@@ -453,7 +518,7 @@ final class _Anime4kPanelState extends State<Anime4kPanel> {
                     ),
                   _chipButton(
                     label: 'Off',
-                    selected: model.supported && model.activeMode == null,
+                    selected: model.supported && !model.isActive,
                     onTap: () => unawaited(_handleDisable()),
                   ),
                 ],
