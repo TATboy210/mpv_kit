@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v0.1.8
 milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
-current_phase: 27
-current_phase_name: RESZ 平滑分辨率切换调查
-status: executing
-stopped_at: Completed 27-02-PLAN.md
-last_updated: "2026-12-02T14:36:01.341Z"
+current_phase: 28
+current_phase_name: LEGAL 合规与发布
+status: planning
+stopped_at: Phase 27 complete, ready to plan Phase 28
+last_updated: "2026-12-02T15:19:57.220Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase 26 complete, transitioned to Phase 27
-state_head: 4edd3f6b6ed7af9b93e2666201f6a51a3f086b3d
+last_activity_desc: Phase 27 complete, transitioned to Phase 28
+state_head: 27c16c8983995f058a334acfa65139d6d3ffe674
 progress:
   total_phases: 8
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 16
-  completed_plans: 15
-  percent: 50
+  completed_plans: 16
+  percent: 63
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 
 ## Current Position
 
-Phase: 27 — RESZ 平滑分辨率切换调查
-Plan: 3 of 3
-Status: Ready to execute
-Last activity: 2026-12-02 — Completed 27-01-PLAN.md (RESZ-02 provenance chain & Ghidra 12.2 structural comparison)
+Phase: 28 — LEGAL 合规与发布
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-02 — Phase 27 complete, transitioned to Phase 28
 
-Progress: [█████░░░░░] 50%
+Progress: [██████░░░░] 63%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 61
+- Total plans completed: 64
 - Average duration: ~15 min
 - Total execution time: ~6 hours
 
@@ -63,6 +63,7 @@ Progress: [█████░░░░░] 50%
 | 24 | 2 | - | - |
 | 25 | 2 | - | - |
 | 26 | 5 | - | - |
+| 27 | 3 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -164,6 +165,7 @@ Progress: [█████░░░░░] 50%
 | Phase 26 P05 | 18 min | 3 tasks | 18 files |
 | Phase 27 P01 | 166 min | 2 tasks | 1 files |
 | Phase 27-resz P02 | 8min | 2 tasks | 1 files |
+| Phase 27-resz P03 | 13min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -339,6 +341,7 @@ Recent decisions affecting current work:
 - [Phase 26]: 26-05: Task 1 checkpoint resolved via user Option A — committed F10 debug panel WIP (169999b) on LF line endings and restored example/pubspec.yaml sdk to ^3.10.0 while keeping mpv_kit_video ^0.1.6 and nativeapi ^0.6.2; mounted Anime4kPanel.live in main.dart (+9/-0, F8, independent of debugOpen) and added render['a4k'] key in hud.dart
 - [Phase 27]: RESZ-02: local Downloads .7z pinned to zhongfly/mpv-winbuild @ 139f1eed320e Daily Build 37927355727 (exact sha256 + surviving Sigstore SLSA v1 attestation verify exit 0 + LLVM/Clang 23.1.1); zero mpv source patches; fd9265a905 is 339 commits older than v0.42.0 and PR #18842 (2026-11-19) postdates both; best-effort provenance & identity != provenance retained
 - [Phase 27-resz]: RESZ-03 archived as zero-execution RESZ-F1 A/B frame-time ladder design (6 single-variable legs, S1/S2 split, Anime4K=OFF, 20-round hybrid cadence, D-02 non-binding <2ms/2-8ms/>8ms reference lines, resize-front Leg R-front)
+- [Phase 27-resz]: Completed RESZ-04 report §4-§8 & in-place persistent memory update under strict D-04 hypothesis discipline (all architecture attributions labeled 假说); Phase 27 desk-only compliance pre-audit passed with zero product diff and zero git push pending Phase 28 LEGAL-01/LEGAL-03
 
 ### CI Deferral
 
@@ -409,8 +412,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T14:35:59.243Z
-Stopped at: Completed 27-02-PLAN.md
+Last session: 2026-12-02T14:53:06.691Z
+Stopped at: Phase 27 complete, ready to plan Phase 28
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
