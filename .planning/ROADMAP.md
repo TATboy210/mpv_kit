@@ -198,10 +198,10 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 **Phase Numbering:** v3.1 声明了 Phase 18-22 但从未执行（⛔ 已被 v0.1.1 取代，保留为历史），v0.1.8 从第一个未占用的 **Phase 23** 开始；小数阶段（如 25.1）为计划后的紧急插入。
 
 **Phases:**
-- [ ] **Phase 23: VENDOR 换基座** - vendored mpv 换回官方 v0.42.0、7 补丁重放、PATCH-DRIFT 恢复绿、bundle 重新 pin；并行轨道：RESZ-01 证据抢救（时间盒，里程碑一开始就跑）
-- [ ] **Phase 24: LCYC 基线重验** - golden 冻结零改动 + 既有门禁在新基线重验，为 feature 工作立不可漂移的基线
-- [ ] **Phase 25: PLIST 播放列表** - 高层播放列表 API（边看边加 / 按编号删 / 导航 / 信息补齐 / 文档），纯 Dart 只增不破
-- [ ] **Phase 26: A4K Anime4K** - shader 资产分发 + 开关/模式 API + 自动档位 + 三后端矩阵 + example 面板
+- [x] **Phase 23: VENDOR 换基座** - vendored mpv 换回官方 v0.42.0、7 补丁重放、PATCH-DRIFT 恢复绿、bundle 重新 pin；并行轨道：RESZ-01 证据抢救（时间盒，里程碑一开始就跑） (completed 2026-11-30)
+- [x] **Phase 24: LCYC 基线重验** - golden 冻结零改动 + 既有门禁在新基线重验，为 feature 工作立不可漂移的基线 (completed 2026-12-01)
+- [x] **Phase 25: PLIST 播放列表** - 高层播放列表 API（边看边加 / 按编号删 / 导航 / 信息补齐 / 文档），纯 Dart 只增不破 (completed 2026-12-01)
+- [x] **Phase 26: A4K Anime4K** - shader 资产分发 + 开关/模式 API + 自动档位 + 三后端矩阵 + example 面板 (completed 2026-12-02)
 - [ ] **Phase 27: RESZ 平滑分辨率切换调查** - 溯源验证链 + A/B 帧时间阶梯 + 技术细节沉淀持久记忆（只调查不实现；RESZ-04 报告是最后一个技术收尾）
 - [ ] **Phase 28: LEGAL 合规与发布** - Anime4K MIT 署名 + README 许可清偿 + RE 姿态审查门 + GitHub Release/pin + pub.dev（逐次批准）
 
@@ -229,7 +229,7 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
   - grep-first：除 fixture 外，先盘点所有 `mpv-version | MPV_VERSION | 2.7 | bundleTag` 形态假设再动手。
   - Linux `opengl_backend.cc` 需核对回到 v0.1.4-era 形态（0.42-era glue 依赖 backend 顺序而非显式传 renderer）。
 
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -240,7 +240,7 @@ Plans:
 - [x] 23-03-PLAN.md — 六目标 CI 全绿 + 预发布 tag 发布 + bundle 重新 pin（VENDOR-06：三 workflow 严格同 sha 绿 @8a5143e；v0.1.6-pre 预发布 8 资产本地 sha256 全验证；bundles.dart 工具化重钉）
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 23-04-PLAN.md — catalog/options 对 0.42.0 再生成 + UPSTREAM.md 降级给出面（VENDOR-05）
+- [x] 23-04-PLAN.md — catalog/options 对 0.42.0 再生成 + UPSTREAM.md 降级给出面（VENDOR-05）
 
 ### Phase 24: LCYC 基线重验
 
@@ -261,7 +261,14 @@ Plans:
 
 **阶段注意**: 基准与耐久 delta 对比「预期差异直到重定基线」——先记录对比带，再宣布新基线；不把环境噪声写成回归，也不把回归写成环境。
 
-**Plans**: TBD
+**Plans**: 2/2 plans complete
+
+Plans:
+**Wave 1**
+- [x] 24-01-PLAN.md — T0 本地重验（真 2.6 dylib：身份门 / Dart 门禁 / golden runner 重建全绿）+ golden-freeze-24 再冻结清单（15 文件、重新生成数=0）+ T1 hosted CI 三 workflow 同 sha 一轮（LCYC-01；SC1/SC4 本地面、SC2 CI 侧、SC5 双侧证据、W10 收口）
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 24-02-PLAN.md — RTX 4060 会话（D-01 executor 驱动）：会话包装器 + T2 预检（gate/app 闭包身份/三矩阵行/60s smoke）+ T3 soak×3 + 4K 耐久每后端恰一次 + hevc 硬解腿 + D-03 带对比与 expected-difference 台账（LCYC-02；环境阻塞降级 UAT human-check）
 
 ### Phase 25: PLIST 播放列表
 
@@ -280,7 +287,14 @@ Plans:
 
 **验证分层**: `dart test`（含真实 libmpv 测试）+ CI 覆盖率门禁（不低于 80%）；mpv 并发变更用例在真实播放器上验证。
 
-**Plans**: TBD
+**Plans**: 2/2 plans complete
+
+Plans:
+**Wave 1**
+- [x] 25-01-PLAN.md — Tracer 边看边加片四方法（insertAt/insertNext/insertPrevious/appendPlay，非弃用组合 +play 语义 + 真实 libmpv 逐方法测试）+ MpvPlaylistEntry 补齐（isCurrent/playing/duration 诚实为空 + 值相等）（PLIST-01, PLIST-04）
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 25-02-PLAN.md — removeById 竞态安全删除与全量快照 reconcile + playlistPlayingIndex/playlistEvents 双状态流 + 悖论 move 单测/四类并发竞态真机验证 + open() D-01 决策与完整文档/CHANGELOG/80% 覆盖率收口（PLIST-02, PLIST-03, PLIST-05）
 
 ### Phase 26: A4K Anime4K
 
@@ -301,7 +315,23 @@ Plans:
 
 **阶段注意**: SDR-only 范围（10-bit/HDR 是 A4K-F1，REQUIREMENTS Out of Scope）；按内容类型自动选模式是 A4K-F2，本阶段只做按分辨率/GPU 选强度档；per-backend GLSL 方言差异是研究标注的唯一 MEDIUM 缺口，用矩阵冒烟在阶段内解决。
 
-**Plans**: TBD
+**Plans**: 5/5 plans complete（26-PATTERNS.md 前提修正已固化进任务：node-array 整链写入取代 per-file append/逗号措辞；清空=空 node-array；config=no 下绝对正斜杠路径；tier 词汇定案 fast/hq=上游两 preset；14 文件覆盖集；mpv_kit_video 持资产/门控/crypto）
+
+Plans:
+**Wave 1**
+- [x] 26-01-PLAN.md — Tracer：vendored 14 文件资产 + copy-to-cache sha256 校验 + vulkan gpu-next 单后端 enable/disable 冒烟（A4K-01）
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 26-02-PLAN.md — mpv_kit typed API：12 链 const 表 + node-array 写/清 setter + typed gate 判定 + freeze/read-back（A4K-02）
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 26-03-PLAN.md — mpv_kit_video facade + 自动档：门控 enable/disable/status + opt-in auto tier 独立回滚（A4K-03）
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 26-04-PLAN.md — 三后端矩阵（lavapipe/llvmpipe CI 腿 + software 义务腿）+ RTX 4060 hwdec 零拷贝帧预算/丢帧预算/冷热 hitch（A4K-04）
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 26-05-PLAN.md — example 面板（7 模式 × Fast/HQ + auto 开关 + unsupported 展示；main.dart 检查点先行）（A4K-05）
 
 ### Phase 27: RESZ 平滑分辨率切换调查
 
@@ -341,18 +371,49 @@ Plans:
 
 **Plans**: TBD
 
+### Phase 29: 死代码与潜伏 bug 清理
+
+**Goal**: 全库死代码清扫与已知缺陷清算：未引用符号/文件/分支移除（code-review-graph `dead_code` 模式辅助定位）、23-REVIEW-DISPOSITION 5 项 open、7 条 pending todo 可行动项、CONCERNS.md 已知缺陷（PickBackBuffer release 兜底、dispose UI-isolate 30s 卡死等）逐条 triage 为 fixed / documented-wontfix / filed。
+
+**Depends on**: Phase 26, Phase 27, Phase 28（发布后清理窗口；触保护面的条目一律剔除）
+
+**Requirements**: BUGCLN-01, BUGCLN-02
+
+**Success Criteria** (what must be TRUE):
+  1. 死代码清扫零误删：code-review-graph `dead_code` 报告 + 人工复核，**protected surface（统一 RenderBackend 生命周期、平台原生后端、golden 测试——用户硬约束）零触碰**，清单中触及保护面的条目全部剔除并注明理由。
+  2. 全部已知缺陷有归宿：REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条标记 fixed（带修复提交）/ wontfix（带理由）/ filed（带跟踪位置），无一悬空。
+  3. 清理后全套门禁复绿（PATCH-DRIFT、api_freeze、bundle_test、受影响包测试），行为零变化可证。
+
+**Plans**: TBD
+
+### Phase 30: Context7 数据与代码安全性验证
+
+**Goal**: 供应链安全审计：对 Context7 返回内容（及全部非本仓库来源的代码/数据引用——社区搜索结果、vendor tarball、zhongfly 产物、hook 下载）做来源-版本-完整性逐条追溯，把"Context7 内容仅用作参考文档、零代码入库"变成可审计的证据链；补全 SECURITY.md（Phase 23 close 时缺席的安全审计）。
+
+**Depends on**: Phase 28（随发布后审计窗口执行）
+
+**Requirements**: CTX7SEC-01, CTX7SEC-02
+
+**Success Criteria** (what must be TRUE):
+  1. Context7 影响面证据链：检索记录（query/response/时间戳）与本仓库代码的对照审计完成——零 Context7 派生代码进入任何提交（含 master 语义误入检查：参数 23、PR #18842 行为等 master 专属内容在 0.42.0 基座上零引用）。
+  2. 外部数据面安全核验：全部外部来源（vendor tarball sha256 双源核对记录、zhongfly 产物哈希、hook 下载链 sha256+MANIFEST）完整性证据在案；SECURITY.md 以 threats_open=0 状态落地。
+
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28（小数阶段按数值顺序插入其间）
+23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28 → {29, 30 可互换}（小数阶段按数值顺序插入其间）
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 23. VENDOR 换基座 | v0.1.8 | 2/4 | In Progress | - |
-| 24. LCYC 基线重验 | v0.1.8 | 0/TBD | Not started | - |
-| 25. PLIST 播放列表 | v0.1.8 | 0/TBD | Not started | - |
-| 26. A4K Anime4K | v0.1.8 | 0/TBD | Not started | - |
+| 23. VENDOR 换基座 | v0.1.8 | 4/4 | Complete    | 2026-11-30 |
+| 24. LCYC 基线重验 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
+| 25. PLIST 播放列表 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
+| 26. A4K Anime4K | v0.1.8 | 5/5 | Complete    | 2026-12-02 |
 | 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 0/TBD | Not started | - |
 | 28. LEGAL 合规与发布 | v0.1.8 | 0/TBD | Not started | - |
+| 29. 死代码与潜伏 bug 清理 | v0.1.8 | 0/TBD | Not started | - |
+| 30. Context7 数据与代码安全性验证 | v0.1.8 | 0/TBD | Not started | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）

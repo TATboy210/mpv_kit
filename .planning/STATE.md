@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v0.1.8
 milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
-current_phase: 23
-current_phase_name: VENDOR 换基座
-status: executing
-stopped_at: Completed 23-03-PLAN.md (23-04 Tasks 2-3 resume separately)
-last_updated: "2026-11-30T06:50:00Z"
-last_activity: 2026-11-30
-last_activity_desc: "Phase 23 plan 23-03 completed (VENDOR-06: 六目标 CI 同 sha 绿 + v0.1.6-pre 预发布 + bundle 重钉)"
-state_head: 0754bc9ce7006ca86dd6ae8a016d8e017cb18fa7
+current_phase: 27
+current_phase_name: RESZ 平滑分辨率切换调查
+status: planning
+stopped_at: Phase 26 complete, ready to plan Phase 27
+last_updated: "2026-12-02T07:57:19.113Z"
+last_activity: 2026-12-02
+last_activity_desc: Phase 26 complete, transitioned to Phase 27
+state_head: 3d127e5c0f3f79e0768b93bf638f9132fc6c9ec0
 progress:
-  total_phases: 6
-  completed_phases: 0
-  total_plans: 4
-  completed_plans: 3
-  percent: 0
+  total_phases: 8
+  completed_phases: 4
+  total_plans: 13
+  completed_plans: 13
+  percent: 50
 ---
 
 # Project State
@@ -25,22 +25,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-29)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** Phase 23 — VENDOR 换基座
+**Current focus:** Phase 26 — A4K Anime4K
 
 ## Current Position
 
-Phase: 23 (VENDOR 换基座) — EXECUTING
-Plan: 3 of 4
-Status: Executing — 23-03 complete (VENDOR-06 closed); 23-04 Tasks 2-3 resume separately
-Last activity: 2026-11-30 — 23-03 completed (六目标 CI 严格同 sha 绿 @8a5143e；v0.1.6-pre 预发布 isPrerelease=true、8 资产本地 sha256 全验证；bundles.dart 工具化重钉 @0754bc9；发布推送按用户「先做后续阶段、最后推送」授权在阶段末执行)
+Phase: 27 — RESZ 平滑分辨率切换调查
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-02 — Phase 26 complete, transitioned to Phase 27
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█████░░░░░] 50%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 48
+- Total plans completed: 61
 - Average duration: ~15 min
 - Total execution time: ~6 hours
 
@@ -59,7 +59,10 @@ Progress: [░░░░░░░░░░] 0%
 | 12 | 12 | - | - |
 | 17 | 5 | - | - |
 | 17.1 | 7 | - | - |
-| 23 | 3 | ~2h11m | ~44 min |
+| 23 | 4 | - | - |
+| 24 | 2 | - | - |
+| 25 | 2 | - | - |
+| 26 | 5 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -149,6 +152,16 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 23 P01 | 7 min | 3 tasks | 12 files |
 | Phase 23 P02 | 31 min | 3 tasks | 138 files |
 | Phase 23 P03 | 1h33m (+CI/release waits) | 3 tasks | 3 files |
+| Phase 23 P04 | ~1h active (2 sessions, ~4h release-wait pause) | 3 tasks | 3 files |
+| Phase 24 P01 | 4h 15m wall (T0 active ~30min + CI waits + user rerun) | 3 tasks | 9 files |
+| Phase 24 P02 | 3h 15m wall | 3 tasks | 10 files |
+| Phase 25 P01 | 20 min | 2 tasks | 5 files |
+| Phase 25 P02 | 31 min | 3 tasks | 8 files |
+| Phase 26 P01 | 24 min | 3 tasks | 21 files |
+| Phase 26 P02 | 17min | 2 tasks | 7 files |
+| Phase 26 P03 | 20min | 3 tasks | 6 files |
+| Phase 26 P04 | 45 min | 3 tasks | 4 files |
+| Phase 26 P05 | 18 min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -302,6 +315,26 @@ Recent decisions affecting current work:
 - [Phase 23]: 23-03 六目标 CI 走严格同 sha 门——flutter-plugin 首跑败于 2 个既有 analyzer 警告（ad3796d 引入），用户授权 fix-now（8a5143e，删 b2f9b28 遗留死代码 `_expectedFit` + 孤儿 dart:math import + 恒真 null 检查）后三 workflow 全部在修复 sha 重派发：验收标准字面要求「HEAD sha 一致」，delta 门会弱化成文门禁，且被改的 example 测试在 native-verify 集成测试爆炸半径内。
 - [Phase 23]: 23-03 D-01 预发布姿态由 tag ref 前置保证：tag v0.1.6-pre 打在含 `--prerelease` 的 4e1bff7 上（推送前机器门：远端 tag 数 0、`git show v0.1.6-pre:.github/workflows/release.yml` 含 --prerelease、tag commit==HEAD）；发布推送按用户「先把后续阶段做好后，最后推送」授权在阶段末执行，未转正、未触 pub.dev。
 - [Phase 23]: 23-03 bundles.dart 的 sha 数据只经 `dart run tools/pin_bundles.dart` 重写（--check PINS OK targets=6 + bundle_test 27 通过双复核），doc provenance 手写；release 8 资产本地 `sha256sum -c` 全 OK（gh 下载路径确定性截断换 curl 完成——客户端问题非资产问题）。
+- [Phase 23]: catalog/options provenance: generated files follow gen tool + dart format pipeline (deterministic; gen+format double-run byte-identical); catalog.dart proven byte-identical under the 2.7->2.6 DOCS swap
+- [Phase 23]: options.dart truth = the SHIPPING v0.1.6-pre bundle (own build.sh config + official 0.42.0 source), not the stale v0.41.0-689 zhongfly full-build vintage; 855->817 delta fully classified in 23-04-SUMMARY
+- [Phase 23]: Task 1 commit skipped via plan conditional (zero diff after format step): committing a byte-identical regeneration would fabricate history
+- [Phase 24]: 24-01: GAP-H1 — golden-freeze-17 harness row stale (reviewed d8f3009 RetainFrame Frame* signature, 2026-11-03, AFTER the 17 freeze); golden-freeze-24 supersedes truthfully: 4/5 shared rows byte-identical, rebase boundary c51ab53^ byte-clean, regenerations=0; user accepted at push authorization
+- [Phase 24]: 24-01: evidence local-only (.planning/ + build/ gitignored) — zero production commits per 23-01 precedent; push of 5 commits (0754bc9..04392c9) user-authorized push-green-only; 3 CI workflows dispatched on 04392c9 with dynamic headSha equality verified before+after polling
+- [Phase 24]: 24-02: attempt-1 d3d11 endurance failed on display-off+LockApp occlusion (monitor-idle 180s timer, W5 class; 14 VO drops, render path healthy) — recorded per backstop, retried only via user-approved --attempt 2 (0 drops); monitor-timeout temporarily 0 under user approval, restored 0xb4 + verified
+- [Phase 24]: 24-02: soak-vulkan dedicated VRAM judged growth (late +33.8 MiB, pre-registered rule, tail non-increasing) — recorded as W12, never re-run to green; disposition routed to Phase 24 VERIFICATION (user decision)
+- [Phase 24]: 24-02: 4K 1800s zero-drop x3 (d3d11 a2 / vulkan / hevc-d3d11 179 loops d3d11va) + hwdec negative leg green on real 2.6 dylib; SC2 matrix reasons byte-equal 17 registered expectations; avsyncPeakAbs +2.5/+0.6 us recorded worse per P17 method (W7); no in-phase re-baseline
+- [Phase 25]: 25-01: insertPrevious stays synchronous until returning commandAsync().result so disposed-player calls throw StateError consistently with insertAt/insertNext/appendPlay/add
+- [Phase 25]: 25-01: _int, _finiteDuration, and _nonNegativeDuration guard against non-finite doubles and int64/(v*1e6) overflow (e.g. 1e305 -> null)
+- [Phase 25]: 25-02: removeById catches non-StateError MpvException on live reads (benign reconcile false) and resets projection baselines BEFORE state resets on ShutdownEvent (sync:true listeners) — checker round-1 advisories absorbed
+- [Phase 25]: 25-02: playlistEvents are pure full-snapshot diffs (id-keyed, positional fallback); flags-only flips emit no events (CurrentChanged/PlayingChanged are the carriers); removeById returns true only for its own verifiable removal, accepted-but-not-applied stops immediately
+- [Phase 25]: 25-02 test facts: mpv may drain a playlist property notification before the command reply (poll an early listener, never firstWhere after the await) and may coalesce m3u redirect expansion away (seed entries via insertAt to observe the pre-state)
+- [Phase 26]: 26-01: Vendored exact 14-file Anime4K v4.0.1 union covering all 12 official GLSL_Instructions.md chains (confirming Restore_CNN_Soft_S for Mode B+B Fast; secondary chains place AutoDownscalePre before second Restore; Mode C+A has 6 files using Restore_CNN_M/S)
+- [Phase 26]: 26-01: Added crypto ^3.0.8 to mpv_kit_video for Anime4kShaderStore per-file SHA-256 verification with atomic temp+rename writes and failure rollback cleanup
+- [Phase 26]: 26-01: Captured Windows Vulkan gpu-next libplacebo shader-load oracle (Registering hook pass: Anime4K- at [v], Loaded user shader: at [debug], 6/6 loaded, 60 fps, gpu-shader-cache-dir populated)
+- [Phase 26]: 26-03: Placed Anime4kAutoTier in mpv_kit_video (leaving Player untouched, 0 AutoTier refs) because renderer gating requires MpvVideoController.backend and .reason (PATTERNS §0.6)
+- [Phase 26]: 26-03: Fixed conservative Anime4kAutoPolicy table (unknown/integrated/Apple-MoltenVK -> fast, discrete GeForce/Radeon RX/Arc -> hq, 4K+ -> off, <2x -> primary only) with serialized ticks so mid-flight stop() cleanly restores pre-start manual chain
+- [Phase 26]: 26-04: Verified local RTX 4060 Anime4K matrix (vulkan/gpu-next 12/12, d3d11/gpu 12/12, software gate 12/12) and 4K 10-bit HEVC zero-copy + Mode A Fast 60s window (d3d11va 0 drops 1485ms/127ms, vulkan 0 drops 384ms/60ms)
+- [Phase 26]: 26-05: Task 1 checkpoint resolved via user Option A — committed F10 debug panel WIP (169999b) on LF line endings and restored example/pubspec.yaml sdk to ^3.10.0 while keeping mpv_kit_video ^0.1.6 and nativeapi ^0.6.2; mounted Anime4kPanel.live in main.dart (+9/-0, F8, independent of debugOpen) and added render['a4k'] key in hud.dart
 
 ### CI Deferral
 
@@ -334,6 +367,8 @@ Recent decisions affecting current work:
 - 12-12 unexplained (recorded, no action): two Modern Standby intervals during the RTX 4060 4K 30-min run (2026-10-27 00:35:45Z-00:36:43Z, 00:40:14Z-00:40:33Z; user chose not to repeat); temp filesystem free space fell 6523 -> 4141 MiB during the runs (not gated)
 - 12-09 plan text is stale: it references pending_front_ and a deferred publish gate that 12-07 f77378f removed (publish gate is now a synchronous wait after render, depth 1); 12-09 must move the current gate as-is
 - （已解决）12-10 hosted CI gates eec251c and 598d287, and 12-11 gates c4019dc and c3edb9e: all CI-GATE-ok, run in 12-12 Task 1; RBE-01..08 marked complete at the 12-12 close
+- GAP-H2 (24-01): native-verify macOS integration-test cell cancelled x2 by hosted-runner infra (job 141971256224 runner_name empty, steps=0, 2026-11-30 15:44-15:59Z; attempt-1 same signature) — macOS BACKEND-MATRIX row + W10 first-run v0.1.6-pre consumption cell PENDING infra. 12/13 jobs green on 04392c9 incl. all six verify targets (macOS goldens green). Compensation recorded: flutter-plugin macos-15 consumed pinned v0.1.6-pre dylib strictly (36 tests passed), macos-route head-green (ROUTE-SC2 pixel=proven). Retry escalation rule met — no further retries; disposition = user decision via Phase 24 VERIFICATION.md (D-03)
+- GAP-H2-recurrence (26-04): native-verify run 46702119232 on 352606d had macos (macos-15) build job 142838220726 infra-cancelled (runner_name empty, steps=0), skipping dependent integration-test job 142848972092 (3 Linux A4K steps did not execute); 9/11 jobs green; retries stopped per escalation rule — open for Phase 26 VERIFICATION
 
 ### Roadmap Evolution
 
@@ -370,9 +405,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T06:50:00Z
-Stopped at: Completed 23-03-PLAN.md (23-04 Tasks 2-3 resume separately)
-Resume file: .planning/phases/23-vendor/23-04-PLAN.md (Task 1 evidence: .planning/phases/23-vendor/plan-pre-contributions/23-04-task1-evidence.md)
+Last session: 2026-12-02T05:38:53.478Z
+Stopped at: Phase 26 complete, ready to plan Phase 27
+Resume file: None
+
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
 ## Operator Next Steps

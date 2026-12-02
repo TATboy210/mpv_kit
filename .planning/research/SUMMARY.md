@@ -1,190 +1,195 @@
 # Project Research Summary
 
-**Project:** mpv_kit — milestone v3.0 (unified render lifecycle + platform-native graphics backends)
-**Domain:** libmpv render API backends (D3D11 / OpenGL / Metal-class) feeding Flutter desktop external textures, zero-copy hwdec
-**Researched:** 2026-10-26
-**Confidence:** MEDIUM-HIGH (code mapping and upstream status HIGH; D3D11/GL sync designs MEDIUM until run; Linux GLES hwdec and anything requiring non-Windows GPU hardware LOW-MEDIUM)
-**Phase numbering:** continues at **Phase 12**
+**Project:** mpv_kit — milestone v0.1.8「mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查」
+**Domain:** Flutter desktop libmpv plugin (brownfield, three-package workspace: mpv_kit / mpv_kit_video / mpv_kit_libs + vendored mpv)
+**Workstreams:** VENDOR-01, LCYC-01, PLIST-01, A4K-01, RESZ-01 (investigation-only), LEGAL-01
+**Researched:** 2026-11-29
+**Confidence:** HIGH
 
-> **Hard user constraint (verbatim):** Windows must NOT use ANGLE/EGL anywhere in mpv_kit's own render chain (media_kit may only be read).
-> ANGLE inside Flutter's engine (which consumes our DXGI handle) is outside our control and not covered by this rule (ADR 0003).
->
-> **Already decided by the user:** macOS route = "decide after research"; v2.0 leftovers UHD-02 / COMP-02 / COMP-03 stay deferred.
+> Replaces the v3.0-era summary in this directory (dated 2026-10-26). All findings verified against the working tree on `feat/mpv-master-upgrade` and the local official mpv 0.42.0 checkout on 2026-11-29.
 
 ## Executive Summary
 
-v3.0 turns a Vulkan-centric native renderer into a lifecycle engine (render thread, frame ring, quarantine, retire-on-resize, backoff, swap reporting, typed events) with pluggable graphics backends. Experts build this kind of plugin exactly the way mpv_kit already does — better than media_kit and fvp: one render thread and one device/context per controller, never render in the compositor callback, a stable texture id across resizes, a completion-gated ring instead of a per-frame copy, and explicit fallback reporting. All four research files agree ~85% of `VideoRenderer` is already API-independent; the Vulkan-specific ~15% moves behind a `RenderBackend` interface that needs two hooks the user's original list lacked: a `Wait(slot)` completion gate and `BindThread/UnbindThread` (required by the GL render API). `FrameReady` stays on the platform side.
+This is a brownfield milestone on an already-validated Flutter libmpv plugin, and all four researchers converged on the same shape for it: one **reverse** vendor rebase that is almost fully mechanical (a restore of a previously-validated git-history state, not a fresh port), two **pure-Dart additive features** (playlist API, Anime4K) that touch zero FFI symbols and zero patches, one **investigation-only** track whose evidence window is expiring, and a legal/release pass that collects the outputs. Experts built this exact state before: mpv_kit shipped v0.1.3 bundles from official mpv 0.42.0 with a 7-patch set (the 2026-11-07 rebase, byte-verified against the official tarball), and commit `2290e99` (2026-11-24) later moved forward to the master snapshot. VENDOR-01 is therefore git-history restoration from `2290e99^` plus deleting patch 0008 — the pins in `native/build/deps.sh` were already created for exactly this target and need no changes.
 
-The single most important finding is timing: **upstream mpv merged a native D3D11 libmpv render API** (PR #17764, `4255130de4`, 2026-10-15, client API 2.6), 64 commits after our vendored base. It is native D3D11 with no ANGLE (host passes its own `ID3D11Device`; mpv renders into the host's texture) but only drives the legacy `gpu` renderer. So mpv_kit should **adopt upstream's ABI verbatim** and write only a gpu-next D3D11 branch in patch 0004 (`pl_d3d11` on the same device), which is also what makes d3d11va truly zero-copy. Linux GL needs no mpv patch for the `gpu` renderer, but upstream has no gpu-next over GL either — hence the fallback order must be **renderer-quality first, graphics-API second**, or Linux/Windows users would silently drop from Vulkan gpu-next to `gpu`. On macOS libplacebo has no Metal backend; the existing MoltenVK→IOSurface path already runs on Metal and already has VideoToolbox zero-copy compiled in (`hwdec_vt_pl`) — recommendation: keep it, document in an ADR, verify.
+The recommended approach: land the vendor downgrade first behind the byte-exact PATCH-DRIFT gate (`PATCH-DRIFT OK base=<v0.42.0 tag> patches=7`) with the `MPV_KIT_EXPECT_LIBMPV_API` fixture flipped `2.7 → 2.6` in the same commit; immediately re-verify goldens and re-baseline benchmarks (LCYC-01, zero-churn constraint); then add PLIST-01 and A4K-01 on the frozen base; capture RESZ-01's GitHub Actions evidence **early** (run `37941083740` logs expire ~January 2027) while its A/B measurement ladder runs on the final build; LEGAL-01 last. The client API 2.7→2.6 "regression" is tiny and fully mapped: `client.h` differs by exactly one line (the version macro); the real work is reverting renderer-selection constants to the private-range `MPV_RENDER_PARAM_VULKAN_RENDERER` (`0x6d6b0003`) — behaviorally mandatory, because upstream's param 23 is silently ignored by a 0.42.0 binary and the wrong get_info param name breaks the frozen ADR 0004 reason grammar.
 
-Key risks: (1) assuming native D3D11 removes the need for sync — the Flutter consumer still opens the handle through ANGLE with no fence, so quarantine 4 + a producer fence stay mandatory; (2) a refactor that destroys the D-05 baseline — take a soak baseline first and keep extraction commits pure moves; (3) `mpv_render_*` thread affinity (`report_swap` is called from the raster thread today — UB under GL); (4) the `hwdec` default `vulkan,d3d11va-copy,auto-safe` silently choosing copy-back on the new backend; (5) honest backend reporting vs the frozen `MpvVideoBackend {vulkan, software}` enum; (6) hosted CI runners (WARP, llvmpipe, M1 VM) cannot prove hwdec.
+Key risks and mitigations: (1) the **silent renderer-default flip** — the upstream default reverts gpu-next → gpu on 2.6, so renderer selection must be explicit at every backend with `reason` strings asserted in CI; (2) **Anime4K silently no-opping on software fallback** — the toggle must be renderer-gated with a typed unsupported state (mpv accepts `glsl-shaders` on the sw renderer and ignores it); (3) **shader path traps on Windows** (`config=no` kills `~~/` expansion; comma/space list pitfalls; package assets are not on disk) — absolute forward-slash paths, append per file, load verified from mpv logs; (4) **playlist index races** against mpv's own mutations (redirect, autocreate, coalesced property events, paradoxical `playlist-move`) — full-snapshot diffing with intent reconciliation, never incremental deltas; (5) **wrong-layer attribution in the RE investigation** — the prebuilt's core (`v0.41.0-1113`) is *older* than 0.42.0, and PR #18842's resize rework (2026-11-19) postdates both the prebuilt and 0.42.0, so the smoothness must be an architectural/presentation-path difference, proven only by a one-variable-at-a-time A/B ladder.
 
 ## Key Findings
 
+### Cross-Cutting Findings (researcher consensus)
+
+These facts appear independently in STACK.md, FEATURES.md, ARCHITECTURE.md, and PITFALLS.md and are the load-bearing conclusions for the roadmap:
+
+1. **VENDOR-01 = restore of a previously-validated git-history state.** The pre-`2290e99` tree (2026-11-07 rebase onto official v0.42.0; tarball sha256 `bcfebbfa…70dd` independently verified; shipped as v0.1.3) is the documented starting point. Actions: restore patches 0001/0004 from `2290e99^` byte-exact, delete 0008 (release tags carry `MPV_VERSION`; the stamp becomes a no-op edit), keep 0002/0003/0006/0007/0012 untouched → 7-patch target. Never re-explain the current 8-patch set hunk-by-hunk against 0.42.0 — a partially ported 0004 "applies cleanly" and fails only at runtime (missing Windows D3D11 gpu-next branch, unanswered renderer report, golden drift). The only required Dart/CI change is the API fixture; the Dart version gate is major-only and already tolerates 2.6.
+2. **Client API 2.7 → 2.6 changes only render-param constants + default-renderer expectations.** Verified by header diff: `client.h` = one line (`MPV_CLIENT_API_VERSION`); `render.h` loses `MPV_RENDER_PARAM_RENDERER` (23) + renderer defines; `render_gl.h`, `render_d3d11.h`, `stream_cb.h` byte-identical (the D3D11 render API — old patch 0010 — is fully upstream in 0.42.0); zero MPV_EVENT additions (the 19-subclass event hierarchy is untouched); all 54 bound FFI symbols identical. The rename-back at three native call sites + `ActiveRendererName` + four native test files is behaviorally mandatory, not cosmetic (documented silent-ignore and `MPV_ERROR_NOT_IMPLEMENTED` failure modes).
+3. **Anime4K and Playlist are pure-Dart additive work.** Zero FFI symbols, zero patches, zero native glue. A4K injects through the `glsl-shaders` vo option (the render API has no shader params at all); both renderers (`gpu`, `gpu-next`) parse the mpv user-shader hook spec natively in 0.42.0. PLIST-01 layers over already-bound `mpv_command`/`mpv_command_node`, the already-observed `playlist` property, and already-typed `playlistEntryId` events. The only genuinely new engineering is asset distribution (A4K) and a derived Player-level event stream (PLIST).
+4. **RESZ-01 is narrowed to an architectural hypothesis with a time-boxed evidence window.** PR #18842 ("w32_common: resizing fixes again…", 28 commits, merged 2026-11-19) and the same-day vo.c vsync rework postdate **both** the prebuilt (`fd9265a905`, 2026-10-09) **and** official 0.42.0 (2026-11-04/05); between June and October 2026 there were zero w32_common commits. Conclusion: mpv_kit's vendored 0.42.0 is not "behind upstream" — newer upstream commits cannot explain the prebuilt's smoothness. Working hypothesis: presentation path (standalone mpv owns its HWND and resizes synchronously inside vo_reconfig — one DWM-atomic path — vs mpv_kit's external-texture bridge with texture-ring realloc/compositor pickup). Evidence capture is deadline-bound: zhongfly workflow run `37941083740` logs expire ~early January 2027; the release assets themselves are already purged (rolling ~30-day window), so live checksum comparison is permanently impossible.
+
 ### Recommended Stack
 
-No new Dart dependencies and no new libmpv symbols (`MpvApi` stays at 9; Dart `_symbols` unchanged). All new work rides render params and native build flags.
+**No new package dependencies — Dart or native.** The entire feature set lands on the existing stack (54-symbol FFI, native-assets hook, pinned `deps.sh` set). The additions are: ~14 GLSL text files vendored as Flutter assets, a patch-set regression 8 → 7, an RE *procedure* using already-installed tools, and a Dart-only playlist API.
 
 **Core technologies:**
-- **Upstream mpv D3D11 render API** (`render_d3d11.h`, `MPV_RENDER_API_TYPE_D3D11`, params 21/22, client API 2.6): native D3D11 for the `gpu` renderer — upstream code, no collision with our `0x6d6b00xx` range, forward-compatible with libmpv 0.42.
-- **gpu-next D3D11 branch in patch 0004**: pairs `ra_d3d11` (needed for hwdec) with `pl_d3d11_create(.device = ra_d3d11_get_device(ra))` and wraps the host texture with `pl_d3d11_wrap`; upstream `gpu_next/context.c` already shows the pattern. Our `done_frame` returns `bool`, so the backport hunk must `return true;`. Extend 0003's persistent shader cache to the DXBC path (otherwise every launch stutters on D3DCompile).
-- **libplacebo 7.360.1 `-Dd3d11=enabled`** (Windows) + backport pair `82224764a9` + `c43baa7a0c`; uses system `d3dcompiler_47.dll` (not bundled; load from System32 only).
-- **SPIRV-Cross `vulkan-sdk-1.4.363.0`** (shared `spirv-cross-c-shared`) + **shaderc v2026.4** built against our pinned glslang 16.6.0 — both Apache-2.0 (LGPL-compatible); mpv's meson requires both for `-Dd3d11`, and without `-Dd3d11` `hwdec_d3d11va.c` is never compiled (why d3d11va is copy-back only today).
-- **Linux: mpv `-Dgl=enabled -Degl=enabled -Dplain-gl=enabled`** (x11/wayland stay disabled), upstream `MPV_RENDER_API_TYPE_OPENGL`; `libEGL`/`libGL` already on the system allowlist.
-- **Explicit ANGLE ban in the build:** `-Degl-angle=disabled -Degl-angle-lib=disabled -Degl-angle-win32=disabled -Dgl-win32=disabled -Dgl-dxinterop=disabled`, plus a new `pe_audit.py` rule failing CI if any of our DLLs imports `libEGL.dll`/`libGLESv2.dll` or references `eglGetPlatformDisplayEXT`.
-- **Optional:** nv-codec-headers `n13.0.19.1` for nvdec (`--enable-ffnvcodec --enable-nvdec --enable-cuvid` only; never `cuda-nvcc`/`libnpp`/`nonfree`).
+- **Anime4K v4.0.1** (final release, MIT, © 2019–2021 bloc97) — upscaling/restoration shader chains; vendor the 14-file A/B/C × HQ/Fast subset as Flutter assets in `mpv_kit_video` with per-file sha256 MANIFEST + LICENSE; copy-to-cache on first enable; never runtime-download, never track `master`.
+- **mpv official v0.42.0** (tag `b0841e8c4d…`, released 2026-11-04) — vendor base; requires libplacebo ≥ 7.387.0 (pin is exactly 7.387.0), FFmpeg ≥ 6.1 (pin 8.1.3), curl ≥ 7.88.0 (pin 8.23.0), Vulkan headers ≥ 1.4.309 (pin 1.4.363.0); `meson.options` byte-identical to the current vendor tree. Verify the local Downloads copy against tarball sha256 `bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd` before vendoring.
+- **libmpv client API 2.6** — identical 54-symbol FFI; render-param constants and default-renderer expectations are the only deltas.
+- **Tooling (all already installed):** `tools/check_patches.sh` PATCH-DRIFT gate (already parses the release-form `MPV_VERSION` → tag `v0.42.0`), Ghidra 12.2 headless (RESZ last-resort only), `gh` 2.94.0 (workflow-log capture).
 
-**Flutter contracts (3.47.x, unchanged):** Windows `GpuSurfaceTexture` + `DxgiSharedHandle`, legacy KMT `MISC_SHARED` (never NTHANDLE/KEYEDMUTEX; never the `D3d11Texture2D` type); `release_callback` is lifetime-only, not read-completion. Linux `FlTextureGL::populate` runs on the raster thread with Flutter's GLES context current and must return a `GL_RGBA8` texture. macOS `copyPixelBuffer` returns a +1, IOSurface-backed `32BGRA` buffer.
+**Pins to carry into the roadmap:** Anime4K v4.0.1 tag + 14-file subset + MANIFEST; 0.42.0 tarball sha256 `bcfebbfa…70dd`; 7-patch target = 0001, 0002, 0003, 0004, 0006, 0007, 0012; `MPV_KIT_EXPECT_LIBMPV_API: '2.6'`; private-range `MPV_RENDER_PARAM_VULKAN_RENDERER` = `0x6d6b0003` restored (public param 23 dropped); zhongfly tag `2026-10-09-fd9265a905` + local hash `b9eef8b7…99e8` (artifact identity only — not provenance).
 
 ### Expected Features
 
-**Must have (table stakes):**
-- TS-1 one `RenderBackend` lifecycle; Vulkan + software migrated with zero behaviour change (rollback baseline)
-- TS-2/TS-3 resize never changes the texture id and never flashes black; render size = widget physical size capped at video size, on every backend
-- TS-4 no rendering on UI/raster threads; frame-ready from the render thread
-- TS-5/TS-12 deterministic deferred release (after unregister completion + quarantine); correct producer→compositor sync
-- TS-6 one device/context + one render thread per controller (no global serialisation)
-- TS-7 hwdec on by default with per-backend zero-copy → copy-back → software fallback
-- TS-8/TS-11 honest backend/reason chain (native → Vulkan → software) and `MPV_KIT_VIDEO_RENDERER` honoured
-- TS-9/TS-10/TS-13–15 10-bit sources correct on an 8-bit target, typed device loss, robustness to Flutter Linux embedder changes, no static singletons, ICC/display-fps/shader-cache/`report_swap` keep working
+**A4K-01 (Anime4K) — table stakes:**
+- Modes A / B / C (+ secondary A+A / B+B / C+A) and Off as a single typed enum — every mpv-ecosystem player exposes exactly this preset set (vanilla mpv official input.conf binds CTRL+0..6).
+- Runtime enable/disable without restarting playback (`change-list glsl-shaders` semantics; whole-chain atomic set, never incremental appends).
+- Per-mode chains = the officially documented v4.0.1 chains, verbatim (mode→chain map is fixed const data from upstream `GLSL_Instructions.md`; each file at most once per chain).
+- Quality tier selection (HQ = VL restore + M final upscale; Fast = M restore + S final) — frame budget is hard (60 fps → 16 ms); conservative default = low-end tier.
+- Works on all GPU backends (Vulkan gpu-next, D3D11 gpu + gpu-next branch, Linux GL gpu); honest behavior on software fallback (typed unsupported, never silent).
+- Source-aware gating hints (optimized for native 1080p SDR anime; secondary modes harmful below 2× upscale ratio; SDR 8-bit scope).
 
-**Should have (differentiators):**
-- D-1 true zero-copy hwdec on every native backend (d3d11va, vaapi dma-buf, videotoolbox)
-- D-2 compositor-latency-sized ring instead of per-frame `CopyResource` (media_kit and fvp pay ~4 GB/s at 4K60)
-- D-3 explicit producer fences (`ID3D11Fence`, EGL sync) instead of `glFinish`
-- D-4 gpu-next on native backends (Windows needs it so `auto` can prefer D3D11 without an HDR regression)
-- D-5/D-6 full fallback trail in `reason`; native-only env switch (`MPV_KIT_VIDEO_API`) to force a backend for CI without a Dart API change
+**A4K-01 — differentiators:** first-class typed Dart Anime4K API (no Flutter plugin offers Anime4K today — mpv_kit becomes the only zero-config Anime4K-capable Flutter player; DF-1); opt-in auto mode by source resolution (DF-2; defer to v0.1.8.x after core toggling is stable). **Anti-features:** enabled-by-default (documented harm when misapplied; AF-1), AI/neural upscalers FSRCNNX/RIFE/Real-ESRGAN (new native deps, outside the official mode system; AF-2).
 
-**Defer (v3.x+):** D-7 in-place device-loss rebuild; gpu-next over GL (patch 0011) unless the user puts it in scope; nvdec verification (no NVIDIA Linux hardware); consumer-side fences (need Flutter changes); macOS Metal `pl_gpu` (wait for libplacebo); UHD-02/COMP-02/COMP-03 (user decision).
+**PLIST-01 (playlist) — table stakes:** media_kit-parity surface — `open(Playlist)` with ordered items + start index (TS-P1); add/insert/remove/move/clear (TS-P2; append does not auto-start without `+play`); `jump(index)`/`next()`/`previous()` (TS-P3; `playlist-play-index` is the correct jump primitive; `next` weak default no-ops at edges, `force` terminates); playlist change stream with items + current/playing entry (TS-P4; `playlist-current-pos` vs `playlist-playing-pos` are genuinely different states); shuffle + loop modes (TS-P5; `loop-playlist`/`loop-file` mapping). **Differentiator:** id-stable stream keyed on mpv `playlistEntryId` (already typed) with full-snapshot diffing — beats raw index-chasing (DF-3). **Anti-features:** id-based mutation commands (none exist upstream), implementing jump by writing `playlist-pos`/`playlist-current-pos` (manual: "only vaguely useful"; no guaranteed restart; AF-4).
 
-**Anti-features:** ANGLE/EGL in our Windows chain (A-1); copy-back as silent default; rendering inside the compositor callback; re-registering the texture on resize; one global render thread; silent fallback; new public enum values; a CGL backend on macOS; `--wid` embedding; `hwdec=auto-unsafe`.
+**RESZ-01 (investigation only) — deliverables:** baseline vocabulary of mpv windowing options (TS-R1, docs done in research); correct issue/commit mapping (TS-R2: #15099 is a memory-leak issue, not resize; canonical resize discussions = #7204/#12685; PR #18842 postdates both relevant builds); hash→commit provenance; root-cause writeup persisted to `docs/reverse-engineering/` + technical memory (DF-4). **Anti-features:** any implementation, plugin-imposed auto-resize policy (window is app-owned; upstream semantics contested; AF-3), window re-parenting to mpv (AF-5).
 
 ### Architecture Approach
 
-`VideoRenderer` keeps the generic engine (render thread, ring bookkeeping, publish gate, swap, idle, backoff, ICC, events, probe) and runs a candidate loop over `(renderer, api)` pairs returned as data by `PlatformSink::BackendCandidates()`. Each platform contributes its native backend via `PlatformSink::CreateBackend(kind)` so `src/` never includes platform headers. A backend is rolled back by deleting one list entry.
+The rebase touches an enumerable, pre-solved file set — git history contains every answer (header copies, three glue call sites, `ActiveRendererName`, four native tests, one CI fixture line). Features land in the `Player` layer of `packages/mpv_kit` under the standing rule that mpv is the only source of playback state (Dart holds projections and intents, never an authoritative copy); `Mpv` stays a 1:1 client-API wrapper. RESZ-01 needs no new shipped code — the instrumentation it requires (AllocStats realloc timing — the code comments name it "the quantity the switch-stutter investigation needs", probe counters, resize/idle/active events, dropped-frame properties) already exists, and the REAL-SWITCH harness (`real_file_switch_test.dart`) needs only `mpv-version` + reason stamped on every line before measuring.
 
 **Major components:**
-1. **`RenderBackend` interface** (`src/render_backend.h`) — `Create`, `AllocTargets`, `FrameFor`/`RetiredFront`, `Render`, `Wait(slot)` → `{kOk, kTimeout, kDeviceLost}`, `pipelined()`, `BindThread`/`UnbindThread`, `Release` (render context before device), dtor (device last).
-2. **`VulkanRenderBackend` / `SoftwareBackend`** (`src/`) — pure extractions of today's `StartVulkan`/`StartSoftware` and render branches; `VulkanContext`/`VulkanInterop` unchanged.
-3. **`D3D11Backend`** (`windows/`) — own `ID3D11Device` on Flutter's adapter LUID with `BGRA_SUPPORT | VIDEO_SUPPORT` (retry without), `SetMultithreadProtected(TRUE)`, never `SINGLETHREADED`; KMT shared-texture ring reusing `D3D11Interop::Texture`; `ID3D11Fence` signalled on the render thread after each render, `D3D11_QUERY_EVENT` fallback; quarantine stays 4 (ring 7).
-4. **`OpenGLBackend`** (`linux/`) — own surfaceless EGL context on Flutter's `EGLDisplay`, outside Flutter's share group; per-slot render texture + FBO and a separate export texture backing the `EGLImage` (see decision 6); `EGLSync` waits; `GlInterop::Image` gains an `egl_image` kind; DRM render-node fd passed to mpv as `MPV_RENDER_PARAM_DRM_DISPLAY_V2`.
-5. **macOS unchanged** — MoltenVK→IOSurface reported as `vulkan (gpu-next) ... via MoltenVK`.
-6. **Wire protocol (private)** — `create` returns `backend: "d3d11"|"opengl"|"vulkan"|"software"` (still strictly validated); reason grammar `<api> (<renderer>) on <device>[; <api>/<renderer> unavailable: <why>]*`.
-
-**Recommended auto chain (renderer-first, API-second):**
-
-| Platform | Chain |
-|---|---|
-| Windows | d3d11/gpu-next → vulkan/gpu-next → d3d11/gpu → vulkan/gpu → sw |
-| Linux (no 0011) | vulkan/gpu-next → opengl/gpu → vulkan/gpu → sw |
-| macOS | vulkan/gpu-next → vulkan/gpu → sw |
-
-Flipping Windows `auto` to D3D11 is a visible change: one reviewed list edit in its own commit, only after CI and the RTX 4060 are green.
+1. **Vendor tree + patch set (`native/`)** — swap to official 0.42.0, restore 0001/0004 from `2290e99^`, delete 0008; PATCH-DRIFT byte-exact gate is the phase's definition of done.
+2. **Native glue (`packages/mpv_kit_video`)** — revert the renderer-param rename at `vulkan_backend.cc:518`, `opengl_backend.cc:303-306`, `d3d11_backend.cpp:244` (+ include comment :25) and `video_renderer.cc:12-17`; restore 0.42-era `render_vk.h`; refresh `src/include/mpv/` header copies; migrate four native tests back (`video_renderer_swap_test.cc`, `video_renderer_chain_test.cc`, `render_vk_smoke.c`, `render_d3d11_smoke.c`); otherwise untouched by the features.
+3. **Dart Player layer (`packages/mpv_kit`)** — new `anime4k.dart` (mode enum → `glsl-shaders` property, software-gated via `backendApiName` on the ADR 0004 reason); playlist insert-at variants + derived `playlistEvents` stream (property snapshot authoritative; StartFile/EndFile ids correlate; the stream annotates, never owns).
 
 ### Critical Pitfalls
 
-1. **Consumer is still ANGLE (P1)** — do not shrink quarantine for D3D11; keep a producer completion fence; `MISC_SHARED` only; make `CompositorLatency()` per (platform × backend) and measure it with Impeller on/off.
-2. **Refactor erases D-05 evidence (P11)** — the first Phase 12 plan fixes the soak harness (missing `setSize`) and records a Vulkan baseline (D-05, 100-round resize/dispose, 100 create/dispose, Impeller on/off, renderer line). Extraction commits change no constants (ring 5/7, quarantine 2/4, 50 ms present timeout, 100 ms→5 s backoff) and no reason strings; bug fixes go in separate commits.
-3. **`mpv_render_*` thread affinity (P6)** — `report_swap` currently runs on the raster thread (UB under GL); in Phase 12 turn it into a queued count drained by the render thread; `render_context_free` with the backend's context bound; never set `ADVANCED_CONTROL`.
-4. **hwdec list defeats zero-copy (P4)** — under D3D11 `vulkan` fails and `d3d11va-copy` wins. Change the default to an ordered list with every zero-copy candidate first (e.g. `vulkan,d3d11va,d3d11va-copy,auto-safe`, extended per platform); every soak asserts `hwdec-current` and reports zero-copy yes/no.
-5. **Parallel downstream D3D11 ABI (P2) and the build gap (P3)** — never invent `render_d3d11` params; the build plan (shaderc, SPIRV-Cross, `-Dd3d11`, audit allowlists) lands before the render plan; verify `config.h` `HAVE_D3D11` and `hwdec-current=d3d11va` (not `-copy`).
-6. **Linux GL failure modes (P5)** — never query the current context on the platform thread; never use mpv's render target as the EGLImage source (Mesa Xe2 black frames, no error); fences, not flush alone; `gdk_gl_context_clear_current()` before `eglMakeCurrent` on the GTK thread.
-7. **CI cannot prove hwdec (P14)** — two verification tiers: render path on hosted runners (WARP/llvmpipe/M1 VM, `hwdec=no`, non-black pixel probe); zero-copy on the RTX 4060 behind an `MPV_KIT_REQUIRE_HWDEC` loud-fail guard; serialise WARP jobs.
+1. **VD-1 — re-adapting the current patch set instead of restoring the v0.42.0-era set.** Weeks of hunk archaeology; a partially ported 0004 passes GNU patch and fails only at runtime (Windows `render_init` failure, missing `render_vk_smoke_drm` DRM registration, reason-prefix loss, golden drift). *Avoid:* restore from `2290e99^`; first gate = `PATCH-DRIFT OK base=<v0.42.0 tag> patches=7`; record the downgrade in UPSTREAM.md as "what the downgrade gives back".
+2. **VD-2/VD-3 — render-param/default flip and CI fixture drift.** Param 23 is silently ignored by 0.42.0 and the upstream default reverts to gpu — structurally green CI with pixel/golden drift. *Avoid:* explicit renderer selection at every backend (project invariant, never rely on upstream defaults); revert bindings in the same commit as the vendor swap; flip `MPV_KIT_EXPECT_LIBMPV_API` to `'2.6'` in that same commit; grep-first for all other 2.7/version-form assumptions; assert `reason` strings (gpu-next vs gpu) in the forced-backend matrix on all six targets.
+3. **A4K-1/A4K-2 — silent software no-op + Windows shader path traps.** The most likely "feature is broken" report of the milestone. *Avoid:* renderer-gated toggle with typed unsupported state (matches the project's "no silent degradation" doctrine, `softwareFallback` precedent); absolute forward-slash paths (`config=no` disables `~~/`), `glsl-shaders-append` per file (never comma-joined), clear before mode switch; extraction to a real dir asserted; load success verified from mpv logs; a spaced-path Windows test.
+4. **PL-1/PL-2/PL-5 — playlist races, event coalescing, and the `playlist-move` paradox.** mpv mutates the playlist concurrently (eof advance, `end-file(redirect)` rewrites, `autocreate-playlist`); property notifications coalesce; move's destination semantics are not "move to index N" when index1 < index2. *Avoid:* full-snapshot diffing, reconcile-on-failure (benign, never throw to user code), explicit `autocreate-playlist` decision, unit tests for the paradoxical move cases, documented async ordering contracts ("commands resolve on acceptance, not effect").
+5. **RE-2/RE-3/RE-4 — wrong-layer attribution, Ghidra-first, license taint.** The exe's core is *older* than 0.42.0; a stripped static 121 MB MinGW binary makes Ghidra a days-long noise generator; decompiled pseudocode in notes taints MIT-licensed pub.dev packages. *Avoid:* one-variable A/B ladder (core vintage × presentation path), tool ladder (`--version` → runtime logs → strings → Ghidra last, time-boxed with named questions), behavioral specs only in `docs/reverse-engineering/`, hard barrier: no RE-derived code in MIT packages, no binary in the repo.
 
 ## Implications for Roadmap
 
-### Phase 12: RenderBackend seam (pure refactor, baseline first)
-**Rationale:** every later backend inherits resize/release/sync correctness only if this lands first; independent rollback point.
-**Delivers:** harness fix + D-05/soak baseline on the current Vulkan path; fake-libmpv golden tests of the `VideoRenderer` state machine before any move; `RenderBackend` + `VulkanRenderBackend` + `SoftwareBackend` extraction; `PlatformSink` candidates (Vulkan/software only); `report_swap` marshalled to the render thread; shared deferred-release contract; `wire_name()`, reason grammar and Dart acceptance of the new wire names; `MPV_KIT_VIDEO_API` override; backend-reporting ADR (decision 1).
-**Addresses:** TS-1, TS-5, TS-8, D-6. **Avoids:** P6, P10, P11, P12.
-**Verification:** RTX 4060 4K 30-minute run vs the Phase 4 baseline; `render_vk_smoke`, Phase 2/3 suites green.
+Based on the combined research, suggested phase structure (matches the pitfalls file's P1–P6 shorthand and the architecture file's build order — all three researchers agree):
 
-### Phase 13: macOS route decision (ADR + verification)
-**Rationale:** cheap, settles an open question early; only needs the Phase 12 reason grammar.
-**Delivers:** ADR comparing (a) keep MoltenVK→IOSurface, (b) CGL+IOSurface (rejected: deprecated, `gpu` only, GL 4.1, needs cocoa), (c) own Metal backend (rejected: no libplacebo Metal, rewrite-scale); re-evaluation trigger "libplacebo merges a Metal `pl_gpu`"; `via MoltenVK` in reason; VideoToolbox zero-copy check including P010.
-**Avoids:** P13.
+### Phase 1: VENDOR-01 — Vendor downgrade to official mpv 0.42.0
+**Rationale:** everything else lands on this base; the swap changes renderer-selection plumbing that A4K verification and RESZ measurement both sit on — doing them first means re-verifying on a moving base.
+**Delivers:** swapped `native/mpv`; patches 0001/0004 restored from `2290e99^`, 0008 deleted, 0002/0003/0006/0007/0012 byte-identical; header copies + 3 glue call sites + `ActiveRendererName` + 4 native tests reverted; `MPV_KIT_EXPECT_LIBMPV_API: '2.6'` flipped **in the same commit**; UPSTREAM.md delta section (`v0.42.0..v0.42.0-228` restricted to `libmpv/` + `video/out/`; the interface-changes 0.43.0 section is empty — no property/command surface lost).
+**Addresses:** VENDOR-01. **Avoids:** VD-1, VD-2, VD-3, VD-4 (version-form inventory: grep `mpv-version|MPV_VERSION|bundleTag` consumers first).
 
-### Phase 14: Windows native D3D11 backend
-**Rationale:** most unknowns and the only real hardware; can run in parallel with Phase 15.
-**Delivers:** (a) bundle build: SPIRV-Cross, shaderc, libplacebo + mpv `-Dd3d11`, explicit ANGLE-off flags, PE-audit rule failing on `libEGL`/`libGLESv2`; (b) upstream D3D11 ABI (decision 2) + gpu-next D3D11 branch in 0004 + DXBC `pl_cache` + `render_d3d11_smoke.c` on WARP; (c) `D3D11Backend` with fence/query waits and device-removed → `device_lost`; (d) `d3d11` added to the Windows candidate list in its own commit.
-**Addresses:** TS-6, TS-10, TS-12, D-2, D-3, D-4. **Avoids:** P1, P2, P3.
+### Phase 2: LCYC-01 — Golden re-verification + baseline re-establishment
+**Rationale:** the zero-churn golden constraint means behavioral equivalence must be proven on the downgraded bundle before feature work; "v0.1.3 already validated this base" does not transfer, because Dart/native code drifted toward 2.7 assumptions since.
+**Delivers:** goldens byte-frozen on the downgraded bundle (regenerate only after behavioral review); ADR 0004 reason grammar reproduced byte-identical; forced-backend matrix asserting renderer strings on all six targets; benchmark + 4K 30-min endurance re-baseline vs Phase 4/17 recorded bands; patch-0003 shader-cache attach assertion on both gpu and gpu-next (its upstream `mppl_video` shadow disappears on 0.42.0).
+**Avoids:** VD-5 (silent behavior give-back), A4K-4's baseline half, RE-5 contamination.
 
-### Phase 15: Linux OpenGL backend
-**Rationale:** no mpv patch for `gpu`, lower risk, no file overlap with Phase 14.
-**Delivers:** mpv GL/EGL build; `render_gl_smoke.c` (EGL surfaceless on llvmpipe); `OpenGLBackend` (isolated context, EGLImage export, EGL sync); candidate placement per the renderer-first rule; optionally patch 0011 (decision 5).
-**Addresses:** TS-13, D-3. **Avoids:** P5, P6, P7.
-**Hardware limit:** no Linux GPU hardware — say so in verification.
+### Phase 3: PLIST-01 — High-level playlist API (pure Dart, additive)
+**Rationale:** lowest-risk warm-up; touches nothing the rebase alters (playlist commands/properties identical in 2.6/2.7 and both bases); can interleave with Phase 2 but validates on the final base.
+**Delivers:** `insertAt/insertNext/insertPrev/appendPlay` variants; derived Player-level `playlistEvents` stream (snapshot + id correlation, full-snapshot diffing); id↔index correlation with ids documented as opaque and instance-scoped; documented ordering contracts; `autocreate-playlist` decision recorded; loadlist-vs-loadfile and HLS semantics documented; move-semantics unit tests covering the paradoxical cases.
+**Addresses:** PLIST-01 table stakes + DF-3. **Avoids:** PL-1…PL-5.
 
-### Phase 16: Hardware-decode zero-copy across backends
-**Rationale:** zero-copy depends on each backend's `ra`; CI can only prove the negative/fallback paths.
-**Delivers:** d3d11va zero-copy on D3D11 (evaluate `d3d11va-zero-copy=yes` for 8K); `DRM_DISPLAY_V2` render fd for vaapi on GL and on Vulkan gpu-next (native-resource follow-up in 0004); VideoToolbox on MoltenVK; new cross-backend hwdec default list documented as a behaviour change; nvdec build enabled or explicitly deferred (decision 8).
-**Addresses:** D-1, TS-7, TS-9. **Avoids:** P4, P8, P9.
+### Phase 4: A4K-01 — Anime4K (assets + mode API + gating + backend matrix)
+**Rationale:** the only feature that depends on every prior layer (renderer surface, cache ownership, reason reporting) — last of the code features.
+**Delivers:** 14-file v4.0.1 shader set vendored in `mpv_kit_video` (MIT LICENSE + MANIFEST + provenance line); copy-to-cache extraction; `anime4k.dart` mode enum → atomic `glsl-shaders` chain set; renderer-gated toggle (software → typed unsupported event); shader-load smoke in the backend matrix incl. llvmpipe/lavapipe; explicit `gpu-shader-cache-dir` + cold/warm hitch measurement; hwdec+shaders integration test on RTX 4060 (d3d11va zero-copy AND Vulkan) with drop-frame budget; SDR-only scope + 10-bit characterization; NOTICE attribution.
+**Addresses:** A4K-01 table stakes + TS-A5 software honesty. **Avoids:** A4K-1…A4K-7.
 
-### Phase 17: Fallback hardening + UHD regression
-**Delivers:** fault injection via a fake backend (device lost, timeout storms, allocation failure → next candidate); forced-API CI matrix per platform; two-tier CI with `MPV_KIT_REQUIRE_HWDEC`; 4K 30-minute runs on D3D11 and Vulkan; per-backend 100-round resize/dispose/route push-pop soak with flat dedicated GPU memory.
-**Avoids:** P14 and P1 regressions.
+### Parallel track (capture starts immediately): RESZ-01 — evidence capture EARLY, analysis on the final base
+**Rationale:** deadline-driven split — `gh run view 37941083740 --log` and recipe-pin capture must happen in the first weeks of the milestone (workflow logs expire ~Jan 2027); the binary A/B ladder and per-switch timeline measurement need the downgraded bundle (post-Phase 2) and must run with Anime4K off (frame-time conflict per FEATURES.md).
+**Delivers:** evidence matrix with explicit qualifiers (artifact identity / build config / runtime truth / best-effort provenance); A/B ladder results (exe vs 0.41.0-1113/1115-vintage libmpv on current glue vs downgraded 0.42.0 bundle, plus `autoTuneDemuxer: false` core-suspect leg); version+reason stamped on every REAL-SWITCH JSON line; writeup in `docs/reverse-engineering/` + technical memory. **No implementation, no shipped change.**
+**Avoids:** RE-1…RE-5.
+
+### Phase 5: LEGAL-01 + release
+**Rationale:** collects Phase 4/RESZ outputs; fixing the standing README license-claim debt (CONCERNS #2/#8) in the same pass as NOTICE avoids two review cycles.
+**Delivers:** NOTICE (Anime4K v4.0.1 MIT attribution + RE posture); LEGAL-01 review gate on RESZ notes before commit; bundle pin regeneration (closes VD-4); README license-claim consolidation.
+**Avoids:** RE-4 taint reaching release, VD-4 stale pins.
 
 ### Phase Ordering Rationale
-- 12 first and pure — every later phase rolls back to it.
-- 13 early because it is cheap and resolves an open question.
-- 14 ∥ 15 are independent; if sequential, D3D11 first (higher risk, only real hardware).
-- 16 after the backends to isolate the unverifiable parts; 17 closes with gates.
-- Decisions 1 and 3 (reporting, auto order) block Phase 12's reporting work and the candidate-list edits in 14/15.
+
+- **Vendor-first is forced:** Phase 2's baselines, A4K's shader-cache semantics, and RESZ's comparisons all depend on the final vendor base and renderer surface (VD-2/VD-5/A4K-4/RE-5). Verified on all three relevant research files.
+- **LCYC immediately after VENDOR:** goldens/baselines must be re-established before feature work can drift them; the golden freeze is the acceptance gate for the whole downgrade.
+- **PLIST before A4K:** PLIST is vendor-independent pure Dart (safe warm-up); A4K is the feature with the most cross-layer dependencies and the largest verification surface.
+- **RESZ evidence capture has a hard external deadline** (log expiry ~Jan 2027) that overrides ideal ordering: capture first, measure on the final base, conclude last.
+- **LEGAL last** because its inputs (Anime4K attribution, RE posture) are other phases' outputs.
 
 ### Research Flags
-- **Needs `/gsd-plan-phase --research-phase`:** Phase 14 (shaderc vs glslang 16.6.0; shaderc/SPIRV-Cross on MSYS2 CLANGARM64; `ID3D11Device5` fences and `VIDEO_SUPPORT` on WARP; typed UAV on BGRA8; 0004/0010 hunk conflicts). Phase 15 (Flutter 3.47 Linux raster-thread identity, EGL vs GLX `EGL_BAD_ACCESS`, FLIP_Y, GLES vs desktop GL for the isolated context). Phase 16 (per-hwdec: vaapi render node on hybrid GPUs, P010 dma-buf modifiers, CUDA with GLES).
-- **Standard patterns (skip research):** Phase 12 (code fully mapped), Phase 13, Phase 17.
 
-## Open Decisions for the User
+Phases likely needing deeper research during planning:
+- **Phase 4 (A4K-01)** — the one candidate: per-backend GLSL dialect/compile differences (A4K-3) were grounded in vendored docs and the pinned shaderc/SPIRV-Cross toolchain (HIGH) but upstream issue-thread evidence was MEDIUM (web rate-limited). A light `--research-phase` could sweep Anime4K/shaderc issue threads for renderer-specific workarounds; otherwise resolve in-phase via the matrix smoke test.
+- **RESZ-01** — needs no *pre-plan* research (it is itself the research); planning should instead hard-code the protocol: time-box, tool ladder before Ghidra, evidence qualifiers, version-stamped measurements.
 
-1. **Backend reporting under the API freeze.** (a) Keep `MpvVideoBackend {vulkan, software}`, re-document `.vulkan` as "GPU zero-copy", carry the true API in a machine-checkable `reason` prefix (ARCHITECTURE, FEATURES lean here); (b) one documented exception adding enum values (breaks exhaustive switches, API-freeze test goes red). **Recommend (a)**, recorded in a Phase 12 ADR; wire set still strictly validated (STAB-04).
-2. **How the upstream D3D11 render API enters the tree.** STACK: backport the 4 commits (`f0b70a87c2`, `b96f286532`, `2a97b84b39`, `69920fdcaf`) as `0010-upstream-d3d11-render-api.patch` (0009 style). PITFALLS: advance the vendored tree past `4255130de4` (64 commits) via the Phase 5 regenerate process. ARCHITECTURE's downstream `render_d3d11.h` with `0x6d6b0011/12` conflicts with upstream and is **rejected**. **Recommend the backport patch for v3.0** (smaller, independently revertible, avoids 60 unrelated commits); keep upstream ABI byte-for-byte (21/22, client API 2.6), fix the `done_frame` bool signature, drop the hunks at the next vendor advance. Choose the advance instead if the 64 commits turn out to touch 0004 heavily anyway.
-3. **`auto` order.** Renderer-first, API-second (all four agree on the hazard). Windows `auto` moves to D3D11 only once gpu-next on D3D11 exists; until then D3D11 is only the `gpu` tier. **Recommend adopting.**
-4. **shaderc / SPIR-V compilation for mpv `ra_d3d11`.** STACK/ARCHITECTURE: bundle shaderc built on our glslang (keeps the `gpu` fallback on D3D11, no mpv source change). PITFALLS: patch mpv's meson to accept glslang or use a null-compiler stub (smaller bundle, loses `gpu` on D3D11, larger patch surface). **Recommend bundling shaderc.** SPIRV-Cross shared vs static (PITFALLS suggests patching libplacebo to link statically; STACK uses the shared DLL): **recommend the shared DLL** listed in MANIFEST, ABI audit and licenses — never an unlisted DLL.
-5. **gpu-next over the GL render API (patch 0011).** In scope: GL truly first on Linux, but downstream work in an area upstream is redesigning (#16818, #18607 open). Out of scope: GL is a fallback tier below Vulkan gpu-next. **Recommend out of v3.0 core**, optional stretch inside Phase 15; renderer report must say `gpu` whenever vo_gpu serves.
-6. **Linux GL export texture.** ARCHITECTURE: EGLImage from each slot's render texture. PITFALLS/FEATURES: mpv renders into a private texture blitted into a separate export texture (Mesa Xe2 black-frame bug, media-kit #1463). **Recommend separate export texture + blit** (well under 1 ms at 1080p; measure at 4K).
-7. **VA display parameter.** FEATURES: pass `X11_DISPLAY`/`WL_DISPLAY` like media_kit. STACK/ARCHITECTURE/PITFALLS: x11/wayland are compiled out, so only `MPV_RENDER_PARAM_DRM_DISPLAY_V2` with a render node derived from the EGL device works. **Recommend DRM_DISPLAY_V2** (also unlocks vaapi on the existing Vulkan path).
-8. **nvdec.** Enable in the build unverified, or defer explicitly. No NVIDIA Linux hardware; on Windows d3d11va covers NVIDIA. **Recommend explicit deferral** (at most build-enabled, marked "unverified").
-9. **`Player` hwdec default change.** Behaviour change, not a signature change. **Recommend** doing it in Phase 16 and documenting it.
+Phases with standard patterns (skip research-phase):
+- **Phase 1 (VENDOR-01)** — every call site enumerated with line numbers; the restore is proven in git history and previously passed the same gates.
+- **Phase 2 (LCYC-01)** — golden/benchmark/matrix gates all exist; this is execution, not discovery.
+- **Phase 3 (PLIST-01)** — mpv playlist semantics researched HIGH from primary docs; media_kit reference shape verified from source.
+- **Phase 5 (LEGAL-01)** — NOTICE/pin/manifest patterns established in-repo.
+
+### Out-of-Scope Candidates for REQUIREMENTS.md
+
+- **HDR-aware Anime4K / tonemap-aware shader chains** (A4K-6): research project, not a flag. Ship SDR-only scope + advisory.
+- **Automatic GPU-tier selection** (A4K-5): document tiers + drop-frame advisory event only; no auto-quality logic this milestone.
+- **Anime4K on the software renderer** (A4K-1): unsupported by design; typed unsupported state instead of silent no-op.
+- **Entry-id-based playlist mutation commands** (PL-1): do not exist upstream; the API layer reconciles intents against snapshots.
+- **Changes to `MpvVideoBackend` / reason public constants** (VD-2, ADR 0004): frozen; renderer-selection changes stay internal.
+- **Reproducible rebuild / byte-comparison of mpv-winbuild binaries** (RE-1): dead end — forbid as a plan line item.
+- **Redistributing mpv.exe or committing RE-derived code to MIT packages** (RE-4): investigation-only barrier; a future implementation milestone needs clean-room or source-based reimplementation.
+- **Plugin-imposed window-resize policy / window re-parenting to mpv** (AF-3/AF-5): window is app-owned; RESZ-01 documents options without implementing policy.
+
+### Hard Constraints (carry into every phase plan)
+
+- **Golden freeze:** LCYC-01 zero golden churn; regeneration only after behavioral review, never to make CI green silently.
+- **PATCH-DRIFT byte-exact:** `PATCH-DRIFT OK base=<v0.42.0 tag> patches=7`; GNU patch -p1 (git apply false-succeeds on this host); tarball byte-match recorded in UPSTREAM.md.
+- **Fixture flip in the same commit:** `MPV_KIT_EXPECT_LIBMPV_API '2.7' → '2.6'` alongside the vendor swap; grep-first for every other 2.7 / version-form assumption; startup `mpv-version` form assertion.
+- **No RE-derived code in MIT packages** this milestone; behavioral specs only; no binary in the repo; LEGAL-01 gate on notes before they are committed/published.
+- **Public API additive-only** (API-freeze reflection test); ADR 0004 reason grammar, the `MpvVideoBackend` enum, and the `MpvApi` 9-symbol slot order frozen.
+- **Renderer selection explicit at every backend** — never rely on upstream defaults, on any vendor base.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Upstream PR/commit/compare checked via the GitHub API; meson/build flags read locally. shaderc against glslang 16.6.0 and arm64 MSYS2 availability MEDIUM. |
-| Features | MEDIUM | Reference player behaviour from source at pinned commits (HIGH); field failures from issue trackers (MEDIUM); IINA/MPVKit LOW. |
-| Architecture | HIGH / MEDIUM | Code-to-interface mapping HIGH; D3D11/GL sync designs follow documented contracts but have not run (MEDIUM). |
-| Pitfalls | MEDIUM | Vendored-tree facts HIGH; many issue reports are single-reporter; LOW-tagged items need re-checking. |
+| Stack | HIGH | Verified against primary sources: local official 0.42.0 tree, header diffs line-by-line, `deps.sh` pins, Anime4K raw files at tag v4.0.1, live GitHub API. "Zero new dependencies" is a verified claim, not an estimate. |
+| Features | HIGH | Mode definitions and mpv playlist/windowing semantics quoted from primary docs fetched directly; media_kit verified from source. MEDIUM only for wild-player UX details and RESZ root-cause hypotheses. |
+| Architecture | HIGH | Every claim from actual diffs, git history, and code in this repo (file/line references verified at commit `23c49f7`). MEDIUM only for A4K runtime nuances (not yet executed) and RESZ (an evidence plan, not measurements). |
+| Pitfalls | HIGH | Grounded in the repo's own gates, CI fixtures, and vendored mpv docs in both target trees. Web sources MEDIUM due to search rate limits; load-bearing claims do not depend on them. |
 
-**Overall confidence:** MEDIUM-HIGH for the plan shape; LOW-MEDIUM for hwdec outcomes outside Windows.
+**Overall confidence:** HIGH
 
 ### Gaps to Address
-- **D-05 still unexplained** — re-baseline before Phase 12 moves any code.
-- **D3D11 quarantine value unmeasured** — 4 is inherited; measure with Impeller on/off (touches deferred COMP-03: measure only, do not re-parameterise).
-- **WARP behaviour** — fences, `VIDEO_SUPPORT`, parallel-test stability on windows-2025.
-- **Flutter Linux embedder** — raster-thread identity, GLX vs EGL context, FLIP_Y: spike.
-- **Unverified hardware paths** — vaapi, nvdec, P010 dma-buf have no hardware; VideoToolbox inside the macOS VM unverified; report honestly.
-- **D3D11 max 2D texture size** — 8192 at FL 10_x was quoted from memory; check Microsoft's resource limits before planning the 8K ring.
-- **Flutter#190774** — confirm the pinned Flutter contains the Impeller snapshot-crash fix.
+
+- **Per-backend runtime shader behavior** (compile success per renderer, visual nuance gpu vs gpu-next, zero-copy hwdec+shaders interaction on the shared-texture ring) is unverified until the Phase 4 matrix runs — make the backend-matrix smoke leg the first implementation step, not the last.
+- **RESZ root cause is a hypothesis, not a finding** — the architectural explanation (presentation path) must not enter technical memory until the A/B ladder isolates a layer; wrong-layer conclusions have the highest recovery cost (RE-2).
+- **Provenance for the Oct-9 zhongfly build is permanently incomplete** (release purged; live checksum impossible) — every RESZ note must carry the "best-effort provenance" qualifier; workflow-log capture is the only perishable piece and must land first.
+- **Patch 0008 drop-vs-keep** — consensus is drop (release tags carry `MPV_VERSION`); make the decision explicit in UPSTREAM.md so no no-op patch fuzzes on the next rebase.
+- **Linux OpenGL backend end-state** — verify `opengl_backend.cc` reverts to the v0.1.4-era form (the 0.42-era glue relied on backend order rather than passing the renderer explicitly).
+- **`autocreate-playlist` decision** (disable in secureDefaults vs document-on) — decide during PLIST-01 planning, not silently inherited.
+- **Endurance/benchmark deltas on the downgraded core** (issue #15099 lineage: gpu-next loop memory growth on large videos) — treat any delta vs Phase 4/17 bands as expected-difference until re-baselined in Phase 2.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- Vendored mpv: `vo_gpu_next.c`, `vo_libmpv.c`, `gpu/libmpv_gpu.c`, `gpu_next/context.c`, `d3d11/{ra_d3d11,hwdec_d3d11va}.c`, `hwdec/{hwdec_vaapi.c,hwdec_vt_pl.m}`, `dmabuf_interop_gl.c`, `include/mpv/{render.h,render_vk.h}`, `meson.build`
-- Build scripts and plugin sources: `native/build/{build,deps,ffmpeg,package}.sh`; plugin `src/`, `windows/`, `linux/`, `macos/`; `video_controller.dart`; ADR 0003; `docs/reverse-engineering/03`
-- Upstream mpv PR #17764 (merged `4255130de4`), `render_d3d11.h` at that commit; open PRs #16818, #18607
-- libplacebo v7.360.1 `d3d11` headers/meson, commits `82224764a9`, `c43baa7a0c`; Metal status #370, #380, MR !858
-- Flutter 3.47.6 `fl_opengl_manager.cc`, `fl_texture_gl.h`, `FlutterTexture.h`, `flutter_texture_registrar.h`
+- Local official mpv 0.42.0 tree (`C:\Users\35490\Downloads\mpv-0.42.0\mpv-0.42.0`) — `client.h`/`render.h` diffs, meson options/minimums, `glsl-shaders` spec, playlist commands/properties/events, `vo_libmpv.c` param handling, `libmpv_sw.c` (zero shader handling), RELEASE_NOTES
+- `D:\mpv_kit\native\patches\UPSTREAM.md` + git history (`2290e99`, `2290e99^`) — rebase ledgers (2026-11-07, 2026-11-24), tarball sha256, 0.42-era patch set
+- `native/build/deps.sh` / `build.sh` / `ffmpeg.sh`, `tools/check_patches.sh`, `.github/workflows/native-verify.yml` — pin table, PATCH-DRIFT mechanics, CI fixtures
+- `packages/mpv_kit` source — FFI bindings (54 symbols), `Player` playlist bindings (`player.dart`), typed events with `playlistEntryId` (`events.dart`), secureDefaults (`mpv.dart`), version gate (`library.dart`)
+- `packages/mpv_kit_video` source — `render_backend.h` lifecycle, `video_renderer.cc/.h` ring/AllocStats/probes, renderer-param call sites (`vulkan_backend.cc`, `opengl_backend.cc`, `d3d11_backend.cpp`), `backend_api.dart` reason parsing
+- Anime4K repo at tag v4.0.1 — `GLSL_Instructions.md` (mode chains), MIT LICENSE, per-file headers; GitHub releases API (v4.0.1 = final release)
+- mpv-player/mpv via GitHub API — commit `fd9265a905` identity (2026-10-09), PR #18842 (merged 2026-11-19), w32_common/vo.c/win_state commit timelines, release dates v0.41.0/v0.42.0
+- media_kit source (`main`) — reference playlist API shape and streams
+- zhongfly/mpv-winbuild live API + SourceForge mirror — rolling release window, tag format, `sha256.txt` assets, retained workflow runs (`37941083740`)
 
 ### Secondary (MEDIUM confidence)
-- media_kit `c533e44` and fvp `fb4e11e` plugin sources (read only)
-- media_kit issues #296, #1278, #1099, #363, #1321, #1345, #1463, #1383, #1443
-- mpv issues #17626, #10810, #11151, #10424
-- Flutter issues #154716, #190044, #190774, #191468
+- mpv.net issue #666, Jellyfin MPV Shim README, IINA/SMPlayer Anime4K instructions — competitor Anime4K UX
+- mpv issues #7204 (resize semantics + competitor comparison: VLC top-left anchor / Kodi keeps size / mpv keeps center), #12685, #15099 (memory leak — version-behavior caution), mpv.net #391
+- mpv.io installation page (zhongfly listed), mpv v0.42.0 release page — cross-checked against local sources
 
-### Tertiary (LOW confidence)
-- IINA/MPVKit web summaries; CUDA interop on GLES; WARP parallel-test crashes; macOS VM VideoToolbox; search-summary-only issues in PITFALLS.md
+### Tertiary (LOW confidence — validate during execution)
+- RESZ root-cause architectural hypothesis (presentation-path difference) — to be tested by the A/B ladder, never memorized as fact
+- wild-player UX details — directional only
+- r/mpv shader-troubleshooting threads — path-pitfall context only, not relied upon
 
 ---
-*Research completed: 2026-10-26*
-*Ready for roadmap: yes (pending the user decisions above)*
+*Research completed: 2026-11-29*
+*Ready for roadmap: yes*

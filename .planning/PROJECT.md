@@ -8,7 +8,19 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 
 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
 
-## Last Milestone: v0.1.1 简化与低内存（shipped 2026-11-07）
+## Current Milestone: v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
+
+**Goal:** vendored mpv 从 master 快照（v0.42.0-228-g35efcf53d，client API 2.7）换回官方 v0.42.0 正式版，在保持 v3.0 统一 `RenderBackend` 生命周期状态机行为不变的前提下重放全部补丁；保留并改进播放列表 API；Anime4K 以「全后端可用 + 用户可开关/选模式」方式集成；对预编译构建的「丝滑分辨率切换」特性做哈希验证 + REA/Ghidra 深度逆向调查并沉淀技术细节记忆（实现不在本里程碑，后续专门工程计划）；全程许可合规。
+
+**Target features:**
+- **VENDOR-01 重基**：`native/mpv` → 官方 v0.42.0（本地源码 `C:\Users\35490\Downloads\mpv-0.42.0\mpv-0.42.0`），8 补丁重放，PATCH-DRIFT 字节级门禁恢复绿，client API 2.7→2.6 差异逐项核对
+- **LCYC-01 状态机保留**：统一 `RenderBackend` 生命周期接口 + `Player`/`Mpv` dispose 生命周期在重基后 golden 冻结零改动
+- **PLIST-01 播放列表**：保留 typed playlist events（`playlistEntryId` 等），新增高层 playlist API（加载/插入/跳转/移除/导航 + 事件流），只增不破
+- **A4K-01 Anime4K**：全后端可用（Vulkan gpu-next / D3D11 gpu / GL gpu），用户可开启/关闭/选择模式（A/B/C 档位），shader 资产分发 + API
+- **RESZ-01 平滑分辨率切换调查**（只调查不实现）：哈希验证预编译构建对应开源仓库（已起步：SHA256 `b9eef8b7…99e8`，内嵌 `v0.41.0-1113-gfd9265a90`，检出 mpv-winbuild 构建标记）；GPL 允许范围内的 REA + Ghidra（`D:\ghidra_12.2_PUBLIC`）深度逆向；系统性搜集技术细节 → 持久记忆；实现延后到未来专门工程计划
+- **LEGAL-01 合规**：Anime4K MIT 署名、mpv-winbuild GPL 构建逆向合规、NOTICE 更新、不新增 DRM 组件、bundle 策略不变
+
+## Previous Milestone: v0.1.1 简化与低内存（shipped 2026-11-07）
 
 **Goal:** 在不破坏公共 API 与零拷贝渲染路径的前提下，先测量、后删除/合并冗余，降低 1080p 运行内存与 bundle 体积，发布 0.1.1。
 
@@ -121,13 +133,16 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 
 ### Active
 
-<!-- v3.1 范围：详见 REQUIREMENTS.md。 -->
+<!-- v0.1.8 范围：详见 REQUIREMENTS.md（待定义）。 -->
 
-- [ ] 依赖内存与体积的基线测量，问题经数据证实后才修复（v3.1）
-- [ ] Dart 层与默认选项的内存优化，不触碰渲染（v3.1）
-- [ ] bundle 体积缩减，图形后端依赖与网络协议保持不变（v3.1）
-- [ ] 只增不破的依赖功能 API：demuxer 缓存状态、自动调参开关、事件队列溢出（v3.1）
-- [ ] 发布 0.1.0-dev.5（v3.1）
+- [ ] vendored mpv 重基到官方 v0.42.0，8 补丁重放 + PATCH-DRIFT 恢复绿（v0.1.8）
+- [ ] 统一生命周期状态机（RenderBackend + dispose）重基后行为不变，golden 冻结（v0.1.8）
+- [ ] 高层播放列表 API（加载/插入/跳转/移除/导航 + 事件流），只增不破（v0.1.8）
+- [ ] Anime4K 集成：全后端 + 用户开关/模式选择（v0.1.8）
+- [ ] 平滑分辨率切换调查：哈希验证 + REA/Ghidra 逆向 + 技术细节记忆（v0.1.8，只调查不实现）
+- [ ] 许可审计与 NOTICE 更新（Anime4K MIT 署名、mpv-winbuild 逆向合规）（v0.1.8）
+
+<!-- 历史 v3.1 Active 已被 v0.1.1（P0-P5）取代交付；更早候选见下方旧列表。 -->
 
 <!-- 以下为更早的候选（未纳入 v3.1）；v3.0 遗留见 todos/pending。 -->
 
@@ -248,4 +263,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-01 after starting v3.1 milestone*
+*Last updated: 2026-11-29 after starting v0.1.8 milestone*

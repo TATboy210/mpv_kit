@@ -1,487 +1,334 @@
-# Architecture Research
+# Architecture Research: v0.1.8 Feature Integration (VENDOR-01 / A4K-01 / PLIST-01 / RESZ-01)
 
-**Domain:** Native render pipeline of a Flutter desktop plugin (libmpv render API → zero-copy Flutter external textures) — milestone v3.0, unified `RenderBackend` lifecycle and platform-native graphics backends
-**Researched:** 2026-10-26
-**Confidence:** HIGH for the code mapping and mpv integration points (read from the vendored tree and plugin sources); MEDIUM for the D3D11/GL synchronisation design (follows from documented API contracts, not yet run); LOW–MEDIUM for Flutter embedder threading details that come from web sources (marked below)
+**Domain:** Brownfield Flutter libmpv plugin (three-package workspace) — how the four v0.1.8 features integrate with the existing architecture
+**Researched:** 2026-11-29
+**Confidence:** HIGH for VENDOR-01 and PLIST-01 (every claim from actual header diffs, source trees, and git history in this repo); HIGH for A4K-01 injection-point mapping (code-read) with MEDIUM runtime nuances (not yet executed); MEDIUM for RESZ-01 (an evidence *plan*, not measurements).
 
-> Replaces the v2.0 file. Phase numbering for v3.0 starts at **Phase 12**.
+> Replaces the v3.0-era file in this directory (dated 2026-10-26). All file/line references verified against the working tree on `feat/mpv-master-upgrade` at commit `23c49f7`.
 
 ---
 
 ## 0. Answers in one screen
 
-1. **Most of `VideoRenderer` is already API-agnostic.** The render thread, ring bookkeeping (`front_`/`pending_front_`/`in_use_`/`quarantine_`/retired generation), swap reporting, idle detection, backoff, ICC hand-off and event emission do not depend on Vulkan. What does depend on it is about 15% of `video_renderer.cc`: `StartVulkan`, the Vulkan-only branches of `RenderOnce`/`AcquireFront`/`FreeRetiredIfDone`, and the `VK_*` result codes used as wait results. Extract those behind a `RenderBackend` interface. Leave everything else in `VideoRenderer`.
-2. **The interface needs one hook the Vulkan code never needed: thread affinity** (`BindThread`/`UnbindThread`). The mpv OpenGL render API requires the GL context to be current on whichever thread calls `mpv_render_context_create`, `_render` or `_free`. Design it into the interface in Phase 12. Otherwise GL forces an interface change later.
-3. **No new libmpv symbols.** All three new paths go through the nine generic `mpv_render_context_*` entry points. D3D11 passes its device and target through render params. GL gets `get_proc_address` from the plugin (`eglGetProcAddress`). `MpvApi::kSymbolCount` stays 9 and Dart `_symbols` does not change.
-4. **The Windows D3D11 render API needs a new downstream mpv patch (proposed 0010) plus new bundle dependencies.** libplacebo's d3d11 backend needs SPIRV-Cross. mpv's `-Dd3d11` (which provides `ra_d3d11` and `hwdec_d3d11va`, the d3d11va zero-copy mapper) needs shaderc and SPIRV-Cross. Today both are disabled: `-Dd3d11=disabled -Dshaderc=disabled -Dspirv-cross=disabled` in `native/build/build.sh:43,76-77`, and `-Dd3d11=disabled` for libplacebo in `deps.sh:255`.
-5. **Linux OpenGL needs no mpv patch for the `gpu` (gl_video) renderer.** It only needs `-Dgl=enabled -Dplain-gl=enabled -Degl=enabled`; today it is `-Dgl=disabled -Degl=disabled` (`build.sh:71`). **But upstream has no gpu-next over the GL render API.** If auto tried "native first" on Linux, it would downgrade current users from Vulkan gpu-next to GL gl_video. So the chain must be ordered by renderer quality first and graphics API second (see §6).
-6. **macOS: the existing MoltenVK → IOSurface path already is the Metal route.** libplacebo has no Metal backend, and the OpenGL + IOSurface route is deprecated and gives a worse renderer. VideoToolbox zero-copy is already compiled in (`-Dvideotoolbox-pl=enabled`, `hwdec_vt_pl.m` imports IOSurface through `VK_EXT_metal_objects`) and needs verification, not a new backend.
-7. **The public `MpvVideoBackend { vulkan, software }` enum conflicts with honest backend reporting.** Adding values breaks exhaustive `switch`es, so it is not an additive change. Recommendation: keep the enum frozen, extend the **private** wire protocol (`backend: "d3d11"|"opengl"|...`), map every GPU backend to `MpvVideoBackend.vulkan` (re-documented as "GPU zero-copy"), and carry the true API in a machine-checkable `reason` prefix. **This needs explicit user sign-off (ADR).**
+1. **VENDOR-01 is a *reverse* rebase and it is almost fully mechanical.** The project was on official v0.42.0 before commit `2290e99` (2026-11-24) moved forward to the master snapshot `v0.42.0-228-g35efcf53d` precisely because upstream merged the gpu-next libmpv render backend. Going back to the release means restoring the pre-`2290e99` patch set and reverting a small, enumerable set of renderer-selection call sites. The client API 2.7→2.6 "regression" touches **no** API surface mpv_kit uses: `client.h` differs between the two trees by exactly **one line** (the version macro). No MPV_EVENT additions, no enum/struct changes, no symbol changes.
+2. **The only real 2.7 feature mpv_kit consumes is `MPV_RENDER_PARAM_RENDERER` (23)** — an upstream-master-only param (post-0.42.0, described in `bindings.dart` as "mpv 0.43 新增"). On 0.42.0 it does not exist; renderer selection reverts to mpv_kit's private-range param `0x6d6b0003`, which the 0.42-era patches implemented under the name `MPV_RENDER_PARAM_VULKAN_RENDERER` (creation selection **and** get_info report in one). Three native call sites + the `ActiveRendererName` helper + four native test files must be renamed back; all the 0.42-era versions already exist in git at `2290e99^`.
+3. **A4K-01 is a pure Dart feature.** Anime4K injects through the `glsl-shaders` vo option (a string-list property consumed by the gpu/gpu-next renderers), **not** through any render-API param — `render.h` has no shader params at all. Zero patch changes, zero native-glue changes. Mode A/B/C = ordered lists of `.glsl` files from bloc97/Anime4K (MIT). The software renderer (`video/out/libmpv_sw.c`) contains zero shader handling (verified): setting `glsl-shaders` there is silently inert, so the Dart side must gate on the backend `reason`.
+4. **PLIST-01 is smaller than it sounds.** `Player` already has `openPlaylist/add/next/previous/jump/move/remove/clearPlaylist/shuffle*`, `playlist`/`playlistIndex`/`loopPlaylist` state bindings, and typed `playlistEntryId` on `StartFileEvent`/`EndFileEvent`/`MpvPlaybackError`. The genuinely new surface is: `loadfile` insert-at variants (`insert-at`/`insert-next`/`insert-prev`/`replace`/`append-play`), a Player-level typed playlist *event stream* (StartFile/EndFile correlation is decoded today but not surfaced at Player level), and id↔index correlation. Everything stays in the `Player` layer; `Mpv` needs nothing new.
+5. **RESZ-01's first job is proving the comparison is apples-to-oranges.** mpv.exe (fd9265a905 = 0.41.0-1113) presents through its own w32_common swapchain — no shared-texture ring, no Flutter compositor, no quarantine/retirement. Its core vintage is ~2 commits from mpv_kit's *old* v0.1.1-era base (`b2c255c13`, 0.41.0-1115) and ~1250 commits behind the current `35efcf53d`. The disambiguation needs a binary A/B matrix (core vintage × presentation path) before any REA/Ghidra work; the bridge-side instrumentation it needs (`AllocStats`, probe counters, resize events) **already exists** — `RenderOnce` even comments that realloc timing is "the quantity the switch-stutter investigation needs" (`video_renderer.cc:774-776`). One mpv_kit-specific core-side suspect: `_autoTuneDemuxer` rewrites `demuxer-max-bytes` exactly on `videoParams` change (`player.dart:185-186, 352+`).
+6. **Build order is forced by the rebase:** VENDOR-01 first (PATCH-DRIFT green on base `0.42.0`), then PLIST-01 and A4K-01 as independent additive Dart phases (A4K's renderer-dependent verification must run on the final base), RESZ-01 evidence collection in parallel on the final build, LEGAL-01 last. The RenderBackend lifecycle interface, the golden tests, the ADR 0004 reason grammar, and the 9-symbol `MpvApi` order must not change.
 
 ---
 
-## 1. Standard Architecture (target)
-
-### System Overview
+## 1. Integration Map
 
 ```
-┌──────────────────────────────── Dart (frozen public API) ───────────────────────────────┐
-│ MpvVideoController.create(player, renderer: MpvVideoRenderer.{auto,gpuNext,gpu,software})│
-│   └─ method channel "create" {symbols[9], handle, renderer}                              │
-│      ← {textureId, backend: "d3d11"|"opengl"|"vulkan"|"software", reason}  (private)     │
-└───────────────────────────────────────────┬─────────────────────────────────────────────┘
-                                            │
-┌──────────────────────── Platform plugin (windows/ linux/ macos/) ───────────────────────┐
-│  Texture registration per Frame kind      Event marshalling (PostMessage/g_idle_add/     │
-│  GpuSurfaceTexture | FlTextureGL |        dispatch_async) — unchanged                    │
-│  FlutterTexture | PixelBuffer                                                            │
-│  PlatformSink (= today's Interop minus vulkan()): FrameReady, RetainFrame,               │
-│  CompositorLatency, SoftwareIsBgra, BackendCandidates(), CreateBackend(kind)             │
-└───────────────────────────────────────────┬─────────────────────────────────────────────┘
-                                            │
-┌──────────────────────── VideoRenderer (src/, API-agnostic) ─────────────────────────────┐
-│ render thread · update cb · ring bookkeeping (front/pending/in_use/quarantine/retired)  │
-│ publish gate · swap accounting · idle/redraw · backoff · ICC · events · probe           │
-│ candidate loop: for (renderer, api) in chain → backend->Create(); first success wins     │
-└───────┬─────────────────┬──────────────────┬──────────────────┬─────────────────────────┘
-        │ RenderBackend   │                  │                  │
-┌───────▼──────┐ ┌────────▼───────┐ ┌────────▼────────┐ ┌───────▼────────┐
-│ VulkanBackend│ │ D3D11Backend   │ │ OpenGLBackend   │ │SoftwareBackend │
-│ src/         │ │ windows/       │ │ linux/          │ │ src/           │
-│ VulkanContext│ │ own ID3D11Dev  │ │ own EGL context │ │ CPU ring       │
-│ timeline sem │ │ ID3D11Fence /  │ │ EGLSync fences  │ │ (sync)         │
-│ +VulkanInterop│ │ event query    │ │ EGLImage export │ │                │
-└──────────────┘ └────────────────┘ └─────────────────┘ └────────────────┘
-        │                 │                  │                  │
-┌───────▼─────────────────▼──────────────────▼──────────────────▼─────────────────────────┐
-│ libmpv (one copy, loaded by Dart) — vo_libmpv.c render_backends[]:                       │
-│   render_backend_gpu_next  (vulkan [0001/0004], d3d11 [NEW 0010], opengl [opt. 0011])    │
-│   render_backend_gpu       (libmpv_gpu.c: gl [upstream], vk [0001], d3d11 [NEW 0010])    │
-│   render_backend_sw                                                                      │
-└─────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────── packages/mpv_kit (pure Dart) ───────────────────────────┐
+│  VENDOR-01:  no Dart change REQUIRED (client-API gate is major-only, lib:146-155)   │
+│              optional: bindings.dart:214 doc revert; CI expect 2.7→2.6              │
+│  A4K-01:     NEW lib/src/player/anime4k.dart (mode enum → glsl-shaders property)    │
+│              modified: player.dart (apply seam), barrel export, freeze test         │
+│  PLIST-01:   modified: player.dart (insertAt/insertNext/…, playlistEvents stream)   │
+│              modified: models.dart (playlist change type); events.dart UNCHANGED    │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────── packages/mpv_kit_video (Flutter plugin + native glue) ──────────────┐
+│  VENDOR-01 (revert to private param):                                               │
+│    src/vulkan_backend.cc:518          MPV_RENDER_PARAM_RENDERER → _VULKAN_RENDERER  │
+│    linux/opengl_backend.cc:305-306    same                                          │
+│    windows/d3d11_backend.cpp:244-245  same (+ include comment :25)                  │
+│    src/video_renderer.cc:12-17        get_info ACTIVE_RENDERER → VULKAN_RENDERER    │
+│    src/render_backend.h:215           decl unchanged (signature identical)          │
+│    src/include/mpv/{client.h,render.h}   ← official 0.42.0 headers                  │
+│    src/include/mpv/render_vk.h           ← 0.42-era (param rename back)             │
+│  A4K-01:  NEW lib/src/shader asset helper (optional); reason-parse gating exists    │
+│           (backend_api.dart backendApiName) — no native change                      │
+│  RESZ-01: diagnostics already present (alloc stats, probes, resize events) —        │
+│           investigation may add temporary probes, no shipped change                 │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────── native/ (vendored mpv + patches) ───────────────────────────────────┐
+│  VENDOR-01:  native/mpv  ← swap to official v0.42.0 tree                            │
+│              (local source already at C:\Users\35490\Downloads\mpv-0.42.0)          │
+│              native/patches/: restore 0001+0004 from git 2290e99^,                  │
+│              delete 0008, keep 0002/0003/0006/0007/0012 byte-identical              │
+│  A4K-01:     NO patch change (glsl-shaders is core mpv functionality)               │
+│  PLIST-01:   NO patch change (playlist commands/property are core mpv)              │
+└─────────────────────────────────────────────────────────────────────────────────────┘
 ```
-
-### Component Responsibilities (new vs modified, explicit)
-
-| Component | Status | Responsibility | File(s) |
-|-----------|--------|----------------|---------|
-| `RenderBackend` interface | **NEW** | Graphics-API half of rendering: device, render context creation, target ring storage, render params, GPU-completion waits, thread affinity | `packages/mpv_kit_video/src/render_backend.h` |
-| `VideoRenderer` | **MODIFIED** | Keeps the render thread, ring bookkeeping, publish gate, swap/idle/backoff/ICC/events. Loses `vulkan_`, `sw_buffers_`, `sw_retired_`, `StartVulkan`, `StartSoftware` and every `backend_ ==` branch | `src/video_renderer.{h,cc}` |
-| `VulkanBackend` | **NEW (extracted, no behaviour change)** | Wraps the existing `VulkanContext` + `VulkanInterop`; holds today's `StartVulkan` body, `mpv_vulkan_image` building, rollback, `initialized` layout state, timeline waits | `src/vulkan_render_backend.{h,cc}` |
-| `VulkanContext` / `VulkanInterop` | **UNCHANGED** | Device, queues, timeline, shared-image ring | `src/vulkan_backend.{h,cc}` |
-| `SoftwareBackend` | **NEW (extracted, no behaviour change)** | `MPV_RENDER_API_TYPE_SW`, CPU ring + one retired generation, alpha fill, pixel order | `src/software_backend.{h,cc}` |
-| `Interop` → `PlatformSink` | **MODIFIED** | `vulkan()` stays (VulkanBackend needs it). Adds `BackendCandidates()` and `CreateBackend(kind)` so each platform offers its own native backend without `src/` including platform headers | `src/video_renderer.h` (or new `src/platform_sink.h`) |
-| `D3D11Backend` | **NEW** | Own D3D11 device on Flutter's adapter, `MPV_RENDER_API_TYPE_D3D11` context, ring of `D3D11Interop::Texture` (same struct as today), fence/event-query waits | `windows/d3d11_backend.{h,cpp}` |
-| `D3D11Interop` | **MODIFIED (small)** | Reuses `Texture{texture, shared_handle}` for D3D11 targets. Device creation becomes a shared helper (BGRA + optional VIDEO_SUPPORT) | `windows/d3d11_interop.{h,cpp}` |
-| `OpenGLBackend` | **NEW** | Own EGL context on Flutter's `EGLDisplay`, `MPV_RENDER_API_TYPE_OPENGL`, per-slot GL texture + FBO exported as `EGLImage`, `EGLSync` waits, DRM render-node fd for vaapi | `linux/gl_backend.{h,cc}` |
-| `GlInterop::Image` | **MODIFIED** | Second import kind: `egl_image` next to today's `fd`. `TextureFor()` binds with `glEGLImageTargetTexture2DOES`; the graveyard/orphan logic is reused | `linux/gl_interop.{h,cc}` |
-| Platform plugins | **MODIFIED (small)** | Texture kind and wire name from `renderer->backend()` through one helper instead of `vk ? "vulkan" : "software"` | `windows/mpv_kit_video_plugin.cpp:216,238,243`; `linux/mpv_kit_video_plugin.cc:327,355`; `macos/Classes/MpvKitVideoPlugin.mm:92,251,261` |
-| Build files | **MODIFIED** | Add new sources | `windows/CMakeLists.txt:25-29`, `linux/CMakeLists.txt:30-34`, `macos/Classes/shared_sources.cpp` (unity includes) |
-| Dart controller | **MODIFIED (private only)** | Accept the new wire names, map them to the frozen enum, document `.vulkan` as "GPU zero-copy" | `lib/src/video_controller.dart:13,182-183,200-202` |
-| mpv patch 0010 | **NEW** | D3D11 render API: `render_d3d11.h`, `libmpv_d3d11.c`, gpu-next libmpv path generalised beyond Vulkan | `native/patches/0010-libmpv-d3d11-render-backend.patch` |
-| mpv patch 0011 | **NEW, optional** | gpu-next over the upstream GL render API (`pl_opengl`) | `native/patches/0011-libmpv-gpu-next-opengl.patch` |
-| mpv patch (0004 follow-up) | **MODIFIED** | Add native resources (`MPV_RENDER_PARAM_DRM_DISPLAY_V2`) to the gpu-next libmpv init, which skips them today, so vaapi gets a VA display | fold into 0004 or 0010 |
-| Native tests | **NEW** | `render_d3d11_smoke.c` (WARP), `render_gl_smoke.c` (EGL surfaceless/llvmpipe), fake-libmpv `video_renderer_test.cc` | `native/tests/`, `meson.build` |
-| Bundle build | **MODIFIED** | Windows: SPIRV-Cross (+ shaderc), libplacebo `-Dd3d11=enabled`, mpv `-Dd3d11=enabled`. Linux: mpv `-Dgl -Dplain-gl -Degl`, optionally libplacebo `-Dopengl=enabled`. Allowlists and the ABI audit change to match | `native/build/{deps,build,package}.sh`, `tools/rea_abi_audit/pe_audit.py` |
 
 ---
 
-## 2. Today's responsibilities mapped to RenderBackend steps
+## 2. VENDOR-01 — Reverse rebase to official v0.42.0
 
-The user-proposed steps are Create / AllocTarget / Render / FrameReady / Release / Destroy. `FrameReady` is not a graphics-API concern: it is the Flutter texture notification, already in `Interop::FrameReady()`. It stays on the platform side. The backend needs two extra steps instead: **Wait** (GPU completion, which is the publish gate) and **BindThread/UnbindThread**.
+### 2.1 The client API 2.7 → 2.6 delta, enumerated from the actual headers
 
-| Code today (`video_renderer.cc`) | Lines | Generic or API-specific | Goes to |
+Diffed: vendored `native/mpv/include/mpv/*` (client API 2.7, snapshot v0.42.0-228-g35efcf53d) vs official `C:/Users/35490/Downloads/mpv-0.42.0/mpv-0.42.0/include/mpv/*` (client API 2.6):
+
+| Header | Delta | Consequence for mpv_kit |
+|---|---|---|
+| `client.h` | **One line**: `MPV_CLIENT_API_VERSION` 2.7 → 2.6. No `mpv_event_id` additions, no enum/struct/function changes. | None. Dart gate `MpvLibrary.requiredMajor = 2` is major-only (`library.dart:146-155`) and passes. |
+| `render.h` | Vendored adds: `MPV_RENDER_PARAM_RENDERER = 23` + `MPV_RENDER_RENDERER_GPU`/`MPV_RENDER_RENDERER_GPU_NEXT` defines + a "Renderers" doc section + error-doc wording. Everything else (incl. D3D11 params 21/22) identical. | The one functional dependency. Glue must stop passing param 23 (see 2.3). |
+| `render_gl.h` | Byte-identical. | None. |
+| `render_d3d11.h` | Byte-identical — the D3D11 render API (old patch 0010) is **fully upstream in 0.42.0**. | None. No D3D11 re-backport needed. |
+| `stream_cb.h` | Byte-identical. | None (patch 0006 re-applies as before). |
+| `render_vk.h` | Not an upstream header in either tree — it is **patch 0001's own file**. Contents differ between eras only in the private param name (2.2). | Restore 0.42-era version from git. |
+
+**MPV_EVENT additions: none.** The question's suspicion that 2.7 added events is disproven by the diff — the sealed event hierarchy in `packages/mpv_kit/lib/src/core/events.dart` (19 subclasses) is untouched by the rebase.
+
+### 2.2 Param history: RENDERER (public) vs ACTIVE_RENDERER (private)
+
+This answers the "MPV_RENDER_PARAM_RENDERER vs MPV_RENDER_PARAM_ACTIVE_RENDERER private-param history" question directly, from git + patch contents:
+
+| Era | Creation-time renderer selection | Active-renderer report (`mpv_render_context_get_info`) |
+|---|---|---|
+| **0.42.0 base** (v0.1.4 and earlier, pre-`2290e99`) | Private `MPV_RENDER_PARAM_VULKAN_RENDERER` = `0x6d6b0003`, defined in patch-0001's `render_vk.h`; patch 0004 reads it in vo_libmpv with default `"gpu-next"` and rejects unknown values with `MP_FATAL` (`git show 2290e99^:native/patches/0004-…`, lines 392-396, 757+). | **Same param, same value**: patch 0004's get_info hunk answers it with `"gpu-next"`/`"gpu"`/`"sw"`. One param, two roles. |
+| **master 0.43-dev base** (current, post-`2290e99`) | Upstream public `MPV_RENDER_PARAM_RENDERER` = 23 (master commits ad9d8503e, eb565a237, 3e8aa53ec, 2026-11-12..17 — documented in `native/patches/UPSTREAM.md`). `MPV_RENDER_PARAM_VULKAN_RENDERER` retired. | Private `MPV_RENDER_PARAM_ACTIVE_RENDERER` = `0x6d6b0003` (the same slot, repurposed), patch 0004 compares `ctx->renderer->fns` against `render_backend_gpu_next`/`render_backend_gpu` and reports the name. Upstream has no get_info equivalent ("upstream logs the choice but never exposes it" — `render_vk.h:59-66`). |
+
+Note the failure modes if the glue is *not* reverted against a 0.42.0 binary: creation with param 23 is **silently ignored** (0.42.0 backends read params via `get_mpv_render_param`, unknown types return defaults — `vo_libmpv.c:130`), so Vulkan always gets gpu-next (first in `render_backends[]`) and the `vulkan/gpu` fallback candidate becomes unreachable; get_info with the wrong private name returns `MPV_ERROR_NOT_IMPLEMENTED` (`vo_libmpv.c:462-464`), degrading `ActiveRendererName` to `"unknown renderer"` and breaking the ADR 0004 reason grammar. This makes the rename-back step *behaviorally mandatory*, not cosmetic.
+
+### 2.3 Patch-by-patch mapping for the 0.41-era → 0.42.0 delta
+
+Current patch set (8 files in `native/patches/`): 0001, 0002, 0003, 0004, 0006, 0007, 0008, 0012. `git diff 2290e99^ 2290e99 -- native/patches/` proves only three files changed in the forward rebase: 0001 (54 lines), 0004 (−739 lines), 0008 (+7). Therefore:
+
+| Patch | Forward-rebase state | Reverse-rebase action | Risk |
 |---|---|---|---|
-| Destructor: quit, join, `set_update_callback(null)`, `render_context_free`, `vulkan_.reset()` | 26-40 | Generic order, API-specific teardown | `VideoRenderer` keeps the order. `backend_->Release(ctx)` (free the render context **before** the device) → `backend_->Destroy()` |
-| `Start`: quarantine/ring sizing from `CompositorLatency()` | 42-46 | Generic | `VideoRenderer` |
-| `Start`: Vulkan-then-software decision, reason strings | 47-62 | Generic policy, hard-coded to 2 APIs | `VideoRenderer::Start` candidate loop over `(renderer, api)` pairs (§6) |
-| `StartVulkan`: `VulkanContext::Init`, `mpv_vulkan_init_params`, gpu-next→gpu loop, `get_info(VULKAN_RENDERER)`, reason | 70-132 | Vulkan-specific (the renderer loop and get_info are generic) | `VulkanBackend::Create(renderer)`. The renderer loop moves up into the candidate loop. `get_info` becomes a shared helper |
-| `StartSoftware` | 134-150 | SW-specific | `SoftwareBackend::Create` |
-| `OnMpvUpdate`, `Emit`, `SetSize` | 152-176 | Generic | `VideoRenderer` |
-| `SetIccProfile`/`ApplyIccProfile` (`MPV_RENDER_PARAM_ICC_PROFILE`) | 178-205 | Generic (render API param; mpv decides support) | `VideoRenderer`. Works for gpu-next on Vulkan and D3D11 (0004's `libmpv_set_parameter`) and for gl_video on GL. Software rejects it and logs, as today |
-| `AcquireFront`: present/swap flag, idle resume, quarantine shift, retired countdown | 207-244 | Generic | `VideoRenderer` |
-| `AcquireFront`: `sw_buffers_[front_].data()` vs `vulkan_->ring()[front_].platform` + `RetainFrame` | 245-250 | API-specific lookup | `backend_->FrameFor(slot)` → `{platform \| pixels}`. `RetainFrame` stays on the platform side |
-| `PickBackBuffer` | 258-270 | Generic | `VideoRenderer` |
-| `FreeRetiredIfDone`: `sw_retired_.clear()` + `vulkan_->FreeRetired()` | 272-282 | Generic countdown, API-specific free | `backend_->FreeRetired()` |
-| `RenderLoop` (wait, deadlines, update, idle/skip, backoff gate) | 284-367 | Generic | `VideoRenderer`. Adds `backend_->BindThread()` on entry and `UnbindThread()` on exit |
-| `OnRenderResult` (backoff doubling, recovered/device_lost/gpu_timeout events) | 369-397 | Generic (the "Vulkan device lost" log text is not) | `VideoRenderer`; the log text becomes `backend_->name()` |
-| `SkipFrame` (`SKIP_RENDERING` + `report_swap`) | 399-410 | Generic | `VideoRenderer` |
-| `RenderOnce` publish gate: `WaitImage(pending_front_)`, probe, swaps, `FrameReady` | 417-467 | Generic logic, Vulkan wait | `VideoRenderer`, through `backend_->Wait(slot)` → `{kOk, kTimeout, kDeviceLost}` (replaces `VkResult`). Only when `backend_->pipelined()` |
-| `RenderOnce` realloc: retire front, `AllocateRing`, 8K ring-fallback retry, `Emit("resize")` | 469-542 | Generic policy, API-specific allocation | `VideoRenderer` keeps the policy (including the ring-of-5 retry); `backend_->AllocTargets(count, w, h, keep_slot, &err)` |
-| `RenderOnce` Vulkan render: `WaitImage(back)`, `mpv_vulkan_image`, `NextSignalValue`, rollback, `initialized` | 545-595 | Vulkan-specific | `VulkanBackend::Render(slot, ctx, &err)`. The reuse wait moves to `VideoRenderer` as `backend_->Wait(back)` |
-| `RenderOnce` software render: `SW_SIZE/FORMAT/STRIDE/POINTER`, alpha fill | 596-611 | SW-specific | `SoftwareBackend::Render` |
-| `RenderOnce` immediate publish + swaps (duplicate of lines 447-466) | 619-640 | Generic | `VideoRenderer::PublishLocked()`, one helper for both paths. **Refactor carefully:** the two copies differ only in where `front_` comes from |
-| Sync-wait probe (prev/done waits, 120-frame window) | header 186-194 | Generic (measures `Wait`) | `VideoRenderer` |
+| **0001** Vulkan render backend | 2 hunks re-landed on upstream's refactored `libmpv_gpu.h`; `render_vk.h` gained `ACTIVE_RENDERER` | **Restore from `2290e99^`** — it contains the 0.42-adapted Vulkan context, `MPV_RENDER_PARAM_VULKAN_RENDERER` definition, pkg-config header list. Files: `video/out/vulkan/{context.c,context.h,libmpv_vk.c}`, `video/out/gpu/libmpv_gpu.{c,h}`, `video/out/opengl/libmpv_gl.c`, `video/out/d3d11/libmpv_d3d11.c`, `include/mpv/render_vk.h`, `meson.build`, `DOCS/client-api-changes.rst`. | Low — byte-exact restore of a version that already passed PATCH-DRIFT on 0.42.0 (2026-11-07 rebase, verified in UPSTREAM.md). |
+| **0002** hwdec_vulkan extensions | Applied clean on master | **No action** (byte-identical between eras). Re-applies on 0.42.0 with the documented fuzz at `hwdec_vulkan.c:124`. | Low. |
+| **0003** persistent shader cache | Applied clean; on master, upstream's `mppl_video` shadowed it on gpu-next | **No action** (byte-identical). On 0.42.0 the mppl_video shadow **disappears** — 0003 is again the only cache on *both* paths, which is the v0.1.4-era behavior. | Low. |
+| **0004** gpu-next backend + renderer report | Rewritten to just the ACTIVE_RENDERER report + DRM-node registration on *upstream's* gpu-next | **Restore the 0.42-era 18-hunk version from `2290e99^`** — verified to contain the full gpu-next backend, the Windows D3D11 gpu-next branch (upstream 0.42 D3D11 serves only `gpu`), **and** the DRM render-node registration (`DRM_DISPLAY_V2`, 6 references) — so the `render_vk_smoke_drm` native test needs no manual re-landing. The master-era *report* mechanism (fns-pointer comparison) is *replaced by* the 0.42-era get_info hunk answering `VULKAN_RENDERER`; net effect on `controller.reason` is identical. | Medium — largest patch, but it is a git restore, not a rewrite. Re-run `render_vk_smoke_drm` on Linux/macOS CI. |
+| **0006** stream bridge | Applied clean (offsets) | **No action** (byte-identical). 0.42-era note: only the `meson.build` header-list hunk needed manual adaptation (0.42 installs `render_d3d11.h`) — already in the file. | Low. |
+| **0007** audio device fixes | Applied clean on master | **No action** (byte-identical = the 0.42-era shrunk form; the hotplug MTA half is upstream since 0.42, `4dfee616d0fd`). | Low. |
+| **0008** vendor version stamp | Revived (master snapshots carry `0.42.0-UNKNOWN`) | **Delete.** Official 0.42.0 tags `MPV_VERSION` = `0.42.0`; `tools/check_patches.sh` parses the release form → tag `v0.42.0` (`check_patches.sh:24-27`). | Trivial. |
+| **0012** libdrm 2.4.113 floor | Kept (0.43-dev also requires ≥ 2.4.114) | **No action.** 0.42.0 requires ≥ 2.4.114 too (`meson.build`); release container still ships 2.4.113. | Low. |
 
-**Not in the native renderer at all (unchanged by v3.0):** display-fps (Dart sets `display-fps-override`; the plugin only answers `getDisplayRefreshRate`), the shader cache dir (Dart sets `gpu-shader-cache-dir` before create), dispose ordering (`Player.addDisposeHook`).
+**PATCH-DRIFT gate mechanics** (`tools/check_patches.sh`): base parsed from `native/mpv/MPV_VERSION` (`0.42.0` → `v0.42.0`), upstream cloned blobless with `core.autocrlf=false`, all `0*.patch` applied in name order with **GNU patch -p1** (`git apply` false-succeeds on this host), result must be byte-identical to `native/mpv` (excluding only `.git`/`.gitignore`). Success line to expect: `PATCH-DRIFT OK base=b0841e8c… patches=7`.
 
-### Proposed interface (sketch)
+### 2.4 Non-patch files touched by the reverse rebase (complete list)
 
-```cpp
-// src/render_backend.h — graphics-API half of a VideoRenderer.
-enum class BackendKind { kD3D11, kOpenGL, kVulkan, kSoftware };
-enum class WaitResult { kOk, kTimeout, kDeviceLost };
+**Header copies** — `packages/mpv_kit_video/src/include/mpv/` (the only copy location; `windows/include` and macOS carry no mpv headers — verified):
+- `client.h` ← official 0.42.0 (version macro only).
+- `render.h` ← official 0.42.0 (drops param 23 + renderer defines + doc section).
+- `render_vk.h` ← `git show 2290e99^:packages/mpv_kit_video/src/include/mpv/render_vk.h` (param renamed back to `VULKAN_RENDERER` at `0x6d6b0003`, no `ACTIVE_RENDERER`).
+- `render_gl.h`, `render_d3d11.h` unchanged.
 
-/// What the platform texture needs for one ring slot.
-struct TargetView { void* platform = nullptr; const uint8_t* pixels = nullptr; };
+**Native glue** (new-vs-modified: all *modified*, none new):
+- `src/vulkan_backend.cc:518` — `{MPV_RENDER_PARAM_RENDERER, …}` → `{MPV_RENDER_PARAM_VULKAN_RENDERER, …}`.
+- `linux/opengl_backend.cc:303-306` — same revert; also delete/adjust the comment "Upstream 0.43 serves both video renderers over the GL render API…".
+- `windows/d3d11_backend.cpp:244` — same revert; `:25` include comment mentions `ACTIVE_RENDERER` → `VULKAN_RENDERER`.
+- `src/video_renderer.cc:12-17` — `ActiveRendererName` queries get_info with `MPV_RENDER_PARAM_VULKAN_RENDERER` (the 0.42-era implementation at `2290e99^` is exactly this; restore verbatim).
+- `src/render_backend.h:215` — declaration unchanged (signature identical).
 
-class RenderBackend {
- public:
-  virtual ~RenderBackend() = default;
-  virtual BackendKind kind() const = 0;
-  virtual const char* wire_name() const = 0;          // "d3d11" | "opengl" | "vulkan" | "software"
+**Native tests** (commit `c51ab53` migrated these forward; migrate back):
+- Creation param: `video_renderer_swap_test.cc:115`, `video_renderer_chain_test.cc:111`, `render_vk_smoke.c:311`, `render_d3d11_smoke.c:269`.
+- Report param: `video_renderer_bind_test.cc:243`, `render_d3d11_smoke.c:283`, `render_gl_smoke.c` (header comment :8).
+- Doc wording: `video_renderer_golden_vk.cc:317` ("what get_info(VULKAN_RENDERER) reports" — already uses the old name in prose).
 
-  /// Thread affinity. GL: eglMakeCurrent / release. Others: no-op.
-  /// VideoRenderer calls Bind on the creating thread around Create, on the
-  /// render thread for its whole lifetime, and around Release.
-  virtual bool BindThread() { return true; }
-  virtual void UnbindThread() {}
+**Dart / CI** (new-vs-modified: all *modified*, none new):
+- `.github/workflows/native-verify.yml:400` — `MPV_KIT_EXPECT_LIBMPV_API: '2.7'` → `'2.6'` (consumed by `example/integration_test/real_plugin_test.dart:166-171`; only reference in the repo).
+- `packages/mpv_kit/lib/src/ffi/bindings.dart:213-217` — the `MPV_RENDER_PARAM_RENDERER (23, mpv 0.43 新增)` doc block (:213-216) **and** the `static const renderer = 23` constant (:217) both exist at HEAD (2026-11-29 correction: an earlier revision of this section wrongly claimed no Dart constant exists — verified against the working tree). Delete the whole :213-217 range so `MpvRenderParamType` ends at `d3d11Fbo = 22` (:212, keep) — the exact form at `2290e99^`:207. No FFI symbol/surface change (`renderer` had no Dart user; lookup table untouched).
+- **Generated catalogs need no churn**: commit `2290e99` did not touch `packages/mpv_kit/lib/src/generated/` — the catalogs are still generated from 0.42.0-era docs. Optional: re-run `tools/gen_catalog.dart`/`gen_options.dart` against the restored `native/mpv/DOCS/man` to prove zero drift.
 
-  /// Device + mpv_render_context for one renderer ("gpu-next" | "gpu" | "sw").
-  /// On failure *reason says why; nothing stays allocated.
-  virtual bool Create(const MpvApi& api, mpv_handle* h, const char* renderer,
-                      mpv_render_context** out, std::string* reason) = 0;
-  /// Human-readable device for the reason string ("NVIDIA GeForce RTX 4060").
-  virtual std::string device_name() const = 0;
+### 2.5 Behavior that must be pinned as identical after the rebase
 
-  /// (Re)allocates the ring; only [keep_slot] of the old generation survives
-  /// into retirement (today's AllocateRing contract).
-  virtual bool AllocTargets(int count, int w, int h, int keep_slot, std::string* err) = 0;
-  virtual void FreeRetired() = 0;
-  virtual TargetView FrameFor(int slot) const = 0;
-  virtual TargetView RetiredFront() const = 0;
-
-  /// Renders into [slot]; signals that slot's completion value on success only.
-  virtual int Render(const MpvApi& api, mpv_render_context* ctx, int slot, std::string* err) = 0;
-  /// GPU work for [slot] finished (1 s bound). Software: always kOk.
-  virtual WaitResult Wait(int slot) = 0;
-  /// True: publish behind Wait at the next round (GPU). False: publish at once (SW).
-  virtual bool pipelined() const = 0;
-
-  /// Frees the render context (with the thread bound), then the targets. Device last, in ~dtor.
-  virtual void Release(const MpvApi& api, mpv_render_context* ctx) = 0;
-};
-```
-
-The names follow the user's list: Create, AllocTarget(s), Render, Release, Destroy (= destructor). FrameReady stays on `PlatformSink`.
+- **Candidate chain semantics**: `auto` = `vulkan/gpu-next` → `vulkan/gpu` → platform native (d3d11/gl/metal) → `software/sw` (`render_backend.h:52-58` + `Interop::BackendCandidates`). On 0.42.0+patch-0004, `render_backends[] = {gpu_next (HAVE_VULKAN), gpu, sw}` with gpu-next selected by default and `VULKAN_RENDERER="gpu"` flipping — semantically identical to master's param-23 selection. The ADR 0004 `reason` grammar (`api (renderer) on device[; trail…]`) must reproduce byte-identical strings; the golden tests are the check.
+- **GPU backends**: Windows D3D11 gpu-next branch comes from 0004 (0.42-era) — same as v0.1.4 behavior; Linux OpenGL gets `gpu` renderer explicitly again (it passed the renderer "for the first time" only in the forward rebase — the 0.42-era form relied on backend order; verify `opengl_backend.cc` end state matches v0.1.4); macOS MoltenVK path unchanged.
 
 ---
 
-## 3. Threading per platform
+## 3. A4K-01 — Anime4K on all backends
 
-### Windows — D3D11
+### 3.1 Injection point: mpv property, not the render API
 
-| Object | Owner thread | Notes |
+`glsl-shaders` is a **vo option** (string list) registered by the gpu/gpu-next renderers and applied at runtime via property set — mpv rebuilds the render passes when the list changes. The libmpv render API (`render.h`, all 23 param types) has **no** shader-related parameter, so:
+
+- **State location: Dart, `Player` layer** (packages/mpv_kit). A typed mode wrapper around the `glsl-shaders` property is the whole feature. The generated catalog already knows the option (`MpvOptions.glslShaders`, `options.dart:2316`, type String-list; `glslShaderOpts` at :2300 for tunables).
+- **Native glue: zero changes.** The render context is renderer-agnostic; mpv applies user shaders inside whichever renderer (`gpu-next` or `gpu`) the context was created with.
+- **Patches: zero changes.** `glsl-shaders` is core mpv functionality, present in 0.42.0 for both renderers.
+
+### 3.2 Does it work identically on gpu-next vs gpu?
+
+Yes — both renderers implement the GLSL user-shader hook (Anime4K is officially used with `--vo=gpu` and `--vo=gpu-next`). In mpv_kit terms this covers: Vulkan API with gpu-next (Windows/Linux/macOS default), Vulkan API with gpu (the fallback candidate), D3D11 API with gpu (upstream) and gpu-next (patch 0004 branch), OpenGL API with gpu (Linux). Mode behavior may differ *visually* slightly between renderers (hook/texture nuances), but availability is uniform.
+
+**Software backend: silently inert.** The 0.42.0 software renderer `video/out/libmpv_sw.c` contains zero shader handling (verified by grep). Setting `glsl-shaders` on a `software/sw` context does nothing and does not error. **Required Dart gating**: before applying, parse `MpvVideoController.reason` — first token via `backendApiName` (`backend_api.dart:17-21`) must not be `software`; the reason head `api (renderer) on device` also carries the renderer token `(gpu-next)`/`(gpu)`/`(sw)` if finer gating is wanted. On `software`, either refuse with a diagnostic event (consistent with `softwareFallback` event precedent, `video_controller.dart:389-408`) or set anyway + document inertness — recommend the explicit event, matching the project's "no silent degradation" doctrine (STAB-04).
+
+### 3.3 Shader asset loading path
+
+- **mpv accepts absolute file paths** in `glsl-shaders` (space-separated list; `change-list glsl-shaders set "…"` semantics = replace whole list). The `~~/` prefix maps to mpv's config dir, which is **disabled** by `secureDefaultOptions` (`config=no`, `mpv.dart:111-118`) — so use absolute OS paths, not `~~`.
+- **Distribution**: Anime4K v4.1 GLSL files (mode A/B/C stacks per official docs: `Anime4K_Clamp_Highlights.glsl`, `Anime4K_Restore_CNN_{S,M,L,VL}.glsl`, `Anime4K_Upscale_CNN_x2_{M,L,VL,Mobile}.glsl`, `Anime4K_AutoDownscalePre_{x2,x4}.glsl`, `Anime4K_DarkLines_HQ.glsl`, `Anime4K_ThinLines_HQ.glsl`, …) are MIT-licensed data assets. Options:
+  1. **App-side** (recommended default): app bundles them as Flutter assets, extracts to a per-user writable dir at first run, passes absolute paths to a `Player.setAnime4KShaders(List<String> paths)` / mode API.
+  2. `mpv_kit_video` helper (Flutter-aware): an extraction utility mirroring the `defaultShaderCacheDir` pattern (`video_controller.dart:329-360` — per-OS base dir resolution, tolerant failure). mpv_kit itself is pure Dart and must not grow a Flutter asset dependency.
+- **No "mpv user-data dir"**: with `config=no` there is no writable mpv config dir; the shader-cache precedent (`gpu-shader-cache-dir`, wired in `_applyShaderCacheDir`) is the in-repo model to copy, and Anime4K pass compilation also benefits from that cache being set.
+
+### 3.4 Mode state design
+
+```
+Anime4kMode { off, a, b, c }            // enum in packages/mpv_kit/lib/src/player/anime4k.dart
+    │  mode → ordered shader-file list (paths supplied by app or resolved by helper)
+    ▼
+Player.setAnime4K(mode) / clearAnime4K()
+    │  mpv.setProperty('glsl-shaders', joined-list)   // one call, whole-list replace
+    ▼
+mpv core (gpu/gpu-next renderer rebuilds passes) → visible on next rendered frame
+```
+
+- The property lives on the mpv instance, so it **survives render-context recreation and backend fallback** within one `Player` — no re-apply hooks needed in native code.
+- Persistence across app restarts is app policy (shared_preferences etc.), not the plugin's.
+- Gating rule: `backendApiName(controller.reason) == 'software'` → skip + emit diagnostic; document that mode switching is a no-op until a GPU backend wins.
+-_perf note for docs: modes are GPU-cost tiers (official guidance: A for 1080p-class sources, B 720p, C 480p; Mobile variants for weak GPUs). Do not auto-select; honor the user's pick.
+
+### 3.5 Files (new vs modified)
+
+| File | New/Modified | Content |
 |---|---|---|
-| `ID3D11Device` (one per controller) | Created on the platform thread in `Create`. Device methods (`CreateTexture2D`) are free-threaded | Create it on **Flutter's adapter** (`GetGraphicsAdapter()`, as `D3D11Interop` does today) with `BGRA_SUPPORT \| VIDEO_SUPPORT`, retrying without `VIDEO_SUPPORT` (likely needed on WARP/Basic Render Driver — **verify**). **Separate device, never Flutter's:** Flutter's device is ANGLE's, which our chain must not use (user rule), and Flutter exposes no device API to plugins |
-| Immediate context | Render thread only (mpv render, our fence `Signal`/`Flush`) + FFmpeg's d3d11va decode thread | mpv's `hwdec_d3d11va.c` init sets `ID3D10Multithread::SetMultithreadProtected(TRUE)` on the device (`hwdec_d3d11va.c:127-137`). The backend should set it itself at creation too (idempotent), so its own calls on the context are serialised against the decoder even when hwdec is off at init and enabled later. The raster thread **never** touches the context: `Describe` only reads `shared_handle`, and the release callback only calls `Release()` |
-| Shared textures | Ring created on the render thread (AllocTargets), handed out under the renderer lock | Keep the **legacy KMT handle** (`D3D11_RESOURCE_MISC_SHARED` + `GetSharedHandle`), exactly what `kFlutterDesktopGpuSurfaceTypeDxgiSharedHandle` and ANGLE open today (`d3d11_interop.cpp:99`). Bind flags: `RENDER_TARGET \| SHADER_RESOURCE`, plus `UNORDERED_ACCESS` when `CheckFormatSupport2` reports typed UAV store for BGRA8 (lets libplacebo use compute; **verify** per adapter) |
+| `packages/mpv_kit/lib/src/player/anime4k.dart` | **New** | Mode enum, shader-list builders, `Player.setAnime4K`/`clearAnime4K` (or free functions taking `Mpv`) |
+| `packages/mpv_kit/lib/mpv_kit.dart` | Modified | Export (additive; update API-freeze reflection test allowance) |
+| `packages/mpv_kit_video/lib/src/…` (optional helper) | New (optional) | Asset extraction to per-user dir; `reason`-based GPU-backend check helper |
+| `example/lib/debug_*` | Modified | Mode toggle in the debug cockpit |
+| `NOTICE` / docs | Modified | Anime4K MIT attribution (overlaps LEGAL-01) |
+| `packages/mpv_kit/test/` | New tests | apply/clear against running libmpv; software-backend refusal path |
 
-**Synchronisation without keyed mutex (recommended).** Phase 10's REA established that Flutter's consumer binds the handle through ANGLE and releases immediately, with no fence and no keyed mutex (ADR 0003, `docs/ARCHITECTURE.md` §Frame ring). A keyed mutex would only help if the consumer acquired it, and it does not. So the D3D11 backend reuses the Vulkan model exactly:
+---
 
-- **Reuse gate + publish gate = per-slot completion value.** After a successful `mpv_render_context_render`, the backend calls `ID3D11DeviceContext4::Signal(fence, ++value)` and `Flush()` on the same immediate context. Ordering is guaranteed: libplacebo's d3d11 backend submits only on the immediate context, and the call returns after submission. `Wait(slot)` means `fence->GetCompletedValue() >= ready[slot]`, otherwise `SetEventOnCompletion` + `WaitForSingleObject(event, 1000)` → `kTimeout`. A device-removed `HRESULT` from `GetDeviceRemovedReason` maps to `kDeviceLost`.
-- **Fallback when `ID3D11Device5`/fences are unavailable** (Windows 10 before 1703, possibly WARP — **verify on the CI runner**): one `D3D11_QUERY_EVENT` per slot, `End()` after render, poll `GetData(DONOTFLUSH)` with a 1 s deadline. Same `Wait` contract.
-- Quarantine stays `CompositorLatency() == 4` (ring of 7). The consumer side is unchanged, so the reason for the value is unchanged.
-- **Host-side signalling, not an mpv render param.** It keeps patch 0010 smaller than `render_vk.h`'s semaphore contract. It is correct because D3D11 has a single in-order immediate context. Document this in `render_d3d11.h`: "all GPU work for the frame is submitted to the device's immediate context and flushed before `mpv_render_context_render` returns".
+## 4. PLIST-01 — High-level playlist API
 
-**Frame-ready:** `TextureRegistrar::MarkTextureFrameAvailable(id)`, called from the render thread through `Interop::FrameReady()` (`mpv_kit_video_plugin.cpp:197-200`). It is thread-safe and unchanged. The texture variant (`GpuSurfaceTexture`, DXGI shared handle) and `Describe` (`:273-291`) stay the same for Vulkan and D3D11, because both hand out `D3D11Interop::Texture`.
+### 4.1 Existing mpv surface → existing Dart coverage (verified in code)
 
-### Linux — OpenGL
+| mpv mechanism | Dart today |
+|---|---|
+| `loadfile <url> append` | `Player.add` (`player.dart:784-785`); `openPlaylist` uses append batches + `playlist-play-index` (O(N) coalescing documented at :736-741) |
+| `loadfile replace` (via `open`) | `Player.open` (`commandAsync(['loadfile', url, 'replace', …])`, :715-731) |
+| `playlist-next` / `playlist-prev` | `Player.next` / `Player.previous` (bare, :815-819) |
+| `playlist-play-index <n>` | `Player.jump` (:821-822); used by `openPlaylist` |
+| `playlist-move` | `Player.move` (:824-825) |
+| `playlist-remove` | `Player.remove` (:827-828) |
+| `playlist-clear` | `Player.clearPlaylist` (:830-831) |
+| `playlist-shuffle` / `playlist-unshuffle` | `Player.shufflePlaylist` / `unshufflePlaylist` (:833-838) |
+| `playlist` property (list of entries with `filename/title/current/id`) | `Player.playlist` MpvState (`_bind('playlist', …)`, :239-243); `MpvPlaylistEntry.fromNode` parses `id` (`models.dart:104-129`) |
+| `playlist-pos`, `loop-playlist` | `playlistIndex`, `loopPlaylist` states (:244-247) |
+| `MPV_EVENT_START_FILE` / `END_FILE` with `playlist_entry_id` | `StartFileEvent.playlistEntryId` (`events.dart:209-215`), `EndFileEvent.playlistEntryId` (:258-270); `MpvPlaybackError.playlistEntryId` surfaced on EndFile-error (:1170-1176) |
 
-**Recommendation: render on our own render thread with our own EGL context, and hand frames to Flutter through EGLImage siblings. Do not render inside `FlTextureGL::populate` (the fvp style).**
+### 4.2 The actual gaps → what PLIST-01 adds
 
-| Option | Verdict | Why |
+1. **Insert-at variants**: `loadfile <url> insert-at <index>` / `insert-next` / `insert-prev` / `replace` / `append-play` (start-if-idle). Today only `append` and `replace` are wrapped. These are thin `commandAsync` wrappers in `Player` — the mpv command set is already fully exposed through `Mpv.command`, so this is purely API ergonomics.
+2. **Player-level playlist event stream** (the "事件流" requirement): StartFile/EndFile are decoded in `Mpv.events` but `Player._onEvent` only reacts to EndFile-error; there is no typed playlist projection. Add a derived stream (e.g. `MpvState`-style `playlistEvents`: entry-appended / entry-removed / entry-moved / current-changed with `playlistEntryId`) fed by (a) the existing whole-list `playlist` property observation (the authoritative projection — consistent with "Dart holds no authoritative copy") and (b) StartFile/EndFile `playlistEntryId` for correlation. Keep it *derived*: mpv remains the source of truth; the stream annotates, never owns.
+3. **id ↔ index correlation helper**: mpv commands are **index-based only** — there are no id-taking playlist commands upstream, and `playlist-play-index` accepts `current`/`none`/index. So the high-level API takes indices and exposes `playlistEntryId` read-only for event correlation (the id already rides on `MpvPlaylistEntry.id` and the event classes).
+4. Optional: strength flags on next/prev (`weak`/`force`/`burst` — bare command today defaults per mpv semantics; document before extending).
+
+### 4.3 Where it belongs (and where it must NOT go)
+
+- **`Player` layer** (`player.dart` + `models.dart`) — matches the architecture rule "every `MpvState` is a projection of an observed property; all playback state lives in mpv".
+- **Not** `Mpv` (stays a 1:1 client-API wrapper — generic `command()` already suffices), **not** native glue, **not** new patches, **not** the method channel.
+- **Event-budget safety**: whole-list decode on `playlist` property change is already paid today; batch inserts should reuse the `openPlaylist` coalescing pattern (submit all before awaiting replies). The 256-event/2 ms drain budget is unaffected.
+
+### 4.4 Files (new vs modified)
+
+| File | New/Modified | Content |
 |---|---|---|
-| A. Own EGL context on Flutter's `EGLDisplay` (`FlutterEglDisplay()`, `gl_interop.cc:41`), no share group, frames as `EGLImage` (`EGL_KHR_gl_texture_2D_image`), imported in populate with `glEGLImageTargetTexture2DOES` | **Use** | Keeps the single-render-thread architecture and pipeline depth 2. mpv's GL state changes never touch Flutter's context. Needs no access to Flutter's `EGLContext` at create time (the create response must be synchronous). Mesa llvmpipe has all of the extensions, so it is CI-verifiable on xvfb |
-| B. Own context in Flutter's share group (`eglCreateContext(..., share = Flutter ctx)`) | Avoid | Flutter's context is only observable inside populate (`eglGetCurrentContext()`), so creation would happen lazily on the raster thread and "create" could not report a backend. A shared namespace means a bug on our side can delete Flutter objects |
-| C. Render inside populate (raster thread, Flutter's context current) | Reject | 10–20 ms gpu-next/8K renders block the raster thread, which on Linux has historically been the GTK main thread (flutter#84930, LOW). mpv mutates GL state under Flutter's renderer. It loses `report_swap` timing and the idle logic. It also inverts the whole `VideoRenderer` model |
-
-Details for option A:
-- **Context ownership:** `BindThread()` = `eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, ctx)` (surfaceless, `EGL_KHR_surfaceless_context`, already required in `ProbeGl`). `VideoRenderer` binds on the platform thread around `Create` (mpv's `libmpv_gl` init calls `glGetString`), unbinds, then the render thread binds for its lifetime, and the destructor binds again around `render_context_free`. Wrap the platform-thread binds in the existing `EglCurrentGuard` **and** call `gdk_gl_context_clear_current()` first. Under libglvnd + X11, `eglMakeCurrent` on the GTK thread fails with `EGL_BAD_ACCESS` while a GLX `GdkGLContext` is current (flutter PR #193530, LOW–MEDIUM).
-- **Targets:** each slot is a GL texture (`GL_RGBA8`, the only format Flutter accepts) + FBO in our context, plus an `EGLImageKHR`. `Render` passes `MPV_RENDER_PARAM_OPENGL_FBO {fbo, w, h, GL_RGBA8}` and `FLIP_Y` = 0, matching the texture orientation Flutter samples (**verify** with a pixel probe; gl_video renders bottom-up to FBO 0 only).
-- **Sync:** after render, `eglCreateSyncKHR(EGL_SYNC_FENCE_KHR)` + `glFlush`. `Wait(slot)` = `eglClientWaitSyncKHR(sync, EGL_SYNC_FLUSH_COMMANDS_BIT_KHR, 1 s)` → `kTimeout`. Context loss: create the context with `EGL_EXT_create_context_robustness` (reset notification) when available. `glGetGraphicsResetStatus() != GL_NO_ERROR` → `kDeviceLost`.
-- **Flutter side:** `GlInterop::Image` gets an `egl_image` member. `TextureFor()` creates the Flutter-context texture once per slot and calls `glEGLImageTargetTexture2DOES`. The graveyard/orphan logic (`gl_interop.cc:262-286`) stays: our-context texture deletion happens on the render thread after quarantine, the Flutter-context sibling is deleted in populate, and `eglDestroyImageKHR` may follow once both siblings exist (siblings keep the storage alive).
-- **Frame-ready:** `fl_texture_registrar_mark_texture_frame_available` from the render thread (`mpv_kit_video_plugin.cc:311-314`), unchanged. The texture class (`MpvKitGlTexture`/FlTextureGL) is reused for both Vulkan and OpenGL frames.
-- **vaapi zero-copy:** under libmpv, with `-Dx11/-Dwayland=disabled`, vaapi only gets a VA display from `MPV_RENDER_PARAM_DRM_DISPLAY_V2.render_fd` (`hwdec_vaapi.c:63-69`). The GL backend opens the render node of the EGL device (`EGL_EXT_device_query` → `EGL_DRM_RENDER_NODE_FILE_EXT`) and passes it at create. `render_backend_gpu` forwards it as a native resource automatically (`libmpv_gpu.c:76-89`). Then `dmabuf_interop_gl` imports the frames (needs `-Degl` + libdrm). **The same fd also unlocks vaapi on the existing Vulkan gpu-next path** (`dmabuf_interop_pl`; the dma-buf/DRM-modifier extensions are already in `kOptionalDeviceExtensions`). That path needs the gpu-next libmpv init to add native resources, which it skips today (`vo_gpu_next.c:3126-3181`).
-- **nvdec:** FFmpeg needs `--enable-ffnvcodec --enable-nvdec` (nv-codec-headers, MIT; the driver is dlopened, not nonfree) and mpv `cuda-hwaccel`/`cuda-interop` (`hwdec_cuda_gl.c`/`hwdec_cuda_vk.c`). Neither is built today. **No NVIDIA Linux hardware exists in the project and none on CI.** Treat it as "build-enabled, unverified" or defer it explicitly.
-
-### macOS — Metal route
-
-| Route | Cost | Quality | Verdict |
-|---|---|---|---|
-| MoltenVK → IOSurface (existing Vulkan backend, `VK_EXT_metal_objects`) | Zero new code; it is the v1/v2 path | gpu-next, libplacebo, `videotoolbox-pl` zero-copy (`hwdec_vt_pl.m` imports IOSurface → Metal → Vulkan) | **Adopt as the macOS "native" backend** |
-| OpenGL (CGL) + IOSurface (`CGLTexImageIOSurface2D`, `hwdec_mac_gl.c`) | New backend + mpv `-Dgl`/cocoa-free GL plumbing | gl_video only on GL 4.1 (deprecated since 10.14), worse HDR | Reject |
-| Own Metal render API | libplacebo has **no Metal backend**; would need a new `ra` + shader pipeline | n/a | Reject (rewrite-scale, conflicts with the change-size constraint) |
-
-Threading and frame-ready stay as today: `textureFrameAvailable:` from the render thread (`MpvKitVideoPlugin.mm:226-229`), `copyPixelBuffer` returning +1 retained `CVPixelBuffer`. macOS work in v3.0 is an ADR + `reason` reporting ("vulkan (gpu-next) on Apple M… via MoltenVK") + a VideoToolbox zero-copy verification (check `hwdec-current=videotoolbox` and the absence of copy-back).
-
-### Sync and notification summary
-
-| | Vulkan (today) | D3D11 (new) | OpenGL (new) | Software |
-|---|---|---|---|---|
-| Completion primitive | timeline `VkSemaphore`, signalled by mpv (`signal_value`) | `ID3D11Fence` signalled by host after render (fallback `QUERY_EVENT`) | `EGLSyncKHR` fence after render | none (sync CPU) |
-| `Wait` timeout → event | 1 s → `gpu_timeout` | 1 s → `gpu_timeout` | 1 s → `gpu_timeout` | n/a |
-| Loss → `device_lost` | `VK_ERROR_DEVICE_LOST` | `DXGI_ERROR_DEVICE_REMOVED/RESET` | robustness reset status | n/a |
-| Consumer sync | none (quarantine) | none (quarantine) | none (quarantine) | copy callback |
-| Frame-ready | platform `FrameReady()` from render thread, same on all paths | same | same | same |
-| Quarantine | Windows 4 / others 2 | 4 | 2 | (one retired generation) |
+| `packages/mpv_kit/lib/src/player/player.dart` | Modified | `insertAt/insertNext/insertPrev/appendPlay`, playlist event projection wiring in `_onEvent` |
+| `packages/mpv_kit/lib/src/player/models.dart` | Modified | playlist-change event type(s); `MpvPlaylistEntry` unchanged |
+| `packages/mpv_kit/test/` | New tests | projection round-trip, id correlation, insert-at index validation |
 
 ---
 
-## 4. mpv-side integration (patch design)
+## 5. RESZ-01 — Smooth-resolution-switch investigation (evidence plan only)
 
-How the render API is put together today (read from the vendored tree):
-- `vo_libmpv.c:119-126` `render_backends[] = { gpu_next (HAVE_VULKAN), gpu, sw }`. Each `init` returns `MPV_ERROR_NOT_IMPLEMENTED` for API types it does not handle.
-- `render_backend_gpu` (`gpu/libmpv_gpu.c`) picks a `libmpv_gpu_context_fns` by `api_name` from `context_backends[]` (gl upstream, vk from 0001). It adds native resources (`:76-89`) and runs gl_video.
-- `render_backend_gpu_next` (0004, `vo_gpu_next.c:3100-3367`) is `#if HAVE_VULKAN`. It hard-wires `.fns = &libmpv_gpu_context_vk` (`:3147`), takes `pl_gpu` via `ra_pl_get(ra)` (`:3163`) and treats `tex->priv` as a `pl_tex` (`:3287`), which only holds for `ra_pl`.
-- The renderer report (`MPV_RENDER_PARAM_VULKAN_RENDERER`, `vo_libmpv.c:490-500`) is `#if HAVE_VULKAN` and Vulkan-named.
+### 5.1 The mpv_kit resize/switch path, end-to-end (from code)
 
-### Proposed patch 0010 — `libmpv-d3d11-render-backend`
+```
+video size change (file switch or in-file reconfig)
+  │
+  ├─ CORE side: demuxer switch → decoder reinit → vo reconfig → render-context
+  │     update flags → OnMpvUpdate (arbitrary mpv thread) → render thread woken
+  │     ⚠ mpv_kit-specific: _autoTuneDemuxer fires on videoParams.stream
+  │       (player.dart:185-186) and REWRITES demuxer-max-bytes/-back-bytes
+  │       (player.dart:352+) — a core-side queue reallocation at the same moment
+  │
+  ├─ DART side: videoParams state change → MpvVideo recomputes render size
+  │     (file-switch geometry applied IMMEDIATELY, no 80 ms debounce;
+  │     last video geometry cached against black flash — mpv_video.dart:54-69, 102-138)
+  │     → MpvVideoController.setSize → native SetSize sets resize_pending_
+  │     (video_renderer.cc:460-470)
+  │
+  └─ RENDER THREAD (RenderOnce, video_renderer.cc:741+):
+        size mismatch → retire old generation (front survives as retired_front_;
+        adopt-keeps-retirement for back-to-back resizes; quarantine cleared;
+        a WAITING frame is dropped → probe_superseded_++ (:769))
+        → AllocTargets realloc TIMED by RecordAlloc (:448-458) into AllocStats
+          (count/last/max/total µs — the code comments this is "the quantity the
+          switch-stutter investigation needs", :774-776)
+        → first new-size frame rendered → retired front released after
+          quarantine+1 compositor pickups (FreeRetiredIfDone, :585-596)
+```
 
-| File | Status | Content |
+**Instrumentation already shipped** (no new code needed to start): diagnostic `stats` method exposes `allocCount/allocLastUs/allocMaxUs/allocTotalUs`, `shownW/shownH/shownChangeNs` (`windows/mpv_kit_video_plugin.cpp:240-255`); rolling `probe_wait_prev_ms_/probe_wait_done_ms_(max)/probe_render_ms_(max)` over a 120-frame window plus `probe_superseded_/probe_repeated_/probe_queued_` drop counters (`video_renderer.h:229-256`); `resize` events with `WxH`; `idle`/`active` events; mpv properties `dropped-frame-count` / `vo-drop-frame-count` readable on demand; `video-reconfig` events visible on `Mpv.events`.
+
+### 5.2 Why the mpv.exe comparison is structurally non-equivalent
+
+| Dimension | mpv.exe (fd9265a905, mpv-winbuild) | mpv_kit texture path |
 |---|---|---|
-| `include/mpv/render_d3d11.h` | NEW (installed) | `MPV_RENDER_API_TYPE_D3D11 "d3d11"`; `MPV_RENDER_PARAM_D3D11_INIT_PARAMS ((mpv_render_param_type)0x6d6b0011)` → `mpv_d3d11_init_params { ID3D11Device *device; }` (mpv AddRefs; must outlive `mpv_render_context_free`); `MPV_RENDER_PARAM_D3D11_TEXTURE (0x6d6b0012)` → `mpv_d3d11_texture { ID3D11Texture2D *texture; int width, height; }` (BGRA8/RGBA8, `USAGE_DEFAULT`, `BIND_RENDER_TARGET`). Threading and sync contract as in §3. Plain C struct: the plugin is MSVC, libmpv is MSYS2 clang, and COM pointers are ABI-stable |
-| `video/out/d3d11/libmpv_d3d11.c` | NEW | `libmpv_gpu_context_d3d11`, the analogue of `libmpv_gl.c`/`libmpv_vk.c`: `init` = `spirv_compiler_init` + `ra_d3d11_create(device)` into a blank `ra_ctx`; `wrap_fbo` = `ra_d3d11_wrap_tex`; `done_frame` = `ra_d3d11_flush`; `destroy`. Registering it in `libmpv_gpu.c context_backends[]` gives the **gpu** renderer on D3D11 for free |
-| `video/out/gpu/libmpv_gpu.{c,h}` | MODIFIED | `extern libmpv_gpu_context_d3d11` + list entry under `HAVE_D3D11` |
-| `video/out/vo_gpu_next.c` (libmpv section) | MODIFIED | Guard `HAVE_VULKAN \|\| HAVE_D3D11`. Pick context fns by API type. Derive `pl_gpu`: Vulkan `ra_pl_get`; D3D11 `pl_d3d11_create(pllog, {.device = ra_d3d11_get_device(ra)})`, owned by `libmpv_priv` and destroyed after `uninit` (mirrors `gpu_next/context.c:54-90` without the swapchain). Wrap the target: Vulkan `tex->priv`; D3D11 `pl_d3d11_wrap(gpu, raw)`, destroyed after `draw_frame`. hwdec mapping already handles `ra_is_d3d11` (`:776-792`). **Attach the persistent `pl_cache` for D3D11 too:** `D3DCompile` is slow, and today's cache attach lives in `libmpv_vk` (0003) |
-| `video/out/vo_libmpv.c` | MODIFIED | `render_backends[]` includes gpu-next under `HAVE_VULKAN \|\| HAVE_D3D11`. The renderer `get_info` stops being Vulkan-gated: document `0x6d6b0003` as the API-independent renderer selector/report (keep the `VULKAN_RENDERER` name as the alias) |
-| `meson.build` | MODIFIED | `libmpv_d3d11.c` under `features['d3d11']`; install `render_d3d11.h` |
-| `DOCS/client-api-changes.rst` | MODIFIED | Note, like 0001 |
+| Presentation | own w32_common window + vo_gpu/gpu-next swapchain flip; resize = swapchain resize | libmpv render API → shared-texture ring → Flutter compositor sampling (quarantine, retirement, double-buffer handoff) |
+| Core vintage | v0.41.0-1113-gfd9265a905 | current bundle = v0.42.0-228-g35efcf53d (~1250 commits later: whole 0.42.0 release incl. libmpv render-stack rework, demux/VO changes, `vo-presentation-delay` work); mpv_kit's **v0.1.1-era** bundle was v0.41.0-1115-gb2c255c13 — **~2 commits from fd9265a905** |
+| Build flags | mpv-winbuild's own optimization set | `native/build/build.sh` set (shaderc, SPIRV-Cross, GPL full) |
+| Sync model | native vsync flip | `video-sync=audio` + `report_swap` driven by compositor pace (`player.dart:82-87` documents display-sync is unusable by design) |
 
-The PATCH-DRIFT gate (`tools/check_patches.sh`) requires base + patches == vendor byte-for-byte. Author the change in `native/mpv`, then regenerate 0010. Use the next free number (0009 = backports).
+So "butter-smooth vs a few ms" confounds **core vintage × presentation path × build flags**. REA/Ghidra on mpv.exe is low-yield for the presentation question (its VO path is entirely open source); measurement comes first.
 
-**Bundle consequences (prerequisite for 0010):** libplacebo `-Dd3d11=enabled` needs `spirv-cross-c-shared` (libplacebo `src/d3d11/meson.build`, MEDIUM). mpv `-Dd3d11` requires `shaderc` **and** `spirv-cross` (`meson.build:1079-1081`), and `ra_d3d11_create` dereferences the SPIR-V compiler (`ra_d3d11.c:2399-2402`). Both are Apache-2.0, so the LGPL bundle is fine. MSYS2 ships both for CLANG64 and CLANGARM64 (**verify** arm64 availability). `d3dcompiler_47.dll` is a system DLL. The `pe_audit.py` import allowlist and `package.sh` must learn the new DLLs. An alternative that avoids shaderc is a "null SPIR-V compiler" stub, so `ra_d3d11` exists only for texture wrapping (d3d11va) and the **gpu** renderer on D3D11 is unavailable (`MpvVideoRenderer.gpu` → Vulkan gpu on Windows). It is a smaller bundle but more patch surface. **Default to bundling shaderc** (zero mpv source change for `ra_d3d11`/`hwdec_d3d11va`).
+### 5.3 Evidence the investigation needs (the deliverable of the research task)
 
-### Optional patch 0011 — `libmpv-gpu-next-opengl`
+1. **Binary A/B matrix** (the decisive experiment — isolates core vs bridge):
+   - (a) mpv.exe itself, same two-video playlist, switch N times.
+   - (b) mpv_kit running a **0.41.0-1113/1115-vintage libmpv** (rebuild via `native/build/` at old base, or reuse a preserved v0.1.1-era DLL) with current glue.
+   - (c) mpv_kit on the current (post-rebase 0.42.0) bundle.
+   - Interpretation: (b) ≈ (a) smooth → texture bridge is the cause; (b) ≈ (c) stuttery → core-regression candidates live in `fd9265a905..35efcf53d`; (c) smooth after rebase → the master-snapshot delta was the culprit and VENDOR-01 already fixed it.
+2. **Core-side suspects A/B**: run (c) with `autoTuneDemuxer: false` (`Player` factory flag exists) — if stutter shrinks, mpv_kit's demuxer-budget rewrite on `videoParams` change is a contributor, not mpv core. Also compare `gapless-audio` settings and `video-sync` states.
+3. **Bridge-side per-switch timeline** (from existing instrumentation): `resize` event timestamp → `allocMaxUs` delta for that realloc → first new-size acquisition (probe counter deltas: `superseded/queued/repeated`) → `FreeRetired` completion. Correlate with `probe_wait_*`/`probe_render_ms_` windows around the switch. Emit via the render log probes + `stats`; temporary (unshipped) per-switch logging is acceptable investigation tooling.
+4. **mpv-core-side counters per switch**: mpv verbose log (VO reconfig lines, pass recompilation), `video-reconfig` event timing, `dropped-frame-count`/`vo-drop-frame-count` deltas, `gpu-shader-cache-dir` hit state (cold shader compiles on first switch after cache invalidation are a classic few-ms source).
+5. **Upstream diff review**: reuse the blobless clone `tools/check_patches.sh` performs. Range `fd9265a905..35efcf53d` (segment as `fd9265a905..v0.42.0` and `v0.42.0..35efcf53d`), filtered to `video/out/`, `player/`, `demux/`. Priority: demux queue handling on file switch, vo reconfig latency, frame-queue/req_frames changes. The master-only libmpv render rework (ad9d8503e et al.) matters only to the render-API path mpv.exe never uses — deprioritize for this comparison.
+6. **REA/Ghidra residual** (only what remains unexplained): mpv-winbuild's build flags and any patched-in w32_common/presentation tweaks. Expected yield low; the milestone's REA requirement can be scoped to "confirm build configuration + hash provenance", already started (SHA256 `b9eef8b7…`, embedded `v0.41.0-1113-gfd9265a905`).
 
-Extends the same generalised libmpv path to `MPV_RENDER_API_TYPE_OPENGL` + renderer "gpu-next": `pl_opengl_create(.get_proc_addr_ex = gl->get_fn, egl display/context from current)`, target `pl_opengl_wrap(gpu, {.framebuffer = fbo->fbo, .width, .height})`. Hwdec already handles `ra_is_gl` (`vo_gpu_next.c:763-773`). Needs libplacebo `-Dopengl=enabled` (no new external deps). This is the "gpu-next on the existing GL API" step upstream maintainers asked for first (`UPSTREAM.md`, 0001 row). **Without it, Linux GL is a fallback tier, not first choice** (§6).
-
-### Native-resource follow-up (fold into 0004 or 0010)
-
-Copy the `native_resource_map` loop (`libmpv_gpu.c:76-89`) into the gpu-next `libmpv_init`, so `MPV_RENDER_PARAM_DRM_DISPLAY_V2` reaches `hwdec_vaapi` on gpu-next (Vulkan today, GL with 0011).
-
----
-
-## 5. Method channel and Dart protocol (public API frozen)
-
-| Item | Change | Public API impact |
-|---|---|---|
-| `create` request `{symbols[9], handle, renderer}` | **None.** Symbols stay 9 (`mpv_api.h:30`, Dart `_symbols`). `renderer` keeps the four wire names | none |
-| `create` response `backend` | Native sends `"d3d11"`, `"opengl"`, `"vulkan"` or `"software"` (from `RenderBackend::wire_name()`) | none (private wire) |
-| Dart validation (`video_controller.dart:182-183`) | Accept the 4 names; still throw `render_init` on anything else (keeps the Phase 2 STAB-04 decision) | none |
-| Dart mapping (`:200-202`) | `software` → `MpvVideoBackend.software`; every other name → `MpvVideoBackend.vulkan`, doc changed to "GPU zero-copy backend (Vulkan or the platform-native API named in [reason])" | doc-only. **Needs user sign-off**: honest but imperfect. Adding `d3d11`/`opengl` enum values is a breaking change (exhaustive switches), so it is deferred |
-| `reason` grammar | `"<api> (<renderer>) on <device>[; <api>/<renderer> unavailable: <why>]*"`, e.g. `d3d11 (gpu-next) on NVIDIA GeForce RTX 4060`, `vulkan (gpu-next) on llvmpipe; d3d11/gpu-next unavailable: …`, `software (…)`. The first token is the wire name | none. CI asserts the prefix, so backend identity is testable without new API |
-| Events | Same kinds. `device_lost` doc becomes "GPU device lost". D3D11 device-removed and GL reset map to it | doc-only |
-| Diagnostic override | Native-side env `MPV_KIT_VIDEO_API=d3d11\|opengl\|vulkan` (read by `VideoRenderer::Start` and restricting the candidate list), parallel to the existing `MPV_KIT_VIDEO_RENDERER` | none (env, like the existing override). **Required for CI** to keep exercising Vulkan on Windows/Linux after a native backend becomes the default |
-| `softwareFallback` event | Unchanged (still driven by `backend == software`) | none |
-
-Existing consumers that keep working: `example/integration_test/impeller_smoke_test.dart:279` (`backend == vulkan`) and `test/controller_channel_test.dart:78`. Add channel tests for the new wire names and the malformed-name rejection.
+**Deliverable form**: findings → `docs/reverse-engineering/` (+ persistent memory notes), no implementation, no shipped code change.
 
 ---
 
-## 6. Candidate chain (auto fallback through the existing enum)
-
-Order by **renderer quality first, graphics API second**, so auto never downgrades a working gpu-next user:
-
-| Requested | Windows | Linux (no 0011) | Linux (with 0011) | macOS |
-|---|---|---|---|---|
-| `auto` | d3d11/gpu-next → vulkan/gpu-next → d3d11/gpu → vulkan/gpu → sw | vulkan/gpu-next → opengl/gpu → vulkan/gpu → sw | opengl/gpu-next → vulkan/gpu-next → opengl/gpu → vulkan/gpu → sw | vulkan/gpu-next → vulkan/gpu → sw |
-| `gpuNext` | d3d11/gpu-next → vulkan/gpu-next → sw | vulkan/gpu-next → sw | opengl/gpu-next → vulkan/gpu-next → sw | vulkan/gpu-next → sw |
-| `gpu` | d3d11/gpu → vulkan/gpu → sw | opengl/gpu → vulkan/gpu → sw | same | vulkan/gpu → sw |
-| `software` | sw | sw | sw | sw |
-
-- The chain is **data** returned by `PlatformSink::BackendCandidates()`, not code. A newly added backend can be rolled back on its own by removing it from the list (change-size constraint).
-- Device creation is per API, not per renderer. A backend that failed `Init` is skipped for later renderers (today's `StartVulkan` resets `vulkan_` per attempt; keep "one device init per API per Start").
-- **Behaviour-change check:** Windows `auto` changes from Vulkan to D3D11. That is the point of the milestone, but it is a **visible** change. Make it a single, reviewed list edit in its own commit, after the D3D11 backend is green on CI and on the RTX 4060.
-
----
-
-## 7. Data flow changes
-
-### Frame path (unchanged shape, API-specific steps marked)
+## 6. Recommended build order (rebase-first dependency)
 
 ```
-mpv update cb ──► VideoRenderer cv ──► render thread [BindThread once]
-   │ render_context_update
-   │ publish gate: backend->Wait(pending_front_)  ◄── VK timeline | D3D11 fence | EGLSync
-   │   └─ front_ = pending; swaps; PlatformSink::FrameReady() ─► MarkTextureFrameAvailable /
-   │                                                            fl_..._mark_texture_frame_available /
-   │                                                            textureFrameAvailable
-   │ realloc? backend->AllocTargets(ring, w, h, keep_front)
-   │ back = PickBackBuffer(); backend->Wait(back)         (reuse gate)
-   │ backend->Render(slot)   ◄── VULKAN_IMAGE | D3D11_TEXTURE | OPENGL_FBO | SW_POINTER
-   └─ pipelined ? pending_front_ = back : PublishLocked(back)
-compositor ──► AcquireFront() ──► backend->FrameFor(front_) ──► RetainFrame ──► texture
+Phase 1  VENDOR-01  (everything lands on official 0.42.0)
+   swap native/mpv → restore 0001/0004 from 2290e99^ → delete 0008
+   → revert glue/tests/header copies (§2.4) → CI expect 2.6
+   → PATCH-DRIFT OK base=b0841e8c… patches=7 → goldens byte-frozen → CI matrix
+Phase 2  PLIST-01   (pure Dart additive; independent of A4K; lowest-risk warm-up)
+Phase 3  A4K-01     (asset pipeline + mode API + software gating; verification
+                     must run on the FINAL base because renderer selection
+                     mechanics differ pre/post rebase)
+∥        RESZ-01    (parallel track: evidence on final base + historical A/B;
+                     conclusions feed a future engineering plan)
+Phase 4  LEGAL-01   (NOTICE consolidation: Anime4K MIT, mpv-winbuild GPL REA note)
 ```
 
-### Create / dispose path
+**Ordering rationale:** the vendor base swap changes renderer-selection plumbing that A4K verification and RESZ measurement both sit on; doing them first would mean re-verifying on a moving base. PLIST-01 touches nothing the rebase alters (playlist commands/property are identical in 2.6/2.7 and both bases), so it can proceed immediately after Phase 1 or interleave.
 
-```
-create:  plugin → VideoRenderer::Start(choice)
-           for (renderer, api) in candidates (filtered by MPV_KIT_VIDEO_API):
-             backend = sink->CreateBackend(api)       (device, once per api)
-             backend->BindThread(); backend->Create(...); backend->UnbindThread()
-           set_update_callback; spawn render thread
-         → {textureId, backend: wire_name, reason}
-dispose: quit + join (render thread UnbindThread on exit)
-         set_update_callback(null)
-         backend->BindThread(); backend->Release(ctx)   // render context BEFORE device
-         backend->UnbindThread(); backend.reset()        // device last
-         (Player core destroyed afterwards by Dart — ordering unchanged)
-```
+## 7. Explicit MUST-NOT-CHANGE constraints (from PROJECT.md / LCYC-01 / downstream asks)
 
----
-
-## 8. Recommended project structure
-
-```
-packages/mpv_kit_video/
-├── src/                              # API-agnostic + cross-platform backends
-│   ├── mpv_api.h                     # unchanged (9 symbols)
-│   ├── render_backend.h              # NEW interface + BackendKind/WaitResult
-│   ├── video_renderer.{h,cc}         # MODIFIED: generic engine only
-│   ├── vulkan_backend.{h,cc}         # unchanged: VulkanContext/VulkanInterop
-│   ├── vulkan_render_backend.{h,cc}  # NEW: RenderBackend over VulkanContext
-│   ├── software_backend.{h,cc}       # NEW
-│   └── include/mpv/render_d3d11.h    # NEW vendored copy (like render_vk.h)
-├── windows/
-│   ├── d3d11_interop.{h,cpp}         # MODIFIED: shared device helper, Texture reuse
-│   ├── d3d11_backend.{h,cpp}         # NEW
-│   └── mpv_kit_video_plugin.cpp      # MODIFIED: wire name helper
-├── linux/
-│   ├── gl_interop.{h,cc}             # MODIFIED: EGLImage import kind
-│   ├── gl_backend.{h,cc}             # NEW
-│   └── mpv_kit_video_plugin.cc       # MODIFIED
-└── macos/Classes/                    # MODIFIED: shared_sources.cpp includes new src files
-native/
-├── patches/0010-libmpv-d3d11-render-backend.patch   # NEW
-├── patches/0011-libmpv-gpu-next-opengl.patch        # NEW, optional
-└── tests/{render_d3d11_smoke.c, render_gl_smoke.c, video_renderer_test.cc}  # NEW
-```
-
-**Structure rationale:** API-specific backends live in the platform folder that is the only one able to compile them (D3D11 headers on Windows, EGL/epoxy on Linux). Cross-platform ones (Vulkan, software) live in `src/`. `src/` never includes platform headers. It sees platform backends only through `PlatformSink::CreateBackend`.
-
----
-
-## 9. Architectural patterns
-
-### Pattern 1: Lock behaviour with a fake libmpv before moving code
-
-**What:** `MpvApi` is a table of function pointers (`mpv_api.h:12-27`), so `VideoRenderer` can run against fake `render_context_*` functions and a `FakeBackend` with scripted `Wait` results. Golden tests pin quarantine rotation, the publish gate, swap counts, idle/active, backoff doubling, the ring-fallback retry and the retired-front countdown.
-**When:** first thing in Phase 12, before extraction. The test must pass unchanged before and after.
-**Trade-offs:** it needs a small native test target (meson in `native/tests` or a CMake test in the plugin). It is the only way to prove "no behaviour change" deterministically. The real-plugin CI test only shows that one frame renders.
-
-### Pattern 2: Thread-affinity hooks in the interface, no-op by default
-
-**What:** `BindThread`/`UnbindThread` are called by `VideoRenderer` at the three points where mpv requires the GL context (create, render loop, free).
-**When:** always. Vulkan, D3D11 and software ignore them.
-**Trade-offs:** a little more ceremony in `VideoRenderer`. It avoids moving create/free onto the render thread, which would change today's synchronous `Start` semantics.
-
-### Pattern 3: Completion values everywhere
-
-**What:** every GPU backend exposes "slot N is done" as a monotonic value per slot (VK timeline, D3D11 fence, EGL sync per slot), with rollback when a render fails before signalling (`RollbackSignalValue` today).
-**When:** all pipelined backends.
-**Trade-offs:** the D3D11 query-event fallback is polling, not blocking. Acceptable on the 1 s path.
-
-### Pattern 4: Platform image adapters instead of new texture types
-
-**What:** a new backend produces the **same** platform payload the plugin already knows: `D3D11Interop::Texture` on Windows, `GlInterop::Image` (new `egl_image` kind) on Linux. `Describe`/`populate`/`copyPixelBuffer` barely change.
-**Trade-offs:** `GlInterop::Image` grows a variant, which is cheaper than a second FlTextureGL class.
-
----
-
-## 10. Suggested build order (phases from 12)
-
-| Phase | Content | Depends on | CI-verifiable on runners | Needs real hardware |
-|---|---|---|---|---|
-| **12 — RenderBackend seam** | Fake-libmpv golden tests (Pattern 1) → extract `RenderBackend`, `VulkanRenderBackend`, `SoftwareBackend`; `PlatformSink` candidate list (Vulkan, software only); `wire_name()` + reason grammar; Dart accepts the new wire names (unused yet); `MPV_KIT_VIDEO_API` override | — | Yes. Golden tests on all three; real-plugin test on Linux (xvfb + lavapipe), Windows, macOS; sanitizers | Windows RTX 4060 4K 30-min regression against the Phase 4 baseline ("no behaviour change") |
-| **13 — macOS route decision** | ADR "MoltenVK is the Metal route"; reason shows `via MoltenVK`; VideoToolbox zero-copy check on the existing path | 12 (reason grammar) | Mostly: macOS-15 runner has Metal; VT decode in the VM is **unverified** | Optional |
-| **14 — Windows D3D11 backend** | (a) bundle: SPIRV-Cross + shaderc, libplacebo/mpv `-Dd3d11`, audit allowlists; (b) patch 0010 + `render_d3d11_smoke.c` on a WARP device; (c) `D3D11Backend` + fence/query waits; (d) add `d3d11` to the Windows candidate list as its own commit | 12 | Yes for rendering: windows-2025 has no GPU, so Flutter's adapter is the Basic Render Driver (WARP) and both the native smoke test and the real-plugin test exercise D3D11. Forced Vulkan via `MPV_KIT_VIDEO_API=vulkan` keeps the old path covered | RTX 4060 for performance, 4K 30-min, and the D3D11-vs-Vulkan comparison |
-| **15 — Linux OpenGL backend** | (a) mpv `-Dgl -Dplain-gl -Degl`; (b) `render_gl_smoke.c` (EGL surfaceless, llvmpipe); (c) `OpenGLBackend` + EGLImage hand-off + EGL sync; (d) candidate list as in §6; (e) optional 0011 + libplacebo `-Dopengl` | 12 (independent of 14, can run in parallel) | Yes: xvfb + Mesa llvmpipe supports surfaceless EGL, `EGL_KHR_gl_texture_2D_image`, `GL_OES_EGL_image`, fence sync | **None available** (the only real hardware is Windows). NVIDIA/AMD Linux behaviour stays unverified, so say so in verification |
-| **16 — Hardware-decode zero-copy** | d3d11va on D3D11 (`hwdec_d3d11va` via ra_d3d11 + `pl_d3d11_wrap`); `DRM_DISPLAY_V2` render fd for vaapi on GL **and** Vulkan gpu-next (native-resource follow-up patch); videotoolbox on MoltenVK; nvdec build-enable or explicit deferral | 14, 15, 13 | Only negative/fallback paths (runners have no HW decoders: no `/dev/dri` on ubuntu, WARP has no video) | RTX 4060 for d3d11va (`hwdec-current=d3d11va`, no copy-back). vaapi/nvdec: no hardware, so honest deferral or community evidence |
-| **17 — Fallback hardening + UHD regression** | Fault injection through the fake backend (device lost, timeout storms, alloc failure on the native backend → next candidate); CI matrix forcing each API per platform; 4K 30-min on D3D11 and on Vulkan; 100-round resize soak per backend | 14, 15, 16 | Yes (forced-API matrix, soak) | RTX 4060 for UHD |
-
-**Ordering rationale:**
-- 12 comes first and must stay pure refactor. Every later phase rolls back to it independently.
-- D3D11 (14) before GL (15) if run serially. It has the most unknowns (new mpv patch, new deps, `pl_d3d11` in libmpv, fence availability on WARP) and the only real-hardware verification, on Windows. GL needs no mpv patch for gl_video and is lower risk. The phases share no files, so they can run in parallel.
-- Hardware decode (16) after the render backends. Zero-copy decode depends on the backend's `ra` (ra_d3d11 / ra_gl / ra_pl), and CI cannot prove it, so it is easier to keep its unverified parts separate.
-- macOS (13) is cheap and early. It settles the "TBD" and needs only the reason grammar from 12.
-
-**Research flags:** Phase 14 needs deeper research (shaderc/SPIRV-Cross on CLANGARM64, `ID3D11Device5` fences on WARP, BGRA8 typed-UAV support, `D3D11_CREATE_DEVICE_VIDEO_SUPPORT` on the Basic Render Driver). Phase 15 needs a spike on Flutter Linux raster-thread identity and EGL vs GLX context in the current Flutter (3.47.x). Phase 16 needs per-hwdec research. Phases 12, 13 and 17 follow standard patterns.
-
----
-
-## 11. Anti-patterns
-
-### Anti-Pattern 1: Rendering inside the compositor callback
-**What people do:** call `mpv_render_context_render` from `FlTextureGL::populate` or from `copyPixelBuffer` (fvp-style).
-**Why it's wrong:** it blocks the raster (often GTK main) thread for the whole render, mpv's GL state leaks into Flutter's renderer, and it breaks `report_swap`, idle detection and the pipelined publish gate.
-**Do this instead:** keep the render thread. The compositor callback only calls `AcquireFront()` and binds an already-finished image.
-
-### Anti-Pattern 2: Using Flutter's / ANGLE's D3D11 device
-**What people do:** render on the engine's device so that `FlutterDesktopGpuSurfaceTypeD3d11Texture2D` can pass a raw texture pointer.
-**Why it's wrong:** it puts ANGLE's device into our chain (forbidden by the user) and shares an immediate context with a renderer we do not control.
-**Do this instead:** use our own device on the same adapter, legacy shared handle, quarantine + completion wait.
-
-### Anti-Pattern 3: "Native first" ordering by API only
-**What people do:** auto = [GL, Vulkan, SW] on Linux.
-**Why it's wrong:** without patch 0011, GL means gl_video, a silent quality regression for every Linux user whose Vulkan gpu-next path works today.
-**Do this instead:** order by (renderer, api) as in §6.
-
-### Anti-Pattern 4: Adding `MpvVideoBackend` values or render symbols "because they are small"
-**Why it's wrong:** enum values break exhaustive switches (frozen API), and new symbols change the `MpvApi::Load` count contract with Dart.
-**Do this instead:** use private wire names + the reason prefix + render params.
-
-### Anti-Pattern 5: Keyed mutex for cross-device sync
-**Why it's wrong:** the consumer (ANGLE inside Flutter) does not acquire it (Phase 10 REA), so it adds cost without synchronisation.
-**Do this instead:** completion fence + quarantine.
-
-### Anti-Pattern 6: Refactor and new backend in one change
-**Why it's wrong:** it makes "no behaviour change" unprovable and blocks rolling back each backend separately.
-**Do this instead:** Phase 12 ships alone and green, then each backend is added as a list entry.
-
----
-
-## 12. Integration points
-
-### External
-
-| Service | Integration pattern | Notes |
-|---|---|---|
-| libmpv render API | 9 generic symbols; new API types via params | `render_d3d11.h` vendored into `src/include/mpv/` like `render_vk.h` |
-| libplacebo | `pl_d3d11` (Windows), `pl_opengl` (opt.), `pl_vulkan` (today) | Build flags in `deps.sh:251-257` |
-| Flutter Windows embedder | `GpuSurfaceTexture` DXGI shared handle | Unchanged; ANGLE use inside the engine is outside our control (ADR 0003) |
-| Flutter Linux embedder | `FlTextureGL` populate with Flutter's context current | GLX/EGL `EGL_BAD_ACCESS` pitfall; raster thread identity to verify |
-| Flutter macOS embedder | `FlutterTexture` `copyPixelBuffer` | Unchanged |
-| OS / drivers | D3D11 fences, EGL image/sync extensions, DRM render nodes | Probe and report through `reason`, never assume |
-
-### Internal boundaries
-
-| Boundary | Communication | Notes |
-|---|---|---|
-| `VideoRenderer` ↔ `RenderBackend` | virtual calls on the render thread (+ Create/Release with the thread bound) | the backend never touches ring bookkeeping or the renderer lock |
-| `VideoRenderer` ↔ `PlatformSink` | `FrameReady` (render thread), `RetainFrame` (under the lock), candidates/factory (Start) | unchanged threading |
-| Plugin ↔ Dart | method channel; private wire names; same event kinds | public API frozen |
-| Plugin ↔ libmpv | addresses only; `mpv_api.h` | the plugin never loads libmpv (unchanged) |
-| Patch set ↔ vendor | PATCH-DRIFT byte identity | regenerate 0010/0011 from the vendored tree |
-
----
-
-## 13. Decisions needed from the user (blockers for planning)
-
-1. **Backend reporting under the API freeze:** map D3D11/GL to `MpvVideoBackend.vulkan` (doc changed to "GPU zero-copy") with the true API in the `reason` prefix (recommended), or allow a breaking enum addition.
-2. **Windows bundle growth:** bundle shaderc + SPIRV-Cross (recommended; gives both gpu-next and gpu on D3D11 with no `ra_d3d11` source change), or the null-compiler stub (smaller, gpu-next only).
-3. **Linux gpu-next over GL (patch 0011):** in scope (GL becomes truly first on Linux) or out (GL is a fallback tier below Vulkan gpu-next).
-4. **nvdec:** build-enable without verification, or defer explicitly (there is no NVIDIA Linux hardware).
+| Constraint | Enforced by |
+|---|---|
+| `RenderBackend` lifecycle interface + deferred-release contract (`render_backend.h:76-100`) | golden tests `native/tests/golden/{chain,vk,sw,vk_retire_twice,sw_retire_twice,…}.txt` — LCYC-01 requires zero golden churn |
+| ADR 0004 reason grammar + frozen `MpvVideoBackend {vulkan, software}` enum | `backend_api.dart` exact string matching; API-freeze reflection tests |
+| `MpvApi` 9-symbol slot order ↔ `MpvVideoController._symbols` | runtime count check only (`mpv_api.h:29-30`) — do not reorder |
+| Strict `MpvLibrary.open` no-fallback resolution + major-only version gate | `library.dart:33-155` (gate already tolerates 2.6) |
+| Event drain budget & dispose sequencing | `mpv.dart:172-177, 756-778, 257-302` |
+| Zero-copy render paths + ANGLE prohibition on mpv_kit's own chain | `pe_audit.py` CI gate |
+| PATCH-DRIFT byte-exact gate | `tools/check_patches.sh` must return OK with the restored set |
+| Public API additive-only (PLIST/A4K exports) | API-freeze reflection test; new exports appended, nothing removed |
+| GPL full bundle policy, no nonfree deps; Anime4K enters as MIT-attributed data | ADR 0007, LEGAL-01 |
 
 ---
 
 ## Sources
 
-- Local code (HIGH): `packages/mpv_kit_video/src/{video_renderer.h,video_renderer.cc,vulkan_backend.h,vulkan_backend.cc,mpv_api.h}`, `windows/{d3d11_interop.cpp,mpv_kit_video_plugin.cpp}`, `linux/{gl_interop.h,gl_interop.cc,mpv_kit_video_plugin.cc}`, `macos/Classes/{metal_interop.h,MpvKitVideoPlugin.mm}`, `lib/src/video_controller.dart`; `native/mpv/video/out/{vo_libmpv.c,libmpv.h,vo_gpu_next.c,gpu/libmpv_gpu.{c,h},opengl/libmpv_gl.c,d3d11/{ra_d3d11.{c,h},hwdec_d3d11va.c},gpu_next/context.c,hwdec/{hwdec_vaapi.c,hwdec_vt_pl.m}}`, `native/mpv/include/mpv/render_vk.h`, `native/mpv/meson.build`; `native/build/{build.sh,deps.sh}`; `.github/workflows/native-verify.yml`; `docs/ARCHITECTURE.md`; ADR 0003; `native/patches/UPSTREAM.md`; commit `857ccc2` (pipeline depth 2).
-- libplacebo v7.360.1 `src/d3d11/meson.build` and `src/include/libplacebo/d3d11.h` (official source at the pinned tag, fetched; MEDIUM): [meson.build](https://raw.githubusercontent.com/haasn/libplacebo/v7.360.1/src/d3d11/meson.build), [d3d11.h](https://raw.githubusercontent.com/haasn/libplacebo/v7.360.1/src/include/libplacebo/d3d11.h)
-- Flutter Linux embedder (LOW–MEDIUM, web): [fl_texture_gl.h source](https://api.flutter.dev/linux-embedder/fl__texture__gl_8h_source.html) (populate runs with Flutter's context current); [flutter/flutter PR #193530](https://github.com/flutter/flutter/pull/193530) (libglvnd `EGL_BAD_ACCESS` with a GLX context current); [flutter/flutter #84930](https://github.com/flutter/flutter/issues/84930) (raster shares the main thread on Linux, historical); [media-kit fork PR](https://github.com/RadicalMuffinMan/media-kit/pull/1) (no current EGL context on the GTK thread under X11/GLX); [flutter/engine PR #24916](https://github.com/flutter/engine/pull/24916) (FlTextureGL design, shared contexts).
+- **Primary (HIGH confidence):** actual diffs and code in this repo — `native/mpv/include/mpv/*` vs `C:/Users/35490/Downloads/mpv-0.42.0/mpv-0.42.0/include/mpv/*`; `native/patches/` + `UPSTREAM.md` (rebase ledgers 2026-11-07 and 2026-11-24); git history (`2290e99`, `2290e99^`, `0190279`, `c51ab53`, `f541a94`, `ad3796d`); `packages/mpv_kit_video/src/{video_renderer.cc,.h,vulkan_backend.cc,render_backend.h,mpv_api.h}`, `linux/opengl_backend.cc`, `windows/{d3d11_backend.cpp,mpv_kit_video_plugin.cpp}`, `packages/mpv_kit/lib/src/{player/player.dart,player/models.dart,core/events.dart,core/mpv.dart,ffi/{bindings.dart,library.dart}}`, `packages/mpv_kit_video/lib/src/{video_controller.dart,mpv_video.dart,backend_api.dart}`, `tools/check_patches.sh`, `.github/workflows/native-verify.yml`.
+- **Upstream 0.42.0 source (HIGH):** `video/out/vo_libmpv.c` (`render_backends[]`, param handling, get_info NOT_IMPLEMENTED), `video/out/libmpv_sw.c` (no shader handling).
+- **Anime4K modes/license (HIGH for composition, from official docs):** [bloc97/Anime4K GLSL instructions for Windows mpv](https://github.com/bloc97/Anime4K/blob/master/md/GLSL_Instructions_Windows_MPV.md), [Mac variant](https://github.com/bloc97/Anime4K/blob/master/md/GLSL_Instructions_Mac.md) — modes A/B/C = documented `change-list glsl-shaders set` file stacks; MIT license (repo LICENSE).
+- **Context (secondary):** [r/mpv shader troubleshooting](https://www.reddit.com/r/mpv/comments/1g5feyj/mpv_shaders_anime4k_problems_and_fixes) (path pitfalls only; not relied on for architecture).
 
 ---
-*Architecture research for: mpv_kit v3.0 unified render lifecycle and platform-native graphics backends*
-*Researched: 2026-10-26*
+*Architecture research for: mpv_kit v0.1.8 — vendor reverse-rebase, Anime4K, playlist API, resolution-switch investigation*
+*Researched: 2026-11-29*
