@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,14 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mpv_kit_video/src/anime4k/shader_store.dart';
 
 final class _MemoryAssetBundle extends CachingAssetBundle {
-  _MemoryAssetBundle(this.assets);
+  _MemoryAssetBundle(this.assets, {this.onLoad});
 
   final Map<String, Uint8List> assets;
   final Map<String, int> loadCounts = <String, int>{};
+  final Future<void> Function(String key)? onLoad;
 
   @override
   Future<ByteData> load(String key) async {
     loadCounts[key] = (loadCounts[key] ?? 0) + 1;
+    if (onLoad != null) {
+      await onLoad!(key);
+    }
     final bytes = assets[key];
     if (bytes == null) {
       throw StateError('Asset not found: $key');
@@ -68,6 +73,33 @@ void main() {
       expect(dir('macos', const {'HOME': ''}), isNull);
       expect(dir('linux', const {'XDG_CACHE_HOME': '', 'HOME': ''}), isNull);
     });
+
+    test('WR-02: ignores relative or ~~ XDG_CACHE_HOME and falls back to HOME', () {
+      expect(
+        dir('linux', {'XDG_CACHE_HOME': 'relative/cache', 'HOME': '/home/a'}),
+        '/home/a/.cache/mpv_kit/anime4k/v4.0.1/',
+      );
+      expect(
+        dir('linux', {'XDG_CACHE_HOME': '~~/cache', 'HOME': '/home/a'}),
+        '/home/a/.cache/mpv_kit/anime4k/v4.0.1/',
+      );
+      expect(
+        dir('linux', {'XDG_CACHE_HOME': 'relative/cache', 'HOME': 'rel/home'}),
+        isNull,
+      );
+      expect(
+        dir('windows', {'LOCALAPPDATA': r'C:relative\dir'}),
+        isNull,
+      );
+      expect(
+        dir('windows', {'LOCALAPPDATA': '~~/local'}),
+        isNull,
+      );
+      expect(
+        dir('macos', {'HOME': 'relative/home'}),
+        isNull,
+      );
+    });
   });
 
   group('Anime4kShaderStore.parseManifest', () {
@@ -107,6 +139,19 @@ void main() {
       );
       expect(
         () => Anime4kShaderStore.parseManifest('$hashA  sub/dir.glsl\n'),
+        throwsA(isA<Anime4kAssetException>()),
+      );
+      // IN-03: reject '.', Windows ADS ':', and NUL.
+      expect(
+        () => Anime4kShaderStore.parseManifest('$hashA  .\n'),
+        throwsA(isA<Anime4kAssetException>()),
+      );
+      expect(
+        () => Anime4kShaderStore.parseManifest('$hashA  bad:name.glsl\n'),
+        throwsA(isA<Anime4kAssetException>()),
+      );
+      expect(
+        () => Anime4kShaderStore.parseManifest('$hashA  bad\x00.glsl\n'),
         throwsA(isA<Anime4kAssetException>()),
       );
     });
@@ -348,5 +393,109 @@ void main() {
       );
       expect(File('${tempRoot.path}/Anime4K_A.glsl').existsSync(), isFalse);
     });
+
+    test(
+      'WR-01: verifies before rename and never deletes concurrent published targets on failure',
+      () async {
+        final bytesA = utf8.encode('valid-shader-a');
+        final bytesB = utf8.encode('bad-shader-b');
+        final hashA = Anime4kShaderStore.sha256Hex(bytesA);
+        final expectedHashB = Anime4kShaderStore.sha256Hex(
+          utf8.encode('expected-shader-b'),
+        );
+
+        final aLoaded = Completer<void>();
+        final proceedToB = Completer<void>();
+
+        final assets = <String, Uint8List>{
+          '${Anime4kShaderStore.assetPrefix}/${Anime4kShaderStore.manifestFileName}':
+              Uint8List.fromList(
+                utf8.encode(
+                  '$hashA  ./Anime4K_A.glsl\n'
+                  '$expectedHashB  ./Anime4K_B.glsl\n',
+                ),
+              ),
+          '${Anime4kShaderStore.assetPrefix}/Anime4K_A.glsl':
+              Uint8List.fromList(bytesA),
+          '${Anime4kShaderStore.assetPrefix}/Anime4K_B.glsl':
+              Uint8List.fromList(bytesB),
+        };
+
+        final bundleA = _MemoryAssetBundle(
+          assets,
+          onLoad: (key) async {
+            if (key.endsWith('Anime4K_B.glsl')) {
+              if (!aLoaded.isCompleted) aLoaded.complete();
+              await proceedToB.future;
+            }
+          },
+        );
+        final bundleB = _MemoryAssetBundle(assets);
+
+        final storeA = Anime4kShaderStore(
+          bundle: bundleA,
+          cacheDir: tempRoot.path,
+        );
+        final storeB = Anime4kShaderStore(
+          bundle: bundleB,
+          cacheDir: tempRoot.path,
+        );
+
+        // Call A stages Anime4K_A.glsl then pauses before Anime4K_B.glsl.
+        final callA = storeA.ensureAll(const [
+          'Anime4K_A.glsl',
+          'Anime4K_B.glsl',
+        ]);
+        await aLoaded.future;
+
+        // Before Call A finishes verifying all files, Anime4K_A.glsl is NOT
+        // yet published to targetPath (only staged in a .tmp file).
+        expect(File('${tempRoot.path}/Anime4K_A.glsl').existsSync(), isFalse);
+
+        // Concurrent Call B succeeds and publishes valid Anime4K_A.glsl.
+        final pathsB = await storeB.ensureAll(const ['Anime4K_A.glsl']);
+        expect(File(pathsB.single).existsSync(), isTrue);
+
+        // Resume Call A: Anime4K_B.glsl fails SHA-256 verification.
+        proceedToB.complete();
+        await expectLater(callA, throwsA(isA<Anime4kAssetException>()));
+
+        // Call A's rollback cleaned up its own .tmp files ONLY — Call B's
+        // published Anime4K_A.glsl remains intact and zero .tmp files linger.
+        expect(File(pathsB.single).existsSync(), isTrue);
+        expect(File(pathsB.single).readAsBytesSync(), bytesA);
+        final lingeringTmp = tempRoot
+            .listSync()
+            .where((e) => e.path.contains('.tmp.'))
+            .toList();
+        expect(lingeringTmp, isEmpty);
+      },
+    );
+
+    test(
+      'WR-02: rejects relative and ~~ cacheDir overrides with Anime4kAssetException',
+      () async {
+        final bundle = makeBundle({'Anime4K_A.glsl': utf8.encode('shader-a')});
+
+        for (final badDir in const [
+          'relative/cache/dir',
+          '~~/shaders',
+          '~~',
+          '   ',
+        ]) {
+          final store = Anime4kShaderStore(bundle: bundle, cacheDir: badDir);
+          expect(
+            store.resolveCacheDir,
+            throwsA(isA<Anime4kAssetException>()),
+            reason: 'resolveCacheDir must reject "$badDir"',
+          );
+          await expectLater(
+            store.ensureAll(const ['Anime4K_A.glsl']),
+            throwsA(isA<Anime4kAssetException>()),
+            reason: 'ensureAll must reject "$badDir"',
+          );
+        }
+      },
+    );
   });
 }
