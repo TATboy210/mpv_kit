@@ -52,6 +52,9 @@
   'same'})` with no extra API parameter. `openPlaylist([m3uPath])`
   auto-expands through mpv's demuxer redirect; `move` documents mpv's
   `playlist-move` paradox; `unshufflePlaylist` is a single-step restore.
+- Updated `README.md` License section to point to root `NOTICE` (MIT for the
+  Dart packages; GPL-3.0-or-later for the prebuilt libmpv binaries distributed
+  by `mpv_kit`, replacing the outdated LGPL-2.1-or-later statement).
 
 ## 0.1.7
 

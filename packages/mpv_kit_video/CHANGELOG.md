@@ -63,6 +63,9 @@
 - Added (dependency): `crypto: ^3.0.8` in `mpv_kit_video` for runtime SHA-256
   manifest verification (`mpv_kit_libs`'s `bundle.dart` helper is build-hook
   internal and not exported).
+- Documented Anime4K v4.0.1 MIT attribution (`Copyright (c) 2019 bloc97`) for
+  the vendored `assets/anime4k/` shaders in root `NOTICE` alongside the
+  bundled `assets/anime4k/LICENSE` and `MANIFEST.txt`.
 
 ## 0.1.7
 
