@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -25,12 +26,16 @@ const _all14Shaders = <String>[
 ];
 
 final class _MemoryAssetBundle extends CachingAssetBundle {
-  _MemoryAssetBundle(this.assets);
+  _MemoryAssetBundle(this.assets, {this.onLoad});
 
   final Map<String, Uint8List> assets;
+  final Future<void> Function(String key)? onLoad;
 
   @override
   Future<ByteData> load(String key) async {
+    if (onLoad != null) {
+      await onLoad!(key);
+    }
     final bytes = assets[key];
     if (bytes == null) {
       throw StateError('Asset not found: $key');
@@ -84,6 +89,7 @@ final class _FakeShaderChannel {
 
 _MemoryAssetBundle _makeBundle({
   Map<String, String>? manifestHashOverrides,
+  Future<void> Function(String key)? onLoad,
 }) {
   final manifestLines = StringBuffer();
   final assets = <String, Uint8List>{};
@@ -98,7 +104,7 @@ _MemoryAssetBundle _makeBundle({
   }
   assets['${Anime4kShaderStore.assetPrefix}/${Anime4kShaderStore.manifestFileName}'] =
       Uint8List.fromList(utf8.encode(manifestLines.toString()));
-  return _MemoryAssetBundle(assets);
+  return _MemoryAssetBundle(assets, onLoad: onLoad);
 }
 
 void main() {
@@ -148,8 +154,12 @@ void main() {
 
     Anime4kShaderStore makeStore({
       Map<String, String>? manifestHashOverrides,
+      Future<void> Function(String key)? onLoad,
     }) => Anime4kShaderStore(
-      bundle: _makeBundle(manifestHashOverrides: manifestHashOverrides),
+      bundle: _makeBundle(
+        manifestHashOverrides: manifestHashOverrides,
+        onLoad: onLoad,
+      ),
       cacheDir: tempRoot.path,
     );
 
@@ -460,5 +470,81 @@ void main() {
       expect(unsupported.chainPaths, isEmpty);
       expect(unsupported.message, contains('software'));
     });
+
+    test(
+      'WR-03: enable() superseded by disable() during ensureAll aborts without writing',
+      () async {
+        final loadStarted = Completer<void>();
+        final loadGate = Completer<void>();
+        final channel = _FakeShaderChannel();
+        final facade = Anime4k.forTesting(
+          binding: channel.toBinding(),
+          store: makeStore(
+            onLoad: (key) async {
+              if (key.endsWith('Anime4K_Restore_CNN_M.glsl') &&
+                  !loadStarted.isCompleted) {
+                loadStarted.complete();
+                await loadGate.future;
+              }
+            },
+          ),
+        );
+
+        final enableFuture = facade.enable(Anime4kMode.a);
+        await loadStarted.future;
+
+        final off = await facade.disable();
+        expect(off, const Anime4kStatus(supported: true));
+        expect(channel.clearCount, 1);
+
+        loadGate.complete();
+        final staleResult = await enableFuture;
+
+        expect(staleResult, const Anime4kStatus(supported: true));
+        expect(channel.applyCount, 0);
+        expect(channel.liveShaders, isEmpty);
+      },
+    );
+
+    test(
+      'WR-03: slow enable(a) superseded by fast enable(b, hq) does not overwrite Mode B',
+      () async {
+        final slowStarted = Completer<void>();
+        final slowGate = Completer<void>();
+        final channel = _FakeShaderChannel();
+        final facade = Anime4k.forTesting(
+          binding: channel.toBinding(),
+          store: makeStore(
+            onLoad: (key) async {
+              // Mode A Fast uses Restore_CNN_M; Mode B HQ does not.
+              if (key.endsWith('Anime4K_Restore_CNN_M.glsl') &&
+                  !slowStarted.isCompleted) {
+                slowStarted.complete();
+                await slowGate.future;
+              }
+            },
+          ),
+        );
+
+        final slowA = facade.enable(Anime4kMode.a);
+        await slowStarted.future;
+
+        final fastB = await facade.enable(
+          Anime4kMode.b,
+          variant: Anime4kVariant.hq,
+        );
+        expect(fastB.activeMode, Anime4kMode.b);
+        expect(fastB.activeVariant, Anime4kVariant.hq);
+        expect(channel.applyCount, 1);
+
+        slowGate.complete();
+        final staleA = await slowA;
+
+        // Mode B HQ remains active; stale Mode A never overwrote glsl-shaders.
+        expect(channel.applyCount, 1);
+        expect(facade.status(), fastB);
+        expect(staleA, fastB);
+      },
+    );
   });
 }
