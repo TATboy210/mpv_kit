@@ -5,11 +5,11 @@ milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
 current_phase: 27
 current_phase_name: RESZ 平滑分辨率切换调查
 status: planning
-stopped_at: Phase 26 complete, ready to plan Phase 27
-last_updated: "2026-12-02T07:57:19.113Z"
+stopped_at: Phase 27 context gathered
+last_updated: "2026-12-02T08:21:58.739Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 26 complete, transitioned to Phase 27
-state_head: 3d127e5c0f3f79e0768b93bf638f9132fc6c9ec0
+state_head: 8a746bc762f9c72c7d51a8ae92591937a7ea349e
 progress:
   total_phases: 8
   completed_phases: 4
@@ -405,9 +405,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T05:38:53.478Z
-Stopped at: Phase 26 complete, ready to plan Phase 27
-Resume file: None
+Last session: 2026-12-02T08:21:57.475Z
+Stopped at: Phase 27 context gathered
+Resume file: .planning/phases/27-resz/27-CONTEXT.md
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
