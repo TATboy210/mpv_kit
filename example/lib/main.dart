@@ -14,6 +14,7 @@ import 'package:nativeapi/nativeapi.dart' as na;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'debug_panel.dart';
 import 'hud.dart';
 import 'resize_lab.dart';
 
@@ -30,10 +31,10 @@ class ExampleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'mpv_kit example',
-        theme: ThemeData.dark(useMaterial3: true),
-        home: PlayerPage(initialPath: initialPath),
-      );
+    title: 'mpv_kit example',
+    theme: ThemeData.dark(useMaterial3: true),
+    home: PlayerPage(initialPath: initialPath),
+  );
 }
 
 class PlayerPage extends StatefulWidget {
@@ -46,26 +47,32 @@ class PlayerPage extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<PlayerPage> {
-  final player = Player(options: {
-    // hwdec: the example uses the Player's per-platform default (ADR 0006).
-    // video-sync 用 Player 默认(audio):display-* 的相位调度与渲染桥
-    // 异步发布链不合拍,实测积压 603 帧,见 Player 的 doc 注释。
-    // MPV_KIT_EXAMPLE_AO=null: no audio device (automated runs; avoids the
-    // click a forcibly killed audio stream makes in the speakers).
-    'ao': ?Platform.environment['MPV_KIT_EXAMPLE_AO'],
-    // MPV_KIT_EXAMPLE_LOG=<file>: verbose mpv log for diagnostics.
-    if (Platform.environment['MPV_KIT_EXAMPLE_LOG'] case final log?) ...{
-      'log-file': log,
-      'msg-level': 'all=v',
+  final player = Player(
+    options: {
+      // hwdec: the example uses the Player's per-platform default (ADR 0006).
+      // video-sync 用 Player 默认(audio):display-* 的相位调度与渲染桥
+      // 异步发布链不合拍,实测积压 603 帧,见 Player 的 doc 注释。
+      // MPV_KIT_EXAMPLE_AO=null: no audio device (automated runs; avoids the
+      // click a forcibly killed audio stream makes in the speakers).
+      'ao': ?Platform.environment['MPV_KIT_EXAMPLE_AO'],
+      // MPV_KIT_EXAMPLE_LOG=<file>: verbose mpv log for diagnostics.
+      if (Platform.environment['MPV_KIT_EXAMPLE_LOG'] case final log?) ...{
+        'log-file': log,
+        'msg-level': 'all=v',
+      },
     },
-  });
+  );
   MpvVideoController? video;
   Object? error;
-  late final TextEditingController path =
-      TextEditingController(text: widget.initialPath ?? '');
+  late final TextEditingController path = TextEditingController(
+    text: widget.initialPath ?? '',
+  );
   Timer? hudTimer;
   Timer? noticeTimer;
   bool hudVisible = true;
+
+  /// Whether the API debug panel (F10) is mounted.
+  bool debugOpen = false;
   bool dropHovering = false;
   HudSnapshot hud = HudSnapshot.fabricated();
   final hudEvents = HudEventLog();
@@ -104,8 +111,10 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _hudTick() {
     // The debugPrint line doubles as a CI-friendly one-line summary.
-    debugPrint('mpv_kit_example: ${hud.sync['dropped']} dropped, '
-        'avdiff=${hud.sync['avsync']}');
+    debugPrint(
+      'mpv_kit_example: ${hud.sync['dropped']} dropped, '
+      'avdiff=${hud.sync['avsync']}',
+    );
     if (!mounted) return;
     setState(() => hud = HudSnapshot.capture(player, video));
   }
@@ -113,23 +122,27 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Shows [text] on the HUD for three seconds (non-video drops etc.).
   void showNotice(String text) {
     noticeTimer?.cancel();
-    setState(() => hud = HudSnapshot(
-          sync: hud.sync,
-          cache: hud.cache,
-          decode: hud.decode,
-          render: hud.render,
-          audio: hud.audio,
-          notice: text,
-        ));
+    setState(
+      () => hud = HudSnapshot(
+        sync: hud.sync,
+        cache: hud.cache,
+        decode: hud.decode,
+        render: hud.render,
+        audio: hud.audio,
+        notice: text,
+      ),
+    );
     noticeTimer = Timer(const Duration(seconds: 3), () {
       if (mounted) {
-        setState(() => hud = HudSnapshot(
-              sync: hud.sync,
-              cache: hud.cache,
-              decode: hud.decode,
-              render: hud.render,
-              audio: hud.audio,
-            ));
+        setState(
+          () => hud = HudSnapshot(
+            sync: hud.sync,
+            cache: hud.cache,
+            decode: hud.decode,
+            render: hud.render,
+            audio: hud.audio,
+          ),
+        );
       }
     });
   }
@@ -188,46 +201,65 @@ class _PlayerPageState extends State<PlayerPage> {
             setState(() => hudVisible = !hudVisible),
         const SingleActivator(LogicalKeyboardKey.keyH): () =>
             setState(() => hudVisible = !hudVisible),
+        const SingleActivator(LogicalKeyboardKey.f10): () =>
+            setState(() => debugOpen = !debugOpen),
       },
       child: Scaffold(
-        body: Column(children: [
-          if (labWindow case final window?) FramelessTitleBar(window: window),
-          Expanded(
-            child: DropTarget(
-              onDragEntered: (_) => setState(() => dropHovering = true),
-              onDragExited: (_) => setState(() => dropHovering = false),
-              onDragDone: (details) {
-                setState(() => dropHovering = false);
-                _openDropped(details.files);
-              },
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: dropHovering
-                      ? Border.all(color: const Color(0xFF7EC8E3), width: 3)
-                      : null,
-                ),
-                child: ColoredBox(
-                  color: Colors.black,
-                  child: Stack(children: [
-                    if (v != null && Lab.videoMounted)
-                      Positioned.fill(child: MpvVideo(controller: v)),
-                    if (error != null)
-                      Center(
-                          child: Text('$error',
-                              style:
-                                  const TextStyle(color: Colors.red))),
-                    DebugHud(
-                      visible: hudVisible,
-                      snapshot: hud,
-                      events: hudEvents.items,
+        body: Column(
+          children: [
+            if (labWindow case final window?) FramelessTitleBar(window: window),
+            Expanded(
+              child: DropTarget(
+                onDragEntered: (_) => setState(() => dropHovering = true),
+                onDragExited: (_) => setState(() => dropHovering = false),
+                onDragDone: (details) {
+                  setState(() => dropHovering = false);
+                  _openDropped(details.files);
+                },
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: dropHovering
+                        ? Border.all(color: const Color(0xFF7EC8E3), width: 3)
+                        : null,
+                  ),
+                  child: ColoredBox(
+                    color: Colors.black,
+                    child: Stack(
+                      children: [
+                        if (v != null && Lab.videoMounted)
+                          Positioned.fill(child: MpvVideo(controller: v)),
+                        if (error != null)
+                          Center(
+                            child: Text(
+                              '$error',
+                              style: const TextStyle(color: Colors.red),
+                            ),
+                          ),
+                        DebugHud(
+                          visible: hudVisible,
+                          snapshot: hud,
+                          events: hudEvents.items,
+                        ),
+                        if (debugOpen)
+                          DebugPanel(
+                            player: player,
+                            video: v,
+                            onClose: () => setState(() => debugOpen = false),
+                          ),
+                      ],
                     ),
-                  ]),
+                  ),
                 ),
               ),
             ),
-          ),
-          _Controls(player: player, path: path, onPick: _pick),
-        ]),
+            _Controls(
+              player: player,
+              path: path,
+              onPick: _pick,
+              onToggleDebug: () => setState(() => debugOpen = !debugOpen),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -238,47 +270,58 @@ class _Controls extends StatelessWidget {
     required this.player,
     required this.path,
     required this.onPick,
+    required this.onToggleDebug,
   });
 
   final Player player;
   final TextEditingController path;
   final VoidCallback onPick;
 
+  /// Opens or closes the API debug panel (same action as F10).
+  final VoidCallback onToggleDebug;
+
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(children: [
-          StreamBuilder<bool>(
-            stream: player.paused.stream,
-            initialData: player.paused.value,
-            builder: (_, s) => IconButton(
-              icon: Icon(s.data ?? true ? Icons.play_arrow : Icons.pause),
-              onPressed: player.playOrPause,
-            ),
+    padding: const EdgeInsets.all(8),
+    child: Row(
+      children: [
+        StreamBuilder<bool>(
+          stream: player.paused.stream,
+          initialData: player.paused.value,
+          builder: (_, s) => IconButton(
+            icon: Icon(s.data ?? true ? Icons.play_arrow : Icons.pause),
+            onPressed: player.playOrPause,
           ),
-          Expanded(
-            // Not a StreamBuilder on position: the position stream ticks at
-            // frame rate (throttled to 100ms in Player), and a rebuild per
-            // tick is UI churn next to a 4K decode. A 250 ms timer reads
-            // the current value — 4 rebuilds/s is plenty smooth for a
-            // seekbar and keeps the example copy-paste-safe.
-            child: _PositionSlider(player: player),
+        ),
+        Expanded(
+          // Not a StreamBuilder on position: the position stream ticks at
+          // frame rate (throttled to 100ms in Player), and a rebuild per
+          // tick is UI churn next to a 4K decode. A 250 ms timer reads
+          // the current value — 4 rebuilds/s is plenty smooth for a
+          // seekbar and keeps the example copy-paste-safe.
+          child: _PositionSlider(player: player),
+        ),
+        IconButton(
+          tooltip: 'Open file',
+          icon: const Icon(Icons.folder_open),
+          onPressed: onPick,
+        ),
+        IconButton(
+          tooltip: 'API 调试面板 (F10)',
+          icon: const Icon(Icons.bug_report),
+          onPressed: onToggleDebug,
+        ),
+        SizedBox(
+          width: 360,
+          child: TextField(
+            controller: path,
+            decoration: const InputDecoration(hintText: 'file path or URL'),
+            onSubmitted: (s) => unawaited(player.open(s)),
           ),
-          IconButton(
-            tooltip: 'Open file',
-            icon: const Icon(Icons.folder_open),
-            onPressed: onPick,
-          ),
-          SizedBox(
-            width: 360,
-            child: TextField(
-              controller: path,
-              decoration: const InputDecoration(hintText: 'file path or URL'),
-              onSubmitted: (s) => unawaited(player.open(s)),
-            ),
-          ),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 }
 
 /// Seekbar driven by a 250 ms timer instead of a per-tick stream rebuild
@@ -318,7 +361,8 @@ class _PositionSliderState extends State<_PositionSlider> {
       onChanged: d == 0
           ? null
           : (x) => unawaited(
-              widget.player.seek(Duration(milliseconds: (x * d).round()))),
+              widget.player.seek(Duration(milliseconds: (x * d).round())),
+            ),
     );
   }
 }
