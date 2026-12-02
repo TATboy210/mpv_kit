@@ -4,17 +4,17 @@ milestone: v0.1.8
 milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
 current_phase: 27
 current_phase_name: RESZ 平滑分辨率切换调查
-status: planning
-stopped_at: Phase 27 context gathered
-last_updated: "2026-12-02T08:21:58.739Z"
+status: executing
+stopped_at: Completed 27-01-PLAN.md
+last_updated: "2026-12-02T14:22:57.270Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 26 complete, transitioned to Phase 27
-state_head: 8a746bc762f9c72c7d51a8ae92591937a7ea349e
+state_head: 348560ad0982e2706f3bca3a2a95ee243330f07e
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 13
-  completed_plans: 13
+  total_plans: 16
+  completed_plans: 14
   percent: 50
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 ## Current Position
 
 Phase: 27 — RESZ 平滑分辨率切换调查
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-02 — Phase 26 complete, transitioned to Phase 27
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-12-02 — Completed 27-01-PLAN.md (RESZ-02 provenance chain & Ghidra 12.2 structural comparison)
 
 Progress: [█████░░░░░] 50%
 
@@ -162,6 +162,7 @@ Progress: [█████░░░░░] 50%
 | Phase 26 P03 | 20min | 3 tasks | 6 files |
 | Phase 26 P04 | 45 min | 3 tasks | 4 files |
 | Phase 26 P05 | 18 min | 3 tasks | 18 files |
+| Phase 27 P01 | 166 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -335,6 +336,7 @@ Recent decisions affecting current work:
 - [Phase 26]: 26-03: Fixed conservative Anime4kAutoPolicy table (unknown/integrated/Apple-MoltenVK -> fast, discrete GeForce/Radeon RX/Arc -> hq, 4K+ -> off, <2x -> primary only) with serialized ticks so mid-flight stop() cleanly restores pre-start manual chain
 - [Phase 26]: 26-04: Verified local RTX 4060 Anime4K matrix (vulkan/gpu-next 12/12, d3d11/gpu 12/12, software gate 12/12) and 4K 10-bit HEVC zero-copy + Mode A Fast 60s window (d3d11va 0 drops 1485ms/127ms, vulkan 0 drops 384ms/60ms)
 - [Phase 26]: 26-05: Task 1 checkpoint resolved via user Option A — committed F10 debug panel WIP (169999b) on LF line endings and restored example/pubspec.yaml sdk to ^3.10.0 while keeping mpv_kit_video ^0.1.6 and nativeapi ^0.6.2; mounted Anime4kPanel.live in main.dart (+9/-0, F8, independent of debugOpen) and added render['a4k'] key in hud.dart
+- [Phase 27]: RESZ-02: local Downloads .7z pinned to zhongfly/mpv-winbuild @ 139f1eed320e Daily Build 37927355727 (exact sha256 + surviving Sigstore SLSA v1 attestation verify exit 0 + LLVM/Clang 23.1.1); zero mpv source patches; fd9265a905 is 339 commits older than v0.42.0 and PR #18842 (2026-11-19) postdates both; best-effort provenance & identity != provenance retained
 
 ### CI Deferral
 
@@ -405,9 +407,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T08:21:57.475Z
-Stopped at: Phase 27 context gathered
-Resume file: .planning/phases/27-resz/27-CONTEXT.md
+Last session: 2026-12-02T14:21:34.842Z
+Stopped at: Completed 27-01-PLAN.md
+Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
