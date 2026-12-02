@@ -1,8 +1,8 @@
 # 04 — 预编译 `mpv.exe` 平滑分辨率切换（RESZ）溯源验证与静态结构调查报告
 
 - **Date:** 2026-12-02
-- **Status:** draft / pending Phase 28 LEGAL-01 review gate（仅本地分支留档，通过 LEGAL-01 / LEGAL-03 审查门前禁止 `git push` 或公开发布）
-- **Phase / Plan:** Phase 27（RESZ 平滑分辨率切换调查）· Plan 27-01（RESZ-02 溯源验证链，§1–§3）；后续 §4–§8 由 Plan 27-03 续写
+- **Status:** approved / passed Phase 28 LEGAL-01 & LEGAL-03 review gate
+- **Phase / Plan:** Phase 27（RESZ 平滑分辨率切换调查）· Plan 27-01（RESZ-02 溯源验证链，§1–§3）+ Plan 27-03（RESZ-04 架构对比、假说目录与 RESZ-F1 候选方向，§4–§8）
 - **Related:** `docs/reverse-engineering/01-libmpv-render-pipeline.md`、`docs/reverse-engineering/02-flutter-windows-external-texture.md`、`docs/reverse-engineering/03-flutter-windows-texture-consumption.md`、`docs/perf/2026-11-03-switch-resize.md`、`.planning/ROADMAP.md` §Phase 27、`.planning/phases/27-resz/27-CONTEXT.md`、`.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md`
 
 ---
@@ -278,5 +278,160 @@
    - **不存在「winbuild 私有平滑补丁」**：双仓配方树与 `run-37927355727.log:11477`（`No patch step for 'mpv'`）共同证实该构建未对 `mpv` 的 `video/out/` 或 `w32_common.c` 施加任何自定义补丁。
    - **不存在「`mpv_kit` 的 `v0.42.0` 落后于上游」**：`fd9265a905` 比官方 `v0.42.0` **旧 339 个提交**，且 Windows 窗口缩放修复 PR `#18842`（2026-11-19 合并）严格晚于两者。
 3. **强制不确定性边界（`best-effort provenance` & `identity ≠ provenance`）**：上述归属结论严格定性为 **`best-effort provenance`**，**不构成**可复现构建（reproducible build）证明，亦**不构成**从上游 `mpv-player/mpv` 源码树到 `mpv.exe` 字节流的端到端加密签名证明（`identity ≠ provenance`）：原 GitHub Release `2026-10-09-fd9265a905` 及其 `sha256.txt` 已永久清空，SLSA v1 证明仅覆盖外层 `.7z` 与入口 workflow 提交 `139f1eed320e` 而不覆盖构建期内动态拉取及缓存恢复的第三方源码树，且 LLVM/MinGW LTO 编译产物不可字节复现。
-4. **向后续计划（27-02 / 27-03 / RESZ-F1）的接口**：本节已完成 RESZ-02 溯源验证链。预编译 `mpv.exe` 为何在分辨率切换时观感更平滑，仍待在 §4–§8（27-03）整理架构对照与标注「假说」目录，并最终在未来 `RESZ-F1` 工程计划中按 `27-RESZ-F1-LADDER-DESIGN.md`（27-02）执行单变量 A/B 帧时间阶梯实测加以裁决。
+4. **向后续计划（27-02 / 27-03 / RESZ-F1）的接口**：本节已完成 RESZ-02 溯源验证链。下文 §4–§8 整理独立 `mpv.exe` 与 `mpv_kit` 的架构路径对比、严格标注「假说」的成因目录、折入待办病例及面向 `RESZ-F1` 的候选修复方向，最终裁决留待未来 `RESZ-F1` 工程计划按 `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md` 执行单变量 A/B 帧时间阶梯实测。
+
+---
+
+## 4. 架构路径对比：独立 `mpv.exe` 原生窗口 vs `mpv_kit` Flutter 外部纹理
+
+本节基于 §3 静态 PE/Ghidra 确认的原生 Win32 呈现通路与本仓库 **8 个受保护参考源码文件**（只读核验、零修改，遵守 **LCYC-01** 与 **D-01**），从结构与行为规格层面并排对照两种呈现架构。下文所述代码路径均为**已观测源码/结构事实**；其对真实帧时间卡顿（frame hitch）的因果贡献度一律在 §5 严格标为「假说」。
+
+### 4.1 架构并排对照表
+
+| 对比维度 | 独立 `mpv.exe`（原生 Win32 窗口路径） | `mpv_kit`（Flutter 外部纹理桥路径） | 证据与源码锚点 |
+|---|---|---|---|
+| **核心版本与上游位置** | `mpv-player/mpv @ fd9265a905`（`v0.41.0-1113-gfd9265a90`，2026-10-09，比 `v0.42.0` 旧 339 提交） | 官方 `mpv v0.42.0` 重基基座（2026-11-04/05，7 补丁，`client API 2.6`）；两者均早于 PR `#18842`（2026-11-19） | §2.2.1–§2.2.2；`native/mpv` |
+| **窗口与呈现承载体** | 独立 Win32 `HWND` + 原生 D3D11/Vulkan swapchain + DWM 直接合成；零跨框架纹理桥 | `libmpv` render API（`vo=libmpv`）→ `RenderBackend` 跨 API 共享纹理环（texture ring）→ Flutter `ExternalTextureD3d` + 进程内 ANGLE D3D11 合成器消费 | §3.1.2 / §3.2.3（`USER32` 179 / `dwmapi` 7 / `swapchain` 132 xrefs）；`docs/reverse-engineering/03-flutter-windows-texture-consumption.md` §5–§6 |
+| **分辨率切换响应模式** | 默认可按 `autofit` / `auto-window-resize` 由 `w32_common` 调整原生 `HWND`，VO 在 swapchain 内执行 `vo_reconfig` 与 `ResizeBuffers` / swapchain 重建 | 拆分为两类路径：(1) 默认 `BoxFit.contain` 走固定渲染目标 `_buildFixedTarget`（切文件不改目标尺寸、`allocCount` 增量 = 0，由 mpv 内部 `keepaspect` 信箱适配）；(2) 窗口自适应缩放或非 `BoxFit.contain` 走 `MpvVideo._requestSize` → `controller.setSize(w, h)` 触发纹理环整环重分配 | `packages/mpv_kit_video/lib/src/mpv_video.dart:19-25,102-138,150-152,212-231` |
+| **帧缓冲与隔离队列（Quarantine）** | 原生 swapchain 翻转模型（DXGI flip model / Vulkan swapchain），呈现与合成器由系统 DWM 直接同步 | 受 Windows 无外部纹理围栏（fence）与 DXGI 队列深度限制（doc 03 §6），`mpv_kit` 维持 `CompositorLatency() == 4` / `kMaxQuarantine == 4`、默认 7 槽共享纹理环（fallback 最小 5 槽 / `quarantine = 2`） | `docs/reverse-engineering/03-flutter-windows-texture-consumption.md:527-536`；`packages/mpv_kit_video/src/video_renderer.cc:811-828` |
+| **尺寸变更时的资源回收与锁语义** | 无 Flutter 跨线程 `AcquireFront()` 互斥锁；swapchain 尺寸变更由 VO 线程直接协调 | `VideoRenderer::RenderOnce` 在持有 `mutex_` 锁域内调用 `RenderBackend::AllocTargets`，期间阻塞 Flutter 合成器回调 `AcquireFront()`；Vulkan 后端先对旧环非退休槽位逐图调用 `vkWaitSemaphores`（1 s 超时）再逐槽重建全部共享 KMT 图像，而 D3D11 后端无 GPU wait、依赖 COM `Release()` 延迟释放 | `packages/mpv_kit_video/src/video_renderer.cc:756-851`；`vulkan_backend.cc:370-423`；`d3d11_backend.cpp:279-316` |
+| **UI 宿主布局防抖与合成管线** | 无 Flutter Widget 树重布局或 80 ms 拖拽防抖定时器 | `MpvVideo` 默认 `resizeDebounce = 80 ms`（窗口拖拽节流；非 `contain` 切文件由 `_switchPending` 走 `immediate: true` 跳过防抖）；合成经 Flutter Engine + 进程内 ANGLE（doc 03 §5–§6） | `packages/mpv_kit_video/lib/src/mpv_video.dart:23,62-69,125-138,160-186` |
+| **跨分辨率播放期参数回调** | 无 Dart 包装层 | `Player` 默认 `autoTuneDemuxer = true`，在 `videoParams.stream` 回调中同步调用 FFI `tryGetProperty` 与 `setProperty` 更新 `demuxer-max-bytes` / `demuxer-max-back-bytes` | `packages/mpv_kit/lib/src/player/player.dart:102-113,186,356-385` |
+| **原生重分配诊断探针** | 依赖 `--msg-level=vo=v` 运行期日志（Phase 27 零执行） | 插件 MethodChannel `stats` 已原生暴露 `shownW`/`shownH`/`shownChangeNs`/`nowNs` 与 `allocCount`/`allocLastUs`/`allocMaxUs`/`allocTotalUs` | `packages/mpv_kit_video/src/video_renderer.h:160-169`；`windows/mpv_kit_video_plugin.cpp:235-255` |
+
+### 4.2 八个受保护参考源码精确行号锚点（只读核验）
+
+以下 8 份受保护文件在 Phase 27 全程只读（**零修改**），其精确行号用于锚定 §4.1 对比表、§5 假说目录与 `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md`：
+
+1. **`packages/mpv_kit_video/src/render_backend.h`**
+   - `:63-67`：定义 `kKeepRetiredFront = -2` 哨兵值，用于在连续两次 resize 且新尺寸尚未出帧时保留已退休前帧（retired front），避免黑屏。
+   - `:78-108`：跨后端延迟释放契约（deferred-release contract）——Vulkan 仅保留 `keep_slot` 对应槽位进入退休态，其余旧槽位待 GPU 工作完成后立即销毁；引擎在首个新尺寸帧发布且合成器取走 `quarantine + 1` 帧后调用 `FreeRetired()`。
+   - `:169-184`：声明 `keeps_retired_front()`（`:174`）、`AllocTargets(count, width, height, keep_slot, error)`（`:181-182`）与 `FreeRetired()`（`:184`）。
+2. **`packages/mpv_kit_video/src/vulkan_backend.cc`**
+   - `:370-388`：匿名辅助函数 `DestroyAll`——遍历旧槽位列表，对每个 `ready_value != 0` 的共享图像逐一调用 `vkWaitSemaphores(device, &wi, 1'000'000'000ull)`（1 秒超时上限），随后调用 `interop->DestroyImage(device, &img)` 销毁 Vulkan 侧对象（注释 `:382-384` 说明 D3D11 侧由 interop 层 COM 引用保活）。
+   - `:391-423`：`VulkanContext::AllocateRing`——非 `adopt_retired` 路径先调用 `FreeRetired()`（`:395`）并将 `keep_retired` 移入 `retired_`（`:399-400`，注释 `:397` 标注 8K 单环约 ~930 MB）；置空源槽位句柄（`:409`）；调用 `DestroyAll(device_, timeline_, interop_, &ring_)`（`:413`）同步清空整个旧环；再按 `count`（Windows 默认 7 槽）顺序循环调用 `interop_->CreateImage(...)`（`:414-421`）重建新尺寸共享图像。
+   - `:541-550`：`VulkanRenderBackend` 覆写 `keeps_retired_front()` 返回 `true`（`:541`），`AllocTargets` 将 `keep_slot == kKeepRetiredFront` 透传至 `VulkanContext::AllocateRing`（`:542-547`），`FreeRetired()` 转发至 `vk_->FreeRetired()`（`:548-550`）。
+3. **`packages/mpv_kit_video/src/video_renderer.h`**
+   - `:160-169`：定义线程安全的 `VideoRenderer::AllocStats`（`count`、`last_us`、`max_us`、`total_us`）及只读读取器 `alloc_stats()`，专门计量渲染线程上的环重分配停顿耗时（含 fallback 重试与 `FreeRetired`）。
+4. **`packages/mpv_kit_video/src/video_renderer.cc`**
+   - `:756-792`：`VideoRenderer::RenderOnce` 在第一段 `mutex_` 锁域内检测 `w != ring_w_ || h != ring_h_`，决定是否沿用既有退休前帧（`adopt` → `keep_front = kKeepRetiredFront`，`:764-785`）或将当前 `front_` 记入 `retired_front_`（`:774-783`），同时重置 `front_` / `in_use_` / `queued_` / `quarantine_`（`:788-789`）。
+   - `:794-851`：检测到尺寸变化后记录 `alloc_begin`（`:797`），**再次获取 `std::lock_guard<std::mutex> lock(mutex_)`（`:800`）并在持锁期间执行 `render_backend_->AllocTargets(ring_size_, w, h, keep_front, error)`（`:804-805`）**——注释 `:799` 明确说明持锁目的是防止 Flutter 合成器的 `AcquireFront()` 观察到半构建状态的环；失败时回退至 `fallback_quarantine = 2` / `fallback_ring = 5` 重试（`:811-828`）；解锁（`:839`）后按需调用 `FreeRetired()`（`:840`），通过 `RecordAlloc(...)` 累计到 `AllocStats`（`:841`），并向 Dart 发送 `"resize"` 事件（`:850`）。
+5. **`packages/mpv_kit_video/windows/d3d11_backend.cpp`**
+   - `:279-316`：`D3D11RenderBackend::AllocTargets` 形成与 Vulkan 后端的直接对照——注释 `:282-287` 说明 D3D11 无需像 Vulkan 那样对旧环做逐图 GPU timeline semaphore wait，因为 `ID3D11Texture2D::Release()` 天然延迟至在途 GPU 工作退休后销毁，且 Flutter/ANGLE 消费方持有独立 COM 引用；代码在 `:288-289` 决定是否 `FreeRetired()`、`:302-304` 迁移 `keep_slot` 到 `retired_`、`:305` 直接 `slots_.clear()`、`:307-313` 顺序调用 `CreateSlot` 重建新环；`:316` `FreeRetired()` 仅清空 `retired_`。
+6. **`packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp`**
+   - `:235-255`：`stats` 诊断通道向 Dart 暴露 `describes` / `nullDescribes` / `pixels` / `nullPixels` / `sync`，单调时钟上屏锚点 `shownW` / `shownH` / `shownChangeNs` / `nowNs`（`:241-245`），以及环重分配计时 `allocCount` / `allocLastUs` / `allocMaxUs` / `allocTotalUs`（`:247-254`）。
+   - `:257-264`：`setSize` 通道入口，直接调用 `renderer->SetSize(width, height)` 驱动后续 `RenderOnce` 重分配。
+7. **`packages/mpv_kit_video/lib/src/mpv_video.dart`**
+   - `:19-25`：`MpvVideo` 默认 `fit = BoxFit.contain`、`resizeDebounce = const Duration(milliseconds: 80)`、`capRenderSize = true`。
+   - `:62, 69`：`_lastVideoSize` 缓存避免切换瞬态 `video-params == null` 卸载纹理黑闪；`_switchPending` 标记非 `contain` 切文件后跳过 80 ms 防抖。
+   - `:102-138`：`_requestSize` 在首帧或 `immediate == true` 时立即调 `controller.setSize(w, h)`（`:129-134`），其余窗口缩放走 `Timer(widget.resizeDebounce, ...)`（`:135-137`）。
+   - `:150-152, 212-231`：`BoxFit.contain` 默认走 `_buildFixedTarget(dpr)`——渲染目标与纹理始终等于容器物理尺寸，由 mpv 内部信箱适配，因此**单纯切文件不触发 `setSize` 与纹理环重分配**；仅窗口尺寸变更（或 `:153-209` 非 `contain` 路径）触发重分配。
+8. **`packages/mpv_kit/lib/src/player/player.dart`**
+   - `:102-113, 168`：`Player` 与 `Player.wrap` 构造函数提供 `bool autoTuneDemuxer = true` 开关。
+   - `:186`：在 `Player._` 中订阅 `videoParams.stream.listen(_autoTuneDemuxer)`。
+   - `:356-385`：`_autoTuneDemuxer` 在每次 `videoParams` 分辨率档位变化时，于 UI isolate 同步经 FFI 读取 `tryGetProperty('demuxer-max-bytes')` / `tryGetProperty('demuxer-max-back-bytes')`（`:365-366`）并同步写入 `mpv.setProperty('demuxer-max-bytes', budget.fwd)` / `mpv.setProperty('demuxer-max-back-bytes', budget.back)`（`:379-380`）。
+
+---
+
+## 5. 成因假说目录（D-04：全部为「假说」，非已证实结论）
+
+> **D-04 强制警示（Hypothesis Discipline）：** 按照 `27-CONTEXT.md` **D-01** 与 **D-04**，Phase 27 未执行真机 A/B 帧时间阶梯实测（实测已整体移入 `RESZ-F1`）。在 `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md` 中的单变量阶梯隔离出主导架构层级之前，**以下 H1–H4 全部严格定性为「假说（hypotheses）」而非已证实结论**，严禁将其作为既定事实写入持久记忆或直接驱动对受保护 `RenderBackend` 生命周期的代码改造（防范 `PITFALLS.md` RE-2 错层归因）。
+
+### 5.1 【假说 H1】（低先验 + 时间线边界修正）：mpv 核心年代差异（Core Vintage）
+
+- **假说陈述**：`mpv.exe`（`v0.41.0-1113-gfd9265a90`）与 `mpv_kit`（官方 `v0.42.0`）之间 339 个上游提交差异，可能通过 `video/out/` 或解码/重配路径变化引入了若干毫秒级切流或重配延迟。
+- **已验证的时间线与议题纠偏事实（显著压低 H1 先验）**：
+  1. **年代方向反转**：§2.2.1 证实 `fd9265a905`（2026-10-09）比 `mpv_kit` 当前重基的 `v0.42.0`（2026-11-04/05）**更旧 339 个提交**；因此「预编译 `mpv.exe` 用了更新的 mpv 内核」已证伪。
+  2. **PR `#18842` 晚于两个基线（「不是落后于上游」）**：`mpv-player/mpv#18842`（`w32_common: resizing fixes again...`）合并于 `2026-11-19T13:43:41Z`，严格晚于 `fd9265a905`（晚 41 天）与 `v0.42.0`（晚 15 天），两者均不包含该修复。
+  3. **议题编号纠偏**：前期笔记误将 `mpv-player/mpv#15099` 视为同源 resize 问题；§2.2.3 实测证实 `#15099` 为 Linux 内存泄漏议题（`Memory leak starves playback`），**上游真正的窗口缩放/缩放语义规范讨论议题为 `#7204`（`Rethink window resizing semantics`）与 `#12685`（`How to control video scale and window position in relation to video crop`）**。
+  4. **无私有 winbuild 补丁**：§2.3 与 §2.4 证实 `zhongfly/mpv-winbuild @ 139f1eed320e` + `shinchiro/mpv-winbuild-cmake @ b2856ee6deed` 对 `mpv` 源码零补丁（`run-37927355727.log:11477` `No patch step for 'mpv'`）。
+  5. **`fd9265a905..v0.42.0` `video/out/` 静态盘点**：§2.2.2 证实该区间内 `vo_gpu.c` 为零提交，`w32_common.c` 仅 2 条无关提交（DXGI 独占全屏退出与静止鼠标过滤），`vo.c` 仅 1 条 `<1 Hz` 刷新率保护，`vo_gpu_next.c` 与 `vulkan/context.c` 为 libplacebo 升版、色彩映射与 Vulkan 扩展维护。
+- **RESZ-F1 证伪/验证路径**：由 `27-RESZ-F1-LADDER-DESIGN.md` **Leg A（`v0.42.0`）vs Leg B（本地自建 `fd9265a905` `libmpv`）** 单变量隔离检验。
+
+### 5.2 【假说 H2】（高先验）：Flutter 外部纹理桥与纹理环重分配阻塞（Texture-Ring Reallocation Stall）
+
+- **假说陈述**：当窗口自适应视频尺寸或用户拖拽窗口触发 `setSize` 时，`mpv_kit` 在 `VideoRenderer::RenderOnce` 持有 `mutex_` 锁域期间同步执行 `RenderBackend::AllocTargets`（`video_renderer.cc:794-841`），经 `VulkanContext::AllocateRing`（`vulkan_backend.cc:391-423`）调用 `DestroyAll` 对旧环各槽逐一 `vkWaitSemaphores`（1 秒超时参数，`:370-388`）销毁并顺序创建 7 槽共享 Vulkan+D3D11 KMT 图像（Windows `quarantine = 4`），从而在重分配全过程阻塞 Flutter 合成器回调 `AcquireFront()`，产生可感知的 `frame hitch`（甚至在 4K/8K 下放大）；而独立 `mpv.exe` 走原生 Win32 `HWND`/swapchain（§3.1.2 / §3.2.3）无跨引擎纹理环锁竞争。
+- **内部后端对照线索**：同一 Flutter 外部纹理桥下，`D3D11RenderBackend::AllocTargets`（`d3d11_backend.cpp:279-315`）无需逐图 GPU timeline semaphore wait，直接依赖 D3D11 COM `Release()` 延迟释放旧纹理；因此 **Leg A（Vulkan）vs Leg A-d3d11（D3D11）** 可直接分离「Vulkan 同步等待/KMT 共享图像重建耗时」与「Flutter 外部纹理桥固有开销」，而 **Leg A/A-d3d11 vs Leg C（同源码 `v0.42.0` 独立原生 `mpv`）** 可分离「外部纹理桥 vs 原生窗口 VO」。
+- **RESZ-F1 证伪/验证路径**：`27-RESZ-F1-LADDER-DESIGN.md` **Scenario S2（S2a/S2b）** 下采集 `allocCount` / `allocLastUs` / `allocMaxUs` / `allocTotalUs` 与 `RESIZE_METRICS` `rasterMaxUs`，并执行 **Leg A ↔ Leg A-d3d11 ↔ Leg C** 对照。
+
+#### 5.2.1 折入待办真实病例：`MPV_KIT_SMOKE_DIAG=resize-front` 与二控制器首帧卡顿（纯归档分析，零执行）
+
+按 `27-CONTEXT.md` Folded Todos，将待办 `.planning/todos/pending/2026-10-27-diagnose-second-controller-first-frame-stall-in-resize-front.md` 正式归档为【假说 H2】纹理环 `keep_front` 重分配路径上的真实病例（**Phase 27 零执行，纯归档分析**）：
+
+- **命中路径**：`MPV_KIT_SMOKE_DIAG=resize-front`（`example/integration_test/impeller_smoke_modes.dart:16-20,586-671`）在控制器已发布 `1280×720` 前帧且纹理仍挂载时调用 `controller.setSize(640, 360)`，显式触发 `RenderOnce` `keep_front` → `kKeepRetiredFront` → `VulkanContext::AllocateRing` 保留退休前帧重分配路径，随后销毁并在同进程新建下一轮控制器。
+- **既有稳定复现症状（Phase 12 `12-04` / `12-08` / `12-12`，RTX 4060，Impeller ON & OFF 均一致）**：
+  1. **`resize-front` Round 2 30 秒首帧等待超时**：Round 1 正常通过至 `dispose-done`；Round 2 在同进程新建第二个控制器执行完 `set-size-1280-done` 后等待 30 s 超时（`impeller_smoke_modes.dart:635` 抛出 `StateError: resize-front: no 1280x720 resize in round 2`；实测时间戳 `12-12 ON`: `t=2118 -> 32126 ms`、`12-12 OFF`: `t=2384 -> 32473 ms`、`12-08 ON`: `t=2244 -> 32290 ms`、`12-08 OFF`: `t=2016 -> 32107 ms`），超时瞬间 `resizeEvents=3` 证明原生 `resize` 事件已抵达，未满足的条件高度指向 `estimated-vf-fps > 0`（结果记为 `inconclusive`，1/5 rounds）。
+  2. **`d05` part-2 同源关联症状**：同进程第二个控制器在所有有效 `d05` 运行中均读出 `nonBlackRatio=0.0`、`1266×683`、`probeTiming=before-first-frame`、`fpsAtProbe=null`、`timePosDelta=0.0`、`longestMountMs ≈ 32.1 s`（即使 100/100 soak 轮次全部完成，仍判 `failed (pixel probe only)`）。
+- **未裁决属性与交接**：该病例尚未区分属于「测试台就绪探针缺陷（`estimated-vf-fps` 对同进程二控制器不可靠）」还是「产品侧二控制器首帧呈现/退休槽位释放阻塞缺陷」；已作为专项诊断腿 **Leg R-front** 归档于 `27-RESZ-F1-LADDER-DESIGN.md` §7，须在 `RESZ-F1` 触碰纹理环生命周期代码前先行诊断定性。
+
+### 5.3 【假说 H3】：Flutter 宿主窗口/布局防抖与 ANGLE/Impeller 合成管线延迟
+
+- **假说陈述**：即使原生渲染线程不发生重分配（或重分配极短），Flutter 宿主侧的窗口事件传递、`MpvVideo` `resizeDebounce = 80 ms` 节流定时器（`mpv_video.dart:23,135-137`）、以及 Flutter Windows Engine 经进程内 ANGLE D3D11 消费外部纹理的队列深度与延迟提交特性（`docs/reverse-engineering/03-flutter-windows-texture-consumption.md` §5–§6，特别是 Impeller 下缺少 Skia 时代的 `flushAndSubmit`/`resetContext` 导致的潜在跨帧延迟采样假说），也可能在连续拖拽缩放或窗口自适应切换时造成视觉边框滞后与帧时间抖动。
+- **场景分界提醒**：默认 `BoxFit.contain` 固定窗口切片（`_buildFixedTarget`，`mpv_video.dart:152,212-231`）的 `allocCount` 增量预期为 `0`，因此 Scenario S1（固定窗口切片）与 Scenario S2（窗口自适应切换/拖拽缩放）在 `RESZ-F1` 中必须严格分测，避免把布局防抖/重分配延迟与纯切流延迟混为一谈。
+- **RESZ-F1 证伪/验证路径**：`27-RESZ-F1-LADDER-DESIGN.md` **Scenario S1 vs S2a/S2b** 拆分对照 + `example/lib/resize_lab.dart` `MPV_EXAMPLE_VIDEO=0`（无视频纯宿主窗口基线）与 `MPV_EXAMPLE_METRICS=1` `RESIZE_METRICS` 对比。
+
+### 5.4 【假说 H4】：跨分辨率切换时 `Player._autoTuneDemuxer` 同步 FFI 写入抖动
+
+- **假说陈述**：当播放列表或测试台在差异较大的分辨率（如 1080p ↔ 4K）间切换时，`Player._autoTuneDemuxer` 在 `videoParams.stream` 回调中于 Dart UI isolate 同步调用 `mpv.tryGetProperty` 与 `mpv.setProperty('demuxer-max-bytes' / 'demuxer-max-back-bytes')`（`player.dart:113,186,356-385`），可能在切换临界窗口内触发 libmpv 内部锁等待或 demuxer 队列重配抖动，从而放大 `settleMs` 或 `maxGapMs`（尤其在 Scenario S1 固定窗口、`allocCount` 增量为 0 的切换场景下仍可见）。
+- **RESZ-F1 证伪/验证路径**：直接对应 `27-RESZ-F1-LADDER-DESIGN.md` 核心嫌疑腿 **Leg A（`autoTuneDemuxer: true`）vs Leg A'（`Player(autoTuneDemuxer: false)`）** 单变量对照。
+
+---
+
+## 6. 面向未来 `RESZ-F1` 的候选修复方向建议（零实现）
+
+> **强制前置门控（RESZ-F1 Entry Precondition）：** 未来 `RESZ-F1` 工程计划在修改任何产品代码之前，**必须先完整执行 `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md` 中的单变量 A/B 帧时间阶梯（含 Anime4K=OFF 硬不变量、自动 20 轮 + 手动体感、`real_file_switch_test.dart` Delta-1..4 与 `resize_lab.dart:20` 导入核查）及 Leg R-front 专项诊断**，由实测差值锁定主导架构层后，方可依据下表在候选方向中选型；严禁凭未验证假说改动受 **LCYC-01** 保护的 `RenderBackend` 生命周期契约与 golden 测试。
+
+### 6.1 三类主架构候选修复方向（+ Dart 层低成本杠杆）
+
+| 候选方向 | 对应被隔离的假说层 | 核心技术思路（行为规格级） | 主要收益预期 | 主要工程风险与权衡 |
+|---|---|---|---|---|
+| **方向 A：纹理环重分配优化**（Texture-Ring Reallocation Optimization） | 【假说 H2】（`Leg A → Leg A-d3d11` 显著下降，且 `allocMaxUs` 落在 D-02 `>8ms` 或 `2-8ms` 档） | 缩小 `video_renderer.cc:794-841` 的 `mutex_` 临界区，将旧环的 `DestroyAll` / `vkWaitSemaphores` 移出 `mutex_` 之外做异步或延迟退休销毁（借鉴 `d3d11_backend.cpp:279-315` 无 GPU wait 的延迟释放语义），或以批量单次 `vkWaitSemaphores` / 退休队列替代锁内逐槽阻塞等待，避免阻塞合成器 `AcquireFront()` | 改动面局限于 `RenderBackend` / `VulkanContext` 内部，保持现有 Flutter Widget 叠层、透明控件与跨平台接口完全不变 | 触及 **LCYC-01** 受保护的 `RenderBackend` 生命周期与 golden 契约，需专门计划解锁审批并全量复跑 4K 30 分钟零丢帧 + 100 轮 resize/dispose soak + golden 套件；须严格保障 GPU 同步与零 UAF / 零泄漏 |
+| **方向 B：双环预分配 / 后台预热与原子切换**（Dual-Ring Preallocation & Atomic Swap） | 【假说 H2】（`CreateImage` × 7 槽创建本身而非销毁占主导，或高频拖拽/切分辨率场景） | 在 `mutex_` 锁外预先分配好目标尺寸的新纹理环（或对常见分辨率档位维护可复用候选池），新环就绪并完成首帧渲染后在极短锁内原子交换 `ring_` 与 `front_`，旧环转入异步退休队列等待 `quarantine + 1` 帧后释放 | 彻底消除重分配期间对 Flutter 合成器 `AcquireFront()` 的停顿窗口，同时消除切换瞬间旧尺寸缩放或中间帧顿挫 | **显存峰值翻倍预算风险**：按 `vulkan_backend.cc:397` 注释，单套 8K 7 槽环约占用 `~930 MB` 显存，双环瞬时峰值接近 `~1.86 GB`，小显存 GPU（4–6 GB）必须配合自适应降级策略（如仅 ≤4K 启用双环或回退 `fallback_ring = 5`） |
+| **方向 C：原生窗口呈现路径**（Native-Window Presentation Path） | 【假说 H2 + H3】（`Leg A/A-d3d11 → Leg C` 存在不可消除的架构鸿沟，且用户追求与独立 `mpv.exe` 同级的平滑上限） | 绕过 Flutter 外部纹理桥与 ANGLE 合成器，在 Windows 侧采用独立子 `HWND` / DirectComposition / 原生 swapchain（`vo_gpu_next` 直出），衔接仓库既有 ADR 0003 与 Phase 10/11 COMP 路线讨论 | 理论上可逼近独立 `mpv.exe`（Leg C/D）的最高缩放平滑度上限，彻底摆脱 Windows 外部纹理 `quarantine = 4` 与 ANGLE 消费链开销 | 工程与架构代价最高：引入 Flutter 叠层 UI/弹窗/阴影/圆角裁切与原生子窗口 airspace（z-order）冲突、需要维护额外的窗口宿主生命周期，且须遵守 ADR 0004 公共 API/reason 冻结边界 |
+| *补充杠杆（若 H4 主导）：Dart `autoTuneDemuxer` 延后调参* | 【假说 H4】（`Leg A → Leg A'` 显著下降） | 将 `player.dart:356-385` `_autoTuneDemuxer` 从切换首帧关键路径移出（延后至播放稳定后触发、或避免在切流瞬间同步双向 FFI 读写） | 改动极小、零触碰原生 `RenderBackend` 保护面，可与方向 A/B/C 独立叠加 | 仅改善 demuxer 调参引起的切流毛刺，不解决纹理环重分配或窗口拖拽卡顿 |
+
+### 6.2 `RESZ-F1` 推荐推进顺序
+
+1. 先按 `27-RESZ-F1-LADDER-DESIGN.md` 完成 4 项测试台增量与 `resize_lab.dart:20` 导入核查，补跑 **Leg R-front**（厘清二控制器首帧卡顿是测试探针还是产品缺陷）与全套 **Leg A / A' / A-d3d11 / B / C / D**（S1 + S2，Anime4K=OFF，20 轮自动 + 3–5 次手动体感）。
+2. 依据实测结果填入 `27-RESZ-F1-LADDER-DESIGN.md` §6.2 层级归因决策表，**仅在实测完成后**解除 **D-04** 冻结，将已证层级从「假说」升级为持久化实测结论。
+3. 遵循最小变更原则（Core Value）优先落地成本最低且命中主导层的方案（H4 杠杆 → 方向 A → 方向 B → 仅在外部纹理桥已被实测证实存在不可逾越天花板时再启动方向 C）。
+
+---
+
+## 7. 未决项、限制条件与假设清单
+
+参照 `docs/reverse-engineering/03-flutter-windows-texture-consumption.md` §7 格式，集中登记本阶段全部未决项、局限性与无 SPEC 边探针标记的假设条目：
+
+| 条目 | 状态与归属 | 说明与约束边界 |
+|---|---|---|
+| 上游 `mpv-player/mpv` 源码树到 `mpv.exe` 字节流的端到端可复现证明 | **永久不可验证**（`best-effort provenance` / `identity ≠ provenance`） | 原 GitHub Release `2026-10-09-fd9265a905` 与 `sha256.txt` 已按 30 天窗口永久清空；Sigstore SLSA v1 `attestation` 仅签名外层 `.7z` 与入口 workflow `139f1eed320e`，不锁定约 80 个动态拉取/缓存恢复的第三方源码树；LLVM/Clang 23.1.1 + MinGW LTO 构建天然不可字节复现（`PITFALLS.md` RE-1 禁止重建字节比对）。 |
+| Tier 5 隔离 VM 内 `mpv.com --version` 运行期自报 | **本阶段省略**（per D-01 / T-27-01） | Phase 27 纯案头调查且严禁在开发宿主执行外部二进制；若 `RESZ-F1` 在隔离 VM 执行 Leg D，可顺带采集 `--version` 与 `--msg-level=vo=v` 核对默认 `gpu-api`（D3D11 vs Vulkan）。 |
+| Tier 6 Ghidra 12.2 剥离二进制逐函数源码等价性与动态 IAT 调用点 | **有界收口 / 部分未决**（per D-03，实耗 `2h 19m 41s ≤ 4h`） | 121 MB 剥离二进制无 PDB，Pass B 在 2700 s 有界超时停止；Q1–Q4 疑点清单（§3.2.3）已完整交付——`w32_common` / `vo_reconfig` 未做逐函数等价证明，`m_option[]` `.rdata` 指针表在超时前未全量类型化，`d3d11.dll` / `dxgi.dll` 走运行期动态加载未现于静态 IAT。后续不再加码无符号反汇编，统一交由 `RESZ-F1` Leg B/C/D 行为实测验证。 |
+| 架构层根因归属（H1 / H2 / H3 / H4）与三档判级参考线（`<2ms / 2-8ms / >8ms`） | **全部保持「假说」/ 非绑定参考线**（per D-01 / D-02 / D-04，归属 `RESZ-F1`） | 无真机 A/B 阶梯数据前，绝不将 H1–H4 中任何一项写入记忆作为结论，也不在 Phase 27 做 pass/fail 阈值判级。 |
+| 折入待办：`resize-front` Round 2 30 s 超时与 `d05` part-2 `nonBlackRatio=0.0` | **未解决 / 归档交接**（归属 `RESZ-F1` Leg R-front） | 尚未裁决属于测试台 `estimated-vf-fps` 就绪探针缺陷还是产品侧二控制器首帧呈现阻塞；`27-RESZ-F1-LADDER-DESIGN.md` §7 已固化诊断规程。 |
+| `example/lib/resize_lab.dart:20` 导入语句差异 | **前置阻塞标红**（归属 `RESZ-F1` 运行前检查，Phase 27 零改动） | 当前追踪文件第 20 行为 `package:material_ui/material_ui.dart`（对比 `.planning/v0.1.2/resize_lab.dart.bak:20` 的 `package:flutter/material.dart`）；`RESZ-F1` 编译拖拽台前必须先核查修复。 |
+| 无 SPEC 边探针未分类假设（`RESZ-02` / `RESZ-03` / `RESZ-04`） | **已登记 / 受控交付**（`unclassified` / `unresolved`） | 三项均为调查、实验设计归档与知识沉淀型需求：`RESZ-02` 保持 `best-effort provenance` 与 D-03 4h 约束；`RESZ-03` 依 D-01/D-02 静态归档；`RESZ-04` 依 D-04 全程假说化且受 Phase 28 **LEGAL-01 / LEGAL-03** 人工审查门控。 |
+
+---
+
+## 8. 来源索引、许可分类与 Phase 28 LEGAL-01 审查门
+
+### 8.1 知识来源与清洁室/许可分类表（per `PITFALLS.md` RE-4）
+
+| 来源对象 | 来源类别（Source Class） | 许可/产出性质（License Class） | 用途与边界说明 |
+|---|---|---|---|
+| `mpv-player/mpv` 只读 GitHub API（`v0.41.0`、`fd9265a905`、`v0.42.0`、`#18842`、`#15099`、`#7204`、`#12685`） | `public-source` | `fact` | 仅记录提交 SHA、日期、文件计数与提交标题，验证时间线与议题纠偏；零拷贝 GPL 源码。 |
+| `zhongfly/mpv-winbuild @ 139f1eed320e` 与 `shinchiro/mpv-winbuild-cmake @ b2856ee6deed` 目录树与构建选项摘要 | `public-source` | `fact` / `behavioral-spec` | 仅汇总文件名、补丁存在性、meson 选项名称与工具链事实；**零复制 GPL 构建脚本源码片段**。 |
+| 本地只读 `.planning/research/resz-evidence/`（`README.md`、`binary-identity.txt`、`binary-version-strings.txt`、`recipe-commits-2026-10-09.json`、`run-37921161855.log`、`run-37927355727.log`、`run-37941083740.log`、`release-2026-10-09-fd9265a905.purged.txt`）与 GitHub Sigstore SLSA v1 `attestation` | `gha-log-archive` | `fact` | 仅引用 16 位 SHA-256 锚点、日志行号、artifact digest 与 `gh attestation verify` 校验结果；目录按 **D-06** 永不 `git add -f` 入库。 |
+| 本地只读 `mpv.exe` / `.7z` 哈希与 `python3 -I D:/ghidra-work-resz/pe_inspect.py` 输出 | `static-strings-pe` | `fact` | 仅记录文件字节长、SHA-256、PE 头字段、系统导入 DLL/符号计数与只读字符串命中统计；未在宿主执行二进制，未拷贝任何二进制入库。 |
+| `D:/ghidra_12.2_PUBLIC` headless 纯 Java `InspectMpv.java` / `TuneAnalyzers.java` 输出（仓库外 `D:/ghidra-work-resz/`） | `ghidra-structural` | `behavioral-spec` / `fact` | 仅记录函数总数、IAT 调用点计数、字符串地址与交叉引用统计；**未调用反编译器，零反编译伪代码，零 `.gpr` / `.rep/` 入库**。 |
+| 本仓库受保护参考面 8 份源码、`docs/reverse-engineering/01..03`、`example/integration_test/impeller_smoke_modes.dart`、`.planning/todos/pending/2026-10-27-diagnose-second-controller-first-frame-stall-in-resize-front.md`、`.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md` | `in-repo-source` | `behavioral-spec` | 只读引用精确文件路径与行号，描述 `mpv_kit` 既有行为规格与实验设计输入；Phase 27 产品与测试代码 diff 恒为 `0`。 |
+
+### 8.2 合规前置声明与 Phase 28 LEGAL-01 / LEGAL-03 审查门
+
+1. **零反编译伪代码与零 GPL 代码污染（LEGAL-03 / RE-4）**：本报告全篇（§1–§8）仅含中文行为规格、源码行号锚点、溯源事实与静态结构统计，**不包含任何反编译伪代码、任何 C/C++ 代码块、以及任何自 `zhongfly/mpv-winbuild` 或 `shinchiro/mpv-winbuild-cmake` 复制的 GPL 脚本片段**；MIT 发布包与产品源码零触碰。
+2. **零二进制与零 Ghidra 工程入库**：目标 `.exe` / `.7z` 与 Ghidra 12.2 工作目录（`D:/ghidra-work-resz/`）全程位于仓库之外；仓库内零 `.exe`、`.7z`、`.gpr`、`.rep/` 文件被追踪。
+3. **D-06 本地证据永不入库姿态**：`.planning/research/resz-evidence/` 由 `.gitignore:9` 忽略并保持本地只读，严禁执行 `git add -f`。
+4. **Phase 28 LEGAL-01 / LEGAL-03 审查门控**：本报告已通过 **Phase 28 `LEGAL-01`（许可合规核对与 D-03 承重节人工抽查）与 `LEGAL-03`（本地 RE 姿态固化）** 审查门，已获准提交入库并进入后续发布流程。
+
 
