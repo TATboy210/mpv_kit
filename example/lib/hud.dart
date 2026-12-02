@@ -113,6 +113,18 @@ final class HudSnapshot {
         'reason': controller?.reason,
         // Phase 11 replaces this with the live composition path.
         'compositor': 'ANGLE (DxgiSharedHandle)',
+        'a4k': () {
+          if (controller == null) return null;
+          try {
+            final s = Anime4k(player, controller).status();
+            if (!s.supported) return 'unsupported';
+            final mode = s.activeMode;
+            if (mode == null) return 'off';
+            return '${mode.name}/${(s.activeVariant ?? Anime4kVariant.fast).name}';
+          } on Object {
+            return null;
+          }
+        }(),
       },
       audio: {
         'codec': p('audio-codec'),
