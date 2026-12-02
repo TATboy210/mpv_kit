@@ -43,3 +43,9 @@ mpv_kit licensing
   included at the project owner's request. Their distribution or use may be
   restricted in some jurisdictions; distributors are responsible for
   compliance. Users must supply their own AACS/BD+ key database.
+
+* packages/mpv_kit_video/assets/anime4k/ — bundles 14 Anime4K v4.0.1 GLSL
+  shaders (Copyright (c) 2019 bloc97), licensed under the MIT License.
+  The full license text and sha256 asset inventory are shipped alongside
+  the shaders in packages/mpv_kit_video/assets/anime4k/LICENSE and
+  packages/mpv_kit_video/assets/anime4k/MANIFEST.txt.
