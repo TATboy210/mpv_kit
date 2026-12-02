@@ -202,7 +202,7 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 - [x] **Phase 24: LCYC 基线重验** - golden 冻结零改动 + 既有门禁在新基线重验，为 feature 工作立不可漂移的基线 (completed 2026-12-01)
 - [x] **Phase 25: PLIST 播放列表** - 高层播放列表 API（边看边加 / 按编号删 / 导航 / 信息补齐 / 文档），纯 Dart 只增不破 (completed 2026-12-01)
 - [x] **Phase 26: A4K Anime4K** - shader 资产分发 + 开关/模式 API + 自动档位 + 三后端矩阵 + example 面板 (completed 2026-12-02)
-- [ ] **Phase 27: RESZ 平滑分辨率切换调查** - 溯源验证链 + A/B 帧时间阶梯 + 技术细节沉淀持久记忆（只调查不实现；RESZ-04 报告是最后一个技术收尾）
+- [x] **Phase 27: RESZ 平滑分辨率切换调查** - 溯源验证链 + A/B 帧时间阶梯 + 技术细节沉淀持久记忆（只调查不实现；RESZ-04 报告是最后一个技术收尾） (completed 2026-12-02)
 - [ ] **Phase 28: LEGAL 合规与发布** - Anime4K MIT 署名 + README 许可清偿 + RE 姿态审查门 + GitHub Release/pin + pub.dev（逐次批准）
 
 **执行顺序：** 23（内含 RESZ-01 并行轨道）→ 24 → 25 → 26 → 27 → 28。25 与 26 之间没有依赖、可互换顺序（串行建议先 25 后 26：PLIST 是低风险热身，A4K 依赖面最大）。**RESZ-01 不等 vendor 替换**——zhongfly workflow run `37941083740` 的日志 ~2027-01 过期，时间盒强制它在里程碑一开始（与 Phase 23 并行）抢救；RESZ-02..04 需要重基后的新基线做 A/B 阶梯，独立成 Phase 27，RESZ-04 的报告在 Phase 26 之后收尾、其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交。
@@ -351,7 +351,7 @@ Plans:
 
 **阶段注意**: 不做「可复现重建/字节比对 mpv-winbuild 二进制」（研究判死的死路，禁止作为 plan 条目）；Ghidra 只作最后手段（剥离的 121 MB 静态 MinGW 二进制会产出数天噪声）。
 
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -359,7 +359,7 @@ Plans:
 - [x] 27-02-PLAN.md — RESZ-03 阶梯实验设计归档（单变量 A/B 矩阵/REAL-SWITCH S1-S2/Anime4K 关闭态/`autoTuneDemuxer: false` 腿/混合节奏 20 轮/D-02 三档参考线/折入待办 `resize-front` 诊断腿 → `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md`）
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 27-03-PLAN.md — RESZ-04 技术综合与记忆沉淀（报告 §4–§8 架构对比/标注「假说」目录/RESZ-F1 候选方向 + 外部持久记忆 D-04 就地更新 + 全阶段案头卫生/D-06/LEGAL-01 预审门）
+- [x] 27-03-PLAN.md — RESZ-04 技术综合与记忆沉淀（报告 §4–§8 架构对比/标注「假说」目录/RESZ-F1 候选方向 + 外部持久记忆 D-04 就地更新 + 全阶段案头卫生/D-06/LEGAL-01 预审门）
 
 ### Phase 28: LEGAL 合规与发布
 
@@ -419,7 +419,7 @@ Plans:
 | 24. LCYC 基线重验 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
 | 25. PLIST 播放列表 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
 | 26. A4K Anime4K | v0.1.8 | 5/5 | Complete    | 2026-12-02 |
-| 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 2/3 | In Progress | - |
+| 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 3/3 | Complete    | 2026-12-02 |
 | 28. LEGAL 合规与发布 | v0.1.8 | 0/TBD | Not started | - |
 | 29. 死代码与潜伏 bug 清理 | v0.1.8 | 0/TBD | Not started | - |
 | 30. Context7 数据与代码安全性验证 | v0.1.8 | 0/TBD | Not started | - |
