@@ -335,19 +335,19 @@ Plans:
 
 ### Phase 27: RESZ 平滑分辨率切换调查
 
-**Goal**: 在最终基座上完成「丝滑分辨率切换」的系统性调查并沉淀持久记忆——只调查不实现：溯源验证链（含 Ghidra 结构比对）、A/B 帧时间阶梯实验、成因假说与修复方向建议；RESZ-04 的报告是里程碑最后一个技术收尾，其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交/发布。
+**Goal**: 在最终基座上完成「丝滑分辨率切换」的系统性调查并沉淀持久记忆——只调查不实现：溯源验证链（含 Ghidra 结构比对）、阶梯实验设计归档（实测归 RESZ-F1，2026-12-02 用户决定）、成因假说与修复方向建议；RESZ-04 的报告是里程碑最后一个技术收尾，其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交/发布。
 
-**Depends on**: Phase 24（A/B 阶梯需要重基线后的新 bundle；Phase 23 并行轨道抢救的 RESZ-01 证据是输入）；执行位于 Phase 26 之后（A4K 关闭态测量、最终基座上结论）
+**Depends on**: Phase 24（阶梯设计对照的新基线；Phase 23 并行轨道抢救的 RESZ-01 证据是输入）；执行位于 Phase 26 之后（最终基座上结论）
 
 **Requirements**: RESZ-02, RESZ-03, RESZ-04
 
 **Success Criteria** (what must be TRUE):
   1. 溯源验证链完成：上游 commit `fd9265a905` describe 核对 + zhongfly 仓库配方 pin + 运行日志交叉验证 + Ghidra（`D:\ghidra_12.2_PUBLIC`，工具阶梯 `--version` → 运行日志 → strings → Ghidra 最后一步、时间盒、带命名问题）结构比对；「对应开源仓库」结论写入 `docs/reverse-engineering/`，带「best-effort provenance」不确定性限定（release 资产已清空、live checksum 永久不可能）。
-  2. A/B 帧时间阶梯实验完成：扩展 `v0.1.2/resize_lab.dart.bak` 既有实验台，版本列对照（预构建 mpv.exe / mpv_kit 新基线，含 `autoTuneDemuxer: false` core-suspect 腿），REAL-SWITCH 场景（不同分辨率视频来回切换），Anime4K 关闭态（帧时间冲突规避）；每行 JSON 带版本 + reason 戳；量化原生窗口 vs Flutter 纹理环两条路径的帧时间差，一次只变一个变量（core vintage × presentation path）。
+  2. **A/B 帧时间阶梯实验设计归档完成（实测移出本阶段，2026-12-02 用户决定）**：阶梯实验的**设计文档**落盘为 RESZ-F1 输入——版本列对照（预构建 mpv.exe / mpv_kit 新基线，含 `autoTuneDemuxer: false` core-suspect 腿）、REAL-SWITCH 场景（不同分辨率视频来回切换）、Anime4K 关闭态（帧时间冲突规避）、混合节奏（自动 20 轮统计 + 手动体感 sanity check）、一次只变一个变量（core vintage × presentation path）、量化原生窗口 vs Flutter 纹理环两条路径的帧时间差与三档定性判级参考线；实测执行归入未来 RESZ-F1 工程计划，本阶段零真机实验。
   3. RESZ-04 技术细节系统性沉淀持久记忆：成因假说明确标注为「假说」而非「发现」（架构层结论必须由阶梯隔离出层级后才可入记忆——错层归因恢复成本最高；PR #18842 晚于预构建核心与 0.42.0 两个基线，「不是落后于上游」）；证据与修复方向建议（纹理环重分配优化 / 双环预分配 / 原生窗口路径）记录为未来专门工程计划（RESZ-F1）的输入；本阶段产品代码 diff = 0。
   4. 调查报告落盘 `docs/reverse-engineering/`（只写行为规格，反编译伪代码不进任何 MIT 包、预构建二进制不入库）；RESZ-04 在 Phase 28 的 LEGAL-01 审查门之前完成——它是里程碑最后一个技术活动。
 
-**验证分层**: 全部为调查活动：证据归档、RTX 4060 真机测量、文档与记忆沉淀；零实现、零发布产物变更（RESZ-F1 实现延后）。
+**验证分层**: 全部为案头调查活动：证据交叉验证、Ghidra 静态比对（4h 时间盒）、文档与记忆沉淀；零实现、零真机实验、零发布产物变更（实测与实现均延后至 RESZ-F1）。
 
 **阶段注意**: 不做「可复现重建/字节比对 mpv-winbuild 二进制」（研究判死的死路，禁止作为 plan 条目）；Ghidra 只作最后手段（剥离的 121 MB 静态 MinGW 二进制会产出数天噪声）。
 
