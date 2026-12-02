@@ -230,7 +230,12 @@ jobs:
   # continue-on-error.
   integration-test:
     timeout-minutes: 90
-    needs: [linux, windows, macos, hwdec-samples]
+    # macos temporarily decoupled (GAP-H2 recurrence 2026-12-01: hosted
+    # macos-15 runner pool cancelled the build job zero-steps three times,
+    # which skip-gated this whole job incl. the Linux A4K legs). Restore
+    # macos here + the macos matrix shard below when the runner pool
+    # recovers. Linux/Windows shards run independently meanwhile.
+    needs: [linux, windows, hwdec-samples]
     strategy:
       fail-fast: false
       matrix:
@@ -245,10 +250,9 @@ jobs:
             target: windows
             artifact: libmpv-verify-CLANG64
             libname: libmpv-2.dll
-          - runner: macos-15
-            target: macos
-            artifact: libmpv-verify-macos-macos-15
-            libname: libmpv.2.dylib
+          # GAP-H2: macos shard (runner macos-15, artifact
+          # libmpv-verify-macos-macos-15, libname libmpv.2.dylib)
+          # temporarily removed — restore together with the needs entry.
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
