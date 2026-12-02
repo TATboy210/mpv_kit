@@ -14,6 +14,7 @@ import 'package:nativeapi/nativeapi.dart' as na;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'anime4k_panel.dart';
 import 'debug_panel.dart';
 import 'hud.dart';
 import 'resize_lab.dart';
@@ -70,6 +71,7 @@ class _PlayerPageState extends State<PlayerPage> {
   Timer? hudTimer;
   Timer? noticeTimer;
   bool hudVisible = true;
+  bool a4kOpen = false;
 
   /// Whether the API debug panel (F10) is mounted.
   bool debugOpen = false;
@@ -197,6 +199,8 @@ class _PlayerPageState extends State<PlayerPage> {
     final v = video;
     return CallbackShortcuts(
       bindings: {
+        const SingleActivator(LogicalKeyboardKey.f8): () =>
+            setState(() => a4kOpen = !a4kOpen),
         const SingleActivator(LogicalKeyboardKey.f9): () =>
             setState(() => hudVisible = !hudVisible),
         const SingleActivator(LogicalKeyboardKey.keyH): () =>
@@ -239,6 +243,11 @@ class _PlayerPageState extends State<PlayerPage> {
                           visible: hudVisible,
                           snapshot: hud,
                           events: hudEvents.items,
+                        ),
+                        Anime4kPanel.live(
+                          visible: a4kOpen,
+                          player: player,
+                          controller: v,
                         ),
                         if (debugOpen)
                           DebugPanel(
