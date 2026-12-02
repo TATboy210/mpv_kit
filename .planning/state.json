@@ -1,12 +1,53 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.1",
-  "phases": [],
+  "milestone": "v0.1.8 — mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查",
+  "phases": [
+    {
+      "number": "23",
+      "name": "VENDOR 换基座",
+      "status": "complete"
+    },
+    {
+      "number": "24",
+      "name": "LCYC 基线重验",
+      "status": "complete"
+    },
+    {
+      "number": "25",
+      "name": "PLIST 播放列表",
+      "status": "complete"
+    },
+    {
+      "number": "26",
+      "name": "A4K Anime4K",
+      "status": "complete"
+    },
+    {
+      "number": "27",
+      "name": "RESZ 平滑分辨率切换调查",
+      "status": "pending"
+    },
+    {
+      "number": "28",
+      "name": "LEGAL 合规与发布",
+      "status": "pending"
+    },
+    {
+      "number": "29",
+      "name": "死代码与潜伏 bug 清理",
+      "status": "pending"
+    },
+    {
+      "number": "30",
+      "name": "Context7 数据与代码安全性验证",
+      "status": "pending"
+    }
+  ],
   "next": {
-    "command": "/gsd-discuss-phase",
-    "label": "Discuss the first phase",
-    "reason": "Project initialized — plan your first phase"
+    "command": "/gsd-resume-work",
+    "label": "Resume work",
+    "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-11-01T11:25:41.006Z"
+  "updated_at": "2026-12-02T07:57:19.282Z"
 }

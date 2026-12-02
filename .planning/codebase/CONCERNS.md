@@ -1,170 +1,207 @@
----
-last_mapped_commit: cd47d6761925b8ccb49e153864bf9789dc3f5039
-last_mapped_at: 2026-10-27
----
 # Codebase Concerns
 
-**Analysis Date:** 2026-10-27
+**Analysis Date:** 2026-11-29
 
-Sources: code in `packages/`, `native/tests/`, `native/patches/`, plus the open todos `.planning/todos/pending/2026-10-27-*.md` and `.planning/phases/12-renderbackend-seam/12-REVIEW.md` / `12-REVIEW-DISPOSITION.md`. CR-01 and WR-01 are fixed in `025bdad`. Every other review finding is open. Line numbers refer to the tree after `025bdad`.
+## Summary Risk Table
+
+| # | Severity | Area | Description | Key File |
+|---|----------|------|-------------|----------|
+| 1 | CRITICAL | Legal / binary distribution | Shipped libmpv bundles are GPL-3.0-or-later and include libdvdcss/libaacs/libbdplus (DRM circumvention libs); every app that ships the default bundle inherits GPL obligations and DMCA §1201-style exposure | `NOTICE`, `native/build/deps.sh:393` |
+| 2 | HIGH | Documentation drift / legal | Core package README still claims distributed libmpv builds are "LGPL-2.1-or-later" — contradicts `NOTICE` and ADR 0007 (GPL full since v0.1.0-dev.10) | `packages/mpv_kit/README.md:85` |
+| 3 | MEDIUM | Lifecycle / hot restart | No `reassemble`/hot-restart handling and no `NativeFinalizer`: Dart statics reset on hot restart while native mpv core, render thread and texture persist → full native leak per restart (dev-only) | `packages/mpv_kit/lib/src/ffi/library.dart:49`, `packages/mpv_kit_video/lib/src/video_controller.dart:152-153` |
+| 4 | MEDIUM | FFI/render safety | `PickBackBuffer` falls back to slot 0 after `assert(false)`; in release builds (NDEBUG) an invariant violation hands out a busy ring buffer → corrupt/tearing frames and a pixel-buffer race | `packages/mpv_kit_video/src/video_renderer.cc:573-583` |
+| 5 | MEDIUM | Lifecycle / UI blocking | `Mpv.dispose()` calls `mpv_terminate_destroy` synchronously on the UI isolate; a wedged demuxer/GPU wait can stall the platform thread for up to the 30 s stream-bridge read timeout | `packages/mpv_kit/lib/src/core/mpv.dart:283`, `packages/mpv_kit/lib/src/core/stream_bridge.dart:198` |
+| 6 | MEDIUM | FFI boundary | `create` passes the raw mpv handle address and 9 symbol addresses as ints over the method channel; a disposed player or hot restart mid-flight hands native a stale pointer → crash | `packages/mpv_kit_video/lib/src/video_controller.dart:186-190`, `packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp:318` |
+| 7 | MEDIUM | Vendored source burden | Full upstream mpv tree (917 files) tracked in git; rebases ~monthly, each rewriting most of the tree. Provenance gate exists, but pack size grows with every vendor bump | `native/mpv/` (917 tracked files), `tools/check_patches.sh` |
+| 8 | MEDIUM | Build/release hygiene | `release.yml` triggers on **any** `v*` tag; legacy `v2.0`/`v3.0` tags already exist in the repo; header comment "no GPL libraries" contradicts the workflow's own GPL-full intent; bundle pin (`v0.1.5`) lags package version (0.1.7) | `.github/workflows/release.yml:1-11`, `packages/mpv_kit_libs/lib/src/bundles.dart:16` |
+| 9 | MEDIUM | Platform scope | No Android/iOS implementation in `mpv_kit_video` (plugin declares windows/linux/macos only); mobile consumers get no video path | `packages/mpv_kit_video/pubspec.yaml:32-38` |
+| 10 | LOW | FFI boundary | `MpvEventData.decode` null-checks `data` for `commandReply` but not for `getPropertyReply`/`propertyChange`/`hook`; a null `data` for those IDs would segfault (mpv contract says it never is) | `packages/mpv_kit/lib/src/core/events.dart:42,78,86` |
+| 11 | LOW | Process-global side effect | `_prependWindowsSearchPath` permanently mutates the process `PATH` via `SetEnvironmentVariableW`, affecting every later DLL resolution in the process | `packages/mpv_kit/lib/src/ffi/library.dart:172-186` |
+| 12 | LOW | Native leak (corner) | `PostMessageW` hands ownership of `new PendingEvent` to the window procedure; if the window is destroyed with the message still queued, the event leaks | `packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp:380-390` |
+| 13 | LOW | Repo hygiene | `bt/` holds 38 MB of loose DLLs (untracked, gitignored) — dev convenience only, but easy to confuse with shipped artifacts | `bt/`, `.gitignore:17` |
 
 ## Tech Debt
 
-**Software backend generation lifetime (CR-01 residuals R1/R2):**
-- Issue: `SoftwareBackend::AllocTargets` keeps two retired generations (`retired_`, `older_`). A frame handed out three generations back is still freed early (R1). After a resize, a failed render and another resize, `retired_front_` is cleared, so the `FreeRetired()` countdown never starts. Up to 2 x ring x w x h x 4 bytes then stay held until the next resize (R2).
-- Files: `packages/mpv_kit_video/src/video_renderer.cc:184-207` (AllocTargets/FreeRetired), `:842-844` (countdown start)
-- Impact: R1 is a possible use-after-free under resizes faster than compositor acquisition, most likely with an offstage texture. R2 holds extra memory, which adds up at 4K/8K.
-- Fix approach: R1 needs a seam change (deferred to Phase 14). Either pass the last handed-out generation to `AllocTargets`, or refcount the buffers and release them via `FlutterDesktopPixelBuffer::release_callback`. R2: start the countdown at the first new-size publish whenever a reallocation retired anything, then re-check the vk goldens.
+**Vendored upstream mpv tracked in git:**
+- Issue: The complete mpv source (917 files, 18 MB working tree) lives at `native/mpv/`, rebased to upstream snapshots roughly monthly (v0.41 master 2026-10-09 → v0.42.0 2026-11-04 → v0.42.0-228 2026-11-23 per `native/patches/UPSTREAM.md`). Each rebase rewrites most of the tree, so git history grows with every vendor bump (`.git` pack currently 31 MB — manageable, but the trend is linear in vendor cadence).
+- Files: `native/mpv/`, `native/patches/0*.patch` (8 patches), `native/patches/UPSTREAM.md`
+- Impact: Patch rebase work every upgrade; 7 of 8 patches are still mpv_kit-only (0001, 0002, 0003, 0006, 0007, 0008, 0012) and must be re-landed on each upstream refactor (0004 was already rewritten once in the 2026-11-24 rebase).
+- Mitigation (already in place): `tools/check_patches.sh` provenance gate proves vendor == upstream base + patches byte-for-byte, run as the first CI step (`.github/workflows/native-verify.yml`, BUILD-01).
+- Fix approach: Keep the vendor tree, but consider a shallow vendoring strategy (blobless upstream clone + patches, fetching the base at build time) or shipping the vendor tree only in release source archives (`sources-<tag>.tar.gz` is already generated by `release.yml:393-397`), dropping `native/mpv` from day-to-day git.
 
-**Vulkan-specific wording in the generic engine (IN-02, IN-04, UI-W1):**
-- Issue: The fallback notice fires only for `a.api == "vulkan"`, and the log text "Vulkan device lost" is hard-coded. The file header still says "Two backends". `MpvVideoBackend.vulkan` now means "any GPU zero-copy API" and has only a Chinese doc.
-- Files: `packages/mpv_kit_video/src/video_renderer.cc:362-364`, `:669`; `packages/mpv_kit_video/src/video_renderer.h:1-6`; `packages/mpv_kit_video/lib/src/video_controller.dart:18`
-- Impact: Diagnostics will be misleading once d3d11/opengl backends land (Phases 14/15). The enum cannot be renamed because the public API is frozen.
-- Fix approach: Use `a.api` / `render_backend_->wire_name()`. Rewrite the header to point at `render_backend.h`. Lead the enum dartdoc in English with "GPU zero-copy (not necessarily Vulkan)".
+**Bundle pin vs package version skew:**
+- Issue: Dart packages are at 0.1.7 while `bundleTag` is pinned to `v0.1.5` (`packages/mpv_kit_libs/lib/src/bundles.dart:16`); regenerating pins is a manual step (`dart run tools/pin_bundles.dart <tag>`). Package releases that forget the pin silently ship a stale libmpv.
+- Files: `packages/mpv_kit_libs/lib/src/bundles.dart`, `tools/pin_bundles.dart`
+- Impact: Consumers receive a libmpv that does not match the package changelog (e.g. 0.1.5/0.1.6/0.1.7 all resolve to the same v0.1.5 bundle).
+- Fix approach: Make the pin bump part of the release workflow (CI step that runs `pin_bundles.dart` against the tag just published) or assert pin freshness in `flutter-plugin.yml`.
 
-**Redundant resets and stale references (IN-01, IN-05):**
-- Files: `packages/mpv_kit_video/src/video_renderer.cc:719`, `:762` (duplicate `retired_front_` resets); `example/integration_test/impeller_smoke_test.dart:43-44` (cites `video_renderer.h:171` instead of the `kIdleTimeout` symbol)
-- Fix approach: Remove the duplicate resets and keep their comments. Cite the symbol instead of the line number.
-
-**Formatting not enforced:**
-- Issue: CI runs `analyze --fatal-infos` but has no `dart format --set-exit-if-changed` gate.
-- Files: `.github/workflows/flutter-plugin.yml`, `.github/workflows/native-verify.yml`
-- Fix approach: Add a format-check step.
+**Licensing flavor gap in the distribution path:**
+- Issue: The build scripts keep an LGPL flavor (`MPV_KIT_FLAVOR=lgpl`, `NOTICE`; `packages/mpv_kit_libs/README.md:51-56`) but the release workflow publishes only the GPL full flavor, and the build hook cannot select a flavor — it only honors a user-supplied local bundle path (`packages/mpv_kit_libs/hook/build.dart:50-68`).
+- Files: `packages/mpv_kit_libs/hook/build.dart`, `.github/workflows/release.yml`, `native/build/build.sh`
+- Impact: Every default consumer install ships libdvdcss/libaacs/libbdplus whether the app needs disc playback or not (see Security Considerations).
+- Fix approach: Add a user-define (e.g. `mpv_kit_libs: flavor: lgpl`) that selects a no-DRM pinned bundle, published as a separate release asset.
 
 ## Known Bugs
 
-**Second controller in the same process never reaches first frame (major, cause unknown):**
-- Symptoms: In resize-front round 2 (a fresh controller), the run times out 30 s after `set-size-1280-done` with `StateError: resize-front: no 1280x720 resize in round 2`, even though `resizeEvents=3`. The unmet condition is most likely `estimated-vf-fps > 0`. In d05 part 2, every run reads `nonBlackRatio 0.0`, `probeTiming before-first-frame` and `longestMountMs` of about 32.1 s. The readings are the same before and after the Phase 12 fixes, with Impeller on and off (RTX 4060).
-- Files: `example/integration_test/impeller_smoke_modes.dart:324-342`, `:620-640`; `packages/mpv_kit_video/src/video_renderer.cc`; `.planning/phases/12-renderbackend-seam/evidence/final-runs.txt`, `postfix-runs.txt`; `docs/perf/renderbackend-seam-regression.md`
-- Trigger: Create, dispose and create a second `MpvVideoController` in one process, then resize.
-- Workaround: None. The result is classified `inconclusive` (resize-front) or `failed (pixel probe only)` (d05).
-- Todo: `.planning/todos/pending/2026-10-27-diagnose-second-controller-first-frame-stall-in-resize-front.md`. Diagnose only. Separate presented-frame count from `estimated-vf-fps` at each poll, and decide whether the harness or the product is wrong.
+**Stale LGPL claim in the core README:**
+- Symptoms: `packages/mpv_kit/README.md:85` states "libmpv itself is LGPL-2.1-or-later in the builds distributed by mpv_kit". Since v0.1.0-dev.10 the only published bundles are GPL-3.0-or-later (`NOTICE`, `docs/adr/0007-gpl-full-bundle.md`, `packages/mpv_kit_libs/README.md:8-12`).
+- Files: `packages/mpv_kit/README.md:85`
+- Trigger: Any pub.dev consumer of `mpv_kit` reading the License section to decide distribution terms.
+- Workaround: None — the text is simply wrong and legally misleading.
 
-**Dispose frees software pixels during the last upload (WR-04):**
-- Symptoms: Possible read of freed memory by the raster thread on dispose (software path).
-- Files: `packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp:262` (`inst->renderer.reset()`), `packages/mpv_kit_video/linux/mpv_kit_video_plugin.cc:377` (`st->renderer.reset()`)
-- Fix: Release the render context first, then defer `renderer.reset()` into the `UnregisterTexture` completion (Windows) or the existing `g_timeout_add` release (Linux).
+**Contradictory header in release workflow:**
+- Symptoms: `.github/workflows/release.yml:11` says "The bundle is audited (no GPL libraries, ...)" while line 1 declares "redistributable GPL-3.0+ (full) libmpv". The comment is a leftover from the LGPL era and misleads anyone auditing the pipeline.
+- Files: `.github/workflows/release.yml:1-11`
+- Trigger: Reading the workflow (no runtime effect detected; `tools/bundle_report.sh` performs the actual audit).
 
-**Render-thread exceptions terminate the process (WR-05, WR-06):**
-- Symptoms: `buffers_.assign(...)` in `SoftwareBackend::AllocTargets` can throw `std::bad_alloc` on the render thread, which calls `std::terminate`. Peak memory is now three generations during reallocation. `thread_ = std::thread(...)` in `VideoRenderer::Start` can throw `std::system_error` while the render context and update callback are live.
-- Files: `packages/mpv_kit_video/src/video_renderer.cc:184-207`, `:374`
-- Fix: Catch `bad_alloc`, set `*error`, free partial buffers and return `false` so backoff and fallback apply. In `Start`, catch `system_error`, unset the update callback, release the context, reset the backend, set `backend_reason_` and return `false`. Then delete the unreachable destructor fallback.
-
-**`wire_name()` null dereference (IN-03):**
-- Files: `packages/mpv_kit_video/src/video_renderer.h:134`
-- Fix: `return render_backend_ ? render_backend_->wire_name() : "";`
+**Software-fallback exposure unbounded:**
+- Symptoms: On GPU-backend failure the controller falls back to software rendering and emits one `softwareFallback` event to the first `events` listener (`packages/mpv_kit_video/lib/src/video_controller.dart:82-88,246-255`), but nothing caps render size on that path; at 4K the cost is a full CPU render plus triple buffer copies (~6 GB/s memory traffic per the code comment at `video_controller.dart:243-245`).
+- Files: `packages/mpv_kit_video/src/video_renderer.cc:160-264` (SoftwareBackend), `packages/mpv_kit_video/lib/src/mpv_video.dart` (`capRenderSize` exists but is opt-in).
+- Workaround: Apps must listen for `softwareFallback` and cap `MpvVideo.capRenderSize` themselves.
 
 ## Security Considerations
 
-**Reason strings not UTF-8 safe (WR-02):**
-- Risk: `SanitizeReasonField` maps only `;` and bytes below 0x20. Bytes >= 0x80 pass through, and `Trail()` does not sanitise backend-supplied `why` text. Invalid UTF-8 breaks the method-channel codec on Windows/Linux and becomes `""` on macOS. `MPV_KIT_VIDEO_API` values are echoed into this text.
-- Files: `packages/mpv_kit_video/src/video_renderer.cc:15-24`, `:39-41`, `:357`; `native/tests/video_renderer_api_test.cc:200-250` (no echo test, IN-06)
-- Current mitigation: Control bytes and `;` are replaced.
-- Recommendations: Sanitise inside `Trail` and map every byte >= 0x80 to `?`. Add the `"vk;\n\xc3\xa9 x"` -> `vk?????x` scenario to `golden/api_override.txt`.
+**DRM circumvention libraries in shipped binaries (top legal risk, confirmed):**
+- Risk: Release bundles are built with `-Dgpl=true` (`native/build/build.sh:100`) and include libdvdcss 1.6.0 (`native/build/deps.sh:393-396`), libdvdread/libdvdnav (`deps.sh:398-403`), libaacs 0.11.1 / libbdplus 0.2.0 (`deps.sh:360-368`) plus libcdio (GPL-3.0+). libdvdcss performs CSS decryption by itself (no user-supplied key database needed, unlike AACS/BD+ which do require the user's key database — see the legal note in `NOTICE`), so the default artifact actively circumvents DVD CSS. This conflicts with the stated legal posture that "legal playback = unencrypted discs + OS/SDK delegation".
+- Files: `NOTICE`, `docs/adr/0007-gpl-full-bundle.md`, `native/build/deps.sh:335-403`, `native/build/package.sh:26,94-124,181-193`, `.github/workflows/release.yml`
+- Current mitigation: Thorough disclosure — `NOTICE` documents the GPL-3.0-or-later combined work, per-file license texts ship under `share/licenses/`, each bundle carries `SOURCE.txt`/`sources-<tag>.tar.gz` as the written offer, and `MPV_KIT_FLAVOR=lgpl` builds an LGPL flavor without the disc stack for self-builders. AACS/BD+ keys are never shipped (`NOTICE`).
+- Recommendations: (a) publish an LGPL/no-DRM bundle flavor from the release workflow so apps opt out of libdvdcss by default; (b) let the build hook select flavor via user-defines; (c) obtain jurisdiction-specific legal review before any commercial distribution; (d) add a CI assertion that the LGPL flavor truly excludes `libdvdcss*`/`libaacs*`/`libbdplus*` files.
 
-**Silent API override (UI-W3):**
-- Risk: When `MPV_KIT_VIDEO_API` is set, `create` fails with no fallback, and the log gives no hint that the override is active.
-- Files: `packages/mpv_kit_video/lib/src/video_controller.dart:221`
-- Recommendations: Mention the active override in the creation `debugPrint`.
+**Network playback surface:**
+- Risk: Media URLs are passed straight to libmpv (`Mpv.command(['loadfile', ...])`, `packages/mpv_kit/lib/src/core/mpv.dart:347-361`), and the bundles ship libcurl + nghttp2 + mbedTLS (`NOTICE`), so the shipped binary contains a full HTTP(S) stack. A malicious playlist/URL handed to a consumer app becomes a network request from that app.
+- Files: `packages/mpv_kit/lib/src/core/mpv.dart`, `packages/mpv_kit/lib/src/player/player.dart`
+- Current mitigation: Secure defaults disable every script-execution surface — `config=no`, `load-scripts=no`, `ytdl=no`, `input-default-bindings=no`, `input-vo-keyboard=no`, `osc=no` (`packages/mpv_kit/lib/src/core/mpv.dart:111-118`); the ABI audit (`tools/rea_abi_audit`, self-test in `native-verify.yml`) constrains the exported surface to 54 audited symbols (`packages/mpv_kit/lib/src/ffi/bindings.dart:834-889`).
+- Recommendations: Document for consumers that URI schemes and reachable hosts are the app's responsibility; consider exposing mpv's protocol allowlist options through the typed API.
 
-**Bundle supply chain:**
-- Risk: libmpv binaries are downloaded at build time.
-- Files: `packages/mpv_kit_libs/lib/src/bundles.dart`, `packages/mpv_kit_libs/lib/src/bundle.dart`
-- Current mitigation: Per-target sha256 pins (`bundleTag`), a tar reader that rejects malformed archives (`tar.dart`), and the flavor-aware ABI audit (`tools/rea_abi_audit/pe_audit.py`; the GPL ban applies only to the LGPL flavor).
-- Recommendations: Pins must be regenerated only through `tools/pin_bundles.dart`. Never hand-edit them.
+**Supply chain of prebuilt binaries (assessed — strong):**
+- Bundles are pinned by sha256 per target (`packages/mpv_kit_libs/lib/src/bundles.dart:26-33`), the archive hash is checked before install (`bundle.dart:115-124`), every file is re-verified against the bundle's own `MANIFEST.txt` (`bundle.dart:54-75`), extraction goes through a staging dir renamed atomically (`bundle.dart:127-141`), and tar entries reject absolute paths and `..` traversal (`packages/mpv_kit_libs/lib/src/tar.dart:88-94`). Downloads are HTTPS with proxy support, connect/read timeouts and atomic rename (`bundle.dart:241-266`).
+- Residual risk: trust in the GitHub release of the project's own repo (`bundles.dart:19-22`); the pin protects against corrupted re-downloads, but no cryptographic signature of the release artifact is verified.
+- Dependencies at risk: FFmpeg 8.1.3, libcurl, mbedTLS, libxml2, libplacebo 7.387, shaderc/SPIRV-Cross — all pinned by URL+sha256 in `native/build/deps.sh`, but there is no documented CVE monitoring process for these pins.
+
+**Credentials / subprocess scan (clean):**
+- No credentials, tokens, keystores, `.env` or certificate files found in the repo (checked `packages/`, `tools/`, `scripts/`, `example/lib`). The only `passwd` hit is a tar-traversal rejection test (`packages/mpv_kit_libs/test/bundle_test.dart:68`).
+- Build scripts invoke only standard toolchains (bash/meson/ninja/cmake/pacman); `scripts/` contains a single PowerShell helper (`scripts/start-crg-http.ps1`) unrelated to packaging. All workflows declare least-privilege `permissions: contents: read`; only the release publish job takes `contents: write` (`.github/workflows/release.yml:317-319`).
 
 ## Performance Bottlenecks
 
-**Software fallback memory at UHD:**
-- Problem: Each reallocation keeps up to three generations of `ring x w x h x 4` bytes. At 8K with ring 7 (Windows), one generation is about 930 MB.
-- Files: `packages/mpv_kit_video/src/video_renderer.cc:184-207`, `packages/mpv_kit_video/src/video_renderer.h` (ring/quarantine sizes)
-- Cause: CR-01 fix plus CR-01-R2.
-- Improvement path: Fix R2, then cap or refcount the generations (Phase 14).
+**Synchronous dispose on the UI isolate:**
+- Problem: `Player.dispose()` → `Mpv.dispose()` → `mpv_terminate_destroy` runs synchronously (`packages/mpv_kit/lib/src/core/mpv.dart:283`; staged in `player.dart:1040-1042`). Normally fast — stream bridges are unblocked first (`mpv.dart:280-282`) and reentrancy/teardown races are handled (`player.dart:1007-1011`) — but a stream `read` that hangs blocks `stop` up to the 30 s `readTimeout` (`stream_bridge.dart:197-198`), and the native dispose handler joins the render thread synchronously (`mpv_kit_video_plugin.cpp:272-285,370-377`), bounded by the 1 s GPU timeout / 5 s backoff cap (`video_renderer.h:223-227`).
+- Improvement path: Accept and document the bound (current approach), or move teardown off the platform thread where libmpv's single-thread contract allows.
+
+**Software fallback at high resolution:**
+- Problem: See Known Bugs above — a full CPU render path at 4K+ is not viable; only a warning event exists.
+- Files: `packages/mpv_kit_video/src/video_renderer.cc:160-264`, `packages/mpv_kit_video/lib/src/video_controller.dart:243-255`
 
 ## Fragile Areas
 
-**Frame ring / quarantine without cross-API fences:**
-- Files: `packages/mpv_kit_video/src/video_renderer.h` (`CompositorLatency`, ring = front + in use + quarantine + free), `packages/mpv_kit_video/src/vulkan_backend.cc`, `docs/ARCHITECTURE.md`
-- Why fragile: Correctness depends on quarantine counts (Windows 4, others 2) and timeline waits. There is no keyed mutex or fence with ANGLE or Metal.
-- Safe modification: Add a RED native test first (pattern: `native/tests/video_renderer_sw_hold_front_test.cc`). Keep the frozen goldens byte-identical by checking with `sha256sum -c .planning/phases/12-renderbackend-seam/evidence/golden-freeze.sha256`.
-- Test coverage: The backend bind and call-order contract is not tested (Nyquist gap RBE-05/03).
+**Render loop ring/quarantine invariants:**
+- Files: `packages/mpv_kit_video/src/video_renderer.cc:460-969`, `packages/mpv_kit_video/src/video_renderer.h:211-277`
+- Why fragile: The ring protocol rests on arithmetic invariants (`ring_size_ = quarantine_count_ + 2 + kReadyDepth`, "ring_size_ leaves one image free" at `video_renderer.cc:581`), three generations of retired CPU buffers (`buffers_`/`retired_`/`older_`, `video_renderer.cc:257-263`), an adopt path for double resizes before a publish (`RenderOnce`, `video_renderer.cc:753-790`), a fallback ring of 5 for 8K allocation failure (`video_renderer.cc:810-833`), and device-lost/backoff state machines (`video_renderer.cc:695-725`). Combinatorially large surface.
+- Safe modification: Change one ring rule at a time; rerun the native golden/fault suites (`native/tests/video_renderer_golden_*.cc`, `*_fault_test.cc`, `*_retire_twice`) on every target — CI already does this via `.github/workflows/native-verify.yml`.
+- Test coverage: Good on the native side (golden sw/vk, fault injection, swap counting, DRM params); Dart-visible behavior covered by `example/integration_test/` (`d3d11_device_lost_test.dart`, `backend_soak_test.dart`, `real_file_switch_test.dart`, `uhd_endurance_test.dart`).
 
-**Timing-sensitive goldens (macOS vk-gpu-timeout flake):**
-- Files: `native/tests/meson.build` (250 ms non-sanitizer slack), frozen `golden_vk.cc` / `golden/vk.txt`
-- Why fragile: native-verify run 40432973419 (docs-only commit 4d46d70) failed with `GOLDEN mismatch scenario=vk-gpu-timeout line=13` on macos-15. At least four code-identical runs passed. This is the T-12-11 class, tracked in `12-SECURITY.md` Notes c.
-- Safe modification: Make a macOS-only slack argument in meson. Do not edit the goldens without an explicit unfreeze decision. Todo: `.planning/todos/pending/2026-10-27-vk-gpu-timeout-golden-flake-macos.md`.
+**Stream bridge shutdown ordering:**
+- Files: `packages/mpv_kit/lib/src/core/stream_bridge.dart:237-256,278-291`, `packages/mpv_kit/lib/src/core/mpv.dart:257-302`
+- Why fragile: Correctness depends on the exact dispose order — null the wakeup callback while the handle is alive, `shutdown()` every bridge (unblocking mpv threads waiting on Dart futures), then `mpv_terminate_destroy`, and only then close the `NativeCallable`s (`mpv.dart:272-287`). The claim protocol (`_b.begin(request)`, `stream_bridge.dart:280`) keeps the read buffer valid until completion; reordering any step is a use-after-free or a hang.
+- Safe modification: Preserve the documented order; rely on `packages/mpv_kit/test/stream_bridge_test.dart` and `failure_injection_test.dart` after any change.
 
-**Test environment leakage (WR-03):**
-- Files: `native/tests/meson.build:68-163`
-- Why fragile: golden_sw, golden_vk, golden_vk_fallback, both retire-twice goldens and sw_hold_front_test inherit `MPV_KIT_VIDEO_API` from the environment.
-- Safe modification: Set `MPV_KIT_VIDEO_API` to `''` on every renderer `test()` by merging it into `golden_vk_env`.
+**Isolate affinity of `Mpv`:**
+- Files: `packages/mpv_kit/lib/src/core/mpv.dart:26-31,744-747`
+- Why fragile: The wakeup callback is a `NativeCallable.listener` bound to the creating isolate (`mpv.dart:29`); events never arrive on another isolate, and concurrent FFI calls from a second isolate are unguarded. Nothing enforces or warns.
+- Safe modification: Document single-isolate ownership in the public API; optionally assert the owning isolate in `_ensureAlive` (`mpv.dart:732-735`).
 
-**Dispose ordering and process-wide library cache:**
-- Files: `packages/mpv_kit/lib/src/ffi/library.dart:30` (static `_bindings`; a later `open(path:)` with a different path is ignored), `packages/mpv_kit/lib/src/player/player.dart` (`addDisposeHook`), `packages/mpv_kit/lib/src/core/stream_bridge.dart`
-- Why fragile: The render context must die before the mpv core. A stream source that never completes stalls mpv's demuxer thread.
-- Safe modification: Keep the controller-before-player order and the protocol shutdown that runs before core destroy.
-
-**Large hand-written files:**
-- Files: `packages/mpv_kit/lib/src/player/player.dart` (936 lines), `packages/mpv_kit_video/src/video_renderer.cc` (858), `packages/mpv_kit/lib/src/ffi/bindings.dart` (858), `packages/mpv_kit/lib/src/core/mpv.dart` (828)
-- Why fragile: Each is above the 800-line guideline. Split them only with minimal, separately revertible changes, because the API is frozen.
+**Windows PATH mutation:**
+- Files: `packages/mpv_kit/lib/src/ffi/library.dart:172-186`
+- Why fragile: `_prependWindowsSearchPath` permanently rewrites the process `PATH` so the bundle's dependency closure (avcodec-62.dll etc.) resolves. Any later `DynamicLibrary.open` in the process can now pick up DLLs from the mpv bundle directory first — a global side effect invisible to callers.
+- Safe modification: Prefer the documented Windows loader flags via a small native shim, or at least scope the mutation to the first `open` (it already skips if the dir is first, `library.dart:180`).
 
 ## Scaling Limits
 
-**One libmpv per process:**
-- Current capacity: One `DynamicLibrary` mapping and client API major 2 only (`library.dart`).
-- Limit: Switching libraries requires a new process.
-- Scaling path: Not planned (by design).
+**Single libmpv per process:**
+- Current capacity: `MpvLibrary.open` caches one binding set forever (`packages/mpv_kit/lib/src/ffi/library.dart:89-100`); one library copy, many clients via `Mpv.createClient` (`mpv.dart:221-239`, children disposed recursively at `mpv.dart:263-270`).
+- Limit: An explicitly requested different libmpv path is ignored after the first load (logged only, `library.dart:91-99`); two differently-built cores in one process are impossible.
+- Scaling path: Process isolation per player; out of current scope.
 
-**Multiple controllers per process:**
-- Current capacity: The first controller works. A second one shows the first-frame stall described under Known Bugs.
-- Limit: Unverified beyond one controller.
-- Scaling path: Diagnosis todo above.
+**Bundle cache growth per checkout:**
+- Current capacity: Each pin bump leaves archive + extraction in the shared output dir (~200 MB accumulated over dev.1–dev.4, per the comment at `packages/mpv_kit_libs/lib/src/bundle.dart:213-221`).
+- Limit: Mitigated — `pruneStaleBundles` deletes other release-tag dirs after a successful install (`bundle.dart:221-236`), best-effort on Windows file locks.
 
 ## Dependencies at Risk
 
-**Patched vendored mpv (`native/mpv/`, third-party):**
-- Risk: Seven downstream patches totalling 2,259 file lines (`native/patches/` 0001–0004, 0006, 0007, 0012; 0005 is merged into 0004 and 0008–0010 were upstreamed). The largest are 0004 gpu-next/renderer report (771 lines), 0001 Vulkan render backend (575) and 0006 asynchronous stream bridge (439).
-- Impact: Every rebase means hand-rebasing the render API hunks. Drift breaks the byte-identical provenance gate (`tools/check_patches.sh`, `patch-drift` job).
-- Migration plan: Upstream the patches as tracked in `native/patches/UPSTREAM.md`. Drop backports once the base moves past them.
+**Upstream mpv moving target:**
+- Risk: Vendor tracks master snapshots (currently `v0.42.0-228`, client API 2.7; `native/patches/UPSTREAM.md`). Upstream already absorbed much of patch 0004 (gpu-next render backend) and will shift APIs again at 0.43.0 (`MPV_RENDER_PARAM_RENDERER` replaced the retired `MPV_RENDER_PARAM_VULKAN_RENDERER`, `packages/mpv_kit/lib/src/ffi/bindings.dart:214-217`).
+- Impact: Each vendor bump requires a patch rebase + bundle re-release + pin bump; drift is caught (not silent) by the provenance gate and the ABI audit.
+- Migration plan: Keep patch count minimal and continue upstreaming (0004 shrank significantly in the 2026-11-24 rebase per `UPSTREAM.md`).
 
-**Pinned native stack:**
-- Risk: FFmpeg 8.1.3, libplacebo 7.360.1, MoltenVK 1.4.2 and others are pinned in `native/build/deps.sh` and `ffmpeg.sh`. Security updates need a manual bump and release. The macOS bundle needs macOS 15 although the documented floor is 12.
-- Migration plan: Bump the pins periodically and re-run the release workflow.
-
-**Unstable docs link (UI-W2):**
-- Files: `packages/mpv_kit_video/README.md:68` links to `blob/main/docs/adr/0004-render-backend-reporting.md`. The link is dead on pub.dev until the merge and moves with `main` afterwards.
-- Fix: Pin it to a tag, or put the grammar inline.
+**Flutter version coupling:**
+- Risk: CI pins Flutter 3.50.0 (`.github/workflows/flutter-plugin.yml:17`), pubspec requires >=3.38.0 (`packages/mpv_kit_video/pubspec.yaml:15`), and code comments hard-code Flutter-internal behavior (`external_texture_d3d.cc:84-115` at 3.47.8, cited at `mpv_kit_video_plugin.cpp:73-85`) plus Flutter bug #158721 (`video_controller.dart:194-196`). Engine updates can silently change the texture release-callback contract the D3D11 route depends on.
+- Impact: A Flutter upgrade may break compositor pickup assumptions that only integration tests would catch; the D3D11 exception paths and sync hardening (`d2e5228`, `d8f3009` history) show this area has needed repeated fixes.
 
 ## Missing Critical Features
 
-**No backend contract test harness:**
-- Problem: There is no recording `RenderBackend` injected through `CreateBackend` / `BackendCandidates` (`video_renderer.h` ~:79, :85).
-- Blocks: Safe Phase 14/15 seam work (d3d11/opengl backends).
+**Mobile (Android/iOS) video output:**
+- Problem: `mpv_kit_video` declares only windows/linux/macos (`packages/mpv_kit_video/pubspec.yaml:32-38`); no `android/` or `ios/` directory exists.
+- Blocks: Any Flutter mobile app wanting mpv_kit video. The Dart core (`mpv_kit`) is platform-agnostic FFI and can load a system libmpv, but there is no texture path on mobile.
+
+**Consumer-selectable bundle flavor:**
+- Problem: The build hook cannot choose the LGPL (no-DRM) flavor; it honors only a local user-supplied bundle (`hook/build.dart:50-68`), and releases publish only GPL full (`packages/mpv_kit_libs/README.md:56`).
+- Blocks: Apps that must avoid DRM circumvention libraries or GPL obligations.
 
 ## Test Coverage Gaps
 
-**Phase 12 Nyquist gaps (`12-VALIDATION.md`: nyquist_compliant false):**
-- What's not tested:
-  - RBE-05/03: bind and call order (`native/tests/video_renderer_bind_test.cc` missing).
-  - RBE-07: reason regex on the real plugin (`example/integration_test/backend_reason_test.dart` missing).
-  - RBE-08: `MPV_KIT_VIDEO_API=software` override in CI (`api_override_test.dart` missing).
-  - RBE-04: `tools/constants_audit.sh` and the golden-freeze sha256 check are not in the patch-drift job.
-  - RBE-01: no scheduled 100-round `impeller_smoke_test` cycles job on lavapipe.
-- Files: `.planning/todos/pending/2026-10-27-phase-12-nyquist-validation-gaps.md`, `.github/workflows/native-verify.yml`
-- Risk: Seam regressions and override behaviour can break without CI noticing.
-- Priority: High for RBE-05/03 (before Phase 14), Medium for the rest.
+**Hot-restart / reassemble lifecycle:**
+- What's not tested: Behavior after a Flutter hot restart — Dart statics reset (`MpvLibrary._bindings`, `MpvVideoController._live`/`_handlerInstalled`) while native `instances_` (`mpv_kit_video_plugin.cpp:509`), render threads, mpv cores and registered textures persist; the create-failure path even documents the leak as "lives until process exit" (`video_controller.dart:203-206`). No `NativeFinalizer` exists anywhere in `packages/`.
+- Files: `packages/mpv_kit/lib/src/ffi/library.dart:49`, `packages/mpv_kit_video/lib/src/video_controller.dart:151-153`
+- Risk: During development each hot restart leaks a full native player (thread + GPU device + mpv core + texture).
+- Priority: Medium (dev-only, but it compounds every restart).
 
-**No regression tests for WR-02..WR-06:**
-- What's not tested: UTF-8 reason echo, environment isolation, dispose during upload, `bad_alloc` and thread-start failure.
-- Files: `native/tests/` (new files required; the five frozen files stay byte-identical)
-- Risk: Crashes on rare paths.
+**Cross-isolate use of `Mpv`/`Player`:**
+- What's not tested: Any guard or test for calling the API from a non-owning isolate (events go to the creating isolate via `NativeCallable.listener`, `mpv.dart:29`).
+- Files: `packages/mpv_kit/lib/src/core/mpv.dart:26-31`
+- Risk: Silent absence of events; concurrent FFI from two isolates on one handle.
+- Priority: Low (thread model assumes one isolate).
+
+**Linux/macOS GL route in the main matrix:**
+- What's not tested: The Linux `gl_interop.cc` path has no golden native tests (unlike sw/vk/d3d11 which have `native/tests/` golden suites); coverage relies on the xvfb opengl probe in `flutter-plugin.yml` (workflow lines 29-34) and the separate `macos-route.yml`.
+- Files: `packages/mpv_kit_video/linux/gl_interop.cc`, `packages/mpv_kit_video/linux/opengl_backend.cc`
+- Risk: GL-backend regressions surface late.
 - Priority: Medium.
 
-**Real-GPU behaviour only partly in CI:**
-- What's not tested: The second-controller stall and d05 pixel probe were seen only on local RTX 4060 runs. Hosted CI uses lavapipe or hosted macOS.
-- Risk: GPU-specific regressions.
-- Priority: Medium.
+**Native→Dart event handler shape validation:**
+- What's not tested: Outbound `create` results are strictly validated (STAB-04, `video_controller.dart:196-213`), but the inbound `event` handler casts `args['kind']`/`args['message']` unchecked (`video_controller.dart:310-322`) — a newer native emitting an unexpected shape throws inside the channel handler.
+- Priority: Low.
+
+## API Stability
+
+- Overall: Stable for a 0.1.x series. Exactly one breaking commit in the entire history (`feat(native)!: mpv 0.42.0 ... 0.1.0-dev.10` — binaries, not the Dart API). Recent changes are additive: `MpvResumeOptions` (0.1.6), option tolerance/compat tables (`mpv.dart:79-132`), `MPV_RENDER_PARAM_RENDERER` bindings (`bindings.dart:214-217`).
+- Guardrails: `packages/mpv_kit/test/api_freeze_test.dart` freezes the reflected public surface of `Mpv`/`Player` via `dart:mirrors` against a documented baseline; `api_surface_test.dart` supplements it. `MpvVideoBackend`/`MpvVideoRenderer` are frozen by ADR 0004 (`video_controller.dart:14-20`), with strict protocol validation of native responses (`video_controller.dart:196-213`).
+- Residual churn: `forceSoftware` is `@Deprecated` on `MpvVideoController.create` (`video_controller.dart:174-175`) — its removal would be the next API break. Release cadence is fast (tags `v0.1.0-dev.3` through `v0.1.7` within weeks); consumers should pin tightly.
+
+## Build Fragility Assessment (strong overall)
+
+- CI exists and is layered: `flutter-plugin.yml` (build tier, 3 OS, ANGLE ban audit), `native-verify.yml` (812 lines: patch-drift gate, 6-target matrix audit, ABI audit, render smoke tests), `release.yml` (GPL bundles + SHA256SUMS + MANIFEST verification + corresponding-source archive + packaged-bundle test with the build prefix hidden), `macos-route.yml`. No missing-CI concern.
+- Build scripts are parameterized (`PREFIX` argument: `native/build/build.sh:7`, `deps.sh:14,19`), cross-platform with cygpath handling (`deps.sh:26-27`), pinned+sha256-verified sources (`deps.sh:3`), and contain no hardcoded absolute paths.
+- Remaining fragility: MSYS2-specific workarounds are load-bearing (libtool `pass_all` for WinSock, `deps.sh:39-46`; software-AES fallback for CLANG64/CLANGARM64 assemblers, `deps.sh:347-353`; GNU patch required because `git apply` false-succeeds, `tools/check_patches.sh:12-13`). `release.yml` triggers on any `v*` tag (`release.yml:15-16`) while legacy `v2.0`/`v3.0` doc tags exist — an accidental tag push publishes binaries.
 
 ---
 
-*Concerns audit: 2026-10-27*
+## Top 5 Immediate Actions
+
+1. **Correct the stale license claims**: rewrite `packages/mpv_kit/README.md:85` to state that distributed libmpv builds are GPL-3.0-or-later (pointing to `MPV_KIT_FLAVOR=lgpl` for self-builds), and fix the contradictory "no GPL libraries" comment at `.github/workflows/release.yml:11`. Both contradict `NOTICE`/ADR 0007 and mislead pub.dev consumers about distribution obligations.
+2. **Decide the DRM-library shipping strategy**: publish an LGPL/no-DRM bundle flavor from the release workflow (build support already exists via `MPV_KIT_FLAVOR=lgpl`, `native/build/build.sh`; consumer docs at `packages/mpv_kit_libs/README.md:51-56`), add a CI assertion that the flavor excludes `libdvdcss*`/`libaacs*`/`libbdplus*`, and let the `mpv_kit_libs` build hook select flavor — making libdvdcss opt-in rather than default. Obtain jurisdiction-specific legal counsel before commercial distribution (`NOTICE` legal note).
+3. **Add hot-restart and leak hygiene**: register `NativeFinalizer`s for the mpv handle and native render context (none exist today), and/or a debug-only `reassemble` hook that disposes live controllers; at minimum document the hot-restart leak (`video_controller.dart:203-206`) in the package READMEs.
+4. **Make `PickBackBuffer` fail safe in release builds**: replace `assert(false); return 0;` (`video_renderer.cc:581-582`) with skip-this-frame semantics (return -1 and let `RenderOnce` issue `SkipFrame`), so an invariant violation degrades to a dropped frame instead of writing into a buffer the compositor may be sampling; add a fault test for ring exhaustion on the 8K fallback-ring path.
+5. **Tighten release tag hygiene and pin automation**: scope `release.yml`'s trigger to an unambiguous pattern (e.g. `libs/v*`) or delete the legacy `v2.0`/`v3.0` doc tags, and automate the `bundleTag`/sha256 pin bump into the release pipeline so package 0.1.x releases cannot ship a stale bundle pin (`packages/mpv_kit_libs/lib/src/bundles.dart:16`).
+
+## Research Priority Gaps
+
+- **libdvdcss legal exposure**: Which jurisdictions matter for the project's distribution channels; the status of anti-circumvention rules (DMCA §1201 and equivalents) as applied to player libraries that decrypt CSS; whether player-focused exemptions apply. Artifacts to review: `NOTICE` legal note, `docs/adr/0007-gpl-full-bundle.md`, and the vendored libdvdcss behavior (built from `native/build/deps.sh:393-396`, version 1.6.0).
+- **GPL-3.0 combined-work obligations for Flutter apps**: What "provide its own corresponding source" means for an app that bundles `libmpv-2.dll` and its closure via `mpv_kit_libs` code assets (`packages/mpv_kit_libs/hook/build.dart:30-41`) — full Corresponding Source for the application, or only for the libmpv binary?
+- **Android/iOS feasibility**: libmpv render API over Android OpenGL ES / iOS Metal (mirroring `docs/adr/0005-macos-metal-route.md`); whether the Vulkan `render_vk.h` extension (`native/patches/0001-vo_libmpv-add-vulkan-render-backend.patch`) can target Android's Vulkan.
+- **CVE monitoring process for pinned dependencies**: FFmpeg 8.1.3, libcurl, mbedTLS, libxml2, libgcrypt 1.12.4, libplacebo 7.387, shaderc/SPIRV-Tools (pins in `native/build/deps.sh`) — no documented advisory-tracking or rebuild-and-repin runbook exists.
+- **Upstreaming the remaining patches**: 0001/0002/0003/0006/0007/0008/0012 are mpv_kit-only (`native/patches/UPSTREAM.md` table); assess which (e.g. 0003 persistent shader cache, 0006 async stream bridge) upstream would accept, to shrink the perpetual rebase burden.
+- **Flutter texture-callback contract stability**: The D3D11 pickup/release instrumentation hard-codes Flutter 3.47.8 engine behavior (`mpv_kit_video_plugin.cpp:73-85`); research whether the engine exposes a stable contract for external-texture release callbacks before the next CI-pinned Flutter upgrade (3.50.0, `.github/workflows/flutter-plugin.yml:17`).
+
+---
+
+*Concerns audit: 2026-11-29*
