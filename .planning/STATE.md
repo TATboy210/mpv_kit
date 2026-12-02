@@ -5,11 +5,11 @@ milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
 current_phase: 28
 current_phase_name: LEGAL 合规与发布
 status: planning
-stopped_at: Phase 27 complete, ready to plan Phase 28
-last_updated: "2026-12-02T15:19:57.220Z"
+stopped_at: Phase 28 context gathered
+last_updated: "2026-12-02T16:44:44.762Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 27 complete, transitioned to Phase 28
-state_head: 27c16c8983995f058a334acfa65139d6d3ffe674
+state_head: b305e8c62e86e94fec4f62d6d3bd29e6e77ec7be
 progress:
   total_phases: 8
   completed_phases: 5
@@ -412,9 +412,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T14:53:06.691Z
-Stopped at: Phase 27 complete, ready to plan Phase 28
-Resume file: None
+Last session: 2026-12-02T16:44:43.576Z
+Stopped at: Phase 28 context gathered
+Resume file: .planning/phases/28-legal/28-CONTEXT.md
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
