@@ -351,12 +351,12 @@ Plans:
 
 **阶段注意**: 不做「可复现重建/字节比对 mpv-winbuild 二进制」（研究判死的死路，禁止作为 plan 条目）；Ghidra 只作最后手段（剥离的 121 MB 静态 MinGW 二进制会产出数天噪声）。
 
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 
 Plans:
 **Wave 1**
 - [x] 27-01-PLAN.md — Tracer：RESZ-02 溯源验证链（Tier 1–4 上游 describe/配方 pin/GHA 日志/本地 .7z/attestation + 廉价静态 PE/字符串 + 4h 硬顶 Ghidra 12.2 结构比对 → `docs/reverse-engineering/04-resz-smooth-resize-investigation.md` §1–§3）
-- [ ] 27-02-PLAN.md — RESZ-03 阶梯实验设计归档（单变量 A/B 矩阵/REAL-SWITCH S1-S2/Anime4K 关闭态/`autoTuneDemuxer: false` 腿/混合节奏 20 轮/D-02 三档参考线/折入待办 `resize-front` 诊断腿 → `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md`）
+- [x] 27-02-PLAN.md — RESZ-03 阶梯实验设计归档（单变量 A/B 矩阵/REAL-SWITCH S1-S2/Anime4K 关闭态/`autoTuneDemuxer: false` 腿/混合节奏 20 轮/D-02 三档参考线/折入待办 `resize-front` 诊断腿 → `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md`）
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 27-03-PLAN.md — RESZ-04 技术综合与记忆沉淀（报告 §4–§8 架构对比/标注「假说」目录/RESZ-F1 候选方向 + 外部持久记忆 D-04 就地更新 + 全阶段案头卫生/D-06/LEGAL-01 预审门）
@@ -419,7 +419,7 @@ Plans:
 | 24. LCYC 基线重验 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
 | 25. PLIST 播放列表 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
 | 26. A4K Anime4K | v0.1.8 | 5/5 | Complete    | 2026-12-02 |
-| 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 1/3 | In Progress | - |
+| 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 2/3 | In Progress | - |
 | 28. LEGAL 合规与发布 | v0.1.8 | 0/TBD | Not started | - |
 | 29. 死代码与潜伏 bug 清理 | v0.1.8 | 0/TBD | Not started | - |
 | 30. Context7 数据与代码安全性验证 | v0.1.8 | 0/TBD | Not started | - |
