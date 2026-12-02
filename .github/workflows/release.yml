@@ -8,8 +8,8 @@
 #   * Linux bundles are built in Ubuntu 22.04 (glibc 2.35 baseline);
 #   * macOS bundles target macOS 12;
 #   * Windows bundles need Windows 10+ (UCRT).
-# The bundle is audited (no GPL libraries, FFmpeg resolved from our prefix,
-# exported ABI, minimum OS) and the packaged copy itself is tested with the
+# The bundle is audited (FFmpeg resolved from our prefix, exported ABI,
+# minimum OS) and the packaged copy itself is tested with the
 # build prefix hidden before upload. Pushing a v* tag publishes the bundles
 # to a GitHub Release.
 name: release
