@@ -73,9 +73,17 @@ final class Anime4kShaderStore {
   /// Lowercase hex SHA-256 digest of [bytes].
   static String sha256Hex(List<int> bytes) => sha256.convert(bytes).toString();
 
+  static final RegExp _windowsDriveAbs = RegExp(r'^[A-Za-z]:/');
+  static final RegExp _windowsDriveRootOnly = RegExp(r'^[A-Za-z]:$');
+  static final RegExp _windowsUncAbs = RegExp(r'^//[^/]+/[^/]+');
+  static final RegExp _safeAssetName = RegExp(r'^[A-Za-z0-9._-]+$');
+
   /// Per-user cache directory for vendored Anime4K shaders, normalized to
   /// forward slashes with a trailing `/`, or `null` when the environment
-  /// supplies no usable cache root.
+  /// supplies no usable absolute cache root.
+  ///
+  /// Relative paths and mpv `~~` pseudo-paths are rejected (per XDG Base
+  /// Directory spec, a relative `XDG_CACHE_HOME` falls back to `$HOME/.cache`).
   static String? defaultCacheDir({
     @visibleForTesting String? os,
     @visibleForTesting Map<String, String>? environment,
@@ -83,9 +91,11 @@ final class Anime4kShaderStore {
     final env = environment ?? Platform.environment;
     final system = os ?? Platform.operatingSystem;
     final base = switch (system) {
-      'windows' => _nonEmpty(env['LOCALAPPDATA']),
-      'macos' => _join(env['HOME'], 'Library/Caches'),
-      _ => _nonEmpty(env['XDG_CACHE_HOME']) ?? _join(env['HOME'], '.cache'),
+      'windows' => _absoluteBase(env['LOCALAPPDATA'], system),
+      'macos' => _join(_absoluteBase(env['HOME'], system), 'Library/Caches'),
+      _ =>
+        _absoluteBase(env['XDG_CACHE_HOME'], system) ??
+            _join(_absoluteBase(env['HOME'], system), '.cache'),
     };
     if (base == null) return null;
     final normalized = _stripTrailingSlashes(_normalizeSlashes(base));
@@ -117,14 +127,33 @@ final class Anime4kShaderStore {
     return out;
   }
 
-  /// Resolves the normalized cache directory (forward slashes, trailing `/`),
-  /// or `null` when no override was provided and the environment has no base.
+  /// Resolves the normalized cache directory (absolute, forward slashes,
+  /// trailing `/`), or `null` when no override was provided and the environment
+  /// supplies no usable absolute base.
+  ///
+  /// Throws [Anime4kAssetException] if an explicit `cacheDir` override is
+  /// relative, empty, or uses mpv's `~~` config-dir prefix (`config=no`).
   String? resolveCacheDir() {
     final override = _overrideCacheDir;
     if (override != null) {
-      final normalized = _stripTrailingSlashes(_normalizeSlashes(override));
-      if (normalized.isEmpty) return null;
-      return '$normalized/';
+      final system = _os ?? Platform.operatingSystem;
+      final normalized = _normalizeSlashes(override.trim());
+      if (normalized.isEmpty ||
+          normalized.startsWith('~~') ||
+          !_isAbsolutePath(normalized, system)) {
+        throw Anime4kAssetException(
+          'Anime4K cache directory must be an absolute path '
+          '(got: $override)',
+        );
+      }
+      final stripped = _stripTrailingSlashes(normalized);
+      if (stripped.isEmpty ||
+          (system == 'windows' && _windowsDriveRootOnly.hasMatch(stripped))) {
+        throw Anime4kAssetException(
+          'Anime4K cache directory must not be a bare root (got: $override)',
+        );
+      }
+      return '$stripped/';
     }
     return defaultCacheDir(os: _os, environment: _environment);
   }
@@ -179,7 +208,7 @@ final class Anime4kShaderStore {
     final baseDir = _stripTrailingSlashes(cacheDir);
     await Directory(baseDir).create(recursive: true);
 
-    final written = <File>[];
+    final staged = <(File temp, String target)>[];
     final uniqueNames = <String>{};
 
     try {
@@ -210,44 +239,43 @@ final class Anime4kShaderStore {
           data.lengthInBytes,
         );
 
-        final tempFile = File('$targetPath.tmp.$pid.${_tempSeq++}');
-        try {
-          await tempFile.writeAsBytes(bytes, flush: true);
-          await tempFile.rename(targetPath);
-        } on Object {
-          await _deleteQuietly(tempFile);
-          rethrow;
+        final actualMem = sha256Hex(bytes);
+        if (actualMem != expected) {
+          throw Anime4kAssetException(
+            'Bundled shader asset SHA-256 mismatch',
+            fileName: name,
+            expectedSha256: expected,
+            actualSha256: actualMem,
+          );
         }
-        written.add(targetFile);
+
+        final tempFile = File('$targetPath.tmp.$pid.${_tempSeq++}');
+        staged.add((tempFile, targetPath));
+        await tempFile.writeAsBytes(bytes, flush: true);
+
+        // Verify staged bytes on disk BEFORE publishing to targetPath so no
+        // unverified file is ever visible at targetPath.
+        final actualDisk = sha256Hex(await tempFile.readAsBytes());
+        if (actualDisk != expected) {
+          throw Anime4kAssetException(
+            'Staged shader file SHA-256 mismatch',
+            fileName: name,
+            expectedSha256: expected,
+            actualSha256: actualDisk,
+          );
+        }
       }
 
-      // Post-copy verification pass over the full requested chain.
-      for (final name in uniqueNames) {
-        final expected = manifest[name]!;
-        final targetPath = '$baseDir/$name';
-        final targetFile = File(targetPath);
-        if (!await targetFile.exists()) {
-          throw Anime4kAssetException(
-            'Cached shader file missing during verification',
-            fileName: name,
-            expectedSha256: expected,
-          );
-        }
-        final actual = sha256Hex(await targetFile.readAsBytes());
-        if (actual != expected) {
-          throw Anime4kAssetException(
-            'Cached shader file SHA-256 mismatch',
-            fileName: name,
-            expectedSha256: expected,
-            actualSha256: actual,
-          );
-        }
+      for (final (tempFile, targetPath) in staged) {
+        await tempFile.rename(targetPath);
       }
 
       return <String>[for (final name in assetNames) '$baseDir/$name'];
     } on Object {
-      for (final file in written) {
-        await _deleteQuietly(file);
+      // Only remove temp staging files created by this call — never delete
+      // already-published cache files that concurrent callers may be using.
+      for (final (tempFile, _) in staged) {
+        await _deleteQuietly(tempFile);
       }
       rethrow;
     }
@@ -259,7 +287,14 @@ final class Anime4kShaderStore {
   /// When [assetNames] is provided, checks every file in [assetNames].
   /// Otherwise checks every `.glsl` entry declared in `MANIFEST.txt`.
   Future<bool> verifyCached(String dir, {Iterable<String>? assetNames}) async {
-    final baseDir = _stripTrailingSlashes(_normalizeSlashes(dir));
+    final system = _os ?? Platform.operatingSystem;
+    final normalized = _normalizeSlashes(dir.trim());
+    if (normalized.isEmpty ||
+        normalized.startsWith('~~') ||
+        !_isAbsolutePath(normalized, system)) {
+      return false;
+    }
+    final baseDir = _stripTrailingSlashes(normalized);
     if (baseDir.isEmpty) return false;
     final manifest = await loadManifest();
     final targets =
@@ -279,14 +314,37 @@ final class Anime4kShaderStore {
 
   static void _validateAssetName(String name) {
     if (name.isEmpty ||
-        name.contains('/') ||
-        name.contains(r'\') ||
-        name.contains('..')) {
+        name == '.' ||
+        name == '..' ||
+        name.contains('..') ||
+        !_safeAssetName.hasMatch(name)) {
       throw Anime4kAssetException(
         'Invalid Anime4K asset filename',
         fileName: name,
       );
     }
+  }
+
+  static String? _absoluteBase(String? raw, String system) {
+    final trimmed = _nonEmpty(raw?.trim());
+    if (trimmed == null) return null;
+    final normalized = _normalizeSlashes(trimmed);
+    if (!_isAbsolutePath(normalized, system)) return null;
+    final stripped = _stripTrailingSlashes(normalized);
+    if (stripped.isEmpty) return null;
+    if (system == 'windows' && _windowsDriveRootOnly.hasMatch(stripped)) {
+      return null;
+    }
+    return stripped;
+  }
+
+  static bool _isAbsolutePath(String normalized, String system) {
+    if (normalized.isEmpty || normalized.startsWith('~~')) return false;
+    if (system == 'windows') {
+      return _windowsDriveAbs.hasMatch(normalized) ||
+          _windowsUncAbs.hasMatch(normalized);
+    }
+    return normalized.startsWith('/');
   }
 
   static Future<void> _deleteQuietly(File file) async {
