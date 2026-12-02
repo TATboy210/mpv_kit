@@ -53,6 +53,8 @@ final class _FakeChannel {
   String reason;
   List<String> liveShaders;
   Object? throwOnApply;
+  Object? throwOnClear;
+  Object? throwOnRead;
 
   int applyCount = 0;
   int clearCount = 0;
@@ -69,10 +71,20 @@ final class _FakeChannel {
       liveShaders = List<String>.from(paths);
     },
     clearChain: () {
+      final err = throwOnClear;
+      if (err != null) {
+        throw err;
+      }
       clearCount++;
       liveShaders = <String>[];
     },
-    readChain: () => List<String>.from(liveShaders),
+    readChain: () {
+      final err = throwOnRead;
+      if (err != null) {
+        throw err;
+      }
+      return List<String>.from(liveShaders);
+    },
   );
 }
 
@@ -347,13 +359,15 @@ void main() {
         );
       }
 
-      // Explicit invariant: any upscale ratio < 2x never selects secondary modes.
+      // Explicit invariant: any aspect-preserving upscale ratio < 2x never
+      // selects secondary modes (including portrait/letterboxed 1.0x fit).
       const secondaryModes = {Anime4kMode.aa, Anime4kMode.bb, Anime4kMode.ca};
       for (final pair in const [
         (1280, 720, 1920, 1080),
         (1920, 1080, 2560, 1440),
         (1920, 1080, 1920, 1080),
         (1920, 1080, 1280, 720),
+        (400, 1080, 1920, 1080),
       ]) {
         final pick = Anime4kAutoPolicy.select(
           width: pair.$1,
@@ -699,7 +713,221 @@ void main() {
         await stopFuture;
 
         expect(autoTier.isRunning, isFalse);
+        expect(channel.applyCount, 0);
+        expect(channel.clearCount, 0);
         expect(channel.liveShaders, isEmpty);
+      },
+    );
+
+    test(
+      'CR-01: manual disable() after auto apply permanently overrides and next tick never re-enables',
+      () async {
+        final channel = _FakeChannel(
+          reason: 'vulkan (gpu-next) on NVIDIA GeForce RTX 4060',
+        );
+        final facade = Anime4k.forTesting(
+          binding: channel.toBinding(),
+          store: makeStore(),
+        );
+        final autoTier = Anime4kAutoTier.forTesting(
+          facade: facade,
+          videoParamsStream: paramsController.stream,
+        );
+
+        autoTier.start();
+        paramsController.add(const MpvVideoParams(width: 1280, height: 720));
+        await Future<void>.delayed(Duration.zero);
+        await autoTier.idleForTesting;
+        expect(channel.applyCount, 1);
+        expect(channel.liveShaders, isNotEmpty);
+
+        // User manually turns Anime4K off via facade.disable().
+        await facade.disable();
+        expect(channel.liveShaders, isEmpty);
+        expect(channel.clearCount, 1);
+
+        // Next videoParams event must treat empty live chain as override and
+        // never re-enable Anime4K.
+        paramsController.add(const MpvVideoParams(width: 1920, height: 1080));
+        await Future<void>.delayed(Duration.zero);
+        await autoTier.idleForTesting;
+
+        expect(autoTier.isOverridden, isTrue);
+        expect(autoTier.isRunning, isFalse);
+        expect(channel.applyCount, 1);
+        expect(channel.liveShaders, isEmpty);
+
+        // Direct raw clear (bypassing facade) also triggers override.
+        final channel2 = _FakeChannel(
+          reason: 'vulkan (gpu-next) on NVIDIA GeForce RTX 4060',
+        );
+        final facade2 = Anime4k.forTesting(
+          binding: channel2.toBinding(),
+          store: makeStore(),
+        );
+        final autoTier2 = Anime4kAutoTier.forTesting(
+          facade: facade2,
+          videoParamsStream: paramsController.stream,
+        );
+        autoTier2.start();
+        paramsController.add(const MpvVideoParams(width: 1280, height: 720));
+        await Future<void>.delayed(Duration.zero);
+        await autoTier2.idleForTesting;
+        expect(channel2.applyCount, 1);
+
+        // Bypass facade: clear glsl-shaders directly (clearAnime4kChain).
+        channel2.liveShaders = <String>[];
+        paramsController.add(const MpvVideoParams(width: 1920, height: 1080));
+        await Future<void>.delayed(Duration.zero);
+        await autoTier2.idleForTesting;
+
+        expect(autoTier2.isOverridden, isTrue);
+        expect(autoTier2.isRunning, isFalse);
+        expect(channel2.applyCount, 1);
+        expect(channel2.liveShaders, isEmpty);
+      },
+    );
+
+    test(
+      'CR-01: stop() does not restore pre-start manual chain over a manual disable()',
+      () async {
+        final channel = _FakeChannel(
+          reason: 'd3d11 (gpu-next) on Intel(R) Iris(R) Xe Graphics',
+        );
+        final facade = Anime4k.forTesting(
+          binding: channel.toBinding(),
+          store: makeStore(),
+        );
+
+        await facade.enable(Anime4kMode.b, variant: Anime4kVariant.hq);
+        final autoTier = Anime4kAutoTier.forTesting(
+          facade: facade,
+          videoParamsStream: paramsController.stream,
+        );
+
+        autoTier.start();
+        paramsController.add(const MpvVideoParams(width: 1280, height: 720));
+        await Future<void>.delayed(Duration.zero);
+        await autoTier.idleForTesting;
+        expect(facade.status().activeMode, Anime4kMode.a);
+
+        // User manually clears shaders, then stops auto tier.
+        channel.liveShaders = <String>[];
+        await autoTier.stop();
+
+        expect(autoTier.isOverridden, isTrue);
+        expect(channel.liveShaders, isEmpty);
+      },
+    );
+
+    test(
+      'CR-02: concurrent manual write during ensureAll is preserved and marks auto overridden',
+      () async {
+        final loadStarted = Completer<void>();
+        final loadGate = Completer<void>();
+        final channel = _FakeChannel(
+          reason: 'vulkan (gpu-next) on NVIDIA GeForce RTX 4060',
+        );
+        final store = makeStore(
+          onLoad: (key) async {
+            if (key.endsWith('Anime4K_Restore_CNN_VL.glsl') &&
+                !loadStarted.isCompleted) {
+              loadStarted.complete();
+              await loadGate.future;
+            }
+          },
+        );
+        final facade = Anime4k.forTesting(
+          binding: channel.toBinding(),
+          store: store,
+        );
+        final autoTier = Anime4kAutoTier.forTesting(
+          facade: facade,
+          videoParamsStream: paramsController.stream,
+        );
+
+        autoTier.start();
+        paramsController.add(const MpvVideoParams(width: 1280, height: 720));
+        await loadStarted.future;
+
+        // While auto-tier is suspended inside ensureAll, user manually enables
+        // Mode C Fast (which does not use Restore_CNN_VL).
+        final manualC = await facade.enable(Anime4kMode.c);
+        expect(channel.applyCount, 1);
+
+        // Resume auto-tier's ensureAll; it must re-check post-await state,
+        // detect override, and NOT overwrite Mode C.
+        loadGate.complete();
+        await autoTier.idleForTesting;
+
+        expect(autoTier.isOverridden, isTrue);
+        expect(autoTier.isRunning, isFalse);
+        expect(channel.applyCount, 1);
+        expect(facade.status(), manualC);
+      },
+    );
+
+    test(
+      'WR-04: stop() catches MpvException during rollback and still resets state in finally',
+      () async {
+        final channel = _FakeChannel(
+          reason: 'vulkan (gpu-next) on NVIDIA GeForce RTX 4060',
+        );
+        final facade = Anime4k.forTesting(
+          binding: channel.toBinding(),
+          store: makeStore(),
+        );
+        final autoTier = Anime4kAutoTier.forTesting(
+          facade: facade,
+          videoParamsStream: paramsController.stream,
+        );
+
+        autoTier.start();
+        paramsController.add(const MpvVideoParams(width: 1280, height: 720));
+        await Future<void>.delayed(Duration.zero);
+        await autoTier.idleForTesting;
+        expect(autoTier.lastAppliedTier, (Anime4kMode.a, Anime4kVariant.hq));
+
+        channel.throwOnClear = const MpvException(
+          -11,
+          'property error',
+          operation: 'set_property(glsl-shaders)',
+        );
+
+        await autoTier.stop();
+        expect(autoTier.isRunning, isFalse);
+        expect(autoTier.lastAppliedTier, isNull);
+      },
+    );
+
+    test(
+      'WR-04/WR-05: stop(rollback: false) stops cleanly without intermediate rollback write',
+      () async {
+        final channel = _FakeChannel(
+          reason: 'd3d11 (gpu-next) on Intel(R) Iris(R) Xe Graphics',
+        );
+        final facade = Anime4k.forTesting(
+          binding: channel.toBinding(),
+          store: makeStore(),
+        );
+        await facade.enable(Anime4kMode.c, variant: Anime4kVariant.hq);
+        expect(channel.applyCount, 1);
+
+        final autoTier = Anime4kAutoTier.forTesting(
+          facade: facade,
+          videoParamsStream: paramsController.stream,
+        );
+        autoTier.start();
+        paramsController.add(const MpvVideoParams(width: 1280, height: 720));
+        await Future<void>.delayed(Duration.zero);
+        await autoTier.idleForTesting;
+        expect(channel.applyCount, 2);
+
+        // Panel manual takeover stops without restoring Mode C first.
+        await autoTier.stop(rollback: false);
+        expect(autoTier.isRunning, isFalse);
+        expect(channel.applyCount, 2);
+        expect(channel.clearCount, 0);
       },
     );
   });

@@ -9,12 +9,10 @@
 library;
 
 import 'dart:async';
-import 'dart:math' show min;
 
 import 'package:flutter/foundation.dart';
 import 'package:mpv_kit/mpv_kit.dart';
 
-import '../backend_api.dart';
 import '../video_controller.dart';
 import 'shader_store.dart';
 
@@ -172,6 +170,13 @@ final class Anime4k {
   final Anime4kBinding _binding;
   final Anime4kShaderStore _store;
 
+  /// Monotonically incremented on every manual [enable] / [disable] invocation.
+  ///
+  /// Used both to drop superseded async [enable] calls after `ensureAll` and to
+  /// let [Anime4kAutoTier] observe manual facade calls even across empty states
+  /// or async disk-unpack boundaries.
+  int _opSeq = 0;
+
   /// Enables [mode] with [variant] (defaults to [Anime4kVariant.fast], D-02).
   ///
   /// On software or unknown renderers, returns an unsupported [Anime4kStatus]
@@ -179,11 +184,14 @@ final class Anime4k {
   ///
   /// Propagates [Anime4kAssetException] if asset verification fails (before
   /// any property write) and throws [Anime4kApplyException] if live read-back
-  /// does not match the applied chain.
+  /// does not match the applied chain. If a newer [enable] or [disable] call
+  /// supersedes this one while assets are being unpacked, this call aborts
+  /// without overwriting the newer state and returns the current [status].
   Future<Anime4kStatus> enable(
     Anime4kMode mode, {
     Anime4kVariant variant = Anime4kVariant.fast,
   }) async {
+    final seq = ++_opSeq;
     final decision = _evaluateGate();
     if (!decision.supported) {
       return Anime4kStatus(supported: false, message: decision.reason);
@@ -191,6 +199,16 @@ final class Anime4k {
 
     final fileNames = Anime4kChain.forMode(mode, variant);
     final paths = await _store.ensureAll(fileNames);
+
+    // Abort if superseded by a newer enable()/disable() while awaiting I/O.
+    if (_opSeq != seq) {
+      return status();
+    }
+    final postDecision = _evaluateGate();
+    if (!postDecision.supported) {
+      return Anime4kStatus(supported: false, message: postDecision.reason);
+    }
+
     _binding.applyChain(paths);
 
     final live = _binding.readChain();
@@ -216,6 +234,7 @@ final class Anime4k {
   /// On software or unknown renderers, returns an unsupported [Anime4kStatus]
   /// without writing `glsl-shaders`.
   Future<Anime4kStatus> disable() async {
+    ++_opSeq;
     final decision = _evaluateGate();
     if (!decision.supported) {
       return Anime4kStatus(supported: false, message: decision.reason);
@@ -262,16 +281,7 @@ final class Anime4k {
   static Anime4kGateDecision _evaluateGateValues(
     String reason,
     MpvVideoBackend backend,
-  ) {
-    // Evaluate both independent signals: frozen enum and ADR 0004 first token
-    // via backendApiName, then delegate to Anime4kGate.resolve so empty or
-    // unknown reasons are rejected without guessing (STAB-04).
-    if (backend == MpvVideoBackend.software ||
-        backendApiName(reason, backend.name) == 'software') {
-      return Anime4kGate.resolve(reason, MpvVideoBackend.software.name);
-    }
-    return Anime4kGate.resolve(reason, backend.name);
-  }
+  ) => Anime4kGate.resolve(reason, backend.name);
 
   static List<String> _readLiveShaders(Player player) {
     final raw = player.mpv.tryGetProperty('glsl-shaders');
@@ -335,8 +345,8 @@ final class Anime4k {
 ///    - Unrecognised / empty device name → [Anime4kVariant.fast] (conservative).
 /// 4. **Secondary-mode gate (`< 2x` upscale ratio)**: secondary modes
 ///    ([Anime4kMode.aa], [Anime4kMode.bb], [Anime4kMode.ca]) are never selected
-///    when target dimensions are unknown or when the short-edge upscale ratio
-///    `min(targetW, targetH) / min(width, height) < 2.0`. Even at `>= 2x`,
+///    when target dimensions are unknown or when the aspect-preserving fit
+///    scale `min(targetW / width, targetH / height) < 2.0`. Even at `>= 2x`,
 ///    only discrete GPUs ([Anime4kVariant.hq]) opt into [Anime4kMode.aa];
 ///    integrated/unknown GPUs remain on primary [Anime4kMode.a] +
 ///    [Anime4kVariant.fast].
@@ -406,15 +416,14 @@ abstract final class Anime4kAutoPolicy {
     final variant = classifyVariant(deviceHint);
 
     // Secondary modes only qualify when both target dimensions are known,
-    // short-edge upscale ratio is >= 2x, and the GPU is discrete (hq).
+    // the aspect-preserving fit scale is >= 2x on both axes, and the GPU is
+    // discrete (hq).
     if (variant == Anime4kVariant.hq &&
         targetWidth != null &&
         targetHeight != null &&
         targetWidth > 0 &&
         targetHeight > 0) {
-      final srcShort = min(width, height);
-      final dstShort = min(targetWidth, targetHeight);
-      if (dstShort >= srcShort * 2) {
+      if (targetWidth >= width * 2 && targetHeight >= height * 2) {
         return (Anime4kMode.aa, variant);
       }
     }
@@ -524,6 +533,7 @@ final class Anime4kAutoTier {
   bool _hasPendingParams = false;
 
   int _generation = 0;
+  int _lastFacadeOpSeq = 0;
   bool _running = false;
   bool _overridden = false;
 
@@ -557,6 +567,7 @@ final class Anime4kAutoTier {
     if (_running || _overridden) return;
     _running = true;
     _generation++;
+    _lastFacadeOpSeq = _facade._opSeq;
     _lastAppliedChain = null;
     _lastAppliedTier = null;
     _lastHandledParams = null;
@@ -585,59 +596,74 @@ final class Anime4kAutoTier {
     }
   }
 
-  /// Stops automatic tier selection and independently rolls back `glsl-shaders`
-  /// to the pre-[start] manual chain snapshot (or clears it when empty).
+  /// Stops automatic tier selection and, when [rollback] is `true` (default),
+  /// independently restores `glsl-shaders` to the pre-[start] manual chain
+  /// snapshot (or clears it when empty).
+  ///
+  /// Pass `rollback: false` when immediately following up with an explicit
+  /// manual [Anime4k.enable] or [Anime4k.disable] call to avoid an
+  /// intermediate rollback write.
   ///
   /// If an external user override took control ([isOverridden] or observed on
-  /// live read-back), the user's manual chain is left untouched.
-  Future<void> stop() async {
+  /// live read-back — including a manual `disable()`/`clearAnime4kChain()`),
+  /// the user's manual state is left untouched.
+  Future<void> stop({bool rollback = true}) async {
     final wasRunning = _running;
     _running = false;
     _generation++;
     _hasPendingParams = false;
     _pendingParams = null;
 
-    await _cancelSubscription();
+    try {
+      await _cancelSubscription();
 
-    final inflight = _inFlightTick;
-    if (inflight != null) {
-      try {
-        await inflight;
-      } on Object {
-        // Benign swallow: tick failure must not block rollback.
-      }
-    }
-
-    if (wasRunning && !_overridden) {
-      final decision = _gateResolver();
-      if (decision.supported) {
+      final inflight = _inFlightTick;
+      if (inflight != null) {
         try {
-          final live = _readChain();
-          final last = _lastAppliedChain;
-          final externallyModified =
-              live.isNotEmpty &&
-              !(last == null
-                  ? listEquals(live, _manualSnapshot)
-                  : listEquals(live, last));
-          if (externallyModified) {
-            _overridden = true;
-          } else if (_manualSnapshot.isEmpty) {
-            if (live.isNotEmpty) {
-              _clearChain();
-            }
-          } else if (!listEquals(live, _manualSnapshot)) {
-            _applyChain(_manualSnapshot);
-          }
-        } on StateError {
-          // Player disposed before stop(): nothing left to roll back.
+          await inflight;
+        } on Object {
+          // Benign swallow: tick failure must not block rollback.
         }
       }
-    }
 
-    _lastAppliedTier = null;
-    _lastAppliedChain = null;
-    _lastHandledParams = null;
-    _manualSnapshot = const <String>[];
+      if (rollback && wasRunning && !_overridden) {
+        final decision = _gateResolver();
+        if (decision.supported) {
+          try {
+            final live = _readChain();
+            final expected = _lastAppliedChain ?? _manualSnapshot;
+            final externallyModified =
+                _facade._opSeq != _lastFacadeOpSeq ||
+                !listEquals(live, expected);
+            if (externallyModified) {
+              _overridden = true;
+            } else if (_manualSnapshot.isEmpty) {
+              if (live.isNotEmpty) {
+                _clearChain();
+              }
+            } else if (!listEquals(live, _manualSnapshot)) {
+              _applyChain(_manualSnapshot);
+            }
+          } on StateError {
+            // Player disposed before stop(): nothing left to roll back.
+          } on MpvException {
+            // libmpv rejected rollback read/write during teardown.
+          }
+        }
+      }
+    } finally {
+      _lastAppliedTier = null;
+      _lastAppliedChain = null;
+      _lastHandledParams = null;
+      _manualSnapshot = const <String>[];
+    }
+  }
+
+  void _markOverridden() {
+    _overridden = true;
+    _running = false;
+    _generation++;
+    unawaited(_cancelSubscription());
   }
 
   void _enqueueTick(MpvVideoParams? params) {
@@ -673,6 +699,8 @@ final class Anime4kAutoTier {
 
   Future<void> _runSingleTick(MpvVideoParams? params, int gen) async {
     try {
+      if (!_running || _overridden || _generation != gen) return;
+
       final decision = _gateResolver();
       if (!decision.supported) {
         _advisoryStatus = Anime4kStatus(
@@ -683,21 +711,15 @@ final class Anime4kAutoTier {
       }
       _advisoryStatus = null;
 
-      // Override detection (mirrors Player._autoTuneDemuxer): if live
-      // glsl-shaders is non-empty and matches neither our last applied chain
-      // nor the pre-start manual snapshot (before our first write), external
-      // code took manual control — disable automation permanently.
+      // Override detection (mirrors Player._autoTuneDemuxer): compare live
+      // glsl-shaders strictly against the expected baseline (last auto chain,
+      // or pre-start manual snapshot before first auto write). Also detect any
+      // direct manual facade.enable()/disable() call via _facade._opSeq so
+      // manual clearing (live == []) permanently disables automation.
       final live = _readChain();
-      final last = _lastAppliedChain;
-      final matchesBaseline =
-          live.isEmpty ||
-          (last == null && listEquals(live, _manualSnapshot)) ||
-          (last != null && listEquals(live, last));
-      if (!matchesBaseline) {
-        _overridden = true;
-        _running = false;
-        _generation++;
-        unawaited(_cancelSubscription());
+      final expected = _lastAppliedChain ?? _manualSnapshot;
+      if (_facade._opSeq != _lastFacadeOpSeq || !listEquals(live, expected)) {
+        _markOverridden();
         return;
       }
 
@@ -717,10 +739,14 @@ final class Anime4kAutoTier {
 
       if (selection == null) {
         if (live.isNotEmpty) {
-          final status = await _facade.disable();
-          if (!status.supported) {
-            _advisoryStatus = status;
-            return;
+          _clearChain();
+          final verified = _readChain();
+          if (verified.isNotEmpty) {
+            throw Anime4kApplyException(
+              'glsl-shaders read-back non-empty after auto-tier disable',
+              expectedPaths: const <String>[],
+              actualPaths: verified,
+            );
           }
         }
         _lastAppliedTier = null;
@@ -737,18 +763,44 @@ final class Anime4kAutoTier {
         return;
       }
 
-      final status = await _facade.enable(mode, variant: variant);
-      if (!status.supported) {
-        _advisoryStatus = status;
+      // Unpack/verify assets asynchronously BEFORE touching glsl-shaders, then
+      // re-validate lifecycle generation, gate, and live baseline synchronously
+      // so concurrent manual writes or stop() races are never clobbered.
+      final fileNames = Anime4kChain.forMode(mode, variant);
+      final paths = await _facade._store.ensureAll(fileNames);
+
+      if (!_running || _overridden || _generation != gen) return;
+
+      final postDecision = _gateResolver();
+      if (!postDecision.supported) {
+        _advisoryStatus = Anime4kStatus(
+          supported: false,
+          message: postDecision.reason,
+        );
         return;
       }
-      // Record applied chain even if stop() raced during enable(), so stop()'s
-      // rollback recognises this write as auto-tier's own and restores cleanly.
-      _lastAppliedTier = selection;
-      _lastAppliedChain = status.chainPaths;
-      if (_generation == gen) {
-        _lastHandledParams = paramsKey;
+
+      final liveAfterAwait = _readChain();
+      final expectedAfterAwait = _lastAppliedChain ?? _manualSnapshot;
+      if (_facade._opSeq != _lastFacadeOpSeq ||
+          !listEquals(liveAfterAwait, expectedAfterAwait)) {
+        _markOverridden();
+        return;
       }
+
+      _applyChain(paths);
+      final verified = _readChain();
+      if (!listEquals(verified, paths)) {
+        throw Anime4kApplyException(
+          'glsl-shaders read-back mismatch after applying '
+          '${mode.name}/${variant.name}',
+          expectedPaths: paths,
+          actualPaths: verified,
+        );
+      }
+      _lastAppliedTier = selection;
+      _lastAppliedChain = List<String>.unmodifiable(verified);
+      _lastHandledParams = paramsKey;
     } on Object {
       // 调参失败（如 dispose 竞态）只跳过本次 tick；下一次事件再试。
     }
