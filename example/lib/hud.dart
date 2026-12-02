@@ -119,7 +119,9 @@ final class HudSnapshot {
             final s = Anime4k(player, controller).status();
             if (!s.supported) return 'unsupported';
             final mode = s.activeMode;
-            if (mode == null) return 'off';
+            if (mode == null) {
+              return s.isActive ? 'custom(${s.chainPaths.length})' : 'off';
+            }
             return '${mode.name}/${(s.activeVariant ?? Anime4kVariant.fast).name}';
           } on Object {
             return null;

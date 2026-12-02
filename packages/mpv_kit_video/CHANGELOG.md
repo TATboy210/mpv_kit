@@ -31,7 +31,7 @@
   - Local RTX 4060 matrix (`example/integration_test/anime4k_matrix_test.dart`):
     `vulkan (gpu-next)` 12/12 chains (14/14 shaders, 334 `vo-passes`, 122 hook
     pass logs, 14 `Loaded user shader:` logs, ~30 fps, `gpu-shader-cache-dir`
-    populated with 699 files at `C:\Users\35490\AppData\Local/mpv_kit/shader-cache`);
+    populated with 699 files at `%LOCALAPPDATA%/mpv_kit/shader-cache`);
     `d3d11 (gpu)` 12/12 chains (14/14 shaders, 334 `vo-passes`, 123 shader cache
     logs, ~30 fps, cache populated); `software` gate leg 12/12 chains rejected
     with typed unsupported (`software renderer does not support GLSL shaders`)
