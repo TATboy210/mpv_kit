@@ -27,6 +27,39 @@
   Verified end-to-end on Windows (RTX 4060, `vulkan (gpu-next)`): 6/6 Mode A
   Fast shaders loaded at 60 fps with `gpu-shader-cache-dir` populated and empty
   read-back after disable.
+- Verified (`A4K-04` matrix & RTX 4060 4K HEVC zero-copy + Mode A Fast):
+  - Local RTX 4060 matrix (`example/integration_test/anime4k_matrix_test.dart`):
+    `vulkan (gpu-next)` 12/12 chains (14/14 shaders, 334 `vo-passes`, 122 hook
+    pass logs, 14 `Loaded user shader:` logs, ~30 fps, `gpu-shader-cache-dir`
+    populated with 699 files at `C:\Users\35490\AppData\Local/mpv_kit/shader-cache`);
+    `d3d11 (gpu)` 12/12 chains (14/14 shaders, 334 `vo-passes`, 123 shader cache
+    logs, ~30 fps, cache populated); `software` gate leg 12/12 chains rejected
+    with typed unsupported (`software renderer does not support GLSL shaders`)
+    and `glsl-shaders` untouched.
+  - Hosted CI (`native-verify.yml` run `46702119232` on `352606d99f6502cef250893b646b2eff6e10a8b6`):
+    wired three Linux A4K steps (`lavapipe vulkan gpu-next`, `llvmpipe opengl gpu`,
+    `software`); 9/11 jobs succeeded (`sanitizers`, `patch-drift`, `hwdec-samples`,
+    `flutter-video-coverage`, `windows` x64/arm64, `linux` x64/arm64,
+    `macos-15-intel`), while `macos (macos-15)` build job (`142838220726`) was
+    infra-cancelled with `runner_name=""` and `steps=0` (GAP-H2 recurrence),
+    skipping the dependent `integration-test` job (including the three Linux A4K
+    steps — recorded as open infra-pending gap, retries stopped per escalation rule).
+  - Local RTX 4060 4K 10-bit HEVC zero-copy + Anime4K Mode A Fast 60 s window
+    (`example/integration_test/anime4k_hwdec_test.dart`, `hevc-10bit-2160p.mp4`
+    at native 30 fps cadence with `loop-file=inf` and explicit empty
+    `gpu-shader-cache-dir`, `a4k-hwdec-run-1`):
+    - `d3d11 (gpu)` + `d3d11va` (`pixelformat=d3d11`, `hwPixelformat=p010`,
+      zero-copy verified at `first-frame` and `end`): `avgFps=30.0`,
+      `measuredAvgFrameMs=33.33` (vs 16 ms 60 fps ref, `frameBudgetExceeded=true`),
+      `frameDrops=0`, `decoderDrops=0`, `voDelayed=0`, `coldHitchMs=1485`,
+      `hotHitchMs=127`, explicit cache dir `.../a4k_hwdec_d3d11_cf2eafbb/shader-cache`
+      (`20` files).
+    - `vulkan (gpu-next)` + `vulkan` (`pixelformat=vulkan`, `hwPixelformat=p010`,
+      zero-copy verified at `first-frame` and `end`): `avgFps=30.0`,
+      `measuredAvgFrameMs=33.33` (vs 16 ms 60 fps ref, `frameBudgetExceeded=true`),
+      `frameDrops=0`, `decoderDrops=0`, `voDelayed=0`, `coldHitchMs=384`,
+      `hotHitchMs=60`, explicit cache dir `.../a4k_hwdec_vulkan_b33c997e/shader-cache`
+      (`51` files).
 - Added (dependency): `crypto: ^3.0.8` in `mpv_kit_video` for runtime SHA-256
   manifest verification (`mpv_kit_libs`'s `bundle.dart` helper is build-hook
   internal and not exported).
