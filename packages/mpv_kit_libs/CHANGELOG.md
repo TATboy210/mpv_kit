@@ -1,3 +1,10 @@
+## 0.1.8
+
+- Version aligned with `mpv_kit` and `mpv_kit_video` 0.1.8; pinned to the
+  `v0.1.8` GitHub Release bundles built from the official mpv 0.42.0
+  GPL-3.0-or-later full base (client API 2.6, FFmpeg 8.1.3, 0.42-era Vulkan /
+  D3D11 / OpenGL render patches).
+
 ## 0.1.7
 
 - Version aligned with `mpv_kit_video` 0.1.7 (no code change in this package).
