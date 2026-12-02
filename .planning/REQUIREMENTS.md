@@ -46,7 +46,7 @@
 ### RESZ 平滑分辨率切换调查（只调查，不实现）
 
 - [x] **RESZ-01**: 证据抢救（**里程碑第一批工作，时间盒**）：zhongfly/mpv-winbuild GitHub Actions run `37941083740` 日志（~2027-01 过期）、构建配方 pin、mpv.exe 二进制自报信息（SHA256 `b9eef8b7…99e8`，内嵌 v0.41.0-1113-gfd9265a90）归档到 `.planning/research/resz-evidence/`
-- [ ] **RESZ-02**: 溯源验证链：上游 commit `fd9265a905` describe 核对 + 仓库配方 pin + 运行日志交叉验证 + Ghidra（`D:\ghidra_12.2_PUBLIC`）结构比对；产出"对应开源仓库"的验证结论（含不确定性限定）
+- [x] **RESZ-02**: 溯源验证链：上游 commit `fd9265a905` describe 核对 + 仓库配方 pin + 运行日志交叉验证 + Ghidra（`D:\ghidra_12.2_PUBLIC`）结构比对；产出"对应开源仓库"的验证结论（含不确定性限定）
 - [ ] **RESZ-03**: A/B 帧时间阶梯实验**设计归档**（2026-12-02 用户决定实测移出 Phase 27，执行归入 RESZ-F1）：阶梯设计文档落盘为 RESZ-F1 输入——版本列对照（预构建 mpv.exe / mpv_kit 新基线）、REAL-SWITCH 场景（不同分辨率视频来回切换）、Anime4K 关闭态、混合节奏（自动 20 轮 + 手动体感）、量化两条路径（原生窗口 vs Flutter 纹理环）帧时间差的三档判级参考线
 - [ ] **RESZ-04**: 技术细节系统性沉淀持久记忆 + 调查报告（成因假说、证据、修复方向建议）；**实现延后到未来专门工程计划**
 
@@ -113,7 +113,7 @@
 | A4K-03 | Phase 26 | Complete |
 | A4K-04 | Phase 26 | Complete |
 | A4K-05 | Phase 26 | Complete |
-| RESZ-02 | Phase 27 | Pending |
+| RESZ-02 | Phase 27 | Complete |
 | RESZ-03 | Phase 27 | Pending |
 | RESZ-04 | Phase 27 | Pending |
 | LEGAL-01 | Phase 28 | Pending |
