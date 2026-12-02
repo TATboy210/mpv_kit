@@ -197,5 +197,4 @@ drains the event queue without blocking.
 
 ## License
 
-MIT. libmpv itself is LGPL-2.1-or-later in the builds distributed by
-mpv_kit; see the [repository](https://github.com/TATboy210/mpv_kit).
+MIT for the Dart packages; prebuilt libmpv binaries distributed by mpv_kit are GPL-3.0-or-later — see [NOTICE](https://github.com/TATboy210/mpv_kit/blob/main/NOTICE) for the full license inventory.
