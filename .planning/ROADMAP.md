@@ -241,7 +241,7 @@ Phases:
 **Success Criteria** (what must be TRUE):
   1. 死代码清扫零误删：code-review-graph `dead_code` 报告 + 人工复核，**protected surface（统一 RenderBackend 生命周期、平台原生后端、golden 测试——用户硬约束）零触碰**，清单中触及保护面的条目全部剔除并注明理由。
   2. 全部已知缺陷有归宿：REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条标记 fixed（带修复提交）/ wontfix（带理由）/ filed（带跟踪位置），无一悬空。
-  3. 清理后全套门禁复绿（PATCH-DRIFT、api_freeze、bundle_test、受影响包测试），行为零变化可证。
+  3. 分段行为边界（D-02）：死代码移除部分零行为变化可证；缺陷修复部分逐条带测试证明改进（保护面内外科修复另附 golden 全套重验）。清理后全套门禁复绿（PATCH-DRIFT、api_freeze、bundle_test、受影响包测试）。
 
 **Plans**: 5 plans（分级 triage + checkpoint 先行；D-02 分段措辞按 29-CONTEXT.md 执行：死代码删除=零行为变化可证，缺陷修复=逐条测试证明改进）
 
