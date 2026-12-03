@@ -1,7 +1,7 @@
 ---
 gsd_state_version: "1.0"
-milestone: v0.1.8
-milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
+milestone: v0.1.9
+milestone_name: 死代码清算与 Context7 安全验证
 current_phase: 29
 current_phase_name: 死代码与潜伏 bug 清理
 status: planning

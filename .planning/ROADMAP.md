@@ -184,7 +184,7 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 **发布门禁**: 批准本路线图不等于批准任何发布。tag 只打在经托管 CI 全绿的候选上并需用户明确 go；pin 推送与 pub.dev 发布各自需要单独确认。顺序是 REL-01 → REL-02 → REL-03：pub 发布的源码必须已含钉到 dev.5 的 `bundles.dart`，否则 pub 消费者取不到 dev.5 bundle，所以 pin 提交先于 pub 发布。
 **Plans**: TBD
 
-## 🚧 v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
+## ✅ v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查（已发布 2026-12-03）
 
 **Milestone Goal:** vendored mpv 从 master 快照（v0.42.0-228-g35efcf53d，client API 2.7）换回官方 v0.42.0 正式版，在保持 v3.0 统一 `RenderBackend` 生命周期状态机行为不变的前提下重放全部补丁；保留并改进播放列表 API；Anime4K 以「全后端可用 + 用户可开关/选模式」方式集成；对预编译构建的「丝滑分辨率切换」特性做哈希验证 + REA/Ghidra 深度逆向调查并沉淀技术细节记忆（实现不在本里程碑，后续专门工程计划）；全程许可合规。
 
@@ -206,6 +206,59 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 - [x] **Phase 28: LEGAL 合规与发布** - Anime4K MIT 署名 + README 许可清偿 + RE 姿态审查门 + GitHub Release/pin + pub.dev（逐次批准） (completed 2026-12-03)
 
 **执行顺序：** 23（内含 RESZ-01 并行轨道）→ 24 → 25 → 26 → 27 → 28。25 与 26 之间没有依赖、可互换顺序（串行建议先 25 后 26：PLIST 是低风险热身，A4K 依赖面最大）。**RESZ-01 不等 vendor 替换**——zhongfly workflow run `37941083740` 的日志 ~2027-01 过期，时间盒强制它在里程碑一开始（与 Phase 23 并行）抢救；RESZ-02..04 需要重基后的新基线做 A/B 阶梯，独立成 Phase 27，RESZ-04 的报告在 Phase 26 之后收尾、其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交。
+
+## 🚧 v0.1.9 死代码清算与 Context7 安全验证
+
+**Milestone Goal:** 全库死代码与已知缺陷清算（保护面零触碰）+ Context7 与全部外部来源的数据/代码安全审计落地（SECURITY.md threats_open=0）；全部门禁复绿后 GitHub Release v0.1.9 + pub.dev 三包发布（逐次批准，Releases 页面挂 v0.1.9）。
+
+**里程碑约束（对每个阶段都成立）：**
+- 保护面（统一 RenderBackend 生命周期、平台原生后端、golden 测试——用户硬约束）零触碰；触保护面的清理条目一律剔除并注明理由
+- 公共 API 只增不破；PATCH-DRIFT 字节级门禁不变
+- 清理后全套门禁复绿；每个对外发布动作用户逐次批准；顺序 REL 风格：先门禁绿再 tag/Release，pub 发布最后
+
+**Requirements**: BUGCLN-01, BUGCLN-02, CTX7SEC-01, CTX7SEC-02
+
+**Success Criteria** (what must be TRUE):
+  1. Phase 29 + Phase 30 的全部 SC 成立（见下方两节）；发布门禁全绿
+  2. GitHub Release v0.1.9 发布并出现在 Releases 页面；pub.dev 三包 0.1.9 上线；每次批准有记录
+
+**执行顺序：** 29 → 30 → 发布（v0.1.9 tag + Release + pub.dev，逐次批准）。
+
+**Plans**: TBD
+
+Phases:
+- [ ] **Phase 29: 死代码与潜伏 bug 清理** - code-review-graph dead_code 辅助 + 已知缺陷逐条 triage（fixed/wontfix/filed）
+- [ ] **Phase 30: Context7 数据与代码安全性验证** - Context7 影响面证据链 + 外部数据面安全核验 + SECURITY.md threats_open=0
+
+### Phase 29: 死代码与潜伏 bug 清理
+
+**Goal**: 全库死代码清扫与已知缺陷清算：未引用符号/文件/分支移除（code-review-graph `dead_code` 模式辅助定位）、23-REVIEW-DISPOSITION 5 项 open、7 条 pending todo 可行动项、CONCERNS.md 已知缺陷（PickBackBuffer release 兜底、dispose UI-isolate 30s 卡死等）逐条 triage 为 fixed / documented-wontfix / filed。
+
+**Depends on**: Phase 26, Phase 27, Phase 28（发布后清理窗口；触保护面的条目一律剔除）
+
+**Requirements**: BUGCLN-01, BUGCLN-02
+
+**Success Criteria** (what must be TRUE):
+  1. 死代码清扫零误删：code-review-graph `dead_code` 报告 + 人工复核，**protected surface（统一 RenderBackend 生命周期、平台原生后端、golden 测试——用户硬约束）零触碰**，清单中触及保护面的条目全部剔除并注明理由。
+  2. 全部已知缺陷有归宿：REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条标记 fixed（带修复提交）/ wontfix（带理由）/ filed（带跟踪位置），无一悬空。
+  3. 清理后全套门禁复绿（PATCH-DRIFT、api_freeze、bundle_test、受影响包测试），行为零变化可证。
+
+**Plans**: TBD
+
+### Phase 30: Context7 数据与代码安全性验证
+
+**Goal**: 供应链安全审计：对 Context7 返回内容（及全部非本仓库来源的代码/数据引用——社区搜索结果、vendor tarball、zhongfly 产物、hook 下载）做来源-版本-完整性逐条追溯，把"Context7 内容仅用作参考文档、零代码入库"变成可审计的证据链；补全 SECURITY.md（Phase 23 close 时缺席的安全审计）。
+
+**Depends on**: Phase 28（随发布后审计窗口执行）
+
+**Requirements**: CTX7SEC-01, CTX7SEC-02
+
+**Success Criteria** (what must be TRUE):
+  1. Context7 影响面证据链：检索记录（query/response/时间戳）与本仓库代码的对照审计完成——零 Context7 派生代码进入任何提交（含 master 语义误入检查：参数 23、PR #18842 行为等 master 专属内容在 0.42.0 基座上零引用）。
+  2. 外部数据面安全核验：全部外部来源（vendor tarball sha256 双源核对记录、zhongfly 产物哈希、hook 下载链 sha256+MANIFEST）完整性证据在案；SECURITY.md 以 threats_open=0 状态落地。
+
+**Plans**: TBD
+
 
 ### Phase 23: VENDOR 换基座
 
@@ -392,39 +445,10 @@ Plans:
 **Wave 4** *(blocked on Wave 3 completion)*
 - [x] 28-04-PLAN.md — REL-02：验证 REL-01 pin 前置 + 三包 `dart pub publish --dry-run` → 按依赖顺序（`mpv_kit` → `mpv_kit_libs` → `mpv_kit_video`）逐包单独批准发布至 pub.dev
 
-### Phase 29: 死代码与潜伏 bug 清理
-
-**Goal**: 全库死代码清扫与已知缺陷清算：未引用符号/文件/分支移除（code-review-graph `dead_code` 模式辅助定位）、23-REVIEW-DISPOSITION 5 项 open、7 条 pending todo 可行动项、CONCERNS.md 已知缺陷（PickBackBuffer release 兜底、dispose UI-isolate 30s 卡死等）逐条 triage 为 fixed / documented-wontfix / filed。
-
-**Depends on**: Phase 26, Phase 27, Phase 28（发布后清理窗口；触保护面的条目一律剔除）
-
-**Requirements**: BUGCLN-01, BUGCLN-02
-
-**Success Criteria** (what must be TRUE):
-  1. 死代码清扫零误删：code-review-graph `dead_code` 报告 + 人工复核，**protected surface（统一 RenderBackend 生命周期、平台原生后端、golden 测试——用户硬约束）零触碰**，清单中触及保护面的条目全部剔除并注明理由。
-  2. 全部已知缺陷有归宿：REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条标记 fixed（带修复提交）/ wontfix（带理由）/ filed（带跟踪位置），无一悬空。
-  3. 清理后全套门禁复绿（PATCH-DRIFT、api_freeze、bundle_test、受影响包测试），行为零变化可证。
-
-**Plans**: TBD
-
-### Phase 30: Context7 数据与代码安全性验证
-
-**Goal**: 供应链安全审计：对 Context7 返回内容（及全部非本仓库来源的代码/数据引用——社区搜索结果、vendor tarball、zhongfly 产物、hook 下载）做来源-版本-完整性逐条追溯，把"Context7 内容仅用作参考文档、零代码入库"变成可审计的证据链；补全 SECURITY.md（Phase 23 close 时缺席的安全审计）。
-
-**Depends on**: Phase 28（随发布后审计窗口执行）
-
-**Requirements**: CTX7SEC-01, CTX7SEC-02
-
-**Success Criteria** (what must be TRUE):
-  1. Context7 影响面证据链：检索记录（query/response/时间戳）与本仓库代码的对照审计完成——零 Context7 派生代码进入任何提交（含 master 语义误入检查：参数 23、PR #18842 行为等 master 专属内容在 0.42.0 基座上零引用）。
-  2. 外部数据面安全核验：全部外部来源（vendor tarball sha256 双源核对记录、zhongfly 产物哈希、hook 下载链 sha256+MANIFEST）完整性证据在案；SECURITY.md 以 threats_open=0 状态落地。
-
-**Plans**: TBD
-
 ## Progress
 
 **Execution Order:**
-23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28 → {29, 30 可互换}（小数阶段按数值顺序插入其间）
+v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28（已发布 2026-12-03）；v0.1.9: 29 → 30 → 发布
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -434,7 +458,7 @@ Plans:
 | 26. A4K Anime4K | v0.1.8 | 5/5 | Complete    | 2026-12-02 |
 | 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 3/3 | Complete    | 2026-12-02 |
 | 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
-| 29. 死代码与潜伏 bug 清理 | v0.1.8 | 0/TBD | Not started | - |
-| 30. Context7 数据与代码安全性验证 | v0.1.8 | 0/TBD | Not started | - |
+| 29. 死代码与潜伏 bug 清理 | v0.1.9 | 0/TBD | Not started | - |
+| 30. Context7 数据与代码安全性验证 | v0.1.9 | 0/TBD | Not started | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）
