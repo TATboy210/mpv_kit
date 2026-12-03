@@ -5,7 +5,7 @@ under `native/mpv`) with a **Vulkan** render
 backend added by a small set of patches, rendering zero-copy into Flutter
 textures on Windows, Linux and macOS.
 
-> Status: early development (`0.1.8`). APIs may change.
+> Status: early development (`0.1.9`). APIs may change.
 
 | Package | Purpose |
 |---|---|

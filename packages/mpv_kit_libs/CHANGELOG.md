@@ -1,3 +1,8 @@
+## 0.1.9
+
+- Bundle pin target updated to release `v0.1.9` (six-platform SHA-256 via
+  `tools/pin_bundles.dart`; verified against the published SHA256SUMS).
+
 ## 0.1.8
 
 - Version aligned with `mpv_kit` and `mpv_kit_video` 0.1.8; pinned to the
