@@ -5,16 +5,16 @@ milestone_name: 死代码清算与 Context7 安全验证
 current_phase: 30
 current_phase_name: Context7 数据与代码安全性验证
 status: planning
-stopped_at: Phase 30 context gathered
-last_updated: "2026-12-03T14:46:52.186Z"
+stopped_at: Completed 30-01-PLAN.md
+last_updated: "2026-12-03T16:23:30.951Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 29 complete, transitioned to Phase 30
-state_head: 36f6d1e340c8eafe7b7f0d5b0587515fabbe7ce1
+state_head: 9080bf9af9c116b2d33de118e6e60d26bfa1cc11
 progress:
   total_phases: 8
   completed_phases: 6
-  total_plans: 25
-  completed_plans: 25
+  total_plans: 27
+  completed_plans: 26
   percent: 75
 ---
 
@@ -169,6 +169,7 @@ Progress: [████████░░] 75%
 | Phase 27-resz P02 | 8min | 2 tasks | 1 files |
 | Phase 27-resz P03 | 13min | 3 tasks | 1 files |
 | Phase 28 P03 | 60min | 3 tasks | 8 files |
+| Phase 30 P01 | 12min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -346,6 +347,9 @@ Recent decisions affecting current work:
 - [Phase 27-resz]: RESZ-03 archived as zero-execution RESZ-F1 A/B frame-time ladder design (6 single-variable legs, S1/S2 split, Anime4K=OFF, 20-round hybrid cadence, D-02 non-binding <2ms/2-8ms/>8ms reference lines, resize-front Leg R-front)
 - [Phase 27-resz]: Completed RESZ-04 report §4-§8 & in-place persistent memory update under strict D-04 hypothesis discipline (all architecture attributions labeled 假说); Phase 27 desk-only compliance pre-audit passed with zero product diff and zero git push pending Phase 28 LEGAL-01/LEGAL-03
 - [Phase 28]: REL-01: User approved approve-stable (v0.1.8 tagged at 35a2025 after README amendment, promoted via gh release edit --prerelease=false with zero release.yml edits) and separately approved approve-push (bundles.dart pinned via tools/pin_bundles.dart v0.1.8 at 5518f03)
+- [Phase 30]: FP-01/FP-02 stale master-era doc drift (README/diagrams) deferred to a future docs pass via deferred-items.md; not modified (zero-doc-edit scope)
+- [Phase 30]: PATCH-DRIFT (IG-05c) run live via relay 127.0.0.1:7897 per strict policy shared with plan 30-02 — rc=0 patches=7
+- [Phase 30]: 30-01 per-task commits omitted by design: plan's sole output (30-CONTEXT7-AUDIT.md) is mandated local-only (never staged)
 
 ### CI Deferral
 
@@ -416,9 +420,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T14:46:49.311Z
-Stopped at: Phase 30 context gathered
-Resume file: .planning/phases/30-context7/30-CONTEXT.md
+Last session: 2026-12-03T16:23:28.430Z
+Stopped at: Completed 30-01-PLAN.md
+Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 

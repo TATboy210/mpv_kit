@@ -70,7 +70,7 @@
 
 ### CTX7SEC Context7 数据与代码安全性验证（Phase 30）
 
-- [ ] **CTX7SEC-01**: Context7 影响面证据链——检索记录与本仓库代码对照审计完成，零 Context7 派生代码进入任何提交（含 master 专属语义误入检查：参数 23、PR #18842 行为在 0.42.0 基座上零引用）
+- [x] **CTX7SEC-01**: Context7 影响面证据链——检索记录与本仓库代码对照审计完成，零 Context7 派生代码进入任何提交（含 master 专属语义误入检查：参数 23、PR #18842 行为在 0.42.0 基座上零引用）
 - [ ] **CTX7SEC-02**: 外部数据面安全核验——全部外部来源（vendor tarball、zhongfly 产物、hook 下载链）完整性证据在案；SECURITY.md 以 threats_open=0 落地
 
 ## Future Requirements
@@ -125,7 +125,7 @@
 | REL-02 | Phase 28 | Complete |
 | BUGCLN-01 | Phase 29 | Complete |
 | BUGCLN-02 | Phase 29 | Complete |
-| CTX7SEC-01 | Phase 30 | Pending |
+| CTX7SEC-01 | Phase 30 | Complete |
 | CTX7SEC-02 | Phase 30 | Pending |
 
 **Coverage:** 27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。
