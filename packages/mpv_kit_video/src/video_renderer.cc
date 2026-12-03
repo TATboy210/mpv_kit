@@ -578,8 +578,11 @@ int VideoRenderer::PickBackBuffer() {
     for (int q = 0; q < quarantine_count_; q++) busy = busy || i == quarantine_[q];
     if (!busy) return i;
   }
-  assert(false && "ring_size_ leaves one image free");
-  return 0;
+  // Ring invariant broken: every image is busy. Exhausted ring means the
+  // frame is dropped, never that a busy buffer (one the compositor may be
+  // sampling) is handed out: return the sentinel and let RenderOnce
+  // degrade to a skipped frame.
+  return -1;
 }
 
 void VideoRenderer::FreeRetiredIfDone() {
@@ -848,6 +851,16 @@ VideoRenderer::RenderResult VideoRenderer::RenderOnce(std::string* error) {
       return RenderResult::kFailed;
     }
     Emit("resize", std::to_string(w) + "x" + std::to_string(h));
+  }
+
+  if (back < 0) {
+    // PickBackBuffer found every ring image busy: a ring invariant is
+    // broken. Skip the frame instead of writing into a buffer the
+    // compositor may be sampling (vo_libmpv still waits for this frame to
+    // be consumed); the failure backoff throttles the retries.
+    SkipFrame();  // mpv still waits for this frame to be consumed
+    *error = "ring exhausted";
+    return RenderResult::kFailed;
   }
 
   if (render_backend_->pipelined()) {
