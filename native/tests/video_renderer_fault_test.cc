@@ -40,14 +40,11 @@
 // `GOLDEN mismatch|invariant|timeout ...` report per problem.
 // Exit codes: 0 pass, 1 failure. The golden file is only read.
 
-#include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
-#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
