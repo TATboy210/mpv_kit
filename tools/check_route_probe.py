@@ -16,9 +16,16 @@ Usage (repo root):
   python tools/check_route_probe.py HEAD_LOG PRE12_LOG
   python tools/check_route_probe.py --self-test
 
-Exit codes: 0 ok, 1 verdict failed, 2 usage error.
+Both log paths are contained before any file is opened: a path that
+resolves outside the invocation working directory (e.g. through a `..`
+component) or names no existing file is rejected with a ROUTE-PARITY
+REJECT line and the usage-error exit code.
+
+Exit codes: 0 ok, 1 verdict failed, 2 usage error (a containment
+rejection is a usage error).
 """
 import json
+import os
 import sys
 
 # Parity tolerances for the toImage channel. Both trees run the same libmpv,
@@ -392,22 +399,88 @@ CASES = [
     ]),
 ]
 
+# Containment cases (MIM-431): the two argv paths must be validated before
+# any open(). Scenarios keep the CASES tuple shape, but the head/pre12
+# slots carry PATHS here, not log text, and each pair runs through
+# load_logs() — the same validation+read path main() uses. The expected
+# result is always the exit-2 usage contract with one ROUTE-PARITY REJECT
+# line naming the rule.
+CONTAINMENT_CASES = [
+    ("path-outside-root", [
+        (os.path.join(os.pardir, "outside.log"),
+         os.path.join(os.pardir, "elsewhere.log"), 2,
+         ["ROUTE-PARITY REJECT outside-root"]),
+    ]),
+    ("path-nonexistent", [
+        (os.path.join("nonexistent-dir", "a.log"),
+         os.path.join("nonexistent-dir", "b.log"), 2,
+         ["ROUTE-PARITY REJECT no-such-file"]),
+    ]),
+]
+
+
+def reject_line(path, rule):
+    """The one-line containment rejection for `path` under `rule`."""
+    return (f"ROUTE-PARITY REJECT {rule}: {path} "
+            "(paths must resolve inside the working directory "
+            "and name an existing file)")
+
+
+def read_contained(path):
+    """Reads `path` under the containment rule, or returns a rejection.
+
+    Returns (text, None) or (None, rejection line). The rule (MIM-431):
+    after normalization the path must resolve inside the invocation
+    working directory (no `..` escape) and name an existing file. Nothing
+    is opened unless both hold.
+    """
+    resolved = os.path.abspath(path)
+    try:
+        escaped = os.path.relpath(resolved, os.getcwd()).startswith("..")
+    except ValueError:
+        # Other drive (Windows) / unreachable share: outside by construction.
+        escaped = True
+    if escaped:
+        return None, reject_line(path, "outside-root")
+    if not os.path.isfile(resolved):
+        return None, reject_line(path, "no-such-file")
+    with open(resolved, encoding="utf-8", errors="replace") as f:
+        return f.read(), None
+
+
+def load_logs(head_path, pre12_path):
+    """Validates both argv paths, reads them, and evaluates.
+
+    Returns (rc, lines): the exit-2 containment rejection (one
+    ROUTE-PARITY line) before any open(), or evaluate()'s verdict on the
+    two texts.
+    """
+    head, reject = read_contained(head_path)
+    if reject is not None:
+        return 2, [reject]
+    pre12, reject = read_contained(pre12_path)
+    if reject is not None:
+        return 2, [reject]
+    return evaluate(head, pre12)
+
 
 def self_test():
     failed = []
-    for name, scenarios in CASES:
-        for head, pre12, want_rc, want_prefixes in scenarios:
-            rc, lines = evaluate(head, pre12)
-            missing = [w for w in want_prefixes
-                       if not any(line.startswith(w) for line in lines)]
-            if rc != want_rc or missing:
-                failed.append(f"{name}: rc={rc} (want {want_rc}) "
-                              f"missing={missing} lines={lines}")
+    for runner, cases in ((evaluate, CASES), (load_logs, CONTAINMENT_CASES)):
+        for name, scenarios in cases:
+            for head, pre12, want_rc, want_prefixes in scenarios:
+                rc, lines = runner(head, pre12)
+                missing = [w for w in want_prefixes
+                           if not any(line.startswith(w) for line in lines)]
+                if rc != want_rc or missing:
+                    failed.append(f"{name}: rc={rc} (want {want_rc}) "
+                                  f"missing={missing} lines={lines}")
     if failed:
         for entry in failed:
             print(f"ROUTE-PARITY self-test FAIL {entry}")
         return 1
-    print(f"ROUTE-PARITY self-test ok cases={len(CASES)}")
+    print(f"ROUTE-PARITY self-test ok "
+          f"cases={len(CASES) + len(CONTAINMENT_CASES)}")
     return 0
 
 
@@ -417,11 +490,7 @@ def main(argv):
     if len(argv) != 2:
         print(__doc__)
         return 2
-    with open(argv[0], encoding="utf-8", errors="replace") as f:
-        head = f.read()
-    with open(argv[1], encoding="utf-8", errors="replace") as f:
-        pre12 = f.read()
-    rc, lines = evaluate(head, pre12)
+    rc, lines = load_logs(argv[0], argv[1])
     for line in lines:
         print(line)
     return rc
