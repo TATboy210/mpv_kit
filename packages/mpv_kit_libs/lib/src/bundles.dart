@@ -14,7 +14,7 @@ library;
 /// defines it — the master-snapshot `MPV_RENDER_PARAM_ACTIVE_RENDERER`
 /// rename is gone. `native/patches/UPSTREAM.md` documents the reverse
 /// rebase back onto the official tag.
-const bundleTag = 'v0.1.8';
+const bundleTag = 'v0.1.9';
 
 /// Download location of the bundle for [target] (e.g. `windows-x64`).
 Uri bundleUrl(String target) => Uri.https(
@@ -27,8 +27,8 @@ Uri bundleUrl(String target) => Uri.https(
 const bundleSha256 = <String, String>{
   'linux-arm64': '775fb22721424de3fbfc465a1cf9c40ef141025e5077013fc5d4461c5aaf55d5',
   'linux-x64': '3f9f9a018f328a35275ca4e85baeb96af8017f7ea49e313aa5357bcc8d17bbc0',
-  'macos-arm64': '30bb9734b63ecf85348b49862d22dd65aac8405a605cf3821454fcb9527efe37',
-  'macos-x64': 'd16817ca087b52b9138505499cab7e61adcc3fda0abd7e52ce7da7116bdcadd3',
-  'windows-arm64': '900b9bc92a06e2538f6a586ab59c95dc48e841b4472cdb3216032f6bdd325ea8',
-  'windows-x64': 'ff492c8ccb2b909fb115c4b96fb32b883f3d66161e00b8eba81dea67937712d8',
+  'macos-arm64': '8b8ba26606b96ae23b7dd9106b834913bf3d71ff5a355ec4b1c35133f18c917c',
+  'macos-x64': '6029d6983079710faf5a97ca5fb7a1b3899d6549d8ea1ef1ff3ce59c9ad7fabf',
+  'windows-arm64': '9c3c99ebf73ab2ef0c0ad751f4ab9113b65e3eaa10ef183f5223879b101c83de',
+  'windows-x64': '64b3bfeabeb5fa9deace003d5237df32eda64c919145639927bedbd00347caea',
 };
