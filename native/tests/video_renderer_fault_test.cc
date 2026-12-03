@@ -165,6 +165,48 @@ void ExhaustFallbackRing(VideoRenderer* r) {
   r->quarantine_[1] = 4;
 }
 
+/// Runtime layout probe for the white-box seam (WR-01). Everything the seam
+/// pokes rests on the flipped TU and the normally compiled renderer objects
+/// agreeing on the non-static member layout (MSVC keeps declaration order
+/// across access specifiers; GCC/Clang follow the ABI in force). Round-trips
+/// one sentinel through queued_ — the FIRST member the seam pokes — under
+/// the renderer's own mutex and asserts every member the poke never touches
+/// (front_, front_acquired_, in_use_, the whole quarantine_, the counters)
+/// reads back untouched, so a future interleaved access specifier or an ABI
+/// layout change fails the scenario loudly here instead of silently poking
+/// adjacent members. Returns an empty string on success, otherwise the
+/// invariant violation; silent on success so the golden trace stays put.
+std::string ProbeRingSeamLayout(VideoRenderer* r) {
+  std::lock_guard<std::mutex> lock(r->mutex_);
+  const int front = r->front_;
+  const bool front_acquired = r->front_acquired_;
+  const int queued = r->queued_;
+  const int in_use = r->in_use_;
+  const int quarantine_count = r->quarantine_count_;
+  const int ring_size = r->ring_size_;
+  int quarantine[VideoRenderer::kMaxQuarantine];
+  for (int i = 0; i < VideoRenderer::kMaxQuarantine; i++)
+    quarantine[i] = r->quarantine_[i];
+  // A value no live ring state can hold: slots run 0..ring_size_-1 with
+  // ring_size_ <= 8, and -1 means "no frame", so a read-back of it can only
+  // come from this round-trip.
+  constexpr int kSentinel = 101;
+  r->queued_ = kSentinel;
+  const bool round_trip = r->queued_ == kSentinel;
+  r->queued_ = queued;  // hand the ring back exactly as it was found
+  bool neighbours_intact = r->front_ == front &&
+                           r->front_acquired_ == front_acquired &&
+                           r->in_use_ == in_use &&
+                           r->quarantine_count_ == quarantine_count &&
+                           r->ring_size_ == ring_size;
+  for (int i = 0; i < VideoRenderer::kMaxQuarantine && neighbours_intact; i++)
+    neighbours_intact = r->quarantine_[i] == quarantine[i];
+  if (!round_trip) return "seam layout: queued_ round-trip lost the sentinel";
+  if (!neighbours_intact)
+    return "seam layout: queued_ poke disturbed an untouched neighbour";
+  return "";
+}
+
 // Any mpv error code: the fake returns it from the failing creates.
 constexpr int kCreateError = MPV_ERROR_UNSUPPORTED;
 // Why the fake d3d11 device is gone (DXGI_ERROR_DEVICE_REMOVED).
@@ -850,6 +892,15 @@ void FallbackRingExhaustionSkipsFrame(Run& run) {
   }
   if (r->ring_size_ != 5 || r->quarantine_count_ != 2) {  // white-box seam
     run.Invariant("expected ring_size_ 5 with quarantine_count_ 2");
+    Teardown(run, r);
+    return;
+  }
+  // Before anything relies on the pokes: prove the seam's layout assumption
+  // still holds. A drift report fails the scenario (and with it the binary)
+  // instead of letting the poke corrupt the very renderer it exercises.
+  const std::string drift = ProbeRingSeamLayout(r.get());
+  if (!drift.empty()) {
+    run.Invariant(drift);
     Teardown(run, r);
     return;
   }
