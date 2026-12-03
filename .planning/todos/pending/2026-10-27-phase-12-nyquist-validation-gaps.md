@@ -15,6 +15,8 @@ audit_acknowledged:
   at: 2026-10-31
 ---
 
+Status (Phase 29 triage, 2026-12-03): filed — stays pending in .planning/todos/pending/ (this file IS the tracking location). See 29-TRIAGE.md §1 row TODO-nyquist.
+
 ## Problem
 
 The Phase 12 validation audit (`12-VALIDATION.md`: status validated, nyquist_compliant: false) found five automation gaps. User decision (verbatim): "作为额外的待办事项，等整个阶段完成后再回过头来解决". Address these after the whole phase is complete.

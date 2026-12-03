@@ -15,6 +15,8 @@ audit_acknowledged:
   at: 2026-10-31
 ---
 
+Status (Phase 29 triage, 2026-12-03): filed — stays pending in .planning/todos/pending/ (this file IS the tracking location). See 29-TRIAGE.md §1 row TODO-oracle. Note: frontmatter carries resolved: 2026-10-30 from its original lifecycle while the file remains in pending/ — the Phase 29 disposition is recorded here per the locked triage.
+
 ## Problem
 
 `macos_route_test.dart` (workflow `macos-route.yml`) judges each sample by ONE

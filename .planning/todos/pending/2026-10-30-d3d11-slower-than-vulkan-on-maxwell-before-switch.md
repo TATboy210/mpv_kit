@@ -12,6 +12,8 @@ audit_acknowledged:
   at: 2026-10-31
 ---
 
+Status (Phase 29 triage, 2026-12-03): filed — stays pending in .planning/todos/pending/ (this file IS the tracking location; hardware-specific perf investigation). See 29-TRIAGE.md §1 row TODO-maxwell.
+
 ## Problem
 
 The user wants Windows auto to prefer D3D11 (the plugin's native path, no

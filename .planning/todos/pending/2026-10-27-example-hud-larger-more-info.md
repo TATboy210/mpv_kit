@@ -11,6 +11,8 @@ audit_acknowledged:
   at: 2026-10-31
 ---
 
+Status (Phase 29 triage, 2026-12-03): stays-pending — non-defect example enhancement, explicitly NOT a BUGCLN item (29-TRIAGE.md §1 row TODO-hud; row present so the inventory is exhaustive).
+
 ## Problem
 
 User feedback on the c7e9d12 Release demo (2026-10-27): the top-left HUD panel is too small and should show more information. Long fields are truncated (for example `compositor=ANGLE(DxgiShare...` and `mistimed=-est-vf-fps` run together).

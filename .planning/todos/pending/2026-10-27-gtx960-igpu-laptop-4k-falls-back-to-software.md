@@ -14,6 +14,8 @@ audit_acknowledged:
   at: 2026-10-31
 ---
 
+Status (Phase 29 triage, 2026-12-03): filed — stays pending in .planning/todos/pending/ (this file IS the tracking location; hardware-specific investigation, not defect cleanup). See 29-TRIAGE.md §1 row TODO-gtx960.
+
 ## Problem
 
 User ran the c7e9d12 Release demo on a hybrid-graphics laptop (Intel iGPU + GTX 960, Vulkan SDK not installed, driver version unknown) playing a 3840x2160 H.264 59.94 fps file:

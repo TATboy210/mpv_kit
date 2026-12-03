@@ -20,6 +20,8 @@ audit_acknowledged:
   at: 2026-10-31
 ---
 
+Status (Phase 29 triage, 2026-12-03): filed — stays pending in .planning/todos/pending/ (this file IS the tracking location; review WARN/INFO follow-ups). See 29-TRIAGE.md §1 row TODO-cr12.
+
 ## Problem
 
 The Phase 12 code review (`.planning/phases/12-renderbackend-seam/12-REVIEW.md`, commit ae5c286) reported 1 blocker, 6 warnings and 6 infos. The UI review (`12-UI-REVIEW.md`) reported 3 warnings. The user decided (verbatim: "a") to fix CR-01 now and send the rest here. CR-01 and WR-01 are fixed (see `12-REVIEW-DISPOSITION.md`). Everything below is still open.
