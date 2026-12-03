@@ -228,7 +228,7 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 
 Phases:
 - [x] **Phase 29: 死代码与潜伏 bug 清理** - code-review-graph dead_code 辅助 + 已知缺陷逐条 triage（fixed/wontfix/filed） (completed 2026-12-03)
-- [ ] **Phase 30: Context7 数据与代码安全性验证** - Context7 影响面证据链 + 外部数据面安全核验 + SECURITY.md threats_open=0
+- [x] **Phase 30: Context7 数据与代码安全性验证** - Context7 影响面证据链 + 外部数据面安全核验 + SECURITY.md threats_open=0 (completed 2026-12-04)
 
 ### Phase 29: 死代码与潜伏 bug 清理
 
@@ -480,6 +480,6 @@ v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 
 | 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 3/3 | Complete    | 2026-12-02 |
 | 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
 | 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
-| 30. Context7 数据与代码安全性验证 | v0.1.9 | 1/2 | In Progress | - |
+| 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）
