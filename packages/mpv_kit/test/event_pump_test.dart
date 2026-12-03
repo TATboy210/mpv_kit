@@ -85,8 +85,9 @@ void main() {
     addTearDown(mpv.dispose);
     final decoded = Completer<GetPropertyReplyEvent>();
     final sub = mpv.events.listen((e) {
-      if (e is GetPropertyReplyEvent && !decoded.isCompleted)
+      if (e is GetPropertyReplyEvent && !decoded.isCompleted) {
         decoded.complete(e);
+      }
     });
     addTearDown(sub.cancel);
     final decodesBefore = MpvEventData.propDecodesForTesting;
