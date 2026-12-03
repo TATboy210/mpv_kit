@@ -175,20 +175,35 @@ class MpvKitVideoPlugin : public flutter::Plugin {
     // PostEvent cannot enqueue a PendingEvent past this point.
     posting_enabled_.store(false);
     registrar_->UnregisterTopLevelWindowProcDelegate(window_proc_id_);
-    // Drain event messages still queued for our message id: the window may
-    // be destroyed before they dispatch, and each lParam carries a
+    // Drain event messages still queued for OUR top-level window: the window
+    // may be destroyed before they dispatch, and each lParam carries a
     // PendingEvent* whose ownership moves only on dispatch. Claim and free
     // them here, mirroring the destructor's release-the-raw-pointer idiom;
     // the delegate's consumer path above is untouched, so messages that DO
-    // dispatch keep flowing through it exactly as before.
+    // dispatch keep flowing through it exactly as before. The drain filters
+    // by this instance's root — the same window PostEvent posted to, computed
+    // the same way — not by the thread-global queue: event_message_ is a
+    // session-global RegisterWindowMessage id that every plugin instance
+    // shares, so an unfiltered drain would claim and delete other live
+    // instances' queued events. PeekMessageW's id range (min == max ==
+    // event_message_) already guarantees only event messages come back, so
+    // nothing needs re-checking before the delete. With a null root (no view
+    // at teardown) we skip the drain entirely: we could never have posted
+    // anywhere, and a window that died had its posted messages flushed by
+    // DestroyWindow.
     // Accepted residual (LOW corner leak): a post already in flight inside
     // PostEvent during destruction can theoretically still queue after this
     // drain; bounded by window destruction.
-    MSG msg;
-    while (PeekMessageW(&msg, nullptr, event_message_, event_message_,
-                        PM_REMOVE)) {
-      if (msg.message != event_message_) continue;
-      delete reinterpret_cast<PendingEvent*>(msg.lParam);
+    HWND view = registrar_->GetView()
+                    ? registrar_->GetView()->GetNativeWindow()
+                    : nullptr;
+    HWND root = view ? GetAncestor(view, GA_ROOT) : nullptr;
+    if (root) {
+      MSG msg;
+      while (PeekMessageW(&msg, root, event_message_, event_message_,
+                          PM_REMOVE)) {
+        delete reinterpret_cast<PendingEvent*>(msg.lParam);
+      }
     }
     for (auto& [id, inst] : instances_) {
       // Ownership moves to the unregister completion, exactly like the
