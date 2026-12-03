@@ -117,9 +117,23 @@ Graph hits: 4683 (full-scope server total) / 282 (per-subdirectory sum: src 158,
 
 ---
 
-## 3. Reserved for plan 29-05 (deletion/evidence records)
+## 3. Executed deletions + evidence (plan 29-05, 2026-12-03)
 
-*(empty — 29-05 records its executed deletions + evidence here against the DC-1..DC-3 ids and the CONCERNS/23-REVIEW/WINDOWS annotation set)*
+**Executed by:** plan 29-05 Task 1, 2026-12-03, start HEAD `9321448` (93214483edf9997b02dd138cb658f2820aa8edbb), branch `feat/mpv-master-upgrade`. Authority: section 2.1 (checkpoint-approved DC-1..DC-3, locked 2026-12-03, "and nothing else"). Every candidate was re-verified against the CURRENT tree before removal (repo-wide `git grep` over packages/ + tools/ + example/ + native/, stronger than the planned window; graph is stale — built_at_sha 23c49f7f vs HEAD 93214483, `head_matches_build: false`, threat T-29-02 honored), plus a live `get_impact_radius_tool` (HTTP MCP v2.4.0, session 47739bd6..., changed_files form per tool schema) per candidate.
+
+| id | symbol | file:line (at execution) | impact radius (re-run live) | dead-code report entry | human-review note | action taken |
+|----|--------|--------------------------|-----------------------------|------------------------|-------------------|--------------|
+| DC-1 | `readTarGz` (+ its now-unused `dart:io` import — `gzip`/`File` had no other user in the file) | packages/mpv_kit_libs/lib/src/tar.dart:77-79 (doc comment + 2-line body), import line 10 | get_impact_radius changed_files=[tar.dart]: 1 impacted file = test/bundle_test.dart — its refs are ALL `readTar` (bundle_test.dart:50-83; bundle.dart:123 gunzips then calls readTar), none via readTarGz; repo-wide grep readTarGz = 1 (definition only) | §2.1 row DC-1 | §2.1, checkpoint-approved in the 2026-12-03 user lock ("locked" / lock-as-tabled) | DELETED — libs barrel exports only bundleTag (bundles.dart); tar.dart not exported; no test seam touches readTarGz; `dart analyze` libs clean after, bundle_test 27/27 green |
+| DC-2 | `compare_pixel` | tools/check_route_probe.py:139-142 (shifted from §2.1's :132 by 29-04's MIM-431 containment edit, commit e24b870 — hunk verified before deleting) | get_impact_radius changed_files=[check_route_probe.py]: 0 impacted files (matches §2.1; graph-stale caveat covered by grep); repo-wide grep compare_pixel = 1 (definition only — self-test CASES/CONTAINMENT_CASES and main() call `pixel_verdict` directly, :96/:243) | §2.1 row DC-2 (+ §2.4 TRUE DEAD row) | §2.1, checkpoint-approved in the 2026-12-03 user lock | DELETED — wrapper was a pure `pixel_verdict(...)` passthrough; self-test re-run green after (cases=16, rc=0); evaluate()/verdict logic byte-untouched |
+| DC-3 | unnecessary `import 'package:mpv_kit_video/src/anime4k/shader_store.dart'` | example/integration_test/anime4k_smoke_test.dart:22 | graph: target not indexed (analyzer evidence is authoritative per §2.1); the mpv_kit_video barrel exports `src/anime4k/shader_store.dart` (mpv_kit_video.dart:13), so `Anime4kShaderStore` (test :147) resolves via the line-21 barrel import | §2.1 row DC-3 (the sole `dart analyze example` finding) | §2.1, checkpoint-approved in the 2026-12-03 user lock | DELETED the single import line — 1-line mechanical removal, no helper orphaned; `dart analyze` on the file clean after |
+
+**Mechanical consequence (in-scope, Rule 1):** DC-1's deletion left `import 'dart:io';` (tar.dart:10) with zero remaining users (`gzip` :79 and `File` :78 were its only users in the file) — removing the unused import is required to keep `dart analyze` clean and is part of the DC-1 deletion, recorded here for evidence completeness. `dart:convert` stays (utf8 at the new :103).
+
+**Late findings:** none — the execution-time re-verification sweeps (repo-wide grep of both symbols, full-file reads of all three targets, `dart analyze` packages/mpv_kit_libs + example/integration_test) surfaced zero additional dead-code candidates. Any dead symbol discovered after this point is a late finding: annotate here, do NOT delete (needs a new checkpoint).
+
+**Protected-surface / barrel zero-touch:** this plan's diff (measured from start HEAD 9321448) touches only `packages/mpv_kit_libs/lib/src/tar.dart`, `tools/check_route_probe.py`, `example/integration_test/anime4k_smoke_test.dart` (+ planning ledgers) — zero files under `packages/mpv_kit_video/src`, `native/`, and zero barrel/export lines in `packages/mpv_kit/lib/mpv_kit.dart` or `packages/mpv_kit_video/lib/mpv_kit_video.dart`. Post-deletion gates: `dart analyze` (mpv_kit_libs: No issues; smoke-test file: No issues), `dart test test/bundle_test.dart` 27/27, `python tools/check_route_probe.py --self-test` cases=16 rc=0.
+
+**Split partial-reachability findings:** none — all three approved candidates were wholly unreachable (no partial-reachability split was needed; §2.1 pre-classified every near-miss as report-only-excluded).
 
 ---
 
