@@ -141,5 +141,10 @@ jobs:
       - name: Pixel parity
         shell: bash
         run: |
-          python3 tools/check_route_probe.py \
-            "$RUNNER_TEMP/route-head.log" "$RUNNER_TEMP/route-pre12.log"
+          # The probe accepts only paths inside its working directory
+          # (MIM-431 containment), and $RUNNER_TEMP lives outside the
+          # workspace checkout: copy both logs in before invoking it. The
+          # copy is deliberately unguarded — a missing log must fail here
+          # with cp's own error, not as a containment reject downstream.
+          cp "$RUNNER_TEMP/route-head.log" "$RUNNER_TEMP/route-pre12.log" ./
+          python3 tools/check_route_probe.py route-head.log route-pre12.log
