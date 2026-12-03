@@ -169,6 +169,10 @@ abstract final class MpvLibrary {
 /// avcodec-62.dll 等依赖解析不到，报 Win32 错误 126。`LoadLibraryW` 的
 /// 默认搜索顺序包含 PATH，把 bundle 目录前置进 PATH 即可让整个依赖
 /// 闭包可解析。已在最前则跳过，避免每次 open 都拼接一次 PATH。
+///
+/// 这是一次有意的进程全局变更（documented-wontfix，CONCERNS #11）：
+/// bundle 依赖闭包解析所必需；bundle 目录已在最前时跳过（下方
+/// `startsWith` 守卫）。行为不变，仅文档化。
 void _prependWindowsSearchPath(String dir) {
   final k32 = DynamicLibrary.open('kernel32.dll');
   final setEnv =
