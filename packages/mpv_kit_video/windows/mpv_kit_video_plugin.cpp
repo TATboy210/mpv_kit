@@ -171,7 +171,25 @@ class MpvKitVideoPlugin : public flutter::Plugin {
   }
 
   ~MpvKitVideoPlugin() override {
+    // Teardown begins: refuse new posts before anything unwinds, so our own
+    // PostEvent cannot enqueue a PendingEvent past this point.
+    posting_enabled_.store(false);
     registrar_->UnregisterTopLevelWindowProcDelegate(window_proc_id_);
+    // Drain event messages still queued for our message id: the window may
+    // be destroyed before they dispatch, and each lParam carries a
+    // PendingEvent* whose ownership moves only on dispatch. Claim and free
+    // them here, mirroring the destructor's release-the-raw-pointer idiom;
+    // the delegate's consumer path above is untouched, so messages that DO
+    // dispatch keep flowing through it exactly as before.
+    // Accepted residual (LOW corner leak): a post already in flight inside
+    // PostEvent during destruction can theoretically still queue after this
+    // drain; bounded by window destruction.
+    MSG msg;
+    while (PeekMessageW(&msg, nullptr, event_message_, event_message_,
+                        PM_REMOVE)) {
+      if (msg.message != event_message_) continue;
+      delete reinterpret_cast<PendingEvent*>(msg.lParam);
+    }
     for (auto& [id, inst] : instances_) {
       // Ownership moves to the unregister completion, exactly like the
       // dispose path: a raster callback may still run after Unregister.
@@ -384,6 +402,14 @@ class MpvKitVideoPlugin : public flutter::Plugin {
                                       : nullptr;
     HWND root = view ? GetAncestor(view, GA_ROOT) : nullptr;
     auto* e = new PendingEvent{texture_id, kind, message};
+    // Teardown has begun: the window may already be gone (or go before the
+    // queued message dispatches), so reclaim the event here instead of
+    // handing it to a queue nobody will drain. The delete-on-post-failure
+    // path below is unchanged.
+    if (!posting_enabled_.load()) {
+      delete e;
+      return;
+    }
     if (!root || !PostMessageW(root, event_message_, 0,
                                reinterpret_cast<LPARAM>(e)))
       delete e;
@@ -509,6 +535,10 @@ class MpvKitVideoPlugin : public flutter::Plugin {
   std::map<int64_t, std::unique_ptr<Instance>> instances_;
   UINT event_message_ = 0;
   int window_proc_id_ = -1;
+  // Plugin-lifetime flag for event posting: true until the destructor starts
+  // teardown. PostEvent consults it before enqueueing a PendingEvent, and
+  // the destructor drains whatever was already queued.
+  std::atomic<bool> posting_enabled_{true};
 };
 
 }  // namespace
