@@ -31,15 +31,22 @@ sealed class MpvEventData {
     final e = p.ref;
     final ud = e.replyUserdata;
     final err = e.error;
-    final data = e.data;
+    // 测试接缝（CONCERNS #10 防穿透）：为 [debugNullDataForTesting] 命中的
+    // 事件把 data 视作 null —— 真实 mpv 对这些 id 从不传 null，守卫分支
+    // 只能注入到达。
+    final data = debugNullDataForTesting == e.eventId ? nullptr : e.data;
     switch (e.eventId) {
       case MpvEventId.shutdown:
         return ShutdownEvent(ud, err);
       case MpvEventId.logMessage:
         return _log(data.cast(), ud, err);
       case MpvEventId.getPropertyReply:
-        // 单次解码（PERF-01）：name/value 来自同一次 _prop。
-        final (name, value) = _prop(data.cast());
+        // 单次解码（PERF-01）：name/value 来自同一次 _prop；data 为 null 时
+        // 降级为空名/空值（与下方 commandReply 的 null 守卫同形 —— CONCERNS
+        // #10 防穿透，真实 mpv 对该 id 从不传 null）。
+        final (String name, Object? value) = data == nullptr
+            ? ('', null)
+            : _prop(data.cast());
         return GetPropertyReplyEvent(ud, err, name, value);
       case MpvEventId.setPropertyReply:
         return SetPropertyReplyEvent(ud, err);
@@ -47,7 +54,9 @@ sealed class MpvEventData {
         return CommandReplyEvent(
           ud,
           err,
-          data == nullptr ? null : readNode(data.cast<MpvEventCommand>().cast()),
+          data == nullptr
+              ? null
+              : readNode(data.cast<MpvEventCommand>().cast()),
         );
       case MpvEventId.startFile:
         return StartFileEvent(
@@ -74,18 +83,25 @@ sealed class MpvEventData {
       case MpvEventId.playbackRestart:
         return PlaybackRestartEvent(ud, err);
       case MpvEventId.propertyChange:
-        // 单次解码（PERF-01）：time-pos 热路径,每事件最多 60 次。
-        final (name, value) = _prop(data.cast());
+        // 单次解码（PERF-01）：time-pos 热路径,每事件最多 60 次；data 为
+        // null 时降级为空名/空值（同形 null 守卫，CONCERNS #10 防穿透）。
+        final (String name, Object? value) = data == nullptr
+            ? ('', null)
+            : _prop(data.cast());
         return PropertyChangeEvent(ud, err, name, value);
       case MpvEventId.queueOverflow:
         return QueueOverflowEvent(ud, err);
       case MpvEventId.hook:
-        return HookEvent(
-          ud,
-          err,
-          readUtf8(data.cast<MpvEventHook>().ref.name),
-          data.cast<MpvEventHook>().ref.id,
-        );
+        // data 为 null 时降级：空名、id 0（ref 解引用只发生在非 null 分支
+        // —— 守卫先于读取；同形 null 守卫，CONCERNS #10 防穿透）。
+        return data == nullptr
+            ? HookEvent(ud, err, '', 0)
+            : HookEvent(
+                ud,
+                err,
+                readUtf8(data.cast<MpvEventHook>().ref.name),
+                data.cast<MpvEventHook>().ref.id,
+              );
       default:
         return UnknownEvent(ud, err, e.eventId);
     }
@@ -94,6 +110,12 @@ sealed class MpvEventData {
   /// `_prop` 的调用次数（测试接缝：证明 PERF-01 的单次解码）。
   @visibleForTesting
   static int propDecodesForTesting = 0;
+
+  /// 测试接缝（CONCERNS #10 防穿透）：命中时 [decode] 把该 id 事件的 data
+  /// 指针视作 null，以到达 getPropertyReply/propertyChange/hook 的降级守卫
+  /// —— 真实 mpv 对这些 id 从不传 null。取值为 `MpvEventId` 的 int 常量。
+  @visibleForTesting
+  static int? debugNullDataForTesting;
 
   static (String, Object?) _prop(Pointer<MpvEventProperty> p) {
     propDecodesForTesting++;
