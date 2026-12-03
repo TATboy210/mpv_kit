@@ -377,17 +377,17 @@ Plans:
 
 **发布门禁**: 批准本路线图不等于批准任何发布。tag 只打在门禁全绿的候选上并需用户明确 go；pin 推送与 pub.dev 发布各自单独确认；顺序 REL-01 → REL-02（pub 发布的源码必须已含新 pin 的 `bundles.dart`，否则 pub 消费者取不到新 bundle）。
 
-**Plans**: 4 plans
+**Plans**: 3/4 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 28-01-PLAN.md — Tracer：README 虚假 LGPL 声明修正为 NOTICE 指针（D-02）+ release.yml 过期审计注释清理（LEGAL-02）+ 本地 RE 姿态治理文档 `28-RE-POSTURE.md`（LEGAL-03 / D-01，绝不入库）
+- [x] 28-01-PLAN.md — Tracer：README 虚假 LGPL 声明修正为 NOTICE 指针（D-02）+ release.yml 过期审计注释清理（LEGAL-02）+ 本地 RE 姿态治理文档 `28-RE-POSTURE.md`（LEGAL-03 / D-01，绝不入库）
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 28-02-PLAN.md — LEGAL-01：Anime4K v4.0.1 MIT 署名追加至 NOTICE + Phase 27 报告 D-03 抽查承重节审查门 → 放行恢复 §4-§8 与 27-03-SUMMARY.md、修正过时措辞、删除 `local/resz-report-full` + 全套合规机器门
+- [x] 28-02-PLAN.md — LEGAL-01：Anime4K v4.0.1 MIT 署名追加至 NOTICE + Phase 27 报告 D-03 抽查承重节审查门 → 放行恢复 §4-§8 与 27-03-SUMMARY.md、修正过时措辞、删除 `local/resz-report-full` + 全套合规机器门
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 28-03-PLAN.md — REL-01：三包 0.1.8 版本号与 CHANGELOG 更新 → 逐次批准 GitHub Release `v0.1.8`（打 tag / 资产与 SHA256SUMS 自证）→ `tools/pin_bundles.dart v0.1.8` + `--check` → 单独批准推送 pin 提交
+- [x] 28-03-PLAN.md — REL-01：三包 0.1.8 版本号与 CHANGELOG 更新 → 逐次批准 GitHub Release `v0.1.8`（打 tag / 资产与 SHA256SUMS 自证）→ `tools/pin_bundles.dart v0.1.8` + `--check` → 单独批准推送 pin 提交
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 28-04-PLAN.md — REL-02：验证 REL-01 pin 前置 + 三包 `dart pub publish --dry-run` → 按依赖顺序（`mpv_kit` → `mpv_kit_libs` → `mpv_kit_video`）逐包单独批准发布至 pub.dev
@@ -433,7 +433,7 @@ Plans:
 | 25. PLIST 播放列表 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
 | 26. A4K Anime4K | v0.1.8 | 5/5 | Complete    | 2026-12-02 |
 | 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 3/3 | Complete    | 2026-12-02 |
-| 28. LEGAL 合规与发布 | v0.1.8 | 0/TBD | Not started | - |
+| 28. LEGAL 合规与发布 | v0.1.8 | 3/4 | In Progress | - |
 | 29. 死代码与潜伏 bug 清理 | v0.1.8 | 0/TBD | Not started | - |
 | 30. Context7 数据与代码安全性验证 | v0.1.8 | 0/TBD | Not started | - |
 
