@@ -8,14 +8,13 @@ library;
 
 /// GitHub release tag the pinned bundles belong to.
 ///
-/// v0.1.6-pre is the official mpv v0.42.0 base (client API 2.6) with the
+/// v0.1.8 is the official mpv v0.42.0 base (client API 2.6) with the
 /// Vulkan render patches 0001/0004 in their 0.42-era form: the private
 /// render param is `MPV_RENDER_PARAM_VULKAN_RENDERER` again, as upstream
 /// defines it — the master-snapshot `MPV_RENDER_PARAM_ACTIVE_RENDERER`
 /// rename is gone. `native/patches/UPSTREAM.md` documents the reverse
-/// rebase back onto the official tag. D-01: this is a prerelease bundle;
-/// promotion to a stable release is a Phase 28, separately approved step.
-const bundleTag = 'v0.1.6-pre';
+/// rebase back onto the official tag.
+const bundleTag = 'v0.1.8';
 
 /// Download location of the bundle for [target] (e.g. `windows-x64`).
 Uri bundleUrl(String target) => Uri.https(
@@ -23,13 +22,13 @@ Uri bundleUrl(String target) => Uri.https(
   '/TATboy210/mpv_kit/releases/download/$bundleTag/libmpv-$target.tar.gz',
 );
 
-/// sha256 of `libmpv-<target>.tar.gz`, keyed by target (release v0.1.6-pre
+/// sha256 of `libmpv-<target>.tar.gz`, keyed by target (release v0.1.8
 /// SHA256SUMS).
 const bundleSha256 = <String, String>{
-  'linux-arm64': 'c5d2122572516a82faaf4b645105ff23ca0498c2911432ed6f3897c7ab1651c4',
-  'linux-x64': '6e55db4567a48aa2101d2cb809cccd010a91a59e2df06e60893a75edf20d0fac',
-  'macos-arm64': '2f6797834f688b439910e659b771837702d3be82fa4cb6ac1c2fad4cc113d920',
-  'macos-x64': '21b6afc915298b2b296f022a17c4c61ac1f02c6bdcddc1338bbdf471e6170cc0',
-  'windows-arm64': 'aaf83448d94bbed4837e1c4d8dd0a9420d359f9c79458339eb1b8fdfa9402566',
-  'windows-x64': '41c28eaecf2ca5dc12add03a58bd0b47aeabf2925799b1332c86e6b642e7f798',
+  'linux-arm64': '775fb22721424de3fbfc465a1cf9c40ef141025e5077013fc5d4461c5aaf55d5',
+  'linux-x64': '3f9f9a018f328a35275ca4e85baeb96af8017f7ea49e313aa5357bcc8d17bbc0',
+  'macos-arm64': '30bb9734b63ecf85348b49862d22dd65aac8405a605cf3821454fcb9527efe37',
+  'macos-x64': 'd16817ca087b52b9138505499cab7e61adcc3fda0abd7e52ce7da7116bdcadd3',
+  'windows-arm64': '900b9bc92a06e2538f6a586ab59c95dc48e841b4472cdb3216032f6bdd325ea8',
+  'windows-x64': 'ff492c8ccb2b909fb115c4b96fb32b883f3d66161e00b8eba81dea67937712d8',
 };
