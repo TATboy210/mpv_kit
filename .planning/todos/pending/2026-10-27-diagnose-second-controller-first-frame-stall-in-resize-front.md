@@ -15,6 +15,8 @@ audit_acknowledged:
   at: 2026-10-31
 ---
 
+Status (Phase 29 triage, 2026-12-03): closed-by-27 — Phase 27 folded this into the RESZ-F1 ladder design as Leg R-front (27-RESZ-F1-LADDER-DESIGN.md §7); no separate diagnosis todo needed. See 29-TRIAGE.md §1 row TODO-resize.
+
 ## Problem
 
 Carried forward from Phase 12 (12-12 Task 3, user-approved close: "approved"). Phase 12 did not fix it. These are observations only. The cause has not been found.
