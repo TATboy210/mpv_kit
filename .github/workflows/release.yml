@@ -375,6 +375,12 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    # A new v* tag push queues behind an in-flight publish instead of
+    # canceling it: canceling would orphan release assets mid-upload.
+    # Scoped to this job so the build jobs above keep running in parallel.
+    concurrency:
+      group: release-publish-${{ github.ref_name }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
