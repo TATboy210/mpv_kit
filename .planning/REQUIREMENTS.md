@@ -65,8 +65,8 @@
 
 ### BUGCLN 死代码与潜伏 bug 清理（Phase 29）
 
-- [ ] **BUGCLN-01**: 死代码清扫零误删——code-review-graph `dead_code` 辅助定位 + 人工复核；**protected surface（统一 RenderBackend 生命周期、平台原生后端、golden 测试）零触碰**，触及保护面的清单条目全部剔除并注明
-- [ ] **BUGCLN-02**: 已知缺陷全部有归宿——REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条 fixed / wontfix（带理由）/ filed（带跟踪位置）；清理后 PATCH-DRIFT、api_freeze、bundle_test 与受影响包测试复绿
+- [x] **BUGCLN-01**: 死代码清扫零误删——code-review-graph `dead_code` 辅助定位 + 人工复核；**protected surface（统一 RenderBackend 生命周期、平台原生后端、golden 测试）零触碰**，触及保护面的清单条目全部剔除并注明
+- [x] **BUGCLN-02**: 已知缺陷全部有归宿——REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条 fixed / wontfix（带理由）/ filed（带跟踪位置）；清理后 PATCH-DRIFT、api_freeze、bundle_test 与受影响包测试复绿
 
 ### CTX7SEC Context7 数据与代码安全性验证（Phase 30）
 
@@ -123,8 +123,8 @@
 | LEGAL-03 | Phase 28 | Complete |
 | REL-01 | Phase 28 | Complete |
 | REL-02 | Phase 28 | Complete |
-| BUGCLN-01 | Phase 29 | Pending |
-| BUGCLN-02 | Phase 29 | Pending |
+| BUGCLN-01 | Phase 29 | Complete |
+| BUGCLN-02 | Phase 29 | Complete |
 | CTX7SEC-01 | Phase 30 | Pending |
 | CTX7SEC-02 | Phase 30 | Pending |
 
