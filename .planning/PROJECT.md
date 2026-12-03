@@ -8,7 +8,7 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 
 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
 
-## Current Milestone: v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
+## Previous Milestone: v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查（shipped 2026-12-03）
 
 **Goal:** vendored mpv 从 master 快照（v0.42.0-228-g35efcf53d，client API 2.7）换回官方 v0.42.0 正式版，在保持 v3.0 统一 `RenderBackend` 生命周期状态机行为不变的前提下重放全部补丁；保留并改进播放列表 API；Anime4K 以「全后端可用 + 用户可开关/选模式」方式集成；对预编译构建的「丝滑分辨率切换」特性做哈希验证 + REA/Ghidra 深度逆向调查并沉淀技术细节记忆（实现不在本里程碑，后续专门工程计划）；全程许可合规。
 
@@ -20,7 +20,16 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 - **RESZ-01 平滑分辨率切换调查**（只调查不实现）：哈希验证预编译构建对应开源仓库（已起步：SHA256 `b9eef8b7…99e8`，内嵌 `v0.41.0-1113-gfd9265a90`，检出 mpv-winbuild 构建标记）；GPL 允许范围内的 REA + Ghidra（`D:\ghidra_12.2_PUBLIC`）深度逆向；系统性搜集技术细节 → 持久记忆；实现延后到未来专门工程计划
 - **LEGAL-01 合规**：Anime4K MIT 署名、mpv-winbuild GPL 构建逆向合规、NOTICE 更新、不新增 DRM 组件、bundle 策略不变
 
-## Previous Milestone: v0.1.1 简化与低内存（shipped 2026-11-07）
+## Current Milestone: v0.1.9 死代码清算与 Context7 安全验证
+
+**Goal:** 全库死代码与已知缺陷清算（保护面零触碰）+ Context7 与全部外部来源的数据/代码安全审计落地（SECURITY.md threats_open=0）；门禁复绿后发布 v0.1.9（GitHub Release 挂 Releases 页面 + pub.dev 三包，逐次批准）。
+
+**Target features:**
+- **BUGCLN-01 死代码清扫**：code-review-graph `dead_code` 辅助定位 + 人工复核，保护面零触碰
+- **BUGCLN-02 缺陷归宿**：REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条 fixed/wontfix/filed（含 Mimosa 审计移交的 tools/check_route_probe.py 条目）
+- **CTX7SEC-01 Context7 证据链**：检索记录与代码对照审计，零 Context7 派生代码入库
+- **CTX7SEC-02 外部数据面核验**：vendor tarball/zhongfly 产物/hook 下载链完整性证据；SECURITY.md threats_open=0
+- **REL v0.1.9**：GitHub Release v0.1.9（Releases 页面）+ pub.dev 三包 0.1.9（逐次批准）
 
 **Goal:** 在不破坏公共 API 与零拷贝渲染路径的前提下，先测量、后删除/合并冗余，降低 1080p 运行内存与 bundle 体积，发布 0.1.1。
 

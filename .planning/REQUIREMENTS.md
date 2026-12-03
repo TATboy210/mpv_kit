@@ -61,12 +61,14 @@
 - [x] **REL-01**: 全部门禁绿后 GitHub Release（bundle 重新 pin + SHA256SUMS 自证流程）
 - [x] **REL-02**: pub.dev 三包发布（仍逐次批准）
 
-### BUGCLN 死代码与潜伏 bug 清理（Phase 29，用户 2026-11-30 加入）
+## v0.1.9 Requirements
+
+### BUGCLN 死代码与潜伏 bug 清理（Phase 29）
 
 - [ ] **BUGCLN-01**: 死代码清扫零误删——code-review-graph `dead_code` 辅助定位 + 人工复核；**protected surface（统一 RenderBackend 生命周期、平台原生后端、golden 测试）零触碰**，触及保护面的清单条目全部剔除并注明
 - [ ] **BUGCLN-02**: 已知缺陷全部有归宿——REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条 fixed / wontfix（带理由）/ filed（带跟踪位置）；清理后 PATCH-DRIFT、api_freeze、bundle_test 与受影响包测试复绿
 
-### CTX7SEC Context7 数据与代码安全性验证（Phase 30，用户 2026-11-30 加入）
+### CTX7SEC Context7 数据与代码安全性验证（Phase 30）
 
 - [ ] **CTX7SEC-01**: Context7 影响面证据链——检索记录与本仓库代码对照审计完成，零 Context7 派生代码进入任何提交（含 master 专属语义误入检查：参数 23、PR #18842 行为在 0.42.0 基座上零引用）
 - [ ] **CTX7SEC-02**: 外部数据面安全核验——全部外部来源（vendor tarball、zhongfly 产物、hook 下载链）完整性证据在案；SECURITY.md 以 threats_open=0 落地
