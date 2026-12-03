@@ -1,3 +1,12 @@
+## 0.1.9
+
+- Dead-code sweep: removed `readTarGz` (tar.dart), `compare_pixel` (check_route_probe.py),
+  and a redundant import (anime4k_smoke_test.dart) — zero behavior change, repo-wide
+  reference-verified.
+- License documentation corrected: core README now points to `NOTICE` (distributed
+  builds are GPL-3.0-or-later; packages remain MIT).
+- Internal defect hardening (see repository release notes for details).
+
 ## 0.1.8
 
 - Added the Anime4K typed API (additive only; existing signatures unchanged):

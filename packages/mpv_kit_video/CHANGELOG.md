@@ -1,3 +1,15 @@
+## 0.1.9
+
+- `PickBackBuffer` now returns a sentinel on ring exhaustion instead of handing out a
+  busy buffer: `RenderOnce` degrades to a skipped frame (`kFailed`) rather than risking
+  tearing/corruption in release builds (fault-tested; golden-verified).
+- `MpvEventData` decode guards for null data on `getPropertyReply` / `propertyChange` /
+  `hook` events (previously segfault-prone), with test seam.
+- Windows: plugin event-queue drain is now instance-scoped and teardown-safe (no
+  cross-instance event loss; no PendingEvent leak on racing teardown).
+- SECURITY.md added to the repository (supply-chain verification policy,
+  threats_open=0).
+
 ## 0.1.8
 
 - Added (`Anime4k` facade): gated `enable`, `disable`, and `status` API for
