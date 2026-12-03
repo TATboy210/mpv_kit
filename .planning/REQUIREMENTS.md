@@ -52,14 +52,14 @@
 
 ### Legal 合规
 
-- [ ] **LEGAL-01**: Anime4K MIT 合规：LICENSE + 版权署名随 shader 分发；NOTICE 更新（新增 Anime4K 条目）
-- [ ] **LEGAL-02**: 许可声明清偿：`packages/mpv_kit/README.md` 虚假 "LGPL-2.1-or-later" 声明修正为与实际构建（`-Dgpl=true` + libdvdcss/libaacs/libbdplus）一致；`.github/workflows/release.yml` 过期审计注释清理
-- [ ] **LEGAL-03**: RE 姿态文档：逆向派生代码不进任何发布产物（MIT 包 GPL 污染红线）、预构建二进制不再分发、调查证据仅本地保存
+- [x] **LEGAL-01**: Anime4K MIT 合规：LICENSE + 版权署名随 shader 分发；NOTICE 更新（新增 Anime4K 条目）
+- [x] **LEGAL-02**: 许可声明清偿：`packages/mpv_kit/README.md` 虚假 "LGPL-2.1-or-later" 声明修正为与实际构建（`-Dgpl=true` + libdvdcss/libaacs/libbdplus）一致；`.github/workflows/release.yml` 过期审计注释清理
+- [x] **LEGAL-03**: RE 姿态文档：逆向派生代码不进任何发布产物（MIT 包 GPL 污染红线）、预构建二进制不再分发、调查证据仅本地保存
 
 ### Release 发布
 
 - [x] **REL-01**: 全部门禁绿后 GitHub Release（bundle 重新 pin + SHA256SUMS 自证流程）
-- [ ] **REL-02**: pub.dev 三包发布（仍逐次批准）
+- [x] **REL-02**: pub.dev 三包发布（仍逐次批准）
 
 ### BUGCLN 死代码与潜伏 bug 清理（Phase 29，用户 2026-11-30 加入）
 
@@ -116,11 +116,11 @@
 | RESZ-02 | Phase 27 | Complete |
 | RESZ-03 | Phase 27 | Complete |
 | RESZ-04 | Phase 27 | Pending |
-| LEGAL-01 | Phase 28 | Pending |
-| LEGAL-02 | Phase 28 | Pending |
-| LEGAL-03 | Phase 28 | Pending |
+| LEGAL-01 | Phase 28 | Complete |
+| LEGAL-02 | Phase 28 | Complete |
+| LEGAL-03 | Phase 28 | Complete |
 | REL-01 | Phase 28 | Complete |
-| REL-02 | Phase 28 | Pending |
+| REL-02 | Phase 28 | Complete |
 | BUGCLN-01 | Phase 29 | Pending |
 | BUGCLN-02 | Phase 29 | Pending |
 | CTX7SEC-01 | Phase 30 | Pending |
