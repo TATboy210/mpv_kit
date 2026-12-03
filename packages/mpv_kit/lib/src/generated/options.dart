@@ -3,7 +3,7 @@
 
 import 'option_types.dart';
 
-/// Every option of the bundled mpv (833), typed.
+/// Every option of the bundled mpv (817), typed.
 ///
 /// Use with [Mpv.getOptionValue] / [Mpv.setOptionValue], or pass [MpvOption.name]
 /// to the untyped property API.
