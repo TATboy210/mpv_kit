@@ -227,7 +227,7 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 **Plans**: TBD
 
 Phases:
-- [ ] **Phase 29: 死代码与潜伏 bug 清理** - code-review-graph dead_code 辅助 + 已知缺陷逐条 triage（fixed/wontfix/filed）
+- [x] **Phase 29: 死代码与潜伏 bug 清理** - code-review-graph dead_code 辅助 + 已知缺陷逐条 triage（fixed/wontfix/filed） (completed 2026-12-03)
 - [ ] **Phase 30: Context7 数据与代码安全性验证** - Context7 影响面证据链 + 外部数据面安全核验 + SECURITY.md threats_open=0
 
 ### Phase 29: 死代码与潜伏 bug 清理
@@ -243,21 +243,21 @@ Phases:
   2. 全部已知缺陷有归宿：REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条标记 fixed（带修复提交）/ wontfix（带理由）/ filed（带跟踪位置），无一悬空。
   3. 分段行为边界（D-02）：死代码移除部分零行为变化可证；缺陷修复部分逐条带测试证明改进（保护面内外科修复另附 golden 全套重验）。清理后全套门禁复绿（PATCH-DRIFT、api_freeze、bundle_test、受影响包测试）。
 
-**Plans**: 5 plans（分级 triage + checkpoint 先行；D-02 分段措辞按 29-CONTEXT.md 执行：死代码删除=零行为变化可证，缺陷修复=逐条测试证明改进）
+**Plans**: 5/5 plans complete（分级 triage + checkpoint 先行；D-02 分段措辞按 29-CONTEXT.md 执行：死代码删除=零行为变化可证，缺陷修复=逐条测试证明改进）
 
 Plans:
 **Wave 1**
-- [ ] 29-01-PLAN.md — 清算台账：dead-code 候选报告（BUGCLN-01 甄别输入，保护面 report-only）+ 完整分级 triage 表（26 行：CONCERNS #2-#13 + WR/IN 5 项 + Mimosa 移交项 + 7 todos）→ checkpoint:decision 逐条呈用户锁定（D-03）
+- [x] 29-01-PLAN.md — 清算台账：dead-code 候选报告（BUGCLN-01 甄别输入，保护面 report-only）+ 完整分级 triage 表（26 行：CONCERNS #2-#13 + WR/IN 5 项 + Mimosa 移交项 + 7 todos）→ checkpoint:decision 逐条呈用户锁定（D-03）
 
 **Wave 2** *(blocked on Wave 1 checkpoint)*
-- [ ] 29-02-PLAN.md — Tracer：#4 PickBackBuffer 外科修复（exhausted-ring 返回哨兵 + RenderOnce SkipFrame/kFailed 降级，CONCERNS 建议 4）+ ring-exhaustion fault test + fault.txt 刻意再冻结（golden-freeze-29 supersession manifest）（BUGCLN-02，D-01 golden gate）
-- [ ] 29-04-PLAN.md — 工具/CI 修复：IN-03 gen_options 单一口径 + options.dart 再生成（diff 仅计数行）、MIM-431 check_route_probe.py 路径收容 + self-test 用例、IN-02r publish job concurrency 组（cancel-in-progress: false）（BUGCLN-02）
+- [x] 29-02-PLAN.md — Tracer：#4 PickBackBuffer 外科修复（exhausted-ring 返回哨兵 + RenderOnce SkipFrame/kFailed 降级，CONCERNS 建议 4）+ ring-exhaustion fault test + fault.txt 刻意再冻结（golden-freeze-29 supersession manifest）（BUGCLN-02，D-01 golden gate）
+- [x] 29-04-PLAN.md — 工具/CI 修复：IN-03 gen_options 单一口径 + options.dart 再生成（diff 仅计数行）、MIM-431 check_route_probe.py 路径收容 + self-test 用例、IN-02r publish job concurrency 组（cancel-in-progress: false）（BUGCLN-02）
 
 **Wave 3** *(blocked on Wave 2 completion — 与 29-02 共享本地 native 构建产物，串行)*
-- [ ] 29-03-PLAN.md — #10 events.dart 三处 null 守卫（line-50 形状）+ visibleForTesting 接缝 + 注入 fault tests、#12 PendingEvent 泄漏修复（lifetime flag + drain，委托所有权契约零触碰）、WR-01 UPSTREAM.md 台账单元格、#11 PATH 有意行为注释 + golden gate 全套（BUGCLN-02，D-01 外科范围）
+- [x] 29-03-PLAN.md — #10 events.dart 三处 null 守卫（line-50 形状）+ visibleForTesting 接缝 + 注入 fault tests、#12 PendingEvent 泄漏修复（lifetime flag + drain，委托所有权契约零触碰）、WR-01 UPSTREAM.md 台账单元格、#11 PATH 有意行为注释 + golden gate 全套（BUGCLN-02，D-01 外科范围）
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 29-05-PLAN.md — 批准清单内死代码删除（逐条 dead_code 报告条目 + impact radius + 复核注记，零误删）+ 全门禁复验 sweep（PATCH-DRIFT / api_freeze / bundle_test / 两包全套件 / golden 13× / freeze-29 15× OK）+ CONCERNS / 23-REVIEW / todos 台账收口（BUGCLN-01, BUGCLN-02）
+- [x] 29-05-PLAN.md — 批准清单内死代码删除（逐条 dead_code 报告条目 + impact radius + 复核注记，零误删）+ 全门禁复验 sweep（PATCH-DRIFT / api_freeze / bundle_test / 两包全套件 / golden 13× / freeze-29 15× OK）+ CONCERNS / 23-REVIEW / todos 台账收口（BUGCLN-01, BUGCLN-02）
 
 ### Phase 30: Context7 数据与代码安全性验证
 
@@ -472,7 +472,7 @@ v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 
 | 26. A4K Anime4K | v0.1.8 | 5/5 | Complete    | 2026-12-02 |
 | 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 3/3 | Complete    | 2026-12-02 |
 | 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
-| 29. 死代码与潜伏 bug 清理 | v0.1.9 | 0/5 | Planned (4 waves) | - |
+| 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 0/TBD | Not started | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）

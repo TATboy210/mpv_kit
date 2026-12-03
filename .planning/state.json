@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v0.1.8 — mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查",
+  "milestone": "v0.1.9 — 死代码清算与 Context7 安全验证",
   "phases": [
     {
       "number": "23",
@@ -36,7 +36,7 @@
     {
       "number": "29",
       "name": "死代码与潜伏 bug 清理",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "30",
@@ -49,5 +49,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-03T07:30:24.567Z"
+  "updated_at": "2026-12-03T14:40:03.198Z"
 }
