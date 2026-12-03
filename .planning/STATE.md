@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v0.1.8
 milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
-current_phase: 28
-current_phase_name: LEGAL 合规与发布
+current_phase: 29
+current_phase_name: 死代码与潜伏 bug 清理
 status: planning
-stopped_at: Completed 28-03-PLAN.md
-last_updated: "2026-12-03T06:47:36.906Z"
-last_activity: 2026-12-02
-last_activity_desc: Phase 27 complete, transitioned to Phase 28
-state_head: 5518f03440b2edafb22b7e9fa4b5ea5117890288
+stopped_at: Phase 28 complete, ready to plan Phase 29
+last_updated: "2026-12-03T07:30:24.365Z"
+last_activity: 2026-12-03
+last_activity_desc: Phase 28 complete, transitioned to Phase 29
+state_head: 1b5c9e04755d0a682efe5432120bea6e78b40056
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 20
-  completed_plans: 19
-  percent: 63
+  completed_plans: 20
+  percent: 75
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 
 ## Current Position
 
-Phase: 28 — LEGAL 合规与发布
+Phase: 29 — 死代码与潜伏 bug 清理
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-02 — Phase 27 complete, transitioned to Phase 28
+Last activity: 2026-12-03 — Phase 28 complete, transitioned to Phase 29
 
-Progress: [██████░░░░] 63%
+Progress: [████████░░] 75%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 64
+- Total plans completed: 68
 - Average duration: ~15 min
 - Total execution time: ~6 hours
 
@@ -64,6 +64,7 @@ Progress: [██████░░░░] 63%
 | 25 | 2 | - | - |
 | 26 | 5 | - | - |
 | 27 | 3 | - | - |
+| 28 | 4 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -415,7 +416,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-03T06:47:35.156Z
-Stopped at: Completed 28-03-PLAN.md
+Stopped at: Phase 28 complete, ready to plan Phase 29
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/

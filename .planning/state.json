@@ -31,7 +31,7 @@
     {
       "number": "28",
       "name": "LEGAL 合规与发布",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "29",
@@ -49,5 +49,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-02T15:19:57.519Z"
+  "updated_at": "2026-12-03T07:30:24.567Z"
 }

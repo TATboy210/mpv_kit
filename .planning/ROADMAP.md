@@ -203,7 +203,7 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 - [x] **Phase 25: PLIST 播放列表** - 高层播放列表 API（边看边加 / 按编号删 / 导航 / 信息补齐 / 文档），纯 Dart 只增不破 (completed 2026-12-01)
 - [x] **Phase 26: A4K Anime4K** - shader 资产分发 + 开关/模式 API + 自动档位 + 三后端矩阵 + example 面板 (completed 2026-12-02)
 - [x] **Phase 27: RESZ 平滑分辨率切换调查** - 溯源验证链 + A/B 帧时间阶梯 + 技术细节沉淀持久记忆（只调查不实现；RESZ-04 报告是最后一个技术收尾） (completed 2026-12-02)
-- [ ] **Phase 28: LEGAL 合规与发布** - Anime4K MIT 署名 + README 许可清偿 + RE 姿态审查门 + GitHub Release/pin + pub.dev（逐次批准）
+- [x] **Phase 28: LEGAL 合规与发布** - Anime4K MIT 署名 + README 许可清偿 + RE 姿态审查门 + GitHub Release/pin + pub.dev（逐次批准） (completed 2026-12-03)
 
 **执行顺序：** 23（内含 RESZ-01 并行轨道）→ 24 → 25 → 26 → 27 → 28。25 与 26 之间没有依赖、可互换顺序（串行建议先 25 后 26：PLIST 是低风险热身，A4K 依赖面最大）。**RESZ-01 不等 vendor 替换**——zhongfly workflow run `37941083740` 的日志 ~2027-01 过期，时间盒强制它在里程碑一开始（与 Phase 23 并行）抢救；RESZ-02..04 需要重基后的新基线做 A/B 阶梯，独立成 Phase 27，RESZ-04 的报告在 Phase 26 之后收尾、其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交。
 
@@ -377,7 +377,7 @@ Plans:
 
 **发布门禁**: 批准本路线图不等于批准任何发布。tag 只打在门禁全绿的候选上并需用户明确 go；pin 推送与 pub.dev 发布各自单独确认；顺序 REL-01 → REL-02（pub 发布的源码必须已含新 pin 的 `bundles.dart`，否则 pub 消费者取不到新 bundle）。
 
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -390,7 +390,7 @@ Plans:
 - [x] 28-03-PLAN.md — REL-01：三包 0.1.8 版本号与 CHANGELOG 更新 → 逐次批准 GitHub Release `v0.1.8`（打 tag / 资产与 SHA256SUMS 自证）→ `tools/pin_bundles.dart v0.1.8` + `--check` → 单独批准推送 pin 提交
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 28-04-PLAN.md — REL-02：验证 REL-01 pin 前置 + 三包 `dart pub publish --dry-run` → 按依赖顺序（`mpv_kit` → `mpv_kit_libs` → `mpv_kit_video`）逐包单独批准发布至 pub.dev
+- [x] 28-04-PLAN.md — REL-02：验证 REL-01 pin 前置 + 三包 `dart pub publish --dry-run` → 按依赖顺序（`mpv_kit` → `mpv_kit_libs` → `mpv_kit_video`）逐包单独批准发布至 pub.dev
 
 ### Phase 29: 死代码与潜伏 bug 清理
 
@@ -433,7 +433,7 @@ Plans:
 | 25. PLIST 播放列表 | v0.1.8 | 2/2 | Complete    | 2026-12-01 |
 | 26. A4K Anime4K | v0.1.8 | 5/5 | Complete    | 2026-12-02 |
 | 27. RESZ 平滑分辨率切换调查 | v0.1.8 | 3/3 | Complete    | 2026-12-02 |
-| 28. LEGAL 合规与发布 | v0.1.8 | 3/4 | In Progress | - |
+| 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
 | 29. 死代码与潜伏 bug 清理 | v0.1.8 | 0/TBD | Not started | - |
 | 30. Context7 数据与代码安全性验证 | v0.1.8 | 0/TBD | Not started | - |
 
