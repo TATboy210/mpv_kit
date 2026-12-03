@@ -136,12 +136,6 @@ def pixel_verdict(head_text, pre12_text):
             f"dMeanMax={fmt(d_mean_max)}", True)
 
 
-def compare_pixel(head_text, pre12_text):
-    """Returns (ok, line)."""
-    ok, line, _ = pixel_verdict(head_text, pre12_text)
-    return ok, line
-
-
 def final_frame_record(text, tree):
     """The single ROUTE-FRAME record of `tree`, or (None, reason)."""
     records = []

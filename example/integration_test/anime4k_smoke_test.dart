@@ -19,7 +19,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mpv_kit_video/mpv_kit_video.dart';
-import 'package:mpv_kit_video/src/anime4k/shader_store.dart';
 
 /// Upstream Mode A (Fast) 6-file chain (GLSL_Instructions.md @ v4.0.1).
 const _modeAFast = <String>[

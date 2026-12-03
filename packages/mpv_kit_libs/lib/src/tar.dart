@@ -7,7 +7,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 /// 解包失败（格式错误或不安全的条目）。
@@ -73,10 +72,6 @@ List<TarEntry> readTar(Uint8List data) {
   }
   return entries;
 }
-
-/// Decompresses and parses a `.tar.gz` file.
-List<TarEntry> readTarGz(File file) =>
-    readTar(Uint8List.fromList(gzip.decode(file.readAsBytesSync())));
 
 String _ustarName(Uint8List h) {
   final name = _cString(h, 0, 100);
