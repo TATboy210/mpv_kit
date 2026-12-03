@@ -71,8 +71,15 @@
 // only VideoRenderer's own private section matters — the project headers it
 // includes declare no private members, and the standard headers above are
 // already read and guarded.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wkeyword-macro"
+#endif
 #define private public
 #include "video_renderer.h"
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 #undef private
 
 #include "renderer_harness.h"
