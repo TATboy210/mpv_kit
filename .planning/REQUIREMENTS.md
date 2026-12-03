@@ -58,7 +58,7 @@
 
 ### Release 发布
 
-- [ ] **REL-01**: 全部门禁绿后 GitHub Release（bundle 重新 pin + SHA256SUMS 自证流程）
+- [x] **REL-01**: 全部门禁绿后 GitHub Release（bundle 重新 pin + SHA256SUMS 自证流程）
 - [ ] **REL-02**: pub.dev 三包发布（仍逐次批准）
 
 ### BUGCLN 死代码与潜伏 bug 清理（Phase 29，用户 2026-11-30 加入）
@@ -119,7 +119,7 @@
 | LEGAL-01 | Phase 28 | Pending |
 | LEGAL-02 | Phase 28 | Pending |
 | LEGAL-03 | Phase 28 | Pending |
-| REL-01 | Phase 28 | Pending |
+| REL-01 | Phase 28 | Complete |
 | REL-02 | Phase 28 | Pending |
 | BUGCLN-01 | Phase 29 | Pending |
 | BUGCLN-02 | Phase 29 | Pending |

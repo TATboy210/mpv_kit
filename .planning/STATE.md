@@ -5,16 +5,16 @@ milestone_name: mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
 current_phase: 28
 current_phase_name: LEGAL 合规与发布
 status: planning
-stopped_at: Phase 28 context gathered
-last_updated: "2026-12-02T16:44:44.762Z"
+stopped_at: Completed 28-03-PLAN.md
+last_updated: "2026-12-03T06:47:36.906Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 27 complete, transitioned to Phase 28
-state_head: b305e8c62e86e94fec4f62d6d3bd29e6e77ec7be
+state_head: 5518f03440b2edafb22b7e9fa4b5ea5117890288
 progress:
   total_phases: 8
   completed_phases: 5
-  total_plans: 16
-  completed_plans: 16
+  total_plans: 20
+  completed_plans: 19
   percent: 63
 ---
 
@@ -166,6 +166,7 @@ Progress: [██████░░░░] 63%
 | Phase 27 P01 | 166 min | 2 tasks | 1 files |
 | Phase 27-resz P02 | 8min | 2 tasks | 1 files |
 | Phase 27-resz P03 | 13min | 3 tasks | 1 files |
+| Phase 28 P03 | 60min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -342,6 +343,7 @@ Recent decisions affecting current work:
 - [Phase 27]: RESZ-02: local Downloads .7z pinned to zhongfly/mpv-winbuild @ 139f1eed320e Daily Build 37927355727 (exact sha256 + surviving Sigstore SLSA v1 attestation verify exit 0 + LLVM/Clang 23.1.1); zero mpv source patches; fd9265a905 is 339 commits older than v0.42.0 and PR #18842 (2026-11-19) postdates both; best-effort provenance & identity != provenance retained
 - [Phase 27-resz]: RESZ-03 archived as zero-execution RESZ-F1 A/B frame-time ladder design (6 single-variable legs, S1/S2 split, Anime4K=OFF, 20-round hybrid cadence, D-02 non-binding <2ms/2-8ms/>8ms reference lines, resize-front Leg R-front)
 - [Phase 27-resz]: Completed RESZ-04 report §4-§8 & in-place persistent memory update under strict D-04 hypothesis discipline (all architecture attributions labeled 假说); Phase 27 desk-only compliance pre-audit passed with zero product diff and zero git push pending Phase 28 LEGAL-01/LEGAL-03
+- [Phase 28]: REL-01: User approved approve-stable (v0.1.8 tagged at 35a2025 after README amendment, promoted via gh release edit --prerelease=false with zero release.yml edits) and separately approved approve-push (bundles.dart pinned via tools/pin_bundles.dart v0.1.8 at 5518f03)
 
 ### CI Deferral
 
@@ -412,9 +414,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T16:44:43.576Z
-Stopped at: Phase 28 context gathered
-Resume file: .planning/phases/28-legal/28-CONTEXT.md
+Last session: 2026-12-03T06:47:35.156Z
+Stopped at: Completed 28-03-PLAN.md
+Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
