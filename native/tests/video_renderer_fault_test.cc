@@ -40,16 +40,43 @@
 // `GOLDEN mismatch|invariant|timeout ...` report per problem.
 // Exit codes: 0 pass, 1 failure. The golden file is only read.
 
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
+
+// --- Ring-exhaustion seam (white-box, this TU only) --------------------------
+//
+// The ring invariant "front + one waiting frame + in use + quarantine + one
+// free image" (video_renderer.h) is structural: no public-API sequence can
+// make PickBackBuffer find every slot busy (the full ring holds seven state
+// markers for eight images; the fallback ring never sets a waiting frame),
+// which is why the engine could assert it. The #4 defect is the REACTION to
+// a violated invariant, so FallbackRingExhaustionSkipsFrame below must break
+// it on purpose. The ring state is private and video_renderer.h must stay
+// byte-identical (D-01 zero-touch), so this TU reads the header once with
+// access control disabled and pokes the ring under the renderer's own
+// mutex; every other TU (the renderer objects, the header's normal readers)
+// sees the ordinary private class. MSVC lays non-static data members out in
+// declaration order regardless of access specifiers, so the flipped TU and
+// the statically linked renderer objects agree on the layout, and the
+// golden suite below runs the poked code end-to-end. Access-flipped read:
+// only VideoRenderer's own private section matters — the project headers it
+// includes declare no private members, and the standard headers above are
+// already read and guarded.
+#define private public
+#include "video_renderer.h"
+#undef private
 
 #include "renderer_harness.h"
 
@@ -63,6 +90,80 @@ using mpv_kit::BackendCandidate;
 using mpv_kit::MpvApi;
 using mpv_kit::RendererChoice;
 using mpv_kit::VideoRenderer;
+
+// --- Ring-exhaustion seam helpers --------------------------------------------
+
+// The saved ring state of one exhaustion fault. front_ is deliberately left
+// alone by the poke (the displayed frame stays displayed), so the snapshot
+// covers exactly the members the poke touches.
+struct RingState {
+  int queued;
+  int in_use;
+  int quarantine[VideoRenderer::kMaxQuarantine];
+};
+
+// The seam's arm. Armed on the test thread; consumed on the RENDER THREAD
+// (MakeRenderer's EventFn calls HealRingIfArmed when the renderer raises an
+// event), so the ring is handed back before the backoff retry the golden
+// expects can run — the test thread never races the 100 ms backoff.
+std::mutex g_heal_mu;
+VideoRenderer* g_heal_target = nullptr;
+RingState g_heal_ring = {};
+
+RingState ReadRing(VideoRenderer* r) {
+  std::lock_guard<std::mutex> lock(r->mutex_);
+  RingState s;
+  s.queued = r->queued_;
+  s.in_use = r->in_use_;
+  for (int i = 0; i < VideoRenderer::kMaxQuarantine; i++)
+    s.quarantine[i] = r->quarantine_[i];
+  return s;
+}
+
+void WriteRing(VideoRenderer* r, const RingState& s) {
+  std::lock_guard<std::mutex> lock(r->mutex_);
+  r->queued_ = s.queued;
+  r->in_use_ = s.in_use;
+  for (int i = 0; i < VideoRenderer::kMaxQuarantine; i++)
+    r->quarantine_[i] = s.quarantine[i];
+}
+
+/// Saves the ring and arms the heal; the next event hands the ring back and
+/// disarms. Registered last in kScenarios, so even a fault that never fires
+/// cannot leak the arm into another scenario.
+void ArmRingHeal(VideoRenderer* r) {
+  RingState ring = ReadRing(r);
+  std::lock_guard<std::mutex> lock(g_heal_mu);
+  g_heal_target = r;
+  g_heal_ring = ring;
+}
+
+/// No-op unless armed (see ArmRingHeal). Runs on the render thread.
+void HealRingIfArmed() {
+  VideoRenderer* target;
+  RingState ring;
+  {
+    std::lock_guard<std::mutex> lock(g_heal_mu);
+    target = g_heal_target;
+    if (target == nullptr) return;
+    g_heal_target = nullptr;
+    ring = g_heal_ring;
+  }
+  WriteRing(target, ring);
+}
+
+/// Breaks the ring invariant on purpose: pins the fallback ring's free
+/// slots (indices 0..4, quarantine 2 — asserted by the scenario). The real
+/// front stays slot 0, so the pre-fix engine would return exactly that busy,
+/// possibly-sampled buffer; the fixed one returns the -1 sentinel and
+/// RenderOnce skips the frame.
+void ExhaustFallbackRing(VideoRenderer* r) {
+  std::lock_guard<std::mutex> lock(r->mutex_);
+  r->queued_ = 1;
+  r->in_use_ = 2;
+  r->quarantine_[0] = 3;
+  r->quarantine_[1] = 4;
+}
 
 // Any mpv error code: the fake returns it from the failing creates.
 constexpr int kCreateError = MPV_ERROR_UNSUPPORTED;
@@ -380,6 +481,9 @@ std::unique_ptr<VideoRenderer> MakeRenderer(FakeInterop& interop) {
       },
       [](const char* kind, const std::string& msg) {
         // Render thread: queued with the fake's render lines, in order.
+        // The ring-exhaustion seam hands the ring back here first: on the
+        // render thread, before the failure backoff retry can run.
+        HealRingIfArmed();
         Fake().Note(msg.empty() ? std::string("event ") + kind
                                 : std::string("event ") + kind + " " + msg);
       });
@@ -713,6 +817,58 @@ void RuntimeAllocFailsPersistRecreateSameBackend(Run& run) {
   Teardown(run, r);
 }
 
+// Ring exhaustion on the allocation fallback ring (CONCERNS #4 action 4).
+// A GPU that cannot fit the full ring retries with the 5-image fallback ring
+// (quarantine 2, no waiting slot at ready depth 1): the first allocation
+// fails once, the fallback ring succeeds, and the engine draws normally.
+// The seam then pins every free slot (ExhaustFallbackRing): PickBackBuffer
+// finds all five images busy and the fixed engine degrades — the frame is
+// skipped (mpv still gets its swap), ONE render_error "ring exhausted"
+// enters the trace and the failure backoff starts. The displayed frame is
+// never handed out again: no `render buf=` line exists for the exhausted
+// frame and golden::Images().TakeViolations() (checked for every scenario in
+// main) reports nothing. The seam hands the ring back on the render thread
+// (ArmRingHeal), the ~100 ms backoff retry renders again and `recovered`
+// follows: the drain survives, later frames are rendered and taken.
+void FallbackRingExhaustionSkipsFrame(Run& run) {
+  Platform p(FullChain());
+  p.apis["d3d11"].alloc_fail_first = 1;
+  FaultInterop interop(&p);
+  auto r = MakeRenderer(interop);
+  if (!Start(run, p, *r)) return;
+  r->SetSize(kWidth, kHeight);
+  interop.WaitFrameReady(1);
+  Sync(run);
+  Acquire(run, *r);
+  // The poke assumes the fallback ring; assert the allocation and the state.
+  const std::vector<AllocRecord> allocs = p.allocs();
+  if (allocs.empty() || !allocs.back().ok || allocs.back().ring != 5) {
+    run.Invariant("expected the fallback ring of 5 allocated, saw ring=" +
+                  std::to_string(allocs.empty() ? -1 : allocs.back().ring));
+    Teardown(run, r);
+    return;
+  }
+  if (r->ring_size_ != 5 || r->quarantine_count_ != 2) {  // white-box seam
+    run.Invariant("expected ring_size_ 5 with quarantine_count_ 2");
+    Teardown(run, r);
+    return;
+  }
+  Draws(run);
+  ArmRingHeal(r.get());
+  ExhaustFallbackRing(r.get());
+  Fake().QueueFrames(1);
+  Fake().Poke();
+  Fake().WaitNoted("event render_error ring exhausted");
+  SyncThrough(run, "event render_error ring exhausted");
+  // The heal already handed the ring back (render thread, see EventFn): the
+  // backoff retry renders again and recovers.
+  Fake().WaitNoted("event recovered");
+  SyncThrough(run, "event recovered");
+  Acquire(run, *r);
+  Draws(run);
+  Teardown(run, r);
+}
+
 struct ScenarioDef {
   const char* name;
   void (*fn)(Run&);
@@ -729,6 +885,8 @@ const ScenarioDef kScenarios[] = {
      RuntimeAllocFailsResizeRetriesAtOnce},
     {"runtime-alloc-fails-persist-recreate-same-backend",
      RuntimeAllocFailsPersistRecreateSameBackend},
+    {"fallback-ring-exhaustion-skips-frame",
+     FallbackRingExhaustionSkipsFrame},
 };
 
 }  // namespace

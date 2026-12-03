@@ -206,3 +206,35 @@ alloc ring=5 64x36 fail
 render skip
 event render_error CreateTexture2D failed: 0x8007000E (injected, ring 5)
 teardown frees=1
+
+# Ring exhaustion on the allocation fallback ring (CONCERNS #4 action 4,
+# phase 29 plan 29-02): a GPU that cannot fit the full ring retries with the
+# 5-image fallback ring (quarantine 2, ready depth 1). The white-box seam
+# (video_renderer_fault_test.cc) pins every free slot on purpose — a state
+# the public API cannot reach, which is why the engine used to assert it —
+# and PickBackBuffer returns the -1 sentinel instead of the old release
+# fallback "assert(false); return 0" that handed out the busy displayed
+# frame. RenderOnce skips the frame (mpv still gets its swap), raises ONE
+# render_error "ring exhausted" and enters the failure backoff; no
+# `render buf=` line exists for the exhausted frame and the image registry
+# reports no violations. The seam hands the ring back on the render thread,
+# the backoff retry renders again and `recovered` follows: the drain
+# survives and later frames are rendered and taken.
+[fallback-ring-exhaustion-skips-frame]
+start ok backend=d3d11 reason="d3d11 (gpu-next) on fake-d3d11"
+create-attempts d3d11/gpu-next
+device-inits d3d11=1 vulkan=0
+log none
+alloc ring=8 64x36 fail
+alloc ring=5 64x36 ok
+event resize 64x36
+render buf=0 frame=1 64x36 bgr0
+acquire index=0 64x36 platform=yes
+draws 1
+render skip
+event render_error ring exhausted
+render buf=1 frame=2 64x36 bgr0
+event recovered
+acquire index=1 64x36 platform=yes
+draws 2
+teardown frees=1
