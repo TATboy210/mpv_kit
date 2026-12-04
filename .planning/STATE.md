@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 status: planning
-last_updated: "2026-12-04T07:26:41.874Z"
+last_updated: "2026-12-04T12:24:24.000Z"
 last_activity: 2026-12-04
 progress:
-  total_phases: 0
+  total_phases: 6
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,27 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** v0.1.10 稳定性加固、播放列表缩略图与效率清算（规划中）
+**Current focus:** v0.1.10 稳定性加固、播放列表缩略图与效率清算（路线图已建：Phases 31–36，33/33 需求映射；下一个 Phase 31）
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 31 of 36 (FLKE playlist 测试竞态根因加固)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-12-04 — Milestone v0.1.10 started
+Status: Ready to plan
+Last activity: 2026-12-04 — v0.1.10 路线图创建（Phases 31–36，33/33 需求映射）
+
+Progress: [░░░░░░░░░░] 0%
+
+**v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
+
+- [ ] 31 — FLKE playlist 测试竞态根因加固 ← **下一个**
+- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除（规划时需要 `--research-phase`）
+- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）
+- [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
+- [ ] 35 — PERF 死代码清理与实测效率
+- [ ] 36 — REL v0.1.10 自动发布
+
+执行顺序 31 → 32 → 33 → 34 → 35 → 36（32 软依赖 31；33 硬依赖 32；34 硬依赖 32、软依赖 31 / 33；35 的基线须在最终代码树上；36 依赖全部前序阶段）。
 
 
 ## Performance Metrics
@@ -418,8 +431,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T16:40:00.000Z
-Stopped at: Phase 30 complete — all phases complete
+Last session: 2026-12-04
+Stopped at: v0.1.10 路线图创建（Phases 31–36）— 下一步规划 Phase 31
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
@@ -427,4 +440,7 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 ## Operator Next Steps
 
 
-- Discuss Phase 23 with /gsd-discuss-phase 23, or plan it directly with /gsd-plan-phase 23 (RESZ-01 并行轨道在 Phase 23 内第一时间执行)
+- **路线图待用户确认**：2026-12-04 的路线图审批提问未获回复，路线图按提案提交（ROADMAP.md 的 v0.1.10 节）。尚未规划任何阶段，调整零成本——开始 Phase 31 前先请用户批准或调整
+- Discuss Phase 31 with /gsd:discuss-phase 31, or plan it directly with /gsd:plan-phase 31 (FLKE playlist 测试竞态根因加固；轻量定向补查即可，无需 `--research-phase`——阶段开始先跑本阶段的社区 sweep 并记录日期)
+- Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
+- Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始

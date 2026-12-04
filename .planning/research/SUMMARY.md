@@ -8,6 +8,8 @@
 
 **证据标注（沿用各研究文件的原标注）：** **VERIFIED** = 本轮直接读到一手来源（vendored mpv v0.42.0、仓库代码 HEAD `897706d`、本机 Flutter SDK 源码、pub.dev API JSON、mpv 官方手册），只表示「读到了」，不表示「在真实 bundle 上跑过」。**CLAIMED** = 第三方转述或仓库文档转述。**UNVERIFIED** = 未确认，须阶段内实测。
 
+**用户裁定（2026-12-04，优先于本文件中任何相反表述）：** ① C-#6 **保留通道句柄地址 + lease 守卫**，不改为不透明 id 注册表——正文中「不透明 id」「per-isolate epoch」「原生只接受 id」等表述（Executive Summary、Architecture 的组件表与 Key patterns、Critical Pitfalls 第 4 条、Phase 3 的 Delivers）都是研究建议，已被取代；以 REQUIREMENTS.md 的 LIFE-07..10 与 ROADMAP.md 的 Phase 33 为准。② 热重启孤儿 core 先复现定性，确认是缺陷才做最小外科修复。③ 缩略图附加项（悬停预览 / HDR→SDR / HiDPI / 可观测统计）留到 v0.1.10.x。阶段号对应：本文件的 Phase 1–6 即路线图的 Phase 31–36。
+
 ## Executive Summary
 
 mpv_kit v0.1.10 是在一个已发布、受「保护面」约束的 Flutter 桌面 libmpv 插件上做的收口型 milestone，不是新领域。六个工作区是 FLKE（playlist 测试竞态）、LIFE C-#5（`Mpv.dispose()` 异步拆除）、LIFE C-#6（method channel 陈旧指针守卫）、THMB（播放列表缩略图）、PERF（死代码与实测效率清理）与 REL（自动发布）。研究最一致的核心结论是 **v0.1.10 不需要新增任何 Dart、native 或 pub 依赖**（STACK，VERIFIED）：缩略图用自带的 libmpv 0.42.0（client API 2.6）另起 headless `Mpv`（`vo=null` / `ao=null`）解码并 `screenshot-raw`，缩放在 mpv 内完成，像素经 `ui.ImageDescriptor.raw` 变成 `ui.Image` 并交给 Flutter `ImageCache`；pub 上的候选包因缺桌面平台、依赖系统 FFmpeg / Media Foundation、SDK 下限高于本仓库或已下架被逐个排除。ARCHITECTURE 另给出三条有源码级证据（VERIFIED）支撑的做法：缩略图必须用独立 headless core，而不是播放 core 的子客户端；拆除只把 `mpv_terminate_destroy` 这一步移出平台线程，`RenderBackend` 与 render context 的先后不动；通道边界只传不透明 id，并用 lease 让句柄在被解引用那一刻可证明有效。
