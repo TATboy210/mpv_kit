@@ -199,9 +199,9 @@ v0.1.10 的依赖面与 v0.1.9 完全相同，`pubspec.yaml` 预期只改版本�
 ## Sources
 
 ### Primary (HIGH confidence — VERIFIED，本轮直接阅读)
-- vendored mpv v0.42.0 + 补丁（`D:/mpv_kit/native/mpv`）: `include/mpv/client.h`、`render.h`、`stream_cb.h`、`player/client.c`、`player/command.c`、`player/screenshot.c`、`player/loadfile.c`、`player/main.c`、`misc/dispatch.c`、`video/out/vo_null.c`、`vo.c`、`vo_libmpv.c`、`demux/demux.c`、`DOCS/man/{options,input,osc}.rst`、`native/patches/0006-libmpv-asynchronous-stream-bridge.patch` — 拆除契约、调度次序、`screenshot-raw`、选项语义。
-- 仓库代码（HEAD `897706d`，`feat/mpv-master-upgrade`）: `packages/mpv_kit/lib/src/core/{mpv.dart,node.dart,stream_bridge.dart}`、`lib/src/player/{player.dart,models.dart}`、`lib/src/ffi/library.dart`、`packages/mpv_kit/test/*`、`packages/mpv_kit_video/lib/src/{video_controller.dart,anime4k/anime4k.dart}`、三平台插件源码（`windows/mpv_kit_video_plugin.cpp`、`linux/mpv_kit_video_plugin.cc`、`macos/Classes/MpvKitVideoPlugin.mm`）与 `packages/mpv_kit_video/src/{video_renderer.cc,video_renderer.h,render_backend.h,mpv_api.h}`。
-- 本机 Flutter SDK 源码 `D:/flutter`（3.50.1，`git show 3.38.0`）: `dart:ui` 的 `painting.dart`、`packages/flutter/lib/src/painting/{image_provider,image_stream,image_cache,binding}.dart`。
+- vendored mpv v0.42.0 + 补丁（`D:/mpv_kit/native/mpv`）: 以下路径均相对该目录——include/mpv/client.h、render.h、stream_cb.h、player/client.c、player/command.c、player/screenshot.c、player/loadfile.c、player/main.c、misc/dispatch.c、video/out/vo_null.c、vo.c、vo_libmpv.c、demux/demux.c、DOCS/man 下的 options / input / osc 三份 rst 手册，以及 `native/patches/0006-libmpv-asynchronous-stream-bridge.patch` — 拆除契约、调度次序、`screenshot-raw`、选项语义。
+- 仓库代码（HEAD `897706d`，`feat/mpv-master-upgrade`）: packages/mpv_kit 下的 lib/src/core（mpv、node、stream_bridge）、lib/src/player（player、models）、lib/src/ffi/library.dart 与 test 目录全部测试；packages/mpv_kit_video 下的 lib/src/video_controller、lib/src/anime4k/anime4k、三平台插件入口源码（windows / linux / macos）与 src 下的 video_renderer、render_backend、mpv_api。
+- 本机 Flutter SDK 源码 `D:/flutter`（3.50.1，`git show 3.38.0`）: `dart:ui` 的 painting 库源文件、packages/flutter/lib/src/painting 下的 image_provider、image_stream、image_cache、binding。
 - pub.dev API（2026-12-04）: `/api/packages/<name>`、`/score`、`/advisories`，覆盖 14 个候选包及 `path_provider`、`flutter_cache_manager`。
 - thumbfast `thumbfast.lua`（master，2026-12-04 读取，MPL-2.0，未复制任何代码）; Dart API 文档 `NativeCallable.listener`（api.dart.dev）。
 
