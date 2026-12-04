@@ -25,7 +25,7 @@ v0.1.10 的依赖面与 v0.1.9 完全相同，`pubspec.yaml` 预期只改版本�
 **Core technologies:**
 - 自带 libmpv（mpv 0.42.0，client API 2.6）: 后台解码指定时间点并输出像素 — 进程内已有、许可链路不变；`screenshot-raw [<flags> [<format>]]` 支持 `bgr0` / `bgra` / `rgba` / `rgba64` 四种格式（VERIFIED：`native/mpv/player/command.c:7884-7897`、`DOCS/man/input.rst:1541-1573`）。
 - 第二个 headless `Mpv`（`vo=null` / `ao=null`）: 缩略图 worker 的宿主 — 纯 Dart + 同步 FFI，事件经 `NativeCallable<MpvWakeupFn>.listener` 回到创建它的 isolate；同进程双实例已有测试先例（`packages/mpv_kit/test/mpv_test.dart:117-128`）。
-- `dart:ui` 图像 API: 原始像素 → `ui.Image` — `ImmutableBuffer.fromUint8List` → `ImageDescriptor.raw(rowBytes: MpvScreenshot.stride, pixelFormat: rgba8888)` → `instantiateCodec()`；Flutter 3.38.0 框架自身已在用同一套 API（VERIFIED：`git -C D:/flutter show 3.38.0:packages/flutter/lib/src/painting/image_provider.dart`）。
+- `dart:ui` 图像 API: 原始像素 → `ui.Image` — `ImmutableBuffer.fromUint8List` → `ImageDescriptor.raw(rowBytes: MpvScreenshot.stride, pixelFormat: rgba8888)` → `instantiateCodec()`；Flutter 3.38.0 框架自身已在用同一套 API（VERIFIED：本机 Flutter SDK 源码 3.38.0 标签下的 `packages/flutter/lib/src/painting/image_provider` dart 文件，经 `git show` 读取）。
 - Flutter `ImageCache` + 自定义 `ImageProvider`: 解码后 `ui.Image` 的 LRU、在途去重、内存压力清理 — 框架自带（VERIFIED：`packages/flutter/lib/src/painting/image_cache.dart:86-520`）；`ImageProvider` 只覆写 `loadImage`，`loadBuffer` / `DecoderBufferCallback` 自 v3.7.0-1.4.pre 起 `@Deprecated`（VERIFIED）。
 - 既有 `package:ffi` ^2.2.0、`package:meta` ^1.19.0、`package:crypto` ^3.0.8: 现有 FFI 用法、测试钩子、可选的缓存键摘要 — 不新增 API 依赖；`package:path` 只在 example，不得进入 `packages/*`。
 - 既有 Flutter `MethodChannel`: C-#6 的不透明 id 与 lease 记账 — 纯 Dart 侧改动加三平台插件「契约只增」，不需要新的通道库。
@@ -194,7 +194,7 @@ v0.1.10 的依赖面与 v0.1.9 完全相同，`pubspec.yaml` 预期只改版本�
 - **PERF 无清单、无基线：** 本轮只有方法级指引（CLN-1、测量陷阱），没有死代码候选清单与基线数值；Phase 29 把 `mpv_kit_video` 整体排除、未分类。处理：Phase 5 从基线测量与清单开始。
 - **REL 未被研究：** 处理：阶段内读 `release.yml`，以 PROJECT.md 记录的残留项（无条件 `--prerelease`、手工转正、`SECURITY.md` SC-3 的 `v0.1.8`）为起点。
 - **数值未定：** 默认时间点比例（常见 10% 属 UNVERIFIED 惯例）、黑帧判定阈值、缓存上限、并发上限、HDR tone-map 是否默认开启、`ImageCache` 默认上限常量。处理：各自阶段内按实测定稿。
-- **文档漂移：** PROJECT.md 的 Key Decisions 仍残留 v0.1.1 时期的 Pending 行（「不设发布节点」「不加新功能」），与 v0.1.10 已确认的目标冲突，路线图以 v0.1.10 的四行为准；任务描述里的 `DOCS/man/client.rst` 在 v0.42.0 树中不存在，client API 契约文本在 `native/mpv/include/mpv/client.h`。
+- **文档漂移：** PROJECT.md 的 Key Decisions 曾残留 v0.1.1 时期的 Pending 行（「不设发布节点」「不加新功能」「公共 API 冻结」），与 v0.1.10 已确认的目标冲突；已在需求定义时标注为被取代，路线图以 v0.1.10 的四行为准。任务描述里提到的 mpv 手册 client 文档（DOCS/man 下的 client rst）在 v0.42.0 树中不存在，client API 契约文本在 `native/mpv/include/mpv/client.h`。
 
 ## Sources
 
