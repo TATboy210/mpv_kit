@@ -1,10 +1,19 @@
 # Requirements: mpv_kit
 
-**Defined:** 2026-11-29
-**Milestone:** v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查
+**Defined:** 2026-11-29（v0.1.8）· **v0.1.10 追加:** 2026-12-04
+**Milestone:** v0.1.10 稳定性加固、播放列表缩略图与效率清算（上一版：v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查；v0.1.9 见下方小节）
 **Core Value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
 
-**里程碑约束：**
+**里程碑约束（v0.1.10，用户 2026-12-04 确认）：**
+- 保护面（统一 `RenderBackend` 生命周期 + 平台原生图形后端 + golden 测试）：延续外科修复许可——架构与状态机不变，缺陷级外科改动每项配故障测试 + golden 重新验证。
+- 公共 API 只增不破；ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举冻结。
+- 零新增第三方依赖；任何外部代码先查社区反馈，过许可核对 + 安全审查后再入库。
+- 依赖测试：新用到的每条 libmpv 命令 / 属性都在真实 v0.42.0 bundle 上、三平台 CI 中实测，mock 不能替代。
+- 禁止 sleep / retry / 重跑直到绿。
+- 发布：门禁全绿即自动执行；任何失败立即停下汇报，绝不推红（pub.dev 发布不可撤回）。
+- PATCH-DRIFT 字节级门禁与 sha256+MANIFEST bundle 流程不变。
+
+**v0.1.8 里程碑约束（历史）：**
 - 统一 `RenderBackend` 生命周期接口与 golden 测试零改动（LCYC-01）。
 - 公共 API 只增不破；ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举冻结。
 - PATCH-DRIFT 字节级门禁与 sha256+MANIFEST bundle 流程不变。
@@ -45,7 +54,7 @@
 
 ### RESZ 平滑分辨率切换调查（只调查，不实现）
 
-- [x] **RESZ-01**: 证据抢救（**里程碑第一批工作，时间盒**）：zhongfly/mpv-winbuild GitHub Actions run `37941083740` 日志（~2027-01 过期）、构建配方 pin、mpv.exe 二进制自报信息（SHA256 `b9eef8b7…99e8`，内嵌 v0.41.0-1113-gfd9265a90）归档到 `.planning/research/resz-evidence/`
+- [x] **RESZ-01**: 证据抢救（**里程碑第一批工作，时间盒**）：zhongfly/mpv-winbuild GitHub Actions run `37941083740` 日志（~2027-01 过期）、构建配方 pin、mpv.exe 二进制自报信息（SHA256 `b9eef8b7…99e8`，内嵌 `v0.41.0-1113-gfd9265a90`）归档到 `.planning/research/resz-evidence/`
 - [x] **RESZ-02**: 溯源验证链：上游 commit `fd9265a905` describe 核对 + 仓库配方 pin + 运行日志交叉验证 + Ghidra（`D:\ghidra_12.2_PUBLIC`）结构比对；产出"对应开源仓库"的验证结论（含不确定性限定）
 - [x] **RESZ-03**: A/B 帧时间阶梯实验**设计归档**（2026-12-02 用户决定实测移出 Phase 27，执行归入 RESZ-F1）：阶梯设计文档落盘为 RESZ-F1 输入——版本列对照（预构建 mpv.exe / mpv_kit 新基线）、REAL-SWITCH 场景（不同分辨率视频来回切换）、Anime4K 关闭态、混合节奏（自动 20 轮 + 手动体感）、量化两条路径（原生窗口 vs Flutter 纹理环）帧时间差的三档判级参考线
 - [ ] **RESZ-04**: 技术细节系统性沉淀持久记忆 + 调查报告（成因假说、证据、修复方向建议）；**实现延后到未来专门工程计划**
@@ -73,6 +82,61 @@
 - [x] **CTX7SEC-01**: Context7 影响面证据链——检索记录与本仓库代码对照审计完成，零 Context7 派生代码进入任何提交（含 master 专属语义误入检查：参数 23、PR #18842 行为在 0.42.0 基座上零引用）
 - [x] **CTX7SEC-02**: 外部数据面安全核验——全部外部来源（vendor tarball、zhongfly 产物、hook 下载链）完整性证据在案；SECURITY.md 以 threats_open=0 落地
 
+## v0.1.10 Requirements
+
+> 研究输入：`.planning/research/SUMMARY.md`（2026-12-04，校验通过）。用户裁定（2026-12-04）：
+> ① C-#6 **保留通道句柄地址 + lease 守卫**，不改为不透明 id 注册表（插件不链接 libmpv，裸地址无法彻底移除）；
+> ② 热重启孤儿 core **先复现定性**，确认是缺陷才做最小外科修复，否则记为已知限制；
+> ③ 缩略图附加项（悬停预览 / HDR→SDR / HiDPI / 可观测统计）留到 v0.1.10.x；PERF 基线以 Windows 真机为硬门禁，CI 数值只作相对参考。
+
+### FLKE playlist 测试竞态加固
+
+- [ ] **FLKE-01**: 「coalesced property events」用例（`packages/mpv_kit/test/playlist_test.dart`）在读播放列表前建立显式顺序屏障，断言对两种调度次序都成立；删除「dispatch queue is FIFO」注释并引用 mpv 真实调度次序（`misc/dispatch.c` 先服务锁请求再取命令队列）
+- [ ] **FLKE-02**: 用调度探针（不用 sleep / retry）在真实 libmpv 上可重复构造出「同步读先于突发写入被服务」的交错，并在最慢的 macOS CI 腿上留证
+- [ ] **FLKE-03**: mpv 上游关于属性事件合并与命令回复顺序的 issue 定向检索完成并记录日期；结论与源码证据一致或解释差异
+- [ ] **FLKE-04**: 产品加固（是否做由阶段裁定）：`Player.removeById` 的快照读与写入同序，应用自身未 await 的写入不会导致删错条目
+- [ ] **FLKE-05**: 该用例本机重复 ≥ 100 次零失败，六目标 CI 一次全绿、无需重跑
+
+### LIFE 生命周期缺陷（外科修复许可）
+
+- [ ] **LIFE-01**: 三平台真实 libmpv 上分段实测 `Mpv.dispose()` 各段耗时（`quit` → `MPV_EVENT_SHUTDOWN` → `mpv_terminate_destroy`、流桥 `shutdown()`、各 join）并落盘，据此在「libmpv 握手 / 一次性 helper isolate / 有界等待」之间裁定变体
+- [ ] **LIFE-02**: 不定长度的 core 拆除不再长时间占用创建它的 isolate（UI）线程；验收指标是「dispose 期间平台线程最长连续阻塞时间」数值（目标值由 LIFE-01 实测后确定）
+- [ ] **LIFE-03**: 关闭次序（`_disposed` → 子客户端 → null wakeup → 每座流桥 `shutdown()` → `terminate_destroy` → 关闭 `NativeCallable`）保持，或用故障注入逐步重新证明；golden 复验无非预期变动
+- [ ] **LIFE-04**: 迟到 wakeup、卡住的 demuxer、Dart 流协议源、延迟的 dispose hook 四类场景在拆除期不崩溃、不卡死、有界返回
+- [ ] **LIFE-05**: 既有同步 `dispose()` 契约不变，新增返回 `Future` 的异步拆除入口（名称阶段内定稿）；若采用有界等待，另提供显式等待 core 完全释放的入口并写入文档
+- [ ] **LIFE-06**: CONCERNS #5 与 pending todo 中「最坏 30 s」的定性修正为与源码一致（30 s 是「stop 到 idle」及跳过流桥 shutdown 的拆除上界；无上界点为 `mpv_wait_async_requests` / join / `cancel_open`）
+- [ ] **LIFE-07**: `MpvVideoController.create` 继续经通道传句柄地址，但在途期间持有 lease（发出前 acquire、回包或回滚后 release）；`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理，「create 在途期间 dispose」成为有类型的失败且 native 侧零解引用
+- [ ] **LIFE-08**: 三平台插件统一拒绝零句柄（`bad_args`），补上 Windows 当前缺失的检查；对未知 / 陈旧 id 的 `dispose` 是干净的 no-op
+- [ ] **LIFE-09**: 模拟热重启后，旧 isolate 发出的在途 `create` 被有类型地拒绝（不产生纹理、零解引用）
+- [ ] **LIFE-10**: 每项触及保护面的改动均配故障测试 + golden 重新验证；架构与状态机不变；通道契约只增
+
+### THMB 播放列表缩略图
+
+- [ ] **THMB-01**: 三平台真实 bundle spike：`vf=scale` 在 `vo=null` 下是否作用于 `screenshot-raw` 帧、目标帧就绪判据、`rgba` alpha 字节、负 stride、`--access-references=no` 效果、竖拍旋转、HDR 是否偏色；结论固化为测试
+- [ ] **THMB-02**: `mpv_kit` 纯 Dart 引擎：输入 URI + 时间点 + 目标尺寸，输出缩放后的 `MpvScreenshot`（`rgba`）；按需单条取图永不抛，失败返回类型化失败态；用独立 headless `Mpv`（`vo=null` / `ao=null` / `hwdec=no`），不经播放中的 `Player` 或其子客户端
+- [ ] **THMB-03**: 保宽高比 fit-in-box 缩放，帧在 mpv 内缩小；整表预生成期间进程峰值增量与主播放丢帧计数不升（数值写入验收）
+- [ ] **THMB-04**: 按字节预算的内存 LRU、同键在途去重、文件变化失效；缓存键不含 `MpvPlaylistEntry.id`；不做磁盘缓存
+- [ ] **THMB-05**: 并发上限（默认 1、可配）、取消与超时、公平性（可见区按需 > 光标附近预生成 > 其余）
+- [ ] **THMB-06**: 整表预生成与进度流 `{completed, total, failed}`；单条失败（audio-only、无视频轨、图片、网络流、不可 seek、损坏 / DRM）不影响其余条目；DRM 只产生失败态，不新增任何解密组件
+- [ ] **THMB-07**: `mpv_kit_video` 便捷层：`ui.Image` 转换、`ImageProvider`、现成 widget（跟随 `playlistEvents`，构造零副作用、`start()` 才启动）；只用 Flutter 3.38.0 已证明存在的 `dart:ui` API
+- [ ] **THMB-08**: 成功 / `MpvException` / 超时取消 / 父级 `Player` 关闭四条路径后存活后台实例计数为 0
+- [ ] **THMB-09**: `screenshot-raw`（显式 `video` flag + `rgba`）、`--start`、seek、`--access-references=no` 逐条在真实 v0.42.0 bundle 三平台 CI 实测；example 的 `PlaylistSection` 接入缩略图
+- [ ] **THMB-10**: `Player.screenshot()` 新增可选 `format` 参数（只增不破）并修正文档（`bgr0` 填充字节未定义，不能直接当预乘 BGRA 使用）
+
+### PERF 死代码清理与实测效率
+
+- [ ] **PERF-01**: 新基线：Windows 真机 1080p + 默认硬解的 Working Set 与 Private Bytes / 提交量，重复采样并设方差门槛（CI 数值只作相对参考）；硬门禁 Working Set < 250 MB 沿用
+- [ ] **PERF-02**: 分级台账（删除项、理由、证据：全仓 grep 含 example / test、导出清单、冻结测试结果）；补上 Phase 29 整体排除未分类的 `mpv_kit_video`，候选逐条相对保护面分类
+- [ ] **PERF-03**: 删除后 analyzer（`--fatal-infos`）、三包测试、三平台真实 libmpv 测试与 integration test 复绿；golden 复验零非许可改动
+- [ ] **PERF-04**: 效率 / 内存优化只在基线测量证实后进行，每项附前后数值，改完复测对比 PERF-01 无回归
+- [ ] **PERF-05**: 重新运行 Mimosa 完整审计（v0.1.9 提交前扫描未完成 `scanner_enobufs`），结果如实记录
+
+### REL v0.1.10 发布
+
+- [ ] **REL-03**: `release.yml` 的 publish job 去掉无条件 `--prerelease`，stable + Latest 不再依赖手工转正
+- [ ] **REL-04**: 逐步门控发布链：六目标 CI + golden / 门禁 + 各阶段 VERIFICATION 全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；任何失败立即停下汇报，绝不推红
+- [ ] **REL-05**: `SECURITY.md` 的 SC-3 行随 bundle pin 更新（当前仍写 `v0.1.8`）；三包版本号与 CHANGELOG 0.1.9 → 0.1.10
+
 ## Future Requirements
 
 - **SIZE-F1**: FFmpeg `--disable-filters` + mpv 实际依赖 filter 白名单（风险最高，需完整格式矩阵覆盖后再议）
@@ -81,6 +145,12 @@
 - **RESZ-F1**: 平滑分辨率切换的**实现与阶梯实测**（依据 RESZ-01..04 调查结论的专门工程计划；候选方向：纹理环重分配优化 / 双环预分配 / 原生窗口路径；含 2026-12-02 移入的 A/B 帧时间阶梯实测——设计见 Phase 27 归档文档）
 - **A4K-F1**: HDR/10-bit 内容的 Anime4K 支持
 - **A4K-F2**: 按内容类型自动选模式（区别于 A4K-03 的按分辨率/GPU 选强度档）
+- **THMB-F1**（v0.1.10.x）: 悬停预览（时间轴跟随的静态缩略图跑通后再加）
+- **THMB-F2**（v0.1.10.x）: HDR → SDR 色调映射（实测确认偏色后）
+- **THMB-F3**（v0.1.10.x）: HiDPI（按 devicePixelRatio 匹配目标尺寸）
+- **THMB-F4**（v0.1.10.x）: 缩略图可观测统计（命中率 / 耗时 / 失败原因分布）
+- **THMB-F5**（v2+）: 磁盘缓存（需要 `path_provider` 或新的平台代码，与零新增依赖约束冲突，再议）
+- **THMB-F6**（v2+）: 首个非黑帧选帧、预览条 sprite 图集
 
 ## Out of Scope
 
@@ -91,6 +161,12 @@
 - **RE 派生代码进入发布产物 / 预构建二进制再分发** — GPL 污染与许可红线（LEGAL-03）
 - **移动端（Android/iOS/web）** — 延续既有约束
 - **ADR-0004 常量/公共枚举变更** — reason 语法与 `MpvVideoBackend` 冻结
+- **新增第三方依赖（v0.1.10）** — 缩略图候选包逐一排除（无桌面平台 / 依赖系统 FFmpeg 或 Media Foundation / SDK 下限高于本仓库 / 已下架或 discontinuation）；用自带 libmpv 后台解码
+- **往 `MpvPlaylistEntry` 加缩略图字段、默认对网络流取图、缩略图默认硬解、用正在播放的 `Player` 截图、取图失败向 UI 抛异常** — 缩略图研究明确排除的做法
+- **`packages/*` 内长期 isolate / 后台线程、原生插件内加线程** — C-#5 的一次性 helper isolate 由 LIFE-01 实测裁定，属唯一例外
+- **彻底移除通道里的裸句柄地址** — 需让插件链接 libmpv，超出外科修复许可（用户 2026-12-04 裁定保留地址 + lease）
+- **DRM 解密组件（libdvdcss / libaacs / libbdplus）** — 法律风险最高的三类组件，禁止进入 bundle
+- **构建体积优化（strip 复核 / LTO / gc-sections）** — v0.1.10 清理阶段聚焦运行期效率与内存占用；体积方向用户未选，留待后续
 
 ## Traceability
 
@@ -126,6 +202,39 @@
 | BUGCLN-01 | Phase 29 | Complete |
 | BUGCLN-02 | Phase 29 | Complete |
 | CTX7SEC-01 | Phase 30 | Complete |
-| CTX7SEC-02 | Phase 30 | Pending |
+| CTX7SEC-02 | Phase 30 | Complete |
+| FLKE-01 | — | Pending |
+| FLKE-02 | — | Pending |
+| FLKE-03 | — | Pending |
+| FLKE-04 | — | Pending |
+| FLKE-05 | — | Pending |
+| LIFE-01 | — | Pending |
+| LIFE-02 | — | Pending |
+| LIFE-03 | — | Pending |
+| LIFE-04 | — | Pending |
+| LIFE-05 | — | Pending |
+| LIFE-06 | — | Pending |
+| LIFE-07 | — | Pending |
+| LIFE-08 | — | Pending |
+| LIFE-09 | — | Pending |
+| LIFE-10 | — | Pending |
+| THMB-01 | — | Pending |
+| THMB-02 | — | Pending |
+| THMB-03 | — | Pending |
+| THMB-04 | — | Pending |
+| THMB-05 | — | Pending |
+| THMB-06 | — | Pending |
+| THMB-07 | — | Pending |
+| THMB-08 | — | Pending |
+| THMB-09 | — | Pending |
+| THMB-10 | — | Pending |
+| PERF-01 | — | Pending |
+| PERF-02 | — | Pending |
+| PERF-03 | — | Pending |
+| PERF-04 | — | Pending |
+| PERF-05 | — | Pending |
+| REL-03 | — | Pending |
+| REL-04 | — | Pending |
+| REL-05 | — | Pending |
 
-**Coverage:** 27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。
+**Coverage:** v0.1.8：27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。v0.1.9：4/4 mapped（Phase 29 x2、Phase 30 x2）。v0.1.10：33 条（FLKE x5、LIFE x10、THMB x10、PERF x5、REL x3），阶段映射由路线图填写。
