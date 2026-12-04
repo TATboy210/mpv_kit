@@ -8,6 +8,31 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 
 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
 
+## Current Milestone: v0.1.10 稳定性加固、播放列表缩略图与效率清算
+
+**Goal:** 清掉 v0.1.9 遗留的两类稳定性债务（playlist 测试竞态 flake、C-#5/C-#6 生命周期缺陷），交付 Flutter 可直接调用的播放列表缩略图能力，并用「先测量、后删除/优化、全程标注」的清理阶段降低运行占用；全部门禁转绿后自动发布 v0.1.10。
+
+**Target features:**
+- **FLKE playlist flake 根因加固**：查清 `packages/mpv_kit/test/playlist_test.dart`「coalesced property events」用例（PLIST-03，约 579–611 行）的竞态根因——对照 mpv 上游对属性事件合并与命令回复顺序的社区反馈，消除对「调度队列 FIFO」的隐式假设；禁止 sleep/重试式掩盖；在最慢的 macOS CI 腿上给出可重复证据
+- **LIFE C-#5 dispose 异步拆除**：`Mpv.dispose()` 的 `mpv_terminate_destroy`（`packages/mpv_kit/lib/src/core/mpv.dart`）不再长时间阻塞平台线程；流桥关闭顺序（null wakeup → shutdown 每座桥 → terminate_destroy → 关闭 NativeCallable）保持或重新证明；故障注入测试 + golden 复验
+- **LIFE C-#6 method channel 守卫**：`MpvVideoController.create` 不再经 method channel 传递裸 mpv 句柄与 9 个符号地址，改为不透明 id 的实例注册表；dispose / hot restart 后的陈旧句柄走拒绝或降级路径（故障测试证明）
+- **THMB 播放列表缩略图**：`mpv_kit` 纯 Dart 引擎（后台解码指定时间点并缩放、LRU 缓存、并发上限、可取消）+ `mpv_kit_video` 便捷层（`ui.Image` / `ImageProvider` 与现成 widget）；按需单条 + 整表预生成与进度流；真实 libmpv 三平台依赖测试；基座为既有 `Player.screenshot()`（`screenshot-raw`）与 `MpvScreenshot`
+- **PERF 清理与效率**：死代码 / 无用代码清除并写入标注台账（删除项、理由、证据）；效率与内存优化只在基线测量证实后进行，改完复测（沿用 v0.1.1 P0–P2「先测量后动手」方法，硬门禁 Working Set < 250 MB 沿用）
+- **REL v0.1.10 发布**：tag → GitHub Release（Releases 页面，stable + Latest）→ bundle pin → pub.dev 三包 0.1.10
+
+**Milestone constraints（v0.1.10，用户 2026-12-04 确认）：**
+- 保护面（v3.0 统一 `RenderBackend` 生命周期 + 平台原生图形后端 + golden 测试）：延续 Phase 29 外科修复许可——架构与状态机不变，缺陷级外科改动每项配故障测试 + golden 重新验证；公共 API 只增不破
+- 依赖策略：优先零新增第三方依赖（缩略图用自带 libmpv 后台解码）；任何外部代码先查社区反馈，过许可核对 + 安全审查后再入库
+- 依赖测试：新用到的每条 libmpv 命令 / 属性都要在真实 v0.42.0 bundle 上、三平台 CI 中实测，mock 不能替代
+- 执行方式：优先专业 skill agent（flutter-expert、dart-add-unit-test、seeded-determinism-and-golden-vectors、security-review、dependency-hygiene 等）
+- 发布：门禁全绿后自动执行；任何失败立即停下汇报，绝不推红（pub.dev 发布不可撤回）
+
+## Previous Milestone: v0.1.9 死代码清算与 Context7 安全验证（shipped 2026-12-04）
+
+**Goal:** 全库死代码与已知缺陷清算（保护面零触碰）+ Context7 与全部外部来源的数据/代码安全审计落地（SECURITY.md threats_open=0）；门禁复绿后发布 v0.1.9（GitHub Release 挂 Releases 页面 + pub.dev 三包，逐次批准）。
+
+**Delivered:** Phase 29（28 行分级台账：7 项修复 + 3 项死代码删除；明星修复 `PickBackBuffer` 环耗尽返回 -1 哨兵、事件空指针守卫、插件拆除期 `PostMessageW` 泄漏；golden 重冻仅 `fault.txt` 变动）+ Phase 30（Context7 影响面证据链 + 外部数据面完整性矩阵；SECURITY.md 公开入仓 threats_open=0）；Release v0.1.9 stable + Latest（8 资产 + SHA256SUMS）、bundle pin、pub.dev 三包 0.1.9。**未做（v0.1.10 承接）：** C-#5/C-#6 filed；`playlist_test.dart` PLIST-03 flake 第二次出现。
+
 ## Previous Milestone: v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查（shipped 2026-12-03）
 
 **Goal:** vendored mpv 从 master 快照（v0.42.0-228-g35efcf53d，client API 2.7）换回官方 v0.42.0 正式版，在保持 v3.0 统一 `RenderBackend` 生命周期状态机行为不变的前提下重放全部补丁；保留并改进播放列表 API；Anime4K 以「全后端可用 + 用户可开关/选模式」方式集成；对预编译构建的「丝滑分辨率切换」特性做哈希验证 + REA/Ghidra 深度逆向调查并沉淀技术细节记忆（实现不在本里程碑，后续专门工程计划）；全程许可合规。
@@ -20,16 +45,7 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 - **RESZ-01 平滑分辨率切换调查**（只调查不实现）：哈希验证预编译构建对应开源仓库（已起步：SHA256 `b9eef8b7…99e8`，内嵌 `v0.41.0-1113-gfd9265a90`，检出 mpv-winbuild 构建标记）；GPL 允许范围内的 REA + Ghidra（`D:\ghidra_12.2_PUBLIC`）深度逆向；系统性搜集技术细节 → 持久记忆；实现延后到未来专门工程计划
 - **LEGAL-01 合规**：Anime4K MIT 署名、mpv-winbuild GPL 构建逆向合规、NOTICE 更新、不新增 DRM 组件、bundle 策略不变
 
-## Current Milestone: v0.1.9 死代码清算与 Context7 安全验证
-
-**Goal:** 全库死代码与已知缺陷清算（保护面零触碰）+ Context7 与全部外部来源的数据/代码安全审计落地（SECURITY.md threats_open=0）；门禁复绿后发布 v0.1.9（GitHub Release 挂 Releases 页面 + pub.dev 三包，逐次批准）。
-
-**Target features:**
-- **BUGCLN-01 死代码清扫**：code-review-graph `dead_code` 辅助定位 + 人工复核，保护面零触碰
-- **BUGCLN-02 缺陷归宿**：REVIEW-DISPOSITION open 项 + pending todo + CONCERNS 缺陷逐条 fixed/wontfix/filed（含 Mimosa 审计移交的 tools/check_route_probe.py 条目）
-- **CTX7SEC-01 Context7 证据链**：检索记录与代码对照审计，零 Context7 派生代码入库
-- **CTX7SEC-02 外部数据面核验**：vendor tarball/zhongfly 产物/hook 下载链完整性证据；SECURITY.md threats_open=0
-- **REL v0.1.9**：GitHub Release v0.1.9（Releases 页面）+ pub.dev 三包 0.1.9（逐次批准）
+## Previous Milestone: v0.1.1 简化与低内存（shipped 2026-11-07）
 
 **Goal:** 在不破坏公共 API 与零拷贝渲染路径的前提下，先测量、后删除/合并冗余，降低 1080p 运行内存与 bundle 体积，发布 0.1.1。
 
@@ -140,16 +156,31 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - ✓ 发布并钉住含 D3D11/OpenGL 的 bundle（`v0.1.0-dev.4`），三包 0.1.0-dev.4 发布到 pub.dev，INT-1/INT-2 关闭 — Phase 17.1
 - ✓ 严格 `MpvLibrary.open`（显式路径/`MPV_KIT_LIBMPV_PATH` 失败即抛）、stamp 仅在 MANIFEST 库齐全时可信（WR-01）、Linux pinned-only 消费者路径 CI — quick 261028-moj / 261031-wrf
 
+### Validated in v0.1.8
+
+- ✓ vendored mpv 换回官方 v0.42.0 正式版并重放补丁集（7 个），PATCH-DRIFT 字节级门禁绿，client API 2.7→2.6 — VENDOR-01.. / Phase 23
+- ✓ 统一 `RenderBackend` 生命周期状态机 + `Player`/`Mpv` dispose 重基后行为不变，golden 冻结重新验证（`golden-freeze-24`）— LCYC-01.. / Phase 24
+- ✓ 高层播放列表 API（加载/插入/跳转/移除/导航 + 事件流），只增不破 — PLIST-01.. / Phase 25
+- ✓ Anime4K 集成：全后端可用 + 用户开关/档位（MIT 署名入 NOTICE）— A4K-01.. / Phase 26
+- ✓ 平滑分辨率切换调查：哈希验证 + Sigstore 证明 + 行为规格报告 + RESZ-F1 阶梯设计归档（只调查不实现）— RESZ-01..04 / Phase 27
+- ✓ 许可审计与 NOTICE 更新；Release v0.1.8 stable + pin + pub.dev 三包 0.1.8 — LEGAL-01.. / REL-01.. / Phase 28
+
+### Validated in v0.1.9
+
+- ✓ 死代码与潜伏 bug 清算：28 行分级台账，7 项修复 + 3 项死代码删除，golden 重冻（仅 `fault.txt` 变动）— BUGCLN-01..02 / Phase 29
+- ✓ Context7 影响面证据链 + 外部数据面完整性核验；SECURITY.md 公开入仓 threats_open=0 — CTX7SEC-01..02 / Phase 30
+- ✓ Release v0.1.9 stable + Latest + pin + pub.dev 三包 0.1.9 — 2026-12-04
+
 ### Active
 
-<!-- v0.1.8 范围：详见 REQUIREMENTS.md（待定义）。 -->
+<!-- v0.1.10 范围：详见 REQUIREMENTS.md。 -->
 
-- [ ] vendored mpv 重基到官方 v0.42.0，8 补丁重放 + PATCH-DRIFT 恢复绿（v0.1.8）
-- [ ] 统一生命周期状态机（RenderBackend + dispose）重基后行为不变，golden 冻结（v0.1.8）
-- [ ] 高层播放列表 API（加载/插入/跳转/移除/导航 + 事件流），只增不破（v0.1.8）
-- [ ] Anime4K 集成：全后端 + 用户开关/模式选择（v0.1.8）
-- [ ] 平滑分辨率切换调查：哈希验证 + REA/Ghidra 逆向 + 技术细节记忆（v0.1.8，只调查不实现）
-- [ ] 许可审计与 NOTICE 更新（Anime4K MIT 署名、mpv-winbuild 逆向合规）（v0.1.8）
+- [ ] playlist 测试竞态 flake 根因加固（v0.1.10）
+- [ ] C-#5 dispose 异步拆除——平台线程有界阻塞，关闭顺序保持或重新证明（v0.1.10，外科修复许可）
+- [ ] C-#6 method channel 悬空指针守卫——不透明 id 实例注册表（v0.1.10，外科修复许可）
+- [ ] 播放列表缩略图：`mpv_kit` 引擎 + `mpv_kit_video` 便捷层，按需 + 整表预生成（v0.1.10）
+- [ ] 死代码 / 无用代码清理 + 标注台账 + 基线证实的效率/内存优化（v0.1.10）
+- [ ] Release v0.1.10：GitHub Release + pin + pub.dev 三包（门禁全绿后自动）（v0.1.10）
 
 <!-- 历史 v3.1 Active 已被 v0.1.1（P0-P5）取代交付；更早候选见下方旧列表。 -->
 
@@ -180,7 +211,11 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - **移动端（Android/iOS/web）** — 本阶段明确不做；渲染互操作与 bundle 目标都未覆盖。
 - **破坏性公共 API** — 所有改动必须向后兼容；v3.1 经用户决定（2026-11-01）允许只增不破的新增 API。
 - ~~版本发布节点、CHANGELOG、pub 发布流程~~ — 已被取代：v3.0 的 Phase 17.1 经用户明确决定发布 GitHub Release `v0.1.0-dev.4` 并将三包发布到 pub.dev（2026-10-30/31）。后续版本发布仍须用户逐次明确批准。
-- **新功能（display-sync/vsync 回报、HDR、播放列表、字幕等）** — 暂缓到后续里程碑。
+- **display-sync/vsync 回报、HDR、字幕等新功能** — 暂缓到后续里程碑（播放列表已于 v0.1.8 交付，播放列表缩略图属 v0.1.10 范围）。
+- **新增第三方依赖（v0.1.10 默认）** — 缩略图优先用自带 libmpv 后台解码，保持许可与供应链面不变；确需引入时先过许可核对 + 安全审查再议。
+- **DRM 解密组件（libdvdcss / libaacs / libbdplus）** — 法律风险最高的三类组件，禁止进入 bundle（LEGAL-01 立场）。
+- **构建体积优化（strip 复核 / LTO / gc-sections）** — v0.1.10 清理阶段聚焦运行期效率与内存占用；体积方向用户未选，留待后续。
+- **RESZ 平滑分辨率切换的实现** — 仍是未来的专门工程计划（RESZ-F1 阶梯设计已归档）。
 - **Windows 默认切到 d3d11 优先（D3D-08）** — v3.0 用户决定保持 Vulkan 优先（GTX 960M 有效丢帧 d3d11 约 3.5% vs Vulkan 约 0.5%）；待慢速原因解释后再议（见 Active）。
 - **nvdec、gpu-next over GL（补丁 0011）、device lost 原地重建、原生 Metal 后端** — 明确延后（REQUIREMENTS Future：HWD-F1/GLX-F1/RBE-F1/MAC-F1）。
 - **推倒重写现有渲染路径** — v3.0 允许新增平台后端与统一接口，但现有 Vulkan/软件路径行为不变、每个新后端可独立回滚（2026-10-26 修订，原为「大规模渲染架构重写」）；该约束继续适用。
@@ -196,17 +231,26 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - 本地 `bt/` 下的 `libmpv-2.dll` **带 patch 0006**（导出 `mpv_kit_stream_*`）。Windows 没有 rpath，直接把它设为 `MPV_KIT_LIBMPV_PATH` 会因依赖 DLL 不在搜索路径而静默回落到 PATH 上的 stock 库；要跑流源测试必须同时把 `bt/` 加进 PATH。Phase 1 曾因此错误地把 3 条可执行测试记为「环境受限」。
 - v2.0 之前的已知问题（多数已在 v1.0 修复）集中在：`Player.dispose` 非异常安全、`Mpv` 方法在 dispose 后仍可调用、属性事件重复解码、`MpvVideoController.create` 解析失败无回滚、流源错误被吞、`bt/` 38MB DLL 入库、`pubspec.lock` 被忽略、SDK 约束不一致。
 - 探索阶段曾误判"Linux/macOS `create` 必然失败"与"系统 libmpv 不支持 `gpu-shader-cache-dir`"；经源码复核均为误报，现状可用但缺少测试与可读错误。
+- **v0.1.10 起点（2026-12-04）**：v0.1.9 已发布（Release stable + Latest、bundle pin `v0.1.9`、pub.dev 三包 0.1.9）；阶段目录已归档到 `.planning/milestones/v0.1.8-phases/`（23–28）与 `.planning/milestones/v0.1.9-phases/`（29–30），golden 冻结清单现位于 `.planning/milestones/v0.1.9-phases/29-bugcln/evidence/golden-freeze-29.sha256`。
+- **已知稳定性债务（v0.1.10 的起点）**：`playlist_test.dart`「coalesced property events」用例在 v0.1.8 / v0.1.9 两次发布 CI 的最慢 macOS 腿上各 flake 一次（重跑即绿），根因是对「mpv 调度队列 FIFO」的隐式假设；C-#5 `Mpv.dispose()` 在 UI isolate 同步调用 `mpv_terminate_destroy`，最坏可被 30 s 流桥读超时卡住；C-#6 method channel 以 int 传递裸 mpv 句柄与 9 个符号地址，dispose / hot restart 后是悬空指针。
+- **缩略图基座**：`Player.screenshot()`（`screenshot-raw`）与 `MpvScreenshot` 已存在；`MpvPlaylistEntry` 无缩略图字段；高层播放列表 API 在 `packages/mpv_kit/lib/src/player/player.dart`。
+- **缩略图可行性（源码级证据，阶段内仍须实测）**：`screenshot-raw` 要求存在 `config_ok` 的 VO（`native/mpv/player/screenshot.c:353-354`）；`vo=null` 是真实 VO（`video/out/vo_null.c`，reconfig 返回 0），未实现 `VOCTRL_SCREENSHOT` 时回退到软件截图 `vo_get_current_frame`（取最后入队帧，seek 后保留、reconfig 时清空）；仓库已有 `vo=null` 下截图的测试（`packages/mpv_kit/test/player_test.dart:198-209`、`stream_bridge_test.dart:131-137`）。→ 后台第二个 `Mpv` 实例（`vo=null` / `ao=null`）解码到时间点后 `screenshot-raw` 可行，零新依赖；同进程双实例有先例（`packages/mpv_kit/test/mpv_test.dart:117-128`）；`MpvLibrary.open` 是进程级缓存；包内目前没有任何 isolate 用法。`MpvScreenshot` 字段为 `width/height/stride/format/data`（默认 `bgr0`，`data` 是 `stride*height` 字节拷贝）；`Player.screenshot()` 失败抛 `MpvException` 而非返回 null。
+- **flake 根因线索（静态分析，阶段内须动态验证）**：`mpv_get_property` 走 `mp_dispatch_lock`（`native/mpv/player/client.c:1073-1078`），核心先服务 `lock_requests` 再处理命令队列（`native/mpv/misc/dispatch.c:283-286`）；因此 `removeById` 的同步实时读可能先于突发写入被服务，看到突发前的列表 `[A]` 而非 `[B, D, A, C]`，算出下标 0/1 并删掉 B/D，`expect(removed, isTrue)`（`playlist_test.dart:601`）失败。`native-verify.yml` 的 macOS（macos-15 / macos-15-intel）、Windows、Linux job 都跑完整 `playlist_test.dart`，无超时与重试；该文件缺 libmpv 时直接失败不跳过。
+- **example 接入点与 Flutter 层先例**：`PlaylistSection`（`example/lib/debug_playback_sections.dart:452`，逐条目循环约 487–494 行）；`mpv_kit_video` 的 Flutter 层功能先例是 `Anime4kAutoTier`（`packages/mpv_kit_video/lib/src/anime4k/anime4k.dart`）。
+- **效率与死代码的既有结论**：v0.1.1 留下 1080p Working Set 基线与 < 250 MB 硬门禁（`.planning/v0.1.1/BASELINE.md`、`docs/perf/2026-11-07-1080p-memory.md`）；Phase 29 的死代码扫描把 `mpv_kit_video` 整体当保护面排除、未分类，产品代码内 TODO/FIXME 为零。
+- **发布流程残留**：`release.yml` 的 publish job 仍无条件 `--prerelease`，转正须手工 `gh release edit <tag> --prerelease=false --latest`；`SECURITY.md` 的 SC-3 行仍写 `v0.1.8` pin（v0.1.10 发布阶段随 pin 一并更新）。
 
 ## Constraints
 
 - **Compatibility**: Windows 10+、macOS 12+（实际 bundle 目前需 macOS 15）、Linux glibc 2.35+；x64 与 arm64 六个桌面目标。
-- **API**: 公共 API 冻结，不新增、不破坏。
+- **API**: 公共 API 只增不破（破坏性变更禁止；新增 API 自 v3.1 起允许）。
 - **Change size**: 每项改动尽量小、可独立回滚；拒绝大范围重写。
 - **Platform**: 不做移动端与 web。
 - **License**: FFmpeg 保持 LGPL；默认发布 bundle 为 GPL-3.0+ full（ADR 0007），自建可用 `MPV_KIT_FLAVOR=lgpl`；禁止 nonfree 依赖进入 bundle。
 - **Verification**: 真实插件行为必须在 CI runner 上验证；mock channel 不能替代。
 - **Graphics (v3.0)**: mpv_kit 自己的 Windows 渲染链路不得经 ANGLE/EGL/WGL-GL（`pe_audit.py` CI 门禁）；新后端须可独立回滚，auto 链为 平台原生 → Vulkan → 软件。
-- **Release (v3.0)**: 发布 tag 只打在经两次门禁的候选上并需用户明确 go；pub.dev 发布需单独确认。
+- **Release**: 发布 tag 只打在门禁全绿的候选上。v0.1.10 起（用户 2026-12-04 授权）门禁全绿即自动发布：tag → Release → bundle pin → pub.dev 三包；任何失败立即停下汇报，绝不推红。取代 v3.0 的「逐次明确 go」规则。
+- **Protected surface（v3.0 起，用户硬约束）**: 统一 `RenderBackend` 生命周期、平台原生图形后端与 golden 测试不得删除或改动架构；仅允许缺陷级外科修复，且每项配故障测试 + golden 重新验证（Phase 29 起的许可，v0.1.10 延续）。
 
 ## Key Decisions
 
@@ -253,6 +297,14 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 | D-04「不发布 pub.dev」被取代：三包 0.1.0-dev.4 发布到 pub.dev，先 dry-run 再单独确认 | 用户 2026-10-30 决定；pub 消费者才能拿到 D3D11/OpenGL | ✓ Phase 17.1（pub 源码含 tag 之后的 WR-01，bundle 相同） |
 | `MPV_KIT_REQUIRE_HWDEC` 守卫与 hook stale-stamp 修复（stamp 需 MANIFEST 库齐全） | 静默 skip / 空 bundle 曾掩盖失败 | ✓ Phase 17 / 17.1 / 261031-wrf |
 | 里程碑以 `override_closeout` 收尾：过期验证不重跑，todo 带入下一里程碑 | 用户选择；如实记录而非补绿 | ✓ v3.0 close |
+| vendored mpv 换回官方 v0.42.0 正式版并重放补丁集（7 个），以 PATCH-DRIFT 字节级门禁为准 | master 快照不可复现、溯源弱；正式版 + 补丁可字节级验证 | ✓ v0.1.8 |
+| RESZ 平滑分辨率切换只调查不实现：RE 派生代码不进发布产物，证据目录永不入库 | 合规红线 + 用户决定；实测移到 RESZ-F1 | ✓ v0.1.8 |
+| 死代码清算遇保护面：授予缺陷级外科修复许可，每项配故障测试 + golden 重新验证 | 最有价值的缺陷多在保护面内；行为不变须由 golden 重新证明 | ✓ v0.1.9 |
+| SECURITY.md 公开入仓（纯事实供应链声明）；RE 姿态文档仅本地 | 两者性质不同：事实声明 vs RE 活动描述 | ✓ v0.1.9 |
+| v0.1.10：延续外科修复许可处理 C-#5 / C-#6，架构与状态机不变 | 两项缺陷都在受保护的 dispose 生命周期与通道契约内 | — Pending |
+| v0.1.10：缩略图 = 按需 + 整表预生成；引擎在 `mpv_kit`，便捷层在 `mpv_kit_video` | 纯 Dart 引擎可在现有真 libmpv CI 中测试；Flutter 层只做图像转换与 widget | — Pending |
+| v0.1.10：清理阶段 = 死代码 + 实测效率优化，先基线后动手 | 性能改动必须先有基准数据（既有决策） | — Pending |
+| v0.1.10：门禁全绿后自动发布，任何失败即停、绝不推红 | 用户 2026-12-04 授权，取代「逐次批准」规则；pub.dev 发布不可撤回 | — Pending |
 
 ## Evolution
 
@@ -272,4 +324,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-29 after starting v0.1.8 milestone*
+*Last updated: 2026-12-04 after starting v0.1.10 milestone*

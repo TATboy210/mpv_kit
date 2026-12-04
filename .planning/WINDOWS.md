@@ -18,7 +18,7 @@ last_updated: 2026-12-02T04:22:48.518Z
 | 1 | 10 | deviation | example/integration_test/impeller_smoke_test.dart | 226 | 10-02 harness part-1 readiness gate is unsatisfiable: it requires a resize event that only setSize produces, so the D-05 workload never runs | open |  | 2026-10-24T17:52:23.481Z |  |
 | 2 | 10 | unrun-verify | .planning/phases/10-composition-spike/10-07-PLAN.md |  | 10-07 Task 2 (single-point fix + 10-round proof) not executed: Task 1 diagnosis is not-reproduced; soak abort did not recur | open |  | 2026-10-25T05:15:18.779Z |  |
 | 3 | 12 | unrun-verify | .planning/phases/12-renderbackend-seam/12-06-PLAN.md |  | 12-06 Task 2 CI gate (integration-test reason regex on 52341e1) not awaited at user request | fixed |  | 2026-10-26T13:34:09.399Z | 2026-10-27T02:04:54.892Z |
-| 4 | 24 | unrun-verify | .planning/phases/24-lcyc/evidence/ci-runs.txt | 22 | macOS integration-test cell (BACKEND-MATRIX platform=macos + W10 first-run v0.1.6-pre) never ran: hosted-runner infra cancel x2 (GAP-H2); open for Phase 24 VERIFICATION | open |  | 2026-11-30T18:05:47.291Z |  |
+| 4 | 24 | unrun-verify | .planning/milestones/v0.1.8-phases/24-lcyc/evidence/ci-runs.txt | 22 | macOS integration-test cell (BACKEND-MATRIX platform=macos + W10 first-run v0.1.6-pre) never ran: hosted-runner infra cancel x2 (GAP-H2); open for Phase 24 VERIFICATION | open |  | 2026-11-30T18:05:47.291Z |  |
 | 5 | 26 | unrun-verify | .github/workflows/native-verify.yml | 473 | GAP-H2-recurrence (26-04): native-verify run 46702119232 on 352606d had macos (macos-15) build job 142838220726 infra-cancelled (runner_name empty, steps=0), skipping dependent integration-test job 142848972092 including the 3 Linux A4K steps (lavapipe/llvmpipe/software); retries stopped per escalation rule, open for Phase 26 VERIFICATION | fixed | Closed by 3d127e5 (integration-test decoupled from macos) + run 46828916093 on headSha 3d127e5: 12/12 green, all 3 Linux A4K legs executed (vulkan/gpu-next 12 chains cache=288 files; opengl/gpu 12 chains cache=408; software gate ok typed reason); windows leg BACKEND-MATRIX ok + REQUIRE-HWDEC-NEGATIVE ok; macos-15-intel attempt-1 playlist flake passed on rerun | 2026-12-02T04:22:48.518Z | 2026-12-02T08:05:00.000Z |
 
 ````json
@@ -66,7 +66,7 @@ last_updated: 2026-12-02T04:22:48.518Z
     "id": 4,
     "kind": "unrun-verify",
     "phase": "24",
-    "file": ".planning/phases/24-lcyc/evidence/ci-runs.txt",
+    "file": ".planning/milestones/v0.1.8-phases/24-lcyc/evidence/ci-runs.txt",
     "line": 22,
     "description": "macOS integration-test cell (BACKEND-MATRIX platform=macos + W10 first-run v0.1.6-pre) never ran: hosted-runner infra cancel x2 (GAP-H2); open for Phase 24 VERIFICATION",
     "status": "open",
