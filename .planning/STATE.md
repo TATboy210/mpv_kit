@@ -440,7 +440,7 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 ## Operator Next Steps
 
 
-- **路线图待用户确认**：2026-12-04 的路线图审批提问未获回复，路线图按提案提交（ROADMAP.md 的 v0.1.10 节）。尚未规划任何阶段，调整零成本——开始 Phase 31 前先请用户批准或调整
+- **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
 - Discuss Phase 31 with /gsd:discuss-phase 31, or plan it directly with /gsd:plan-phase 31 (FLKE playlist 测试竞态根因加固；轻量定向补查即可，无需 `--research-phase`——阶段开始先跑本阶段的社区 sweep 并记录日期)
 - Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始
