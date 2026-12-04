@@ -327,4 +327,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-04 after starting v0.1.10 milestone*
+*Last updated: 2026-12-04 after v0.1.10 requirements and roadmap (Phases 31–36)*

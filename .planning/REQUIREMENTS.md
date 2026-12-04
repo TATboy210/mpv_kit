@@ -203,38 +203,38 @@
 | BUGCLN-02 | Phase 29 | Complete |
 | CTX7SEC-01 | Phase 30 | Complete |
 | CTX7SEC-02 | Phase 30 | Complete |
-| FLKE-01 | — | Pending |
-| FLKE-02 | — | Pending |
-| FLKE-03 | — | Pending |
-| FLKE-04 | — | Pending |
-| FLKE-05 | — | Pending |
-| LIFE-01 | — | Pending |
-| LIFE-02 | — | Pending |
-| LIFE-03 | — | Pending |
-| LIFE-04 | — | Pending |
-| LIFE-05 | — | Pending |
-| LIFE-06 | — | Pending |
-| LIFE-07 | — | Pending |
-| LIFE-08 | — | Pending |
-| LIFE-09 | — | Pending |
-| LIFE-10 | — | Pending |
-| THMB-01 | — | Pending |
-| THMB-02 | — | Pending |
-| THMB-03 | — | Pending |
-| THMB-04 | — | Pending |
-| THMB-05 | — | Pending |
-| THMB-06 | — | Pending |
-| THMB-07 | — | Pending |
-| THMB-08 | — | Pending |
-| THMB-09 | — | Pending |
-| THMB-10 | — | Pending |
-| PERF-01 | — | Pending |
-| PERF-02 | — | Pending |
-| PERF-03 | — | Pending |
-| PERF-04 | — | Pending |
-| PERF-05 | — | Pending |
-| REL-03 | — | Pending |
-| REL-04 | — | Pending |
-| REL-05 | — | Pending |
+| FLKE-01 | Phase 31 | Pending |
+| FLKE-02 | Phase 31 | Pending |
+| FLKE-03 | Phase 31 | Pending |
+| FLKE-04 | Phase 31 | Pending |
+| FLKE-05 | Phase 31 | Pending |
+| LIFE-01 | Phase 32 | Pending |
+| LIFE-02 | Phase 32 | Pending |
+| LIFE-03 | Phase 32 | Pending |
+| LIFE-04 | Phase 32 | Pending |
+| LIFE-05 | Phase 32 | Pending |
+| LIFE-06 | Phase 32 | Pending |
+| LIFE-07 | Phase 33 | Pending |
+| LIFE-08 | Phase 33 | Pending |
+| LIFE-09 | Phase 33 | Pending |
+| LIFE-10 | Phase 33 | Pending |
+| THMB-01 | Phase 34 | Pending |
+| THMB-02 | Phase 34 | Pending |
+| THMB-03 | Phase 34 | Pending |
+| THMB-04 | Phase 34 | Pending |
+| THMB-05 | Phase 34 | Pending |
+| THMB-06 | Phase 34 | Pending |
+| THMB-07 | Phase 34 | Pending |
+| THMB-08 | Phase 34 | Pending |
+| THMB-09 | Phase 34 | Pending |
+| THMB-10 | Phase 34 | Pending |
+| PERF-01 | Phase 35 | Pending |
+| PERF-02 | Phase 35 | Pending |
+| PERF-03 | Phase 35 | Pending |
+| PERF-04 | Phase 35 | Pending |
+| PERF-05 | Phase 35 | Pending |
+| REL-03 | Phase 36 | Pending |
+| REL-04 | Phase 36 | Pending |
+| REL-05 | Phase 36 | Pending |
 
-**Coverage:** v0.1.8：27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。v0.1.9：4/4 mapped（Phase 29 x2、Phase 30 x2）。v0.1.10：33 条（FLKE x5、LIFE x10、THMB x10、PERF x5、REL x3），阶段映射由路线图填写。
+**Coverage:** v0.1.8：27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。v0.1.9：4/4 mapped（Phase 29 x2、Phase 30 x2）。v0.1.10：33/33 mapped（Phase 31 x5、Phase 32 x6、Phase 33 x4、Phase 34 x10、Phase 35 x5、Phase 36 x3；33 条 = FLKE x5、LIFE x10、THMB x10、PERF x5、REL x3，无孤儿、无重复；路线图 2026-12-04）。

@@ -9,6 +9,7 @@
 - ✅ **v0.1.1 简化与低内存** — Phases P0-P5 (shipped 2026-11-07; GitHub Release `v0.1.1`; pub.dev 0.1.1; 详见 `.planning/v0.1.1/PLAN.md`)
 - ✅ **v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查** — Phases 23-28 (shipped 2026-12-03; GitHub Release v0.1.8, pub.dev 0.1.8)
 - ✅ **v0.1.9 死代码清算与 Context7 安全验证** — Phases 29-30 (shipped 2026-12-04; GitHub Release v0.1.9 stable + Latest, pub.dev 0.1.9)
+- 🚧 **v0.1.10 稳定性加固、播放列表缩略图与效率清算** — Phases 31-36 (roadmapped 2026-12-04; 33/33 requirements mapped; 目标：门禁全绿后自动发布 GitHub Release v0.1.10 stable + Latest、bundle pin、pub.dev 三包 0.1.10)
 
 ## ✅ v0.1.1 简化与低内存（已发布 2026-11-07）
 
@@ -467,10 +468,230 @@ Plans:
 **Wave 4** *(blocked on Wave 3 completion)*
 - [x] 28-04-PLAN.md — REL-02：验证 REL-01 pin 前置 + 三包 `dart pub publish --dry-run` → 按依赖顺序（`mpv_kit` → `mpv_kit_libs` → `mpv_kit_video`）逐包单独批准发布至 pub.dev
 
+## 🚧 v0.1.10 稳定性加固、播放列表缩略图与效率清算（进行中，路线图创建 2026-12-04）
+
+**Milestone Goal:** 清掉 v0.1.9 遗留的两类稳定性债务（playlist 测试竞态 flake、C-#5/C-#6 生命周期缺陷），交付 Flutter 可直接调用的播放列表缩略图能力，并用「先测量、后删除/优化、全程标注」的清理阶段降低运行占用；全部门禁转绿后自动发布 v0.1.10（tag → GitHub Release stable + Latest → bundle pin → pub.dev 三包 0.1.10）。
+
+**里程碑约束（对每个阶段都成立）：**
+- **保护面（用户硬约束）**：统一 `RenderBackend` 生命周期、平台原生图形后端与 golden 测试不得删除、不得改架构与状态机；仅允许缺陷级外科修复——Phase 32 / 33 在许可内施工，Phase 35 只能把 `mpv_kit_video` 的候选分类为「外科级」或剔除并注明理由。每项外科改动配故障注入测试 + golden 重新验证；本地 golden 门禁：`bash build/phase24/goldens/run_all.sh` + `sha256sum -c` 对 `.planning/milestones/v0.1.9-phases/29-bugcln/evidence/golden-freeze-29.sha256`。公共 API 只增不破（API-freeze 反射测试对既有签名零变化）；ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举冻结。
+- **零新增第三方依赖**（Dart / native / pub 一律零新增）；`packages/*` 不得出现长期 isolate 或后台线程，原生插件内不加线程——唯一例外是 C-#5 的一次性 helper isolate，且仅当 LIFE-01 的实测选中它。任何外部代码先查社区反馈，过许可核对 + 安全审查后才入库。
+- **依赖测试**：新用到的每一条 libmpv 命令 / 属性都要在真实 v0.42.0 bundle 上、三平台 CI 中实测，mock 不能替代。
+- **社区 sweep 缺口（全体阶段共担）**：本轮研究因网络阻断**未能**检索 mpv / Flutter / Dart issue tracker，社区来源的陈述一律为 CLAIMED。每个阶段启动时先执行 `research/SUMMARY.md`「Research Flags → 所有阶段共同承担的缺口」中列给本阶段的查询（已逐条抄入各阶段的 Research flag）并记录日期；补查完成前不得把任何社区陈述当作结论。若启动时网络仍被阻断：如实记录尝试与日期，把依赖社区证据的结论标为 UNVERIFIED 并汇报——要求「检索完成」的需求（FLKE-03）不得用「网络不通」冒充完成。
+- **禁止掩盖**：不得用 sleep / retry / 重跑直到绿。
+- **执行方式**：优先专业 skill agent（flutter-expert、dart-add-unit-test、seeded-determinism-and-golden-vectors、security-review、dependency-hygiene）。
+- **发布**：门禁全绿即自动执行（用户 2026-12-04 授权，取代「逐次批准」规则）；任何失败立即停下汇报，绝不推红；pub.dev 发布不可撤回。
+
+**用户已裁定（2026-12-04，不再重开）：** 缩略图范围 = 按需单条 + 整表预生成；缩略图引擎在 `mpv_kit`、便捷层在 `mpv_kit_video`；C-#6 保留通道句柄地址 + lease 守卫（不改为不透明 id 注册表）；热重启孤儿 core = 先复现 → 定性 → 确认是缺陷才做最小外科修复；清理深度 = 死代码 + 实测效率；门禁全绿即自动发布。
+
+**Showstoppers（任一出现，立即停下汇报）：** golden 复验出现非预期变动，或必须改 `RenderBackend` 架构 / 状态机才能继续；必须新增第三方依赖、长期 isolate 或原生线程才能继续；某条新依赖的 libmpv 命令 / 属性在真实 bundle 三平台无法实测通过；唯一可行的「修复」是 sleep / retry / 重跑直到绿；任何门禁为红。
+
+**Phase Numbering:** 接续 v0.1.9 的 Phase 30，v0.1.10 从 **Phase 31** 开始；小数阶段（如 33.1）为计划后的紧急插入。`research/SUMMARY.md`「Implications for Roadmap」里的 Phase 1–6 对应本里程碑的 Phase 31–36。
+
+**Coverage:** 33/33 v0.1.10 需求映射（Phase 31 x5、Phase 32 x6、Phase 33 x4、Phase 34 x10、Phase 35 x5、Phase 36 x3），无孤儿、无重复。
+
+**Phases:**
+- [ ] **Phase 31: FLKE playlist 测试竞态根因加固** - 查清「coalesced property events」用例的竞态根因并在真实 libmpv 上动态复现；用例对两种调度次序都成立，六目标 CI 一次全绿不靠重跑
+- [ ] **Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除** - 三平台分段实测后裁定变体，core 拆除不再长时间占用平台线程；阻塞时间以数值验收，关闭次序保持或重新证明
+- [ ] **Phase 33: LIFE C-#6 method channel 陈旧句柄守卫** - 通道句柄地址 + lease 守卫；零句柄三平台统一 `bad_args`；陈旧句柄走有类型拒绝路径且 native 零解引用
+- [ ] **Phase 34: THMB 播放列表缩略图** - `mpv_kit` 纯 Dart 引擎（headless `Mpv`、mpv 内缩放、LRU、并发上限、可取消）+ `mpv_kit_video` 便捷层；按需单条 + 整表预生成
+- [ ] **Phase 35: PERF 死代码清理与实测效率** - 最终代码树上的新基线与分级台账；删除有据、保护面零非许可改动；优化只在基线证实后做并附前后数值
+- [ ] **Phase 36: REL v0.1.10 自动发布** - 门禁全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；失败即停、绝不推红
+
+**执行顺序：** 31 → 32 → 33 → 34 → 35 → 36。
+- **32 → 31 是软依赖**（31 决定后续所有真实 libmpv 验证的可信度；不先修，REL 的「门禁全绿」只能靠重跑）：推荐先 31，两者无代码耦合；`Depends on` 列出它是为了固定推荐顺序。
+- **33 硬依赖 32**：lease 的「未清零则有界等待」挂在异步拆除的中段之前，两者共用 `Mpv.dispose()` 的设计契约并联合验收（「全部 hook 先于 core」屏障）。
+- **34 硬依赖 32**（引擎 `dispose()` 要关闭 N 个 headless 实例，C-#5 未先解决则最坏阻塞按实例数放大），软依赖 31（显式顺序屏障的同一类教训）与 33（拆除与寻址契约定型后再接 worker 池）。
+- **35 依赖 31–34**：基线、清单与发布门禁的内存数值都必须是最终代码树上的。
+- **36 依赖全部前序阶段**：各阶段 VERIFICATION 全绿是发布链的第一道门。
+
+### Phase 31: FLKE playlist 测试竞态根因加固
+
+**Goal**: 发布 CI 的「全绿」不再依赖重跑：`packages/mpv_kit/test/playlist_test.dart`「coalesced property events」用例（约 579–611 行）的竞态根因在真实 libmpv 上被动态复现并消除——用例对 mpv 的两种真实调度次序都成立，「dispatch queue is FIFO」的隐式假设被源码引用取代，并有 mpv 上游社区反馈的对照记录；`Player.removeById` 是否做产品加固有明确裁定。
+
+**Depends on**: Nothing（v0.1.10 首个阶段；基于 v0.1.9 发布后的代码树）
+
+**Requirements**: FLKE-01, FLKE-02, FLKE-03, FLKE-04, FLKE-05
+
+**Success Criteria** (what must be TRUE):
+  1. 「coalesced property events」用例在读播放列表前建立显式顺序屏障，断言对「同步读先于突发写入被服务」与「突发写入先被服务」两种调度次序都成立；文件中的「dispatch queue is FIFO」注释已删除，改为引用 mpv 真实调度次序（`misc/dispatch.c` 先服务锁请求、再取命令队列）。
+  2. 用调度探针（不含 sleep / retry / 重跑直到绿）在真实 libmpv 上可重复构造出「同步读先于突发写入被服务」的交错，并在最慢的 macOS CI 腿（`native-verify.yml` 的 macos-15 / macos-15-intel job）上留有可复核的证据记录。
+  3. mpv 上游关于属性事件合并与命令回复顺序的 issue 定向检索已完成并记录检索日期；每条结论与 `misc/dispatch.c` / `player/client.c` 的源码证据一致，或逐条解释差异。
+  4. `Player.removeById` 的产品加固有明确裁定：做，则快照读与写入同序、应用自身未 await 的写入不会导致删错条目（真实 libmpv 测试证明）；不做，则理由与残留风险写入阶段记录。
+  5. 该用例本机连续重复 ≥ 100 次零失败；六目标 CI 一次全绿、无重跑（macOS、Windows、Linux job 均跑完整 `playlist_test.dart`，缺 libmpv 时直接失败不跳过）。
+
+**验证分层**: `dart test`（`packages/mpv_kit`，真实 libmpv）本机重复 ≥ 100 次；调度探针复现与「最慢 macOS 腿」证据取自 hosted CI；本阶段是纯 Dart 测试工作加可选的 `removeById` 读路径加固，不触及保护面。
+
+**Research flag**: 轻量定向补查，**无需 `--research-phase`**——机制与修法已有源码级证据（SUMMARY Key Findings 与 X10），阶段开始先做社区 sweep 与复现设计。本阶段的 sweep 查询：mpv 上游关于属性事件合并与命令回复顺序的 issue（里程碑目标明确要求对照）；托管 macOS runner 的性能波动。
+
+**阶段注意**:
+  - 根因线索（静态分析，阶段内须动态验证）：`mpv_get_property` 走 `mp_dispatch_lock`（`native/mpv/player/client.c:1073-1078`），核心每轮先服务 `lock_requests` 再处理命令队列（`native/mpv/misc/dispatch.c:283-286`）；`removeById` 的同步实时读可能先于突发写入被服务，读到突发前的列表 `[A]` 而非 `[B, D, A, C]`，算出下标 0/1 删掉 B/D，使 `expect(removed, isTrue)`（`playlist_test.dart:601`）失败。这是所有平台都存在的真竞态，只是在最慢的 macOS CI 腿上最容易暴露。
+  - 阶段级待裁定：(a) 屏障写法——读之前 `await Future.wait(burst)`，或改用同步命令制造「Dart 缓存落后于 mpv」的确定性前提；(b) 是否落地 `removeById` 的读改走 `getPropertyAsync`（FLKE-04）；(c) 复现与证据的采集方式。
+  - `removeById` 的产品加固若做，属纯 Dart 读路径改动，只增不破。
+
+**被依赖（硬 / 软）**: Phase 32（软）、34（软）、35、36。
+
+**Plans**: TBD
+
+### Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除
+
+**Goal**: `Mpv.dispose()` 中不定长度的 core 拆除（`mpv_terminate_destroy`，`packages/mpv_kit/lib/src/core/mpv.dart`）不再长时间占用创建它的 isolate（平台线程）：变体由三平台真实 libmpv 的分段实测数据裁定（libmpv `quit` → `MPV_EVENT_SHUTDOWN` 握手 / 一次性 helper isolate / 有界等待），「dispose 期间平台线程最长连续阻塞时间」以数值验收，关闭次序保持或被故障注入逐步重新证明，既有同步 `dispose()` 契约不变。
+
+**Depends on**: Phase 31
+
+**Requirements**: LIFE-01, LIFE-02, LIFE-03, LIFE-04, LIFE-05, LIFE-06
+
+**Success Criteria** (what must be TRUE):
+  1. 三平台真实 libmpv 上 `Mpv.dispose()` 各段耗时（`quit` → `MPV_EVENT_SHUTDOWN` → `mpv_terminate_destroy`、流桥 `shutdown()`、各 join）分段实测并落盘；变体在「libmpv 握手 / 一次性 helper isolate / 有界等待」之间的裁定可追溯到这组数据；CONCERNS #5 与 pending todo 的「最坏 30 s」定性同步修正为与源码一致（30 s 是「stop 到 idle」及跳过流桥 shutdown 的拆除上界；无上界点为 `mpv_wait_async_requests` / join / `cancel_open`）。
+  2. dispose 期间平台线程最长连续阻塞时间有实测数值，且不高于 LIFE-01 实测后确定并记录的目标值；不定长度的 core 拆除不再占用创建它的 isolate。
+  3. 关闭次序（`_disposed` → 子客户端 → null wakeup → 每座流桥 `shutdown()` → `terminate_destroy` → 关闭 `NativeCallable`）保持，或用故障注入逐步重新证明；golden 复验无非预期变动（本地门禁：`bash build/phase24/goldens/run_all.sh` + `sha256sum -c` 对 `golden-freeze-29.sha256`）。
+  4. 迟到 wakeup、卡住的 demuxer、Dart 流协议源、延迟的 dispose hook 四类场景在拆除期不崩溃、不卡死、有界返回（故障注入测试证明）。
+  5. 既有同步 `dispose()` 契约不变（API-freeze 反射测试对既有签名零变化）；新增返回 `Future` 的异步拆除入口（名称阶段内定稿）从 barrel 导出、有 `///` 文档与 CHANGELOG 条目；若采用有界等待，另有显式等待 core 完全释放的入口并写入文档。
+
+**验证分层**: 分段耗时与阻塞数值在三平台真实 libmpv 实测（hosted CI 的 macOS / Windows / Linux job + 本机 Windows x64）；故障注入为 `dart test`（`packages/mpv_kit`，含 `-t lifecycle --run-skipped`）；API 冻结为 api_freeze 反射测试；golden 为本地门禁。
+
+**Research flag**: **需要 `--research-phase`**——变体未定（SUMMARY X1）；跨 isolate 能力（地址传递、helper 内重新 `DynamicLibrary.open`、helper 卡住时的处置）UNVERIFIED；Dart 的 `NativeCallable` / `Isolate.run` 语义只有 CLAIMED。本阶段的 sweep 查询：mpv issue tracker 中 `mpv_terminate_destroy` / `mpv_wait_event` 挂起与崩溃的报告；Dart SDK 中 `NativeCallable` 在 isolate 关闭后被调用、`NativeFinalizer` 生命周期的 issue；其他 libmpv binding（media_kit、python-mpv、libmpv-rs、mpv.js）的拆除模式。
+
+**阶段注意**:
+  - **外科修复许可范围**：本阶段触及保护面（`Mpv` / `Player` 的 dispose 生命周期在 golden 冻结内）。架构与状态机不变；每项改动配故障测试 + golden 重新验证；`RenderBackend` 与 render context 的拆除先后不动——只把 `mpv_terminate_destroy` 这一步移出平台线程。
+  - 对 Phase 31 是软依赖（无代码耦合，推荐顺序在前）；`Depends on` 列出它是为了固定推荐顺序。
+  - 第一步必须是 LIFE-01 的分段实测（数据先于裁定）；验收指标是「平台线程最长连续阻塞时间」数值——「dispose 变成了 Future」不是可观测证据。
+  - 异步拆除的起点必须晚于「全部 dispose hook 完成」屏障（与 Phase 33 联合验收）；helper 必须有界等待与可见上报；不用 `NativeFinalizer` 兜底。
+  - `MpvLibrary.open` 的缓存是 Dart static（每 isolate 一份，只保证库只映射一次）——若选用 helper isolate，必须显式传入 `MpvLibrary.resolvedPath`（SUMMARY X8）；helper 必须是一次性的，不得留作长期 isolate。
+  - 阶段级待裁定【需用户决定】：是否采用有界等待、上界取值，以及采用后 `Player.dispose()` 完成时 core 可能尚未消失所需的显式 API（如 `coreDisposed`）与文档。
+
+**被依赖（硬 / 软）**: Phase 33（硬）、34（硬）、35、36。
+
+**Plans**: TBD
+
+### Phase 33: LIFE C-#6 method channel 陈旧句柄守卫
+
+**Goal**: 经 method channel 传递的 mpv 句柄地址与 9 个符号地址在被解引用那一刻可证明有效：`MpvVideoController.create` 在途期间持有 lease，「create 在途期间 dispose」成为有类型的失败且 native 侧零解引用，三平台插件统一拒绝零句柄，dispose / hot restart 后的陈旧句柄走有类型的拒绝路径——架构与状态机不变，通道契约只增。
+
+**Depends on**: Phase 32
+
+**Requirements**: LIFE-07, LIFE-08, LIFE-09, LIFE-10
+
+**Success Criteria** (what must be TRUE):
+  1. `MpvVideoController.create` 继续经通道传句柄地址，发出前 acquire lease、回包或回滚后 release；`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理；「create 在途期间 dispose」是有类型的失败且 native 侧零解引用（故障测试证明）；与 Phase 32 联合验收——全部 dispose hook 完成的屏障先于异步拆除的起点。
+  2. 三平台插件统一拒绝零句柄并返回 `bad_args`（Windows 当前缺失的检查已补上）；对未知 / 陈旧 id 的 `dispose` 是干净的 no-op。
+  3. 模拟热重启后，旧 isolate 发出的在途 `create` 被有类型地拒绝：不产生纹理、零解引用（故障测试证明）。
+  4. 每项触及保护面的改动均配故障测试 + golden 重新验证（本地门禁：`bash build/phase24/goldens/run_all.sh` + `sha256sum -c` 对 `golden-freeze-29.sha256`）；架构与状态机不变；通道契约只增；API-freeze 反射测试对既有签名零变化。
+
+**验证分层**: 真实插件 integration test（三平台 CI runner，无 mock channel）；Dart 侧 lease 记账为 `dart test`（`mpv_kit` 与 `mpv_kit_video`）；零句柄防线在三平台插件入口（windows / linux / macos）各有真实测试；golden 为本地门禁。
+
+**Research flag**: **需要 `--research-phase`**——线格式与错误码未定稿（须与 `video_controller.dart:194-213` 的严格协议校验对齐）；Flutter engine 对热重启的处理、`NativeFinalizer` 生命周期、Windows `EncodableValue` 的 int64 解码均未取证。本阶段的 sweep 查询：Flutter engine 关于热重启与原生资源泄漏的 issue。
+
+**阶段注意**:
+  - **用户裁定（2026-12-04，不重开）**：保留通道句柄地址 + lease 守卫，**不改为不透明 id 注册表**——插件不链接 libmpv，没有 native 侧能把 id 解析回 `mpv_handle*`（`src/mpv_api.h`）。`research/SUMMARY.md`「Phase 3」Delivers 里的「带 per-isolate epoch 的不透明 id」是研究建议，已被该裁定取代；规划时以本节与 REQUIREMENTS LIFE-07..10 为准。
+  - **外科修复许可范围**：native 插件 `Create` / `instances_` 与三平台插件入口在保护面内；只做缺陷级外科改动，每项配故障测试 + golden 重新验证。
+  - **热重启孤儿 core（用户 2026-12-04 裁定，不重开）**：先复现 → 定性 → 确认是缺陷才做最小外科修复，否则记为已知限制。「孤儿 core 的 `wakeup_cb` 指向已死 isolate」目前只是未验证假设（SUMMARY X9），确认前不登记为缺陷；清扫会触及插件 dispose 路径（保护面），因此只在确认缺陷后、在外科许可内进行。
+  - 热重启后旧 core 是泄漏而非释放，地址指向孤儿 core 的有效内存；真实风险是每次重启泄漏一整套（已记 wontfix）、旧 isolate 已发出未处理的 `create`、以及上述未验证假设。
+  - lease 记账独立成文件（生命周期原语），方法名阶段内定稿；不用 `NativeFinalizer` 兜底。
+
+**被依赖（硬 / 软）**: Phase 34（软）、35、36。
+
+**Plans**: TBD
+
+### Phase 34: THMB 播放列表缩略图
+
+**Goal**: Flutter 应用能直接为播放列表取到缩略图——按需单条与整表预生成：`mpv_kit` 提供纯 Dart 引擎（独立 headless `Mpv` 后台解码到时间点、在帧离开 mpv 之前缩放、LRU 缓存、并发上限、可取消），`mpv_kit_video` 提供 `ui.Image` / `ImageProvider` 与现成 widget 的便捷层；零新增依赖，整表预生成不推高进程峰值、不影响主播放丢帧。
+
+**Depends on**: Phase 31, Phase 32, Phase 33
+
+**Requirements**: THMB-01, THMB-02, THMB-03, THMB-04, THMB-05, THMB-06, THMB-07, THMB-08, THMB-09, THMB-10
+
+**Success Criteria** (what must be TRUE):
+  1. 三平台真实 bundle spike 作为本阶段的第一个目标完成，结论固化为测试：`vf=scale` 在 `vo=null` 下是否作用于 `screenshot-raw` 帧、目标帧就绪判据、`rgba` alpha 字节、负 stride、`--access-references=no` 的效果、竖拍旋转、HDR 是否偏色；若 `vf=scale` 被证伪，走回退分支（全尺寸 `rgba` + `instantiateCodec(targetWidth:, targetHeight:)`）并留下裁定记录。
+  2. 应用调用引擎（URI + 时间点 + 目标尺寸）得到保宽高比 fit-in-box、在 mpv 内缩小的 `MpvScreenshot`（`rgba`）；按需单条取图永不抛，失败返回类型化失败态；引擎用独立 headless `Mpv`（`vo=null` / `ao=null` / `hwdec=no`），不经播放中的 `Player` 或其子客户端；`Player.screenshot()` 新增可选 `format` 参数（只增不破）并修正文档（`bgr0` 填充字节未定义，不能直接当预乘 BGRA 使用）。
+  3. 应用可对整表预生成并订阅进度流 `{completed, total, failed}`；单条失败（audio-only、无视频轨、图片、网络流、不可 seek、损坏 / DRM）不影响其余条目，DRM 只产生失败态、不新增任何解密组件；并发上限默认 1（可配）、取消与超时生效、公平性为「可见区按需 > 光标附近预生成 > 其余」。
+  4. 整表预生成期间进程峰值增量与主播放丢帧计数不升（数值写入验收）；内存 LRU 按字节预算、同键在途去重、文件变化失效，缓存键不含 `MpvPlaylistEntry.id`、不做磁盘缓存；成功 / `MpvException` / 超时取消 / 父级 `Player` 关闭四条路径后存活后台实例计数为 0。
+  5. `mpv_kit_video` 便捷层可用：`ui.Image` 转换、`ImageProvider` 与现成 widget（跟随 `playlistEvents`，构造零副作用、`start()` 才启动），只用 Flutter 3.38.0 已证明存在的 `dart:ui` API；example 的 `PlaylistSection` 接入缩略图。
+
+**验证分层**: `thumbnail_test.dart` 真实 libmpv 测试在三平台 CI runner——`screenshot-raw`（显式 `video` flag + `rgba`）、`--start`、seek、`--access-references=no` 逐条在真实 v0.42.0 bundle 上实测，mock 不能替代；内存峰值增量与主播放丢帧数值在 Windows 真机；便捷层为 `flutter test` + example `PlaylistSection` 人工验证。
+
+**Research flag**: **需要 `--research-phase`**——前提未实测项最多；**第一个目标必须是三平台真实 bundle spike（THMB-01）**，它决定整条管线的形状。本阶段的 sweep 查询：thumbfast 的 issue #154、#163（目前仅见于搜索摘要，CLAIMED）；mpv 上游关于 `screenshot-raw` / `vo=null` 的 issue；Jellyfin / Plex 的选帧惯例；ffmpeg / ffmpegthumbnailer 的默认取帧比例。
+
+**阶段注意**:
+  - **用户裁定（2026-12-04，不重开）**：范围 = 按需单条 + 整表预生成；引擎在 `mpv_kit`、便捷层在 `mpv_kit_video`。悬停预览 / HDR→SDR / HiDPI / 可观测统计留到 v0.1.10.x（THMB-F1..F4）。
+  - 不做（REQUIREMENTS Out of Scope）：往 `MpvPlaylistEntry` 加缩略图字段、默认对网络流取图、缩略图默认硬解、用正在播放的 `Player` 截图、取图失败向 UI 抛异常。
+  - 缩略图实例只用裸 `Mpv.create` 并钉死选项（`vo=null`、`ao=null`、`hwdec=no`、小 demuxer 预算、`secureDefaults = true`），不经 `Player`（会继承 `vo=libmpv`、`demuxer-max-bytes=400MiB` 与平台 hwdec 默认值，SUMMARY X3）；`screenshot-raw` 的 `flags` 默认值是 `subtitles` 而非 `video`，引擎须始终显式传 `video` 并请求 `rgba`。
+  - 取到 seek 之前的旧帧 / 关键帧 / 黑帧：软件截图取最后一次入队给 VO 的帧，seek 回复不等于目标帧就绪——就绪判据 spike 后固定，用逐帧异色合成片断言时间戳。
+  - `packages/*` 内不引入 isolate：回退分支同样不得引入；若实测表明非 isolate 不可，停下汇报而不是破约束（里程碑 Showstoppers）。引擎不做 Dart static 单例（热重启时 static 归零而 native core 存活）。
+  - 默认并发 1（SUMMARY X5）：每个 headless core 的线程组与内存直接顶在 Working Set < 250 MB 硬门禁上，提高并发必须有基线测量。
+  - 阶段级待裁定：默认时间点比例、缓存预算、黑帧判定阈值、缓存键组成（SUMMARY X6）、API 命名（`PlaylistThumbnails` 与 `ThumbnailEngine` / `MpvThumbnails` 两种叫法待统一）。
+
+**被依赖（硬 / 软）**: Phase 35、36。
+
+**Plans**: TBD
+
+**UI hint**: yes
+
+### Phase 35: PERF 死代码清理与实测效率
+
+**Goal**: 最终代码树上的死代码被有据清除——分级台账可审计（删除项、理由、证据），保护面零非许可改动；效率 / 内存优化只在基线测量证实后进行、每项附前后数值；Windows 真机 1080p 默认硬解的 Working Set < 250 MB 硬门禁在新基线上成立。
+
+**Depends on**: Phase 31, Phase 32, Phase 33, Phase 34
+
+**Requirements**: PERF-01, PERF-02, PERF-03, PERF-04, PERF-05
+
+**Success Criteria** (what must be TRUE):
+  1. 新基线落盘：Windows 真机 1080p + 默认硬解的 Working Set 与 Private Bytes / 提交量重复采样并带方差门槛（CI 数值只作相对参考）；基线在 Phase 31–34 全部完成后的最终代码树上采集；硬门禁 Working Set < 250 MB 沿用。
+  2. 分级台账完成（删除项、理由、证据：全仓 grep 含 example / test、导出清单、冻结测试结果）；Phase 29 整体排除、未分类的 `mpv_kit_video` 已补上，候选逐条相对保护面分类——`mpv_kit_video` 内只允许「外科级」或「剔除并注明理由」。
+  3. 删除后 analyzer（`--fatal-infos`）、三包测试、三平台真实 libmpv 测试与 integration test 复绿；golden 复验零非许可改动（本地门禁：`bash build/phase24/goldens/run_all.sh` + `sha256sum -c` 对 `golden-freeze-29.sha256`）。
+  4. 效率 / 内存优化只在基线测量证实后进行：每项附前后数值，改完复测对比 PERF-01 无回归；未被基线证实的候选关闭且零代码改动。
+  5. Mimosa 完整审计已重新运行（v0.1.9 提交前扫描未完成 `scanner_enobufs`），结果如实记录。
+
+**验证分层**: 基线与复测在 Windows x64 真机（唯一真机）；analyzer / 三包测试 / 三平台真实 libmpv 测试 / integration test 为本地 + hosted CI；golden 为本地门禁；Mimosa 为扫描记录。
+
+**Research flag**: 标准模式，**跳过 research-phase**——方法在仓库内已有（v0.1.1 P0–P2「先测量后动手」）；但本轮没有产出候选清单与基线数值，**阶段必须从基线测量（PERF-01）与分类清单（PERF-02）开始**。SUMMARY 未给本阶段列专项社区查询，适用通用规则（记录日期、社区陈述不作结论、外部代码先过许可 + 安全审查）。
+
+**阶段注意**:
+  - 清理对象与发布门禁的内存数值都必须是最终代码树上的（清单才能覆盖被 Phase 31–34 变成不可达的代码）。
+  - 误删风险（CLN-1）：只被 FFI 回调、`@pragma('vm:entry-point')`、测试、example 或文档引用的符号不可删；删后跑三平台真实 libmpv 测试与 integration test，而不只是 analyzer。
+  - 不用 Working Set 单一指标判断优化效果（同时看 Private Bytes / 提交量）；构建体积优化（strip / LTO / gc-sections）不在范围（Out of Scope）。
+  - 参考：v0.1.1 的 1080p Working Set 基线与硬门禁（`.planning/v0.1.1/BASELINE.md`、`docs/perf/2026-11-07-1080p-memory.md`；收尾 294.1 → 234.0 MiB，门禁 250）；Phase 29 的死代码扫描把 `mpv_kit_video` 整体当保护面排除、未分类，产品代码内 TODO/FIXME 为零。
+  - 项目技能：`.claude/skills` 的 `refactor-safely`（`refactor_tool mode="dead_code"`）与 `review-changes`（变更影响）可用于候选定位与复核；台账证据仍以全仓 grep 含 example / test、导出清单、冻结测试结果为准。
+  - 阶段级待裁定：`mpv_kit_video` 死代码候选相对保护面的分类（只允许外科级）；方差门槛；是否把缩略图引擎纳入优化范围。
+
+**被依赖（硬 / 软）**: Phase 36。
+
+**Plans**: TBD
+
+### Phase 36: REL v0.1.10 自动发布
+
+**Goal**: 门禁全绿后 v0.1.10 自动到达消费者：逐步门控、失败即停的发布链——六目标 CI + golden / 门禁 + 各阶段 VERIFICATION 全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；转正不再依赖手工操作，任何失败立即停下汇报、绝不推红。
+
+**Depends on**: Phase 31, Phase 32, Phase 33, Phase 34, Phase 35
+
+**Requirements**: REL-03, REL-04, REL-05
+
+**Success Criteria** (what must be TRUE):
+  1. `release.yml` 的 publish job 不再无条件带 `--prerelease`（当前 `gh release create` 处的第 425 行）；GitHub Release `v0.1.10` 以 stable + Latest 出现在 Releases 页面，不再依赖手工 `gh release edit <tag> --prerelease=false --latest` 转正。
+  2. 发布链逐步门控并有证据：六目标 CI + golden / 门禁 + Phase 31–35 的 VERIFICATION 全绿 → 打 tag → GitHub Release（stable + Latest，SHA256SUMS 与归档、API digest 一致）→ `bundles.dart` 经 `tools/pin_bundles.dart` 钉到 `v0.1.10` → pub.dev 三包 0.1.10；不可撤回的 pub.dev 发布只在前序步骤全部成功后执行（沿用 Phase 28 先 dry-run、按依赖顺序发布的做法）。
+  3. 任一步失败即停：失败有汇报记录，未推送红色提交，未在门禁未绿时执行任何对外发布动作（tag / Release / pin / `pub publish`）。
+  4. `SECURITY.md` 的 SC-3 行随 bundle pin 更新（当前仍写 `v0.1.8`）；三包版本号与 CHANGELOG 0.1.9 → 0.1.10（`tools/check_consistency.dart` 通过）。
+
+**验证分层**: 发布链每步的运行记录（workflow run id、Release 资产 SHA256SUMS 自证、`dart run tools/pin_bundles.dart --check`、pub.dev 版本页）；不为演练「失败即停」而制造真实失败或真实发布。
+
+**Research flag**: 标准模式，**跳过 research-phase**——沿用仓库既有 `release.yml`；阶段从读取 `.github/workflows/release.yml`（publish job 目前无条件 `--prerelease`，转正靠手工 `gh release edit`）与 PROJECT.md「发布流程残留」（`SECURITY.md` SC-3 仍写 `v0.1.8`）开始。SUMMARY 未给本阶段列专项社区查询，适用通用规则。
+
+**阶段注意**:
+  - pub.dev 发布不可撤回——它是发布链的最后一步，且只在前序步骤全部成功后执行。
+  - bundle pin 提交先于 pub 发布（pub 消费者取到的源码必须已含新 pin 的 `bundles.dart`）。
+  - `bundles.dart` 只经 `dart run tools/pin_bundles.dart` 重写（不手改），sha256+MANIFEST 自证流程不变；PATCH-DRIFT 字节级门禁不变。
+  - golden / 门禁复验以 Phase 35 结束时的最终代码树为准；任何一项为红即停，不进入 tag。
+
+**发布门禁**: 门禁全绿即自动发布（用户 2026-12-04 授权，取代「逐次明确 go」规则）；任何失败立即停下汇报，绝不推红。
+
+**被依赖（硬 / 软）**: 无（里程碑收尾）。
+
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
 v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28（已发布 2026-12-03）；v0.1.9: 29 → 30 → 发布（已发布 2026-12-04）
+v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，33 硬依赖 32，34 硬依赖 32、软依赖 31 / 33，35 依赖 31–34，36 依赖全部前序阶段）
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -482,5 +703,11 @@ v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 
 | 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
 | 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
+| 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 0/0 | Not started | - |
+| 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 0/0 | Not started | - |
+| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 0/0 | Not started | - |
+| 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
+| 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
+| 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）
