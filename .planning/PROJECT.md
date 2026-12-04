@@ -15,7 +15,7 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 **Target features:**
 - **FLKE playlist flake 根因加固**：查清 `packages/mpv_kit/test/playlist_test.dart`「coalesced property events」用例（PLIST-03，约 579–611 行）的竞态根因——对照 mpv 上游对属性事件合并与命令回复顺序的社区反馈，消除对「调度队列 FIFO」的隐式假设；禁止 sleep/重试式掩盖；在最慢的 macOS CI 腿上给出可重复证据
 - **LIFE C-#5 dispose 异步拆除**：`Mpv.dispose()` 的 `mpv_terminate_destroy`（`packages/mpv_kit/lib/src/core/mpv.dart`）不再长时间阻塞平台线程；流桥关闭顺序（null wakeup → shutdown 每座桥 → terminate_destroy → 关闭 NativeCallable）保持或重新证明；故障注入测试 + golden 复验
-- **LIFE C-#6 method channel 守卫**：`MpvVideoController.create` 不再经 method channel 传递裸 mpv 句柄与 9 个符号地址，改为不透明 id 的实例注册表；dispose / hot restart 后的陈旧句柄走拒绝或降级路径（故障测试证明）
+- **LIFE C-#6 method channel 守卫**：`MpvVideoController.create` 继续经 method channel 传递 mpv 句柄与 9 个符号地址（插件不链接 libmpv，裸地址无法彻底移除——用户 2026-12-04 裁定），但在途期间持有 lease：`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理；三平台统一拒绝零句柄；dispose / hot restart 后的陈旧句柄走有类型的拒绝路径（故障测试证明）；热重启孤儿 core 先复现定性，确认是缺陷才做最小外科修复
 - **THMB 播放列表缩略图**：`mpv_kit` 纯 Dart 引擎（后台解码指定时间点并缩放、LRU 缓存、并发上限、可取消）+ `mpv_kit_video` 便捷层（`ui.Image` / `ImageProvider` 与现成 widget）；按需单条 + 整表预生成与进度流；真实 libmpv 三平台依赖测试；基座为既有 `Player.screenshot()`（`screenshot-raw`）与 `MpvScreenshot`
 - **PERF 清理与效率**：死代码 / 无用代码清除并写入标注台账（删除项、理由、证据）；效率与内存优化只在基线测量证实后进行，改完复测（沿用 v0.1.1 P0–P2「先测量后动手」方法，硬门禁 Working Set < 250 MB 沿用）
 - **REL v0.1.10 发布**：tag → GitHub Release（Releases 页面，stable + Latest）→ bundle pin → pub.dev 三包 0.1.10
@@ -177,7 +177,7 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 
 - [ ] playlist 测试竞态 flake 根因加固（v0.1.10）
 - [ ] C-#5 dispose 异步拆除——平台线程有界阻塞，关闭顺序保持或重新证明（v0.1.10，外科修复许可）
-- [ ] C-#6 method channel 悬空指针守卫——不透明 id 实例注册表（v0.1.10，外科修复许可）
+- [ ] C-#6 method channel 陈旧句柄守卫——保留地址 + lease 守卫 + 三平台零句柄防线（v0.1.10，外科修复许可；详见 REQUIREMENTS.md LIFE-07..10）
 - [ ] 播放列表缩略图：`mpv_kit` 引擎 + `mpv_kit_video` 便捷层，按需 + 整表预生成（v0.1.10）
 - [ ] 死代码 / 无用代码清理 + 标注台账 + 基线证实的效率/内存优化（v0.1.10）
 - [ ] Release v0.1.10：GitHub Release + pin + pub.dev 三包（门禁全绿后自动）（v0.1.10）
@@ -232,9 +232,9 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - v2.0 之前的已知问题（多数已在 v1.0 修复）集中在：`Player.dispose` 非异常安全、`Mpv` 方法在 dispose 后仍可调用、属性事件重复解码、`MpvVideoController.create` 解析失败无回滚、流源错误被吞、`bt/` 38MB DLL 入库、`pubspec.lock` 被忽略、SDK 约束不一致。
 - 探索阶段曾误判"Linux/macOS `create` 必然失败"与"系统 libmpv 不支持 `gpu-shader-cache-dir`"；经源码复核均为误报，现状可用但缺少测试与可读错误。
 - **v0.1.10 起点（2026-12-04）**：v0.1.9 已发布（Release stable + Latest、bundle pin `v0.1.9`、pub.dev 三包 0.1.9）；阶段目录已归档到 `.planning/milestones/v0.1.8-phases/`（23–28）与 `.planning/milestones/v0.1.9-phases/`（29–30），golden 冻结清单现位于 `.planning/milestones/v0.1.9-phases/29-bugcln/evidence/golden-freeze-29.sha256`。
-- **已知稳定性债务（v0.1.10 的起点）**：`playlist_test.dart`「coalesced property events」用例在 v0.1.8 / v0.1.9 两次发布 CI 的最慢 macOS 腿上各 flake 一次（重跑即绿），根因是对「mpv 调度队列 FIFO」的隐式假设；C-#5 `Mpv.dispose()` 在 UI isolate 同步调用 `mpv_terminate_destroy`，最坏可被 30 s 流桥读超时卡住；C-#6 method channel 以 int 传递裸 mpv 句柄与 9 个符号地址，dispose / hot restart 后是悬空指针。
+- **已知稳定性债务（v0.1.10 的起点）**：`playlist_test.dart`「coalesced property events」用例在 v0.1.8 / v0.1.9 两次发布 CI 的最慢 macOS 腿上各 flake 一次（重跑即绿），根因是对「mpv 调度队列 FIFO」的隐式假设；C-#5 `Mpv.dispose()` 在创建它的 isolate 上同步调用 `mpv_terminate_destroy`，拆除时长不定——现有 `dispose()` 先关流桥再销毁，30 s 流桥读超时并不是它的上界，真正无上界的是 `mpv_wait_async_requests`、核心线程 join 与 `cancel_open` join（源码分析，各段耗时未实测）；C-#6 method channel 以 int 传递裸 mpv 句柄与 9 个符号地址，dispose / hot restart 后是陈旧地址（热重启后旧 core 是泄漏而非释放，地址指向孤儿 core 的有效内存；插件不链接 libmpv，该地址无法彻底移除）。
 - **缩略图基座**：`Player.screenshot()`（`screenshot-raw`）与 `MpvScreenshot` 已存在；`MpvPlaylistEntry` 无缩略图字段；高层播放列表 API 在 `packages/mpv_kit/lib/src/player/player.dart`。
-- **缩略图可行性（源码级证据，阶段内仍须实测）**：`screenshot-raw` 要求存在 `config_ok` 的 VO（`native/mpv/player/screenshot.c:353-354`）；`vo=null` 是真实 VO（`video/out/vo_null.c`，reconfig 返回 0），未实现 `VOCTRL_SCREENSHOT` 时回退到软件截图 `vo_get_current_frame`（取最后入队帧，seek 后保留、reconfig 时清空）；仓库已有 `vo=null` 下截图的测试（`packages/mpv_kit/test/player_test.dart:198-209`、`stream_bridge_test.dart:131-137`）。→ 后台第二个 `Mpv` 实例（`vo=null` / `ao=null`）解码到时间点后 `screenshot-raw` 可行，零新依赖；同进程双实例有先例（`packages/mpv_kit/test/mpv_test.dart:117-128`）；`MpvLibrary.open` 是进程级缓存；包内目前没有任何 isolate 用法。`MpvScreenshot` 字段为 `width/height/stride/format/data`（默认 `bgr0`，`data` 是 `stride*height` 字节拷贝）；`Player.screenshot()` 失败抛 `MpvException` 而非返回 null。
+- **缩略图可行性（源码级证据，阶段内仍须实测）**：`screenshot-raw` 要求存在 `config_ok` 的 VO（`native/mpv/player/screenshot.c:353-354`）；`vo=null` 是真实 VO（`video/out/vo_null.c`，reconfig 返回 0），未实现 `VOCTRL_SCREENSHOT` 时回退到软件截图 `vo_get_current_frame`（取最后入队帧，seek 后保留、reconfig 时清空）；仓库已有 `vo=null` 下截图的测试（`packages/mpv_kit/test/player_test.dart:198-209`、`stream_bridge_test.dart:131-137`）。→ 后台第二个 `Mpv` 实例（`vo=null` / `ao=null`）解码到时间点后 `screenshot-raw` 可行，零新依赖；同进程双实例有先例（`packages/mpv_kit/test/mpv_test.dart:117-128`）；`MpvLibrary.open` 的缓存是 Dart static（每个 isolate 一份，只保证库只映射一次）；包内目前没有任何 isolate 用法。`MpvScreenshot` 字段为 `width/height/stride/format/data`（默认 `bgr0`，`data` 是 `stride*height` 字节拷贝）；`Player.screenshot()` 失败抛 `MpvException` 而非返回 null。
 - **flake 根因线索（静态分析，阶段内须动态验证）**：`mpv_get_property` 走 `mp_dispatch_lock`（`native/mpv/player/client.c:1073-1078`），核心先服务 `lock_requests` 再处理命令队列（`native/mpv/misc/dispatch.c:283-286`）；因此 `removeById` 的同步实时读可能先于突发写入被服务，看到突发前的列表 `[A]` 而非 `[B, D, A, C]`，算出下标 0/1 并删掉 B/D，`expect(removed, isTrue)`（`playlist_test.dart:601`）失败。`native-verify.yml` 的 macOS（macos-15 / macos-15-intel）、Windows、Linux job 都跑完整 `playlist_test.dart`，无超时与重试；该文件缺 libmpv 时直接失败不跳过。
 - **example 接入点与 Flutter 层先例**：`PlaylistSection`（`example/lib/debug_playback_sections.dart:452`，逐条目循环约 487–494 行）；`mpv_kit_video` 的 Flutter 层功能先例是 `Anime4kAutoTier`（`packages/mpv_kit_video/lib/src/anime4k/anime4k.dart`）。
 - **效率与死代码的既有结论**：v0.1.1 留下 1080p Working Set 基线与 < 250 MB 硬门禁（`.planning/v0.1.1/BASELINE.md`、`docs/perf/2026-11-07-1080p-memory.md`）；Phase 29 的死代码扫描把 `mpv_kit_video` 整体当保护面排除、未分类，产品代码内 TODO/FIXME 为零。
@@ -256,9 +256,9 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| 本里程碑只优化现有源码，不加新功能 | 用户要求"基于原先源码尽可能小改动大收益" | — Pending |
-| 公共 API 冻结 | 降低回归面，避免与优化工作纠缠 | — Pending |
-| 不设发布节点 | 用户明确版本发布不着急 | — Pending |
+| 本里程碑只优化现有源码，不加新功能 | 用户要求"基于原先源码尽可能小改动大收益"（v0.1.1） | ✓ v0.1.1（已被取代：v0.1.8 / v0.1.10 起按里程碑目标新增功能） |
+| 公共 API 冻结 | 降低回归面，避免与优化工作纠缠 | ✓ v3.0 / v0.1.1（用户 2026-11-01 起改为「只增不破」） |
+| 不设发布节点 | 用户明确版本发布不着急（v0.1.1） | ✓ v0.1.1（已被取代：Phase 17.1 起恢复发布节点，见下方 D-04 被取代一行） |
 | 只覆盖六个桌面目标 | 移动端渲染与 bundle 工作量大，且不在当前目标内 | — Pending |
 | 性能改动必须先有基准数据 | 防止"优化"退化为重构 | — Pending |
 | 生命周期不变量用「失败注入 + soak」固化，而不是只写文档 | 退出码与流关闭是可观测证据 | ✓ Phase 1 |
@@ -302,6 +302,9 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 | 死代码清算遇保护面：授予缺陷级外科修复许可，每项配故障测试 + golden 重新验证 | 最有价值的缺陷多在保护面内；行为不变须由 golden 重新证明 | ✓ v0.1.9 |
 | SECURITY.md 公开入仓（纯事实供应链声明）；RE 姿态文档仅本地 | 两者性质不同：事实声明 vs RE 活动描述 | ✓ v0.1.9 |
 | v0.1.10：延续外科修复许可处理 C-#5 / C-#6，架构与状态机不变 | 两项缺陷都在受保护的 dispose 生命周期与通道契约内 | — Pending |
+| v0.1.10：C-#5 变体先实测再裁定（libmpv 握手 / 一次性 helper isolate / 有界等待）；验收指标是「平台线程最长连续阻塞时间」数值 | 各段耗时从未测量，握手能否把阻塞压到有界只是推断；「dispose 变成了 Future」不是可观测证据 | — Pending |
+| v0.1.10：C-#6 保留通道句柄地址 + lease 守卫，不改为不透明 id 注册表（用户 2026-12-04 裁定） | 插件不链接 libmpv，没有 native 侧能把 id 解析回句柄；lease 能保证地址被解引用那一刻有效 | — Pending |
+| v0.1.10：热重启孤儿 core 先复现定性，确认是缺陷才做最小外科修复（用户 2026-12-04 裁定） | 「孤儿 core 的 wakeup 回调指向已死 isolate」只是未验证假设；清扫会触及插件 dispose 路径 | — Pending |
 | v0.1.10：缩略图 = 按需 + 整表预生成；引擎在 `mpv_kit`，便捷层在 `mpv_kit_video` | 纯 Dart 引擎可在现有真 libmpv CI 中测试；Flutter 层只做图像转换与 widget | — Pending |
 | v0.1.10：清理阶段 = 死代码 + 实测效率优化，先基线后动手 | 性能改动必须先有基准数据（既有决策） | — Pending |
 | v0.1.10：门禁全绿后自动发布，任何失败即停、绝不推红 | 用户 2026-12-04 授权，取代「逐次批准」规则；pub.dev 发布不可撤回 | — Pending |
