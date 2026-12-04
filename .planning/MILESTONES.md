@@ -1,5 +1,29 @@
 # Milestones
 
+## v0.1.9 死代码清算与 Context7 安全验证 (Shipped: 2026-12-04)
+
+**Delivered:** Phase 29（28 行分级台账，用户锁定：7 项修复 + 3 项死代码删除，台账零悬空；明星修复 `PickBackBuffer` 环耗尽返回 -1 哨兵而非交出忙缓冲、事件数据空指针守卫、插件拆除期 `PostMessageW` 泄漏；golden 重冻仅 `fault.txt` 变动）与 Phase 30（Context7 影响面证据链零代码命中、8 个 0.42.0 正向锚点实测、五链完整性矩阵全绿；`SECURITY.md` 公开入仓 threats_open=0）。以 GitHub Release `v0.1.9`（stable + Latest，8 资产 + SHA256SUMS）、bundle pin `v0.1.9`、pub.dev `mpv_kit` / `mpv_kit_libs` / `mpv_kit_video` 0.1.9 发布。
+
+**Closeout type:** `shipped` — 本条于 v0.1.10 启动时补记；该里程碑未运行 `/gsd:complete-milestone`。两个阶段的 verifier 均通过（29 = 18/19，4 项证据等级受限处置沿用 Phase 24 先例、待用户签认；30 = 8/8）。
+
+**Carried forward:** C-#5（dispose 异步拆除）与 C-#6（method channel 悬空指针守卫）两项 filed；`playlist_test.dart` PLIST-03 flake（在最慢的 macOS 腿上第二次出现，重跑即绿）；Phase 23 之前的 README / 架构图漂移（`v0.1.9-phases/30-context7/deferred-items.md`）；`release.yml` 仍无条件 `--prerelease`（每次发布须手工转正）；`SECURITY.md` SC-3 行仍写 `v0.1.8` pin。以上均由 v0.1.10 承接或保留。
+
+**Phases completed:** 2 phases (29, 30), 7 plans
+
+---
+
+## v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查 (Shipped: 2026-12-03)
+
+**Delivered:** vendored mpv 从 master 快照（client API 2.7）换回官方 v0.42.0 并重放补丁集（7 个，PATCH-DRIFT 字节级门禁绿）；统一 `RenderBackend` 生命周期与 dispose 行为不变并经 golden 重新冻结验证；保留 typed playlist events 并新增高层播放列表 API（加载/插入/跳转/移除/导航 + 事件流）；Anime4K 全后端集成 + 用户开关与 A/B/C 档位（MIT 署名入 NOTICE）；「丝滑分辨率切换」预编译构建调查以行为规格报告收尾（Sigstore 证明通过、4 条假说、RESZ-F1 阶梯设计归档，只调查不实现）；许可审计与 NOTICE 更新。以 GitHub Release `v0.1.8`（stable + Latest）、bundle pin `v0.1.8`、pub.dev 0.1.8 三包发布。
+
+**Closeout type:** `shipped` — 本条于 v0.1.10 启动时补记；该里程碑未运行 `/gsd:complete-milestone`。Phase 27 的 SC2 由「实测」改写为「设计归档，实测移到 RESZ-F1」，verifier 在用户签认的处置下通过。
+
+**Carried forward:** RESZ-F1（A/B 帧时间阶梯实测）为未来专门工程计划；RESZ 证据目录永不入库。
+
+**Phases completed:** 6 phases (23–28), 20 plans
+
+---
+
 ## v3.0 统一渲染生命周期与平台原生图形后端 (Shipped: 2026-10-31)
 
 **Delivered:** one RenderBackend lifecycle across platforms with native Windows D3D11 and Linux OpenGL backends, cross-backend hwdec defaults and fallback hardening, shipped to consumers as GitHub Release `v0.1.0-dev.4` (tag at 47cbbf2) and pub.dev `mpv_kit` / `mpv_kit_libs` / `mpv_kit_video` 0.1.0-dev.4.

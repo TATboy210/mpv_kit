@@ -4,7 +4,7 @@
 
 ## Summary Risk Table
 
-**Phase 29 dispositions (column below) are evidence-backed per the authoritative ledger `.planning/phases/29-bugcln/29-TRIAGE.md` §1 (user-locked 2026-12-03, lock-as-tabled); fix commits and gate evidence live there and in the 29-0x SUMMARYs.**
+**Phase 29 dispositions (column below) are evidence-backed per the authoritative ledger `.planning/milestones/v0.1.9-phases/29-bugcln/29-TRIAGE.md` §1 (user-locked 2026-12-03, lock-as-tabled); fix commits and gate evidence live there and in the 29-0x SUMMARYs.**
 
 | # | Severity | Area | Description | Key File | Phase 29 disposition (2026-12-03) |
 |---|----------|------|-------------|----------|-----------------------------------|

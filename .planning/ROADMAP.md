@@ -7,7 +7,8 @@
 - ✅ **v3.0 统一渲染生命周期与平台原生图形后端** — Phases 12-17.1 (shipped 2026-10-31; 29/31 requirements delivered; GitHub Release v0.1.0-dev.4, pub.dev 0.1.0-dev.4)
 - ⛔ **v3.1 依赖内存、体积与 API 优化** — Phases 18-22（**已被 v0.1.1 取代，2026-11-07；不执行**；保留为历史）
 - ✅ **v0.1.1 简化与低内存** — Phases P0-P5 (shipped 2026-11-07; GitHub Release `v0.1.1`; pub.dev 0.1.1; 详见 `.planning/v0.1.1/PLAN.md`)
-- 🚧 **v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查** — Phases 23-28 (in progress; started 2026-11-29)
+- ✅ **v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查** — Phases 23-28 (shipped 2026-12-03; GitHub Release v0.1.8, pub.dev 0.1.8)
+- ✅ **v0.1.9 死代码清算与 Context7 安全验证** — Phases 29-30 (shipped 2026-12-04; GitHub Release v0.1.9 stable + Latest, pub.dev 0.1.9)
 
 ## ✅ v0.1.1 简化与低内存（已发布 2026-11-07）
 
@@ -207,7 +208,7 @@ Phase directories: `.planning/milestones/v3.0-phases/`; quick tasks: `.planning/
 
 **执行顺序：** 23（内含 RESZ-01 并行轨道）→ 24 → 25 → 26 → 27 → 28。25 与 26 之间没有依赖、可互换顺序（串行建议先 25 后 26：PLIST 是低风险热身，A4K 依赖面最大）。**RESZ-01 不等 vendor 替换**——zhongfly workflow run `37941083740` 的日志 ~2027-01 过期，时间盒强制它在里程碑一开始（与 Phase 23 并行）抢救；RESZ-02..04 需要重基后的新基线做 A/B 阶梯，独立成 Phase 27，RESZ-04 的报告在 Phase 26 之后收尾、其 notes 通过 Phase 28 的 LEGAL-01 审查门后才能提交。
 
-## 🚧 v0.1.9 死代码清算与 Context7 安全验证
+## ✅ v0.1.9 死代码清算与 Context7 安全验证（已发布 2026-12-04）
 
 **Milestone Goal:** 全库死代码与已知缺陷清算（保护面零触碰）+ Context7 与全部外部来源的数据/代码安全审计落地（SECURITY.md threats_open=0）；全部门禁复绿后 GitHub Release v0.1.9 + pub.dev 三包发布（逐次批准，Releases 页面挂 v0.1.9）。
 
@@ -430,7 +431,7 @@ Plans:
 Plans:
 **Wave 1**
 - [x] 27-01-PLAN.md — Tracer：RESZ-02 溯源验证链（Tier 1–4 上游 describe/配方 pin/GHA 日志/本地 .7z/attestation + 廉价静态 PE/字符串 + 4h 硬顶 Ghidra 12.2 结构比对 → `docs/reverse-engineering/04-resz-smooth-resize-investigation.md` §1–§3）
-- [x] 27-02-PLAN.md — RESZ-03 阶梯实验设计归档（单变量 A/B 矩阵/REAL-SWITCH S1-S2/Anime4K 关闭态/`autoTuneDemuxer: false` 腿/混合节奏 20 轮/D-02 三档参考线/折入待办 `resize-front` 诊断腿 → `.planning/phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md`）
+- [x] 27-02-PLAN.md — RESZ-03 阶梯实验设计归档（单变量 A/B 矩阵/REAL-SWITCH S1-S2/Anime4K 关闭态/`autoTuneDemuxer: false` 腿/混合节奏 20 轮/D-02 三档参考线/折入待办 `resize-front` 诊断腿 → `.planning/milestones/v0.1.8-phases/27-resz/27-RESZ-F1-LADDER-DESIGN.md`）
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 27-03-PLAN.md — RESZ-04 技术综合与记忆沉淀（报告 §4–§8 架构对比/标注「假说」目录/RESZ-F1 候选方向 + 外部持久记忆 D-04 就地更新 + 全阶段案头卫生/D-06/LEGAL-01 预审门）
@@ -469,7 +470,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28（已发布 2026-12-03）；v0.1.9: 29 → 30 → 发布
+v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28（已发布 2026-12-03）；v0.1.9: 29 → 30 → 发布（已发布 2026-12-04）
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
