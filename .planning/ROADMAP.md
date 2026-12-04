@@ -530,7 +530,23 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 32（软）、34（软）、35、36。
 
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+**Wave 1**
+- [ ] 31-01-PLAN.md — FLKE-03 社区 sweep 台账（检索日期、来源分级、执行日增量复查）+ 闸门 A（D1 屏障写法 / D2 occupier / D4 证据通道 / D5 文件布局 / D6 循环目标）+ 闸门 B（D3：H2 加固或 H0 只改文档 + CHANGELOG 新版本节还是修订已发布文本）——两个阻塞式检查点，产品代码零改动 (FLKE-03)
+
+**Wave 2** *(依赖 31-01 的裁定)*
+- [ ] 31-02-PLAN.md — Tracer：原用例按 D1 裁定改写并引 mpv 源码（同步读先于突发 / 突发先于读两种次序都成立）+ occupier 调度探针（硬断言只落在第一读）；回复屏障回归 + 自然交错直方图（只记录）(FLKE-01, FLKE-02)
+
+**Wave 3** *(依赖 31-02)*
+- [ ] 31-03-PLAN.md — FLKE-04：按 D3 落地 H2（`removeById` 快照读改为有序、TDD、真实 libmpv 证明）或 H0（只补文档 + 残留风险记录）；dartdoc / README / CHANGELOG 措辞与全套件门；`api_freeze_test.dart` 只跑不改 (FLKE-04)
+
+**Wave 4** *(依赖 31-03)*
+- [ ] 31-04-PLAN.md — 全套件门 + 本机连续 100 次零失败退出码台账（只追加）+ 推送闸门（阻塞式检查点：用户按审阅的尖端 sha 批准推送或暂缓）(FLKE-05)
+
+**Wave 5** *(依赖 31-04 的批准)*
+- [ ] 31-05-PLAN.md — 推送批准的分支尖端、只派发一次 `native-verify.yml`、只读一次结论：六目标一次全绿入账，两条 macOS 腿的 FLKE-PROBE 证据逐字入账；不 rerun (FLKE-02, FLKE-05)
 
 ### Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除
 
