@@ -468,7 +468,7 @@ Plans:
 **Wave 4** *(blocked on Wave 3 completion)*
 - [x] 28-04-PLAN.md — REL-02：验证 REL-01 pin 前置 + 三包 `dart pub publish --dry-run` → 按依赖顺序（`mpv_kit` → `mpv_kit_libs` → `mpv_kit_video`）逐包单独批准发布至 pub.dev
 
-## 🚧 v0.1.10 稳定性加固、播放列表缩略图与效率清算（进行中，路线图创建 2026-12-04）
+## 🚧 v0.1.10 稳定性加固、播放列表缩略图与效率清算（进行中，路线图创建 2026-12-04，用户批准 2026-12-04）
 
 **Milestone Goal:** 清掉 v0.1.9 遗留的两类稳定性债务（playlist 测试竞态 flake、C-#5/C-#6 生命周期缺陷），交付 Flutter 可直接调用的播放列表缩略图能力，并用「先测量、后删除/优化、全程标注」的清理阶段降低运行占用；全部门禁转绿后自动发布 v0.1.10（tag → GitHub Release stable + Latest → bundle pin → pub.dev 三包 0.1.10）。
 
