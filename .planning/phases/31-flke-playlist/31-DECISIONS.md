@@ -40,3 +40,30 @@
 - RULING D6: whole-file 用户选择「同文件 + 整个文件 (Recommended)」 | date=2026-12-05
 - RULING S1: native-verify-only 用户选择「三项全部按建议 (Recommended)」 | date=2026-12-05
 - RULING S2: defer-other-tests-audit 用户选择「三项全部按建议 (Recommended)」 | date=2026-12-05
+
+## B. 闸门 B——产品加固与 CHANGELOG 策略
+
+对应路线图阶段级待裁定的 (b)：FLKE-04 是否做 `Player.removeById` 的产品加固、选哪个选项，以及 CHANGELOG 条目写在新版本节还是修订已发布文本。闸门 B 与闸门 A 的裁定互不依赖。下表是研究的建议；是否采纳以本节末尾的 RULING 行为准。
+
+| 编号 | 问题 | 研究建议 | 证据 | 备选及其后果 |
+|---|---|---|---|---|
+| D3 | FLKE-04：`Player.removeById` 的产品加固 | H2：有序快照读 + 同步复核——保留现有同步首读（已 dispose 时照旧抛 StateError；未知 id 直接返回 false），id 存在时改走一次 `await mpv.getPropertyAsync('playlist')`（排在调用方先前入队的 async 写入之后）重新解析下标，再在同一个同步段里复核并入队 `playlist-remove` | 自然竞态下 `removeById` 删错 5.4%（27/500，原序列）与 17.3%（52/300，复用 player）；occupier 强制时现有实现删错 20/20（Q3）；H2 模拟 400/400；上游 #10082 仍 open、PR #18267 未合入 v0.42.0——mpv 命令层在本基座上无解。纯 Dart 私有改动：`removeById` 签名不变，`api_freeze_test.dart` 零变化。代价是多一次事件循环往返，延迟数值未实测（A5），31-03 实现时量一次并写进记录 | H0 不做、只改文档：理由与上面的实测残留风险写入阶段记录；Q3 那种确定性删错继续作为产品缺陷存在，不能进测试。H1（全 async，两次 await 间隙有竞态）与 H3（删后恢复，条目 id 与参数丢失）不推荐——选它们需要重新规划 |
+| CHANGELOG | 条目写法 | 新增 `## 0.1.10` 节置于 `## 0.1.9` 之上；已发布的 `## 0.1.8` 与 `## 0.1.9` 文本不动 | 先例一：Phase 23 把已发布 CHANGELOG 条目定为 append-only 发布历史，重写会伪造审计轨迹。先例二：Phase 25 在版本号提交之前就把条目写进当时的下一版 `## 0.1.8` 节（提交 bb13cb5），版本号随后由 28-03 提升。本里程碑的版本号 0.1.9 → 0.1.10 归 REL-05（Phase 36） | 修订已发布的 0.1.8 条目：违背 append-only 先例，不推荐 |
+
+上游状态以台账 `31-FLKE-03-SWEEP.md` 第 1.2 节 2026-12-05 的增量核对为准：PR #18267 `state=open`、`merged_at=null`；issue #10082 仍 open。vendored 0.42.0 的 `playlist-remove` 只按下标取条目，所以本基座上不存在「等上游在命令层修好」这个选项。
+
+**planner 对研究形状的一处延伸（随 D3 一并裁定）：** 研究只规定了首读之后那一次解析读走有序读；31-03 把同一条不变量延伸到「命令良性失败后的有界重试读」——现有实现在 `packages/mpv_kit/lib/src/player/player.dart:1104-1127`：删除命令良性失败后，由一次同步快照重新解析下标，复核后再次入队。FLKE-04 的字面是「快照读与写入同序」，重试路径若仍用同步读会留下同样的缺口。用户可以否决这一延伸（否决后重试路径保持现状，风险写进阶段记录）。
+
+**关键词集合**（RULING 行开头的机器可读关键词，必须原样）：
+
+| 编号 | 关键词 | 含义 |
+|---|---|---|
+| D3 | `H2 retry-ordered=yes` | 做 H2，并接受重试读延伸：首读之后的解析读与命令良性失败后的重试读共用同一条同序不变量 |
+| D3 | `H2 retry-ordered=no` | 做 H2，否决重试读延伸：重试路径保持现状，风险写进阶段记录 |
+| D3 | `H0` | 不做产品加固、只改文档：理由与实测残留风险写入阶段记录 |
+| CHANGELOG | `new-0.1.10-section` | 新增 `## 0.1.10` 节置于 `## 0.1.9` 之上；已发布的 0.1.8 与 0.1.9 文本不动 |
+| CHANGELOG | `amend-released` | 修订已发布的条目：违背 append-only 先例，须在裁定里写明理由 |
+
+**裁定行（闸门 B）**（用户答复后在本行之下逐条落盘，每条独占一行）：
+- RULING D3: H2 retry-ordered=yes 用户选择「H2 + 接受重试读延伸 (Recommended)」 | date=2026-12-05
+- RULING CHANGELOG: new-0.1.10-section 用户选择「新增 0.1.10 节 (Recommended)」 | date=2026-12-05
