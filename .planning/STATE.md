@@ -5,16 +5,16 @@ milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 31
 current_phase_name: FLKE playlist 测试竞态根因加固
 status: executing
-stopped_at: "Completed 31-02-PLAN.md (rewritten coalesced-events case + reply-barrier regression + occupier probe; playlist_test.dart only, zero product-code change) - next: 31-03-PLAN.md (/gsd:execute-phase 31; remaining user checkpoint: the 31-04 push gate)"
-last_updated: "2026-12-05T09:33:42.789Z"
+stopped_at: "Completed 31-03-PLAN.md (ordered removeById snapshot read, RULING D3 = H2 retry-ordered=yes; FLKE-04 group in playlist_test.dart; dartdoc, README and a new 0.1.10 CHANGELOG entry aligned; full suite green) - next: 31-04-PLAN.md (/gsd:execute-phase 31; it ends in a blocking-human push gate: the user approves the push by the reviewed tip sha or defers)"
+last_updated: "2026-12-05T10:08:06.315Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 31 execution started
-state_head: 2caa78a108aabf1fad07460a28389d20da8ccde5
+state_head: 5bf932a1e2d3770a913e07d3bd1dc44d39dc4662
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 5
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 31 (FLKE playlist 测试竞态根因加固) — EXECUTING
-Plan: 3 of 5
+Plan: 4 of 5
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 31 execution started
 
@@ -185,6 +185,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 30 P02 | 6min | 3 tasks | 2 files |
 | Phase 31 P01 | 56 min | 3 tasks | 2 files |
 | Phase 31 P02 | 24 min | 2 tasks | 1 files |
+| Phase 31 P03 | 26 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -381,6 +382,11 @@ Recent decisions affecting current work:
 - [Phase 31]: 31-02 executed RULING D2 occupier=demuxer-lavf-list count=200 rounds=20 and RULING D5 in-file: P1 occupier probe in playlist_test.dart with the hard assertion on the first synchronous read only and a FLKE-PROBE flke-probe-1 line; pre == total == 20 in 4 of 4 local Windows runs; margin and property availability on hosted macOS/Linux unverified (A2, A3, A4)
 - [Phase 31]: 31-02: only the P1 probe and the natural interleaving histogram carry an explicit five-minute hang cap (timeout count exactly 2 in playlist_test.dart); timings and the histogram go to the log only; the old test's ~5% local failure rate was not re-measured, so stability evidence is 31-04 (100 local runs) and 31-05 (hosted CI)
 - [Phase 31]: 31-02: FLKE-01 marked complete; FLKE-02 delivered as its reproduction half only and left Pending in REQUIREMENTS.md by the shared-ID gate because 31-05 also declares it (macOS-leg evidence)
+- [Phase 31]: 31-03 executed RULING D3 = H2 retry-ordered=yes: Player.removeById keeps its synchronous first read, then resolves the index from one ordered snapshot read (getPropertyAsync('playlist')) queued behind every async item the caller already enqueued; the per-index re-check and the playlist-remove enqueue share one synchronous stretch; the bounded retry read is ordered too; private-only, API surface unchanged; user ruling 2026-12-05
+- [Phase 31]: 31-03 executed RULING CHANGELOG = new-0.1.10-section: a new ## 0.1.10 entry above ## 0.1.9 says removeById resolves its index from an ordered snapshot behind the caller's earlier async playlist writes; the released 0.1.8 and 0.1.9 text is unchanged (zero deleted lines against 67a4b48); user ruling 2026-12-05
+- [Phase 31]: 31-03 executed RULING D5 in-file: the FLKE-04 group lives in packages/mpv_kit/test/playlist_test.dart after the FLKE-02 group (five cases, not four: see the Rule 2 deviation); no flke_scheduling_test.dart was created; 31-DECISIONS.md needed no change
+- [Phase 31]: 31-03 deviation (Rule 2): the plan-prescribed H2 shape let a StateError escape removeById when a synchronous events listener disposed the handle after the ordered reply was delivered; reproduced on real libmpv, fixed by a liveness clause (_disposed || mpv.isDisposed) after each awaited ordered read, covered by a fifth test in the same green commit 1e12e73
+- [Phase 31]: 31-03: the flke-latency-1 evidence is log-only data from 20 samples on one Windows host: medianUs 568.0-698.0 and maxUs 671-1163 across four local runs; A5 (negligible extra round trip) is supported on this host only, while A6 and the hosted macOS / Linux occupier margin (A2-A4) remain unverified; the full suite is green at 239 passed, 2 pre-existing skips
 
 ### CI Deferral
 
@@ -451,8 +457,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T09:33:42.576Z
-Stopped at: Completed 31-02-PLAN.md (rewritten coalesced-events case + reply-barrier regression + occupier probe; playlist_test.dart only, zero product-code change) - next: 31-03-PLAN.md (/gsd:execute-phase 31; remaining user checkpoint: the 31-04 push gate)
+Last session: 2026-12-05T10:08:06.107Z
+Stopped at: Completed 31-03-PLAN.md (ordered removeById snapshot read, RULING D3 = H2 retry-ordered=yes; FLKE-04 group in playlist_test.dart; dartdoc, README and a new 0.1.10 CHANGELOG entry aligned; full suite green) - next: 31-04-PLAN.md (/gsd:execute-phase 31; it ends in a blocking-human push gate: the user approves the push by the reviewed tip sha or defers)
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
@@ -461,6 +467,6 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 
 
 - **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
-- Phase 31 执行中（2026-12-05：31-01 已完成——FLKE-03 台账落盘，闸门 A 与闸门 B 的九项裁定记入 `31-DECISIONS.md`，没有「需要重新规划」的裁定）——下一步继续 `/gsd:execute-phase 31` 执行 31-02；剩余一处需要用户裁定的检查点：31-04 的推送闸门（按审阅过的尖端 sha 批准）
+- Phase 31 执行中（2026-12-05：31-01、31-02、31-03 已完成——31-03 按 RULING D3 = `H2 retry-ordered=yes` 落地 `Player.removeById` 的有序快照读，FLKE-04 记为完成；提交 `1e12e73`（测试与实现同一个绿色提交）与 `5bf932a`（dartdoc / README / 新增 `## 0.1.10` CHANGELOG 节），真实 libmpv 全套件 239 通过、2 个既有跳过；31-03 有一处 Rule 2 偏差，见 `31-03-SUMMARY.md`）——下一步继续 `/gsd:execute-phase 31` 执行 31-04；剩余一处需要用户裁定的检查点：31-04 的推送闸门（`gate="blocking-human"`，用户按审阅过的尖端 sha 批准推送或暂缓，不可自动批准）
 - Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始

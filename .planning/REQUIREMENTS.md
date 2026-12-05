@@ -94,7 +94,7 @@
 - [x] **FLKE-01**: 「coalesced property events」用例（`packages/mpv_kit/test/playlist_test.dart`）在读播放列表前建立显式顺序屏障，断言对两种调度次序都成立；删除「dispatch queue is FIFO」注释并引用 mpv 真实调度次序（`misc/dispatch.c` 先服务锁请求再取命令队列）
 - [ ] **FLKE-02**: 用调度探针（不用 sleep / retry）在真实 libmpv 上可重复构造出「同步读先于突发写入被服务」的交错，并在最慢的 macOS CI 腿上留证
 - [x] **FLKE-03**: mpv 上游关于属性事件合并与命令回复顺序的 issue 定向检索完成并记录日期；结论与源码证据一致或解释差异
-- [ ] **FLKE-04**: 产品加固（是否做由阶段裁定）：`Player.removeById` 的快照读与写入同序，应用自身未 await 的写入不会导致删错条目
+- [x] **FLKE-04**: 产品加固（是否做由阶段裁定）：`Player.removeById` 的快照读与写入同序，应用自身未 await 的写入不会导致删错条目
 - [ ] **FLKE-05**: 该用例本机重复 ≥ 100 次零失败，六目标 CI 一次全绿、无需重跑
 
 ### LIFE 生命周期缺陷（外科修复许可）
@@ -206,7 +206,7 @@
 | FLKE-01 | Phase 31 | Complete |
 | FLKE-02 | Phase 31 | Pending |
 | FLKE-03 | Phase 31 | Complete |
-| FLKE-04 | Phase 31 | Pending |
+| FLKE-04 | Phase 31 | Complete |
 | FLKE-05 | Phase 31 | Pending |
 | LIFE-01 | Phase 32 | Pending |
 | LIFE-02 | Phase 32 | Pending |

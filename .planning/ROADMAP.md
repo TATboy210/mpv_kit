@@ -530,7 +530,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 32（软）、34（软）、35、36。
 
-**Plans**: 2/5 plans executed
+**Plans**: 3/5 plans executed
 
 Plans:
 **Wave 1**
@@ -540,7 +540,7 @@ Plans:
 - [x] 31-02-PLAN.md — Tracer：原用例按 D1 裁定改写并引 mpv 源码（同步读先于突发 / 突发先于读两种次序都成立）+ occupier 调度探针（硬断言只落在第一读）；回复屏障回归 + 自然交错直方图（只记录）(FLKE-01, FLKE-02)
 
 **Wave 3** *(依赖 31-02)*
-- [ ] 31-03-PLAN.md — FLKE-04：按 D3 落地 H2（`removeById` 快照读改为有序、TDD、真实 libmpv 证明）或 H0（只补文档 + 残留风险记录）；dartdoc / README / CHANGELOG 措辞与全套件门；`api_freeze_test.dart` 只跑不改 (FLKE-04)
+- [x] 31-03-PLAN.md — FLKE-04：按 D3 落地 H2（`removeById` 快照读改为有序、TDD、真实 libmpv 证明）或 H0（只补文档 + 残留风险记录）；dartdoc / README / CHANGELOG 措辞与全套件门；`api_freeze_test.dart` 只跑不改 (FLKE-04)
 
 **Wave 4** *(依赖 31-03)*
 - [ ] 31-04-PLAN.md — 全套件门 + 本机连续 100 次零失败退出码台账（只追加）+ 推送闸门（阻塞式检查点：用户按审阅的尖端 sha 批准推送或暂缓）(FLKE-05)
@@ -719,7 +719,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
 | 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
-| 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 2/5 | In Progress | - |
+| 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 3/5 | In Progress | - |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 0/0 | Not started | - |
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 0/0 | Not started | - |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
