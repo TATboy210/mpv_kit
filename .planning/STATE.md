@@ -2,13 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
-status: planning
-last_updated: "2026-12-04T12:24:24.000Z"
-last_activity: 2026-12-04
+current_phase: 31
+current_phase_name: FLKE playlist 测试竞态根因加固
+status: executing
+stopped_at: "Phase 31 规划完成（5 个计划 / 5 个波次，校验通过）— 下一步 /gsd:execute-phase 31（执行中有闸门 A、闸门 B、推送闸门三处用户裁定）"
+last_updated: "2026-12-05T07:35:09.930Z"
+last_activity: 2026-12-05
+last_activity_desc: Phase 31 规划完成（5 个计划 / 5 个波次，校验通过；尚未执行）
+state_head: b868bc97c79d341f48fd72f5e724d539d6e59ba2
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 5
   completed_plans: 0
   percent: 0
 ---
@@ -24,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 31 of 36 (FLKE playlist 测试竞态根因加固)
+Phase: 31 (FLKE playlist 测试竞态根因加固) — READY TO EXECUTE
 Plan: —
-Status: Ready to plan
-Last activity: 2026-12-04 — v0.1.10 路线图创建（Phases 31–36，33/33 需求映射）
+Status: Ready to execute
+Last activity: 2026-12-05 — Phase 31 规划完成（5 个计划 / 5 个波次，校验通过；尚未执行）
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -431,9 +436,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04
-Stopped at: v0.1.10 路线图创建（Phases 31–36）— 下一步规划 Phase 31
-Resume file: None
+Last session: 2026-12-05T07:35:09.648Z
+Stopped at: Phase 31 规划完成（5 个计划 / 5 个波次，校验通过）— 下一步 /gsd:execute-phase 31（执行中有闸门 A、闸门 B、推送闸门三处用户裁定）
+Resume file: .planning/phases/31-flke-playlist/31-01-PLAN.md
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
@@ -441,6 +446,6 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 
 
 - **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
-- Discuss Phase 31 with /gsd:discuss-phase 31, or plan it directly with /gsd:plan-phase 31 (FLKE playlist 测试竞态根因加固；轻量定向补查即可，无需 `--research-phase`——阶段开始先跑本阶段的社区 sweep 并记录日期)
+- Phase 31 已规划（2026-12-05：5 个计划 / 5 个波次，校验通过，尚未执行）——下一步 `/gsd:execute-phase 31`；执行中有三处需要用户裁定的检查点：31-01 的闸门 A 与闸门 B、31-04 的推送闸门（按审阅过的尖端 sha 批准）
 - Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始
