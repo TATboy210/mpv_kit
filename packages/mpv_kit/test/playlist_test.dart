@@ -4,7 +4,9 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show max, min;
 import 'dart:typed_data';
 
 import 'package:mpv_kit/mpv_kit.dart';
@@ -91,6 +93,31 @@ Directory _subDir(Directory parent, String name) =>
 List<String> _basenames(List<MpvPlaylistEntry> list) => list
     .map((e) => e.filename.split(Platform.pathSeparator).last)
     .toList(growable: false);
+
+/// The playlist as mpv reports it right now, through one synchronous
+/// `mpv_get_property`: a dispatch lock request, not a queued async item.
+/// This is not the `Player.playlist` projection, which only advances when
+/// the event loop drains `playlist` property notifications.
+List<MpvPlaylistEntry> _livePlaylist(Player player) {
+  final raw = player.mpv.getProperty('playlist');
+  return [
+    if (raw is List<Object?>)
+      for (final e in raw)
+        if (e is Map<String, Object?>) MpvPlaylistEntry.fromNode(e),
+  ];
+}
+
+/// Occupier reads queued per forced round (RULING D2 in 31-DECISIONS.md).
+///
+/// Each `demuxer-lavf-list` read costs the core a few hundred microseconds
+/// (about 160-400 us each, 37-46 ms for all 200, measured on one Windows x64
+/// host and unverified elsewhere), which is what holds the core thread while
+/// the burst waits behind it. The client event ring has only 1000 slots
+/// (`player/client.c:284`), so this must stay at or below 500.
+const _occupierReads = 200;
+
+/// Forced rounds per run (RULING D2 in 31-DECISIONS.md).
+const _forcedRounds = 20;
 
 void main() {
   late Directory tmp;
@@ -586,19 +613,36 @@ void main() {
       );
       final targetId = seeded.first.id!;
 
-      // Burst: several un-awaited playlist mutations so mpv coalesces the
-      // `playlist` notifications and the Dart cache lags the core.
-      final burst = <Future<void>>[
-        player.insertAt(0, wavB),
-        player.add(wavC),
-        player.insertAt(1, wavD),
-      ];
-      // mpv's dispatch queue is FIFO: removeById's live read observes the
-      // burst's effect and its command lands after it.
-      final removed = await player.removeById(targetId);
-      await Future.wait(burst);
+      // Nothing may be assumed about queue order: every dispatch-loop turn
+      // serves lock requests before the queue head (misc/dispatch.c:283-286),
+      // and asynchronous calls may be reordered arbitrarily against
+      // synchronous ones (client.h:127-129). The burst therefore goes out as
+      // three synchronous commands, the same ones Player.insertAt and
+      // Player.add send: mpv now holds the post-burst list while the Dart
+      // cache still lags it, because no await has drained a `playlist`
+      // notification in this stretch.
+      player.mpv.command(['loadfile', wavB, 'insert-at', 0]);
+      player.mpv.command(['loadfile', wavC, 'append']);
+      player.mpv.command(['loadfile', wavD, 'insert-at', 1]);
+      // Test premise, asserted explicitly so a future edit can never turn
+      // this into a different scenario without the test saying so.
+      expect(
+        player.playlist.value,
+        hasLength(1),
+        reason:
+            'the Dart cache must still hold only [a] here: the synchronous '
+            'stretch above cannot drain a playlist notification',
+      );
+      expect(_basenames(_livePlaylist(player)), [
+        'b.wav',
+        'd.wav',
+        'a.wav',
+        'c.wav',
+      ], reason: 'mpv must already hold the post-burst list [b, d, a, c]');
 
+      final removed = await player.removeById(targetId);
       expect(removed, isTrue);
+      expect(_basenames(_livePlaylist(player)), ['b.wav', 'd.wav', 'c.wav']);
       final settled = await _until(
         player.playlist,
         (l) =>
@@ -609,6 +653,109 @@ void main() {
       );
       expect(_basenames(settled), ['b.wav', 'd.wav', 'c.wav']);
     });
+  });
+
+  group('FLKE-02 dispatch scheduling probe (real libmpv)', () {
+    // The five-minute cap only bounds a hang. It is not a retry, a wait or a
+    // convergence mechanism, and nothing in the rounds below depends on it:
+    // they converge through Future.wait and synchronous reads only. Twenty
+    // rounds cost about 1-2 s locally; that margin has not been measured on
+    // hosted runners, and a run that exceeds the cap fails as it is.
+    test('occupier forces the synchronous read ahead of the burst', () async {
+      // Diagnostics only: the timings and the forced-round counters go
+      // into the printed evidence line, never into an expectation.
+      final enqueueReadUs = <int>[];
+      final occupierTotalUs = <int>[];
+      var pre = 0;
+      var total = 0;
+      int? lowest(List<int> samples) =>
+          samples.isEmpty ? null : samples.reduce(min);
+      int? highest(List<int> samples) =>
+          samples.isEmpty ? null : samples.reduce(max);
+      try {
+        for (var round = 0; round < _forcedRounds; round++) {
+          final player = await _newIdlePlayer();
+          await player.insertAt(0, wavA);
+          final seeded = await _until(
+            player.playlist,
+            (l) => l.length == 1 && l.first.id != null,
+          );
+          final targetId = seeded.first.id!;
+          total++;
+
+          // One synchronous stretch, no await: the occupier is queued
+          // first and holds the core thread, the burst queues behind it,
+          // and the live read is a lock request, which every dispatch-loop
+          // turn serves before the queue head (misc/dispatch.c:283-286).
+          final sw = Stopwatch()..start();
+          final slow = <Future<Object?>>[
+            for (var i = 0; i < _occupierReads; i++)
+              player.mpv.getPropertyAsync('demuxer-lavf-list'),
+          ];
+          final burst = <Future<void>>[
+            player.insertAt(0, wavB),
+            player.add(wavC),
+            player.insertAt(1, wavD),
+          ];
+          final snap = _livePlaylist(player);
+          enqueueReadUs.add(sw.elapsedMicroseconds);
+
+          // The pre-burst hard assertion lands on this one read only: a
+          // later read inside the occupier window races the core again,
+          // and a callback counter would be vacuous because no callback
+          // can run inside the synchronous stretch.
+          expect(
+            snap,
+            hasLength(1),
+            reason:
+                'while the occupier holds the core, the synchronous read '
+                'is served after the current item and before the burst; '
+                'a length of 2-4 means the burst had already run or the '
+                'occupier was too short on this machine',
+          );
+          expect(
+            snap.first.id,
+            targetId,
+            reason:
+                'the pre-burst snapshot is exactly the seeded entry, so '
+                'the read cannot be mistaken for a post-burst prefix',
+          );
+          pre++;
+
+          await Future.wait([...burst, ...slow]);
+          occupierTotalUs.add(sw.elapsedMicroseconds);
+          expect(
+            _basenames(_livePlaylist(player)),
+            ['b.wav', 'd.wav', 'a.wav', 'c.wav'],
+            reason:
+                'the burst ran behind the occupier in queue order, which '
+                'proves it was queued before the read was served',
+          );
+          // Idempotent with the addTearDown registered by _newIdlePlayer:
+          // only one core is alive at a time.
+          await player.dispose();
+        }
+      } finally {
+        // Printed exactly once, also when a hard assertion fails, so the
+        // failure leaves its timings behind. An empty sample list (no
+        // round got that far) prints null.
+        final evidence = <String, Object?>{
+          'schema': 'flke-probe-1',
+          'forced': {'pre': pre, 'total': total},
+          'occupier': _occupierReads,
+          'enqueueReadUs': {
+            'min': lowest(enqueueReadUs),
+            'max': highest(enqueueReadUs),
+          },
+          'occupierTotalUs': {
+            'min': lowest(occupierTotalUs),
+            'max': highest(occupierTotalUs),
+          },
+          'os': Platform.operatingSystem,
+        };
+        print('FLKE-PROBE ${jsonEncode(evidence)}');
+      }
+    }, timeout: const Timeout(Duration(minutes: 5)));
   });
 
   group(
