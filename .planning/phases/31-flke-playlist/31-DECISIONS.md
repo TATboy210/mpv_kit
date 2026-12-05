@@ -1,0 +1,42 @@
+# Phase 31 阶段裁定记录（31-DECISIONS.md）
+
+**用途：** 本阶段没有 CONTEXT.md，本文件是 Phase 31 唯一认可的阶段级决策来源。研究（31-RESEARCH.md）给出的取舍只是建议，不是已锁定的决策；每一项都经阻塞式 `checkpoint:decision` 呈给用户，由用户确认或修改后才以 RULING 行落盘。
+
+**消费方式：** 31-02..31-05 只按本文件的 `RULING` 行执行。每条裁定独占一行：以机器可读的关键词开头、以 ` | date=YYYY-MM-DD` 结尾；后续计划的验证命令按关键词分支，关键词必须原样。关键词之后、竖线之前是用户原话（不含竖线字符）；与建议不同的地方逐字保留。某项裁定是否已经作出，以对应的 RULING 行是否存在为准。
+
+**闸门 A 的「需要重新规划」清单只有四项：** D4 选 `workflow-change-needs-replan`；S1 选 `include-release-needs-replan`；S2 选 `audit-now-needs-replan`；D2 选 `mechanism-change-needs-replan`。出现任一项时 31-02 不开工、先回到规划，闸门 B 照常进行。其余调整（occupier 条数不超过 500、轮数、把 occupier 换成别的可读属性）都在裁定的表达范围之内，不需要重新规划。
+
+## A. 闸门 A——测试与证据设计
+
+对应路线图阶段级待裁定的 (a) 与 (c)：原用例的屏障写法、探针机制、证据格式、新测试位置、本机 100 次的范围（D1、D2、D4、D5、D6），外加两项此前由 planner 自行采用的范围决定（S1、S2）。下表是研究的建议；是否采纳以本节末尾的 RULING 行为准。
+
+| 编号 | 问题 | 研究建议 | 证据（31-RESEARCH.md §2.4 探针） | 备选及其后果 |
+|---|---|---|---|---|
+| D1 | 原用例的屏障写法（待裁定 (a)） | T1-sync 替换原用例：三条突发改为同步命令，显式断言「Dart 缓存落后于 mpv」；另保留 T1-barrier（未 await 的突发 + `await Future.wait(burst)`）作回归 | T1-sync：H 200/200。T1-barrier：X 200/200、Y 400/400（核心状态正确）；但屏障之后 Dart 缓存仍落后的有 Y 41/400——回复屏障只保证 core 状态，不保证缓存追平 | (i) 只保留 T1-barrier：不再检验原用例命名所依赖的「缓存落后」前提。(ii) T1-ordered：用 `await player.mpv.getPropertyAsync('playlist')` 作屏障（E 300/300），检验的同样是「突发先于读」 |
+| D2 | 探针机制（待裁定 (c) 的复现方式） | occupier = 200 条 `getPropertyAsync('demuxer-lavf-list')`，K = 20 轮，硬断言只落在第一次同步读，并输出 `FLKE-PROBE` 证据行 | B2/B3 300/300 与 200/200；Q1 20/20；W：core 侧每条约 160–400 µs，200 条约 37–46 ms，Dart 侧入队 1.4–2.6 ms | 条数提到 500：余量更宽，但事件环只有 1000 槽（client.c:284），不得超过 500；occupier 属性改用 `options`（同步读约 1650 µs，未作为 occupier 动态验证过）——这两种调整只改 RULING D2 行里的数值或属性名，不需要重新规划。`playlist-shuffle` + 大列表只适合裸 Mpv，等于换掉探针机制本身：需要重新规划（RULING D2 写 `mechanism-change-needs-replan`）。未验证项：macOS / Linux 上的实际余量（A2、A3）；`demuxer-lavf-list` 在两平台 verify 构建上是否存在（A4）——属性缺失时探针直接失败，不跳过 |
+| D4 | 证据格式（待裁定 (c) 的取证方式） | 默认 reporter 的 `FLKE-PROBE` 日志行，从 native-verify 的两个 macOS job 日志摘录到 `evidence/ci/`；不改 workflow | `dart test` 默认 reporter 在非 TTY 下显示通过用例的 print 输出（run9.log、run10.log）；macOS 两腿就是裸 `dart test`（native-verify.yml:740） | 另加 step summary 或上传 artifact：需要改 `.github/workflows/native-verify.yml`，不在本计划集覆盖范围内，选它需要重新规划 |
+| D5 | 新测试放哪里 | `packages/mpv_kit/test/playlist_test.dart` 内新 group，插在现第 612 行之后 | 六条腿都跑完整文件（native-verify.yml:106-138、732-741、849-865）；SC5 的字面就是 `playlist_test.dart` | 独立文件 `packages/mpv_kit/test/flke_scheduling_test.dart`：同样被 `dart test` 执行，但文件私有的 `_until`、`_newIdlePlayer`、`_basenames` 等辅助要复制一份 |
+| D6 | 本机 100 次的范围 | 整个 `playlist_test.dart` | 比单跑一个用例更接近 CI 的运行方式；研究实测每次 15.8 s（冷），规划时实测 25 passed 约 2 s（热） | 只跑改写后的单个用例：反馈更快但检出力更弱。整套件乘 100：时长不可接受 |
+| S1 | 「六目标 CI」以哪个 workflow 为准（研究 Open Question 3，范围决定） | 以 `native-verify.yml` 的一次 run 为准：六条腿（linux ×2、macos ×2、windows ×2）都跑完整的 `packages/mpv_kit` 测试且没有 retry；`release.yml` 的六个目标是 Phase 36 的发布链，本阶段不取证 | 路线图 SC5 的表述与 native-verify.yml 的六条腿一致（第 106–138、677–741、749–865 行）；v0.1.8 / v0.1.9 的两次历史 flake 发生在 `release.yml` 的 `dart test` 上，那条链路属于 Phase 36（31-RESEARCH.md §5.3） | 本阶段也对 `release.yml` 取证一次：需要重新规划——发布链的派发条件、失败处置与证据格式都不在 31-04 / 31-05 的设计里 |
+| S2 | 其它测试文件里「await 之后直接读缓存」的断言是否在本阶段审计（研究 Open Question 6，范围决定） | 不纳入本阶段：`playlist_test.dart` 的 6 处直接读缓存都紧跟 `await removeById(...)`，靠的是 `_reconcileFromLive()`，安全；其余保持现状，记为本阶段已知未审计的范围 | 机制已由源码确认（规则 4）；`player_test.dart:76, 167, 186-188`、`stream_bridge_test.dart:201`、`audio_devices_test.dart:17` 这三个文件里的五处断言未逐条审计；本阶段的目标是 FLKE-01 / FLKE-02 点名的用例与 `removeById` | 本阶段一并审计这三个文件：需要重新规划——范围扩大到与本阶段目标无关的测试文件，审计结论可能带出新的用例改动 |
+
+**关键词集合**（RULING 行开头的机器可读关键词，必须原样）：
+
+| 编号 | 不需要重新规划的关键词 | 需要重新规划的关键词 |
+|---|---|---|
+| D1 | `t1-sync+barrier`（T1-sync 替换原用例 + T1-barrier 作回归）、`barrier-only`（只保留 T1-barrier）、`t1-ordered`（改用 `getPropertyAsync('playlist')` 作屏障） | 无 |
+| D2 | `occupier=<属性名> count=<条数> rounds=<轮数>`（条数不超过 500） | `mechanism-change-needs-replan` |
+| D4 | `default-reporter` | `workflow-change-needs-replan` |
+| D5 | `in-file`、`separate-file` | 无 |
+| D6 | `whole-file`、`single-case` | 无 |
+| S1 | `native-verify-only` | `include-release-needs-replan` |
+| S2 | `defer-other-tests-audit` | `audit-now-needs-replan` |
+
+**裁定行**（用户答复后在本行之下逐条落盘，每条独占一行）：
+- RULING D1: t1-sync+barrier 用户选择「T1-sync + T1-barrier (Recommended)」 | date=2026-12-05
+- RULING D2: occupier=demuxer-lavf-list count=200 rounds=20 用户选择「demuxer-lavf-list × 200 (Recommended)」 | date=2026-12-05
+- RULING D4: default-reporter 用户选择「三项全部按建议 (Recommended)」 | date=2026-12-05
+- RULING D5: in-file 用户选择「同文件 + 整个文件 (Recommended)」 | date=2026-12-05
+- RULING D6: whole-file 用户选择「同文件 + 整个文件 (Recommended)」 | date=2026-12-05
+- RULING S1: native-verify-only 用户选择「三项全部按建议 (Recommended)」 | date=2026-12-05
+- RULING S2: defer-other-tests-audit 用户选择「三项全部按建议 (Recommended)」 | date=2026-12-05
