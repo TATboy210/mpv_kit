@@ -530,11 +530,11 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 32（软）、34（软）、35、36。
 
-**Plans**: 5 plans
+**Plans**: 1/5 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 31-01-PLAN.md — FLKE-03 社区 sweep 台账（检索日期、来源分级、执行日增量复查）+ 闸门 A（D1 屏障写法 / D2 occupier / D4 证据通道 / D5 文件布局 / D6 循环目标；S1 / S2 两项范围裁定：六目标 CI 以 native-verify 为准、其它测试文件的同类断言不在本阶段审计）+ 闸门 B（D3：H2 加固或 H0 只改文档 + CHANGELOG 新版本节还是修订已发布文本）——两个阻塞式检查点，产品代码零改动 (FLKE-03)
+- [x] 31-01-PLAN.md — FLKE-03 社区 sweep 台账（检索日期、来源分级、执行日增量复查）+ 闸门 A（D1 屏障写法 / D2 occupier / D4 证据通道 / D5 文件布局 / D6 循环目标；S1 / S2 两项范围裁定：六目标 CI 以 native-verify 为准、其它测试文件的同类断言不在本阶段审计）+ 闸门 B（D3：H2 加固或 H0 只改文档 + CHANGELOG 新版本节还是修订已发布文本）——两个阻塞式检查点，产品代码零改动 (FLKE-03)
 
 **Wave 2** *(依赖 31-01 的裁定)*
 - [ ] 31-02-PLAN.md — Tracer：原用例按 D1 裁定改写并引 mpv 源码（同步读先于突发 / 突发先于读两种次序都成立）+ occupier 调度探针（硬断言只落在第一读）；回复屏障回归 + 自然交错直方图（只记录）(FLKE-01, FLKE-02)
@@ -719,7 +719,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
 | 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
-| 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 0/0 | Not started | - |
+| 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 1/5 | In Progress | - |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 0/0 | Not started | - |
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 0/0 | Not started | - |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
