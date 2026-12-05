@@ -1,3 +1,12 @@
+## 0.1.10
+
+- `Player.removeById(id)` now resolves the index from an ordered snapshot
+  read that is queued behind the caller's earlier async playlist writes, so
+  an application's own un-awaited `insertAt` / `add` calls no longer make it
+  remove the wrong entry. Signature and return type are unchanged. Writes
+  enqueued after the call are still not covered (see the `Player.removeById`
+  dartdoc); the call costs one extra core round trip.
+
 ## 0.1.9
 
 - Dead-code sweep: removed `readTarGz` (tar.dart), `compare_pixel` (check_route_probe.py),

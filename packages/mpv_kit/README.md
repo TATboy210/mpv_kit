@@ -90,18 +90,23 @@ await player.insertAt(2, 'e.mkv', play: true); // ... and start it if idle
 ```
 
 **Remove by id, not by index** — mpv has no id-taking remove, so
-`removeById` resolves the id against the freshest live playlist, re-checks
-`playlist/<index>/id` right before the command, and verifies + reconciles
-afterwards. Concurrent mpv changes (eof advance, m3u redirect, autocreated
-playlists, coalesced notifications) and stale or foreign ids never throw —
-mismatches reconcile from the fresh snapshot and return `false`. Honest
-limit: the re-check compresses the race to one core dispatch hop but
-cannot close it — a rewrite landing inside that hop can still remove
+`removeById` resolves the id against an ordered snapshot of the live
+playlist, re-checks `playlist/<index>/id` right before the command, and
+verifies + reconciles afterwards. The order matters for your own writes: a
+synchronous read is a lock request that mpv serves ahead of the queued
+async writes (`misc/dispatch.c:283-286`), so the index comes from one async
+property read queued *behind* every playlist write you enqueued earlier —
+including un-awaited `insertAt` / `add` calls, which it therefore covers.
+Concurrent mpv changes (eof advance, m3u redirect, autocreated playlists,
+coalesced notifications) and stale or foreign ids never throw — mismatches
+reconcile from the fresh snapshot and return `false`. Honest limit: only
+writes queued *before* the call are covered. A write enqueued after it is
+not: one landing between the re-check and the command can still remove
 whatever entry shifted into the index (mpv offers nothing better).
 Collateral detection downgrades the result to `false` when any *other*
-known entry vanished in the same hop, and the projection converges either
+known entry vanished with the removal, and the projection converges either
 way — `true` means the id is gone afterwards and no other known entry
-disappeared in that hop:
+disappeared then:
 
 ```dart
 final id = player.playlist.value[1].id!;
@@ -177,8 +182,9 @@ no-op, not a toggle.
 **Async ordering contract.** Command methods (`insertAt`, `add`, `move`,
 `jump`, …) resolve when mpv *accepts* the command, not when the effect is
 visible — observe `playlist` / `playlistEvents` for the actual state.
-`removeById` is the exception: its future resolves only after the
-post-removal live verification.
+`removeById` is the exception: its future resolves only after one ordered
+property reply (queued behind your earlier un-awaited writes), mpv's
+acceptance of the removal and the post-removal live verification.
 
 ## Loading libmpv
 

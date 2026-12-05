@@ -1028,9 +1028,9 @@ final class Player {
   /// own playlist changes safely.
   ///
   /// mpv has no id-taking `playlist-remove` form, so this resolves
-  /// [id] -> index from the freshest live `playlist` snapshot, re-checks
-  /// `playlist/<index>/id` immediately before sending the command, and
-  /// re-reads the live snapshot afterwards to verify the removal and to
+  /// [id] -> index from an ordered live `playlist` snapshot (see below),
+  /// re-checks `playlist/<index>/id` immediately before sending the command,
+  /// and re-reads the live snapshot afterwards to verify the removal and to
   /// reconcile the Dart projection ([playlist], [playlistIndex],
   /// [playlistPlayingIndex]) with mpv.
   ///
@@ -1041,24 +1041,43 @@ final class Player {
   /// lifetime, never across instances or sessions — never throw: every
   /// mismatch reconciles from the fresh live snapshot and returns `false`.
   ///
-  /// Honest removal limit: the pre-command re-check compresses the race to a
-  /// single core dispatch hop, but mpv offers no way to close it. If a
-  /// concurrent rewrite (a redirect expansion, or another client's
-  /// `stop` + `open`) lands inside that hop, the command can still remove
-  /// whichever entry shifted into [index]. Two guards shrink the blast
+  /// Ordered against the caller's own writes. A synchronous property read is
+  /// a lock request, which mpv serves before the head of its dispatch queue
+  /// (`misc/dispatch.c:283-286`), so it runs ahead of the async playlist
+  /// writes this caller queued earlier and never awaited — the usual way
+  /// [insertAt] and [add] are used. The call therefore opens with one such
+  /// read, which only tells whether [id] exists at all, and takes the index
+  /// from one async property read instead: queued like those writes and
+  /// served after every one of them, it resolves against a list that already
+  /// holds the caller's un-awaited writes. The per-index re-check and the
+  /// `playlist-remove` command are then sent in one synchronous stretch, and
+  /// the single bounded retry resolves its index the same way.
+  ///
+  /// Honest removal limit: the ordered read covers only the writes that were
+  /// queued before this call. A write queued after it is not covered: if it
+  /// lands between the ordered read's reply and the re-check, the re-check
+  /// catches a shifted target and the call returns `false`; if it lands
+  /// between the re-check and the command — as can a concurrent rewrite
+  /// such as a redirect expansion or another client's `stop` + `open` — the
+  /// command can still remove whichever entry shifted into [index], and mpv
+  /// offers no way to close that window. Two guards shrink the blast
   /// radius — after the command, any *other* known id vanishing from the
   /// live playlist downgrades the result to a benign `false` (collateral
   /// detection), and the projection converges to mpv's truth either way —
   /// but "the wrong entry is never touched" is not an absolute promise.
   /// `true` therefore means: [id] is gone afterwards *and* no other known
-  /// entry vanished in the same hop. At most one bounded retry is made, so
-  /// a pathological core can never loop here. Calling this on a disposed
-  /// [Player] throws [StateError] like every other command.
+  /// entry vanished with it. At most one bounded retry is made, so a
+  /// pathological core can never loop here. Calling this on a disposed
+  /// [Player] throws [StateError] like every other command (the synchronous
+  /// first read checks that); a dispose that races the rest of the call
+  /// turns it into a benign `false` instead.
   ///
-  /// Asynchronous ordering contract: the underlying command resolves when
-  /// mpv accepts it, but the returned [Future] completes only after the
-  /// post-removal live verification — later than [insertAt]/[add], because
-  /// verification is the point of this method.
+  /// Asynchronous ordering contract: the returned [Future] completes only
+  /// after one ordered property reply (the snapshot read), mpv's acceptance
+  /// of the command, and the post-removal live verification — later than
+  /// [insertAt]/[add], which resolve on acceptance alone, because ordering
+  /// against the caller's earlier writes and verifying the result are the
+  /// point of this method.
   Future<bool> removeById(int id) async {
     final first = _readLivePlaylistSnapshot();
     if (first == null) {
@@ -1110,10 +1129,11 @@ final class Player {
     if (outcome.gone) return true;
     if (outcome.accepted) {
       // mpv accepted the removal but the result is not clean — [id] is
-      // still in the list, or another known entry vanished in the same
-      // dispatch hop (a concurrent rewrite landed between the final
-      // verification and the command). Stop immediately — never loop — and
-      // report the benign miss; the projection already converged inside
+      // still in the list, or another known entry vanished with the same
+      // command (a concurrent write landed after the ordered snapshot:
+      // between the re-check and the command, or one that only removed a
+      // different entry). Stop immediately — never loop — and report the
+      // benign miss; the projection already converged inside
       // _playlistRemoveIndex.
       return false;
     }
@@ -1836,11 +1856,12 @@ final class Player {
   /// Outcome of one `playlist-remove <index>` attempt: [accepted] = mpv
   /// accepted the command; [gone] = [id] is verifiably absent from a fresh
   /// live snapshot afterwards *and* no other id from [knownIds] (the ids
-  /// known to exist immediately before the command) vanished in the same
-  /// dispatch hop — a collateral disappearance signals a concurrent rewrite
-  /// (redirect expansion, another client's `stop`/`open`) landing between
-  /// the final verification and the command, in which window the removal
-  /// may have hit whatever entry shifted into [index].
+  /// known to exist in the ordered snapshot that resolved [index]) vanished
+  /// with the same command — a collateral disappearance signals a concurrent
+  /// rewrite (redirect expansion, another client's `stop`/`open`) landing
+  /// after that snapshot; when it lands between the per-index re-check and
+  /// the command, the removal may have hit whatever entry shifted into
+  /// [index].
   Future<({bool accepted, bool gone})> _playlistRemoveIndex(
     int index,
     int id,
@@ -1863,7 +1884,8 @@ final class Player {
     if (after.any((e) => e.id == id)) return (accepted: true, gone: false);
     // Collateral detection: entries appearing is fine (a concurrent append
     // or expansion), but a non-target id disappearing means the list was
-    // rewritten inside the hop — report the miss instead of a lying `true`.
+    // rewritten after the snapshot that resolved [index] — report the miss
+    // instead of a lying `true`.
     final afterIds = _livePlaylistIds(after);
     final collateral = knownIds.any(
       (sid) => sid != id && !afterIds.contains(sid),
