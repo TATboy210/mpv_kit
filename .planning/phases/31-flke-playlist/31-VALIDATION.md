@@ -21,7 +21,7 @@ created: "2026-12-04"
 | Property | Value |
 |----------|-------|
 | **Framework** | `package:test` 1.32.0（`dart test`，VM，真实 libmpv `mpv v0.42.0`） |
-| **Config file** | `packages/mpv_kit/dart_test.yaml`（仅 tag：`lifecycle` 默认 skip） |
+| **Config file** | `packages/mpv_kit/dart_test.yaml`（仅 tag：`lifecycle` 默认 skip；没有改 package:test 默认的每用例 30 s 超时） |
 | **Quick run command** | `cd packages/mpv_kit && dart test test/playlist_test.dart` |
 | **Full suite command** | `cd packages/mpv_kit && dart analyze --fatal-infos && dart test` |
 | **Estimated runtime** | quick 约 16 s（本机实测 15.8 s；热跑为 25 passed 约 2–3 s）；full suite 约 10 s（规划验证在 HEAD 67a4b48 的真实 libmpv 上实测 `00:10 +231 ~2: All tests passed!`）；本机 100 次循环约 5–30 分钟（31-04 Task 1，后台自动命令，见 Sampling Rate） |
@@ -42,7 +42,7 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 - **After every task commit:** `cd packages/mpv_kit && dart test test/playlist_test.dart`
 - **After every plan wave:** `cd packages/mpv_kit && dart analyze --fatal-infos && dart test`
 - **Before `/gsd:verify-work`:** 全套件绿，且 `native-verify` 一次全绿（`attempt` 为 1）
-- **31-04 Task 1 的本机 100 次循环:** 规划决定把它作为该任务的第二条 `<automated>` 命令整体在后台运行（约 5–30 分钟，取决于冷热），不列为手工步骤；它遇到第一个非零退出就立即停止并以非零状态结束（打印 `FAILED run=<n> exit=<code>`），所以失败延迟不超过一次运行；台账计数门（第三条命令）在循环结束后才可能满足
+- **31-04 Task 1 的本机 100 次循环:** 循环命令写在任务动作的第二步，不在 `<verify>` 里——验证阶段只执行两条 `<automated>` 命令（全套件门与台账计数门），循环因此只跑一遍；它整条作为后台命令运行（约 5–30 分钟，取决于冷热），不列为手工步骤，遇到第一个非零退出就立即停止并以非零状态结束（打印 `FAILED run=<n> exit=<code>`），对已完成或已有失败行的台账拒绝重复采集（`already-collected` / `REFUSED`），所以失败延迟不超过一次运行；台账计数门在循环结束后才可能满足
 - **Max feedback latency:** 16 s（quick）；full suite 约 10 s；已声明的例外是上面的 100 次循环——它是一次性证据采集而不是反馈采样，且首败即停；CI 以 workflow 实际时长为准
 
 **采样纪律（里程碑硬约束）：** 任何采样失败都如实记录，不得用 `retry`、`Future.delayed`、轮询或「重跑到绿」来取得通过信号。
@@ -68,13 +68,13 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 
 | 计划 | 任务 | 覆盖的行 | 该任务的自动化门 |
 |-----|------|----------|-------------------|
-| 31-01 | Task 1 | FLKE-03 | 台账六节、CLAIMED / VERIFIED、incremental-check 标记行、三处源码锚点 |
+| 31-01 | Task 1 | FLKE-03 | 台账六节、CLAIMED / VERIFIED、incremental-check 标记行、三处源码锚点、证据目录未入索引与 .gitignore 未改的防护门 |
 | 31-01 | Task 2、Task 3 | 闸门 A、闸门 B（裁定 D1–D6、S1、S2、CHANGELOG） | 各自的 RULING 行正则门与产品代码零改动防护门 |
-| 31-02 | Tracer | FLKE-01 静态检查、T1-sync；FLKE-02 P1 | analyzer + 测试 + 证据行；静态门（含用量与宿主文件脚手架防护门） |
-| 31-02 | Task 2 | FLKE-01 T1-barrier；FLKE-02 自然交错直方图 | analyzer + 测试 + 两行证据 + 用量防护门 |
-| 31-03 | Task 1 | FLKE-04 T4（取决于 D3） | H2：analyzer + 测试 + 用量防护门 + 重试窗口注记门；H0：记录门；两个分支都有冻结测试防护门 |
+| 31-02 | Tracer | FLKE-01 静态检查、T1-sync；FLKE-02 P1 | analyzer + 测试 + 证据行；静态门（含用量、宿主文件脚手架与显式超时次数防护门） |
+| 31-02 | Task 2 | FLKE-01 T1-barrier；FLKE-02 自然交错直方图 | analyzer + 测试 + 两行证据 + 用量防护门 + 显式超时次数门（恰好 2 处） |
+| 31-03 | Task 1 | FLKE-04 T4（取决于 D3） | H2：analyzer + 测试 + 用量防护门 + 重试窗口注记门 + 显式超时次数门（仍是 31-02 的 2 处）；H0：记录门；两个分支都有冻结测试防护门 |
 | 31-03 | Task 2 | 全套件门 | 全套件命令 + 文档措辞与 CHANGELOG 只增不删门 |
-| 31-04 | Task 1 | FLKE-05 本机 100 次 | 全套件门、后台循环（首败即停）、台账计数门 |
+| 31-04 | Task 1 | FLKE-05 本机 100 次 | 两条 `<automated>`：全套件门、台账计数门（含 logs/ 未入索引与 .gitignore 未改的防护门）；循环命令在任务动作里，只执行一次，首败即停 |
 | 31-04 | Task 2 | 推送闸门（人工批准） | RULING PUSH 行、批准 sha 祖先门、证据路径门 |
 | 31-05 | Task 1、Task 2 | FLKE-05 六目标 CI；FLKE-02 macOS 腿证据 | 台账门（workflow 头行、job 行、FLKE-PROBE 行、只读对账行） |
 
@@ -117,6 +117,7 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 - FLKE-04 的最小信号是 `removeById` 的布尔返回值加上三个 basename。
 - FLKE-05 的最小信号是退出码；进程级 100 次的检出力有限（修复前该用例本机失败率约 5%，100 次全过的概率约 0.4%），真正的检出力来自用例内部的 20 轮强制交错。
 - 诊断输出（自然分布、耗时）只写日志，不进入任何断言，避免把时序噪声变成 flaky。
+- 两个多用例（P1 探针、自然交错直方图）带显式的 5 分钟 `timeout:`：它只给挂起封顶，不是收敛机制，也不参与任何断言；取值理由见 31-02 Task 1，其余用例沿用默认的 30 s。
 
 ---
 
