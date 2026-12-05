@@ -107,6 +107,14 @@ List<MpvPlaylistEntry> _livePlaylist(Player player) {
   ];
 }
 
+/// Parses a `playlist` node that arrived as an async reply, the same way
+/// [_livePlaylist] parses a directly read one.
+List<MpvPlaylistEntry> _entriesOf(Object? raw) => [
+  if (raw is List<Object?>)
+    for (final e in raw)
+      if (e is Map<String, Object?>) MpvPlaylistEntry.fromNode(e),
+];
+
 /// Occupier reads queued per forced round (RULING D2 in 31-DECISIONS.md).
 ///
 /// Each `demuxer-lavf-list` read costs the core a few hundred microseconds
@@ -122,6 +130,9 @@ const _forcedRounds = 20;
 /// Rounds of the natural interleaving histogram, which queues no occupier
 /// and only records how long the list was when the un-aided read landed.
 const _naturalRounds = 100;
+
+/// Insert-then-remove rounds of the ordered-snapshot latency samples.
+const _latencySamples = 20;
 
 void main() {
   late Directory tmp;
@@ -848,6 +859,176 @@ void main() {
       };
       print('FLKE-PROBE ${jsonEncode(evidence)}');
     }, timeout: const Timeout(Duration(minutes: 5)));
+  });
+
+  group('FLKE-04 removeById ordered snapshot (real libmpv)', () {
+    test("removeById resolves behind the caller's un-awaited burst (occupier "
+        'forced)', () async {
+      final player = await _newIdlePlayer();
+      await player.insertAt(0, wavA);
+      final seeded = await _until(
+        player.playlist,
+        (l) => l.length == 1 && l.first.id != null,
+      );
+      final targetId = seeded.first.id!;
+
+      // One synchronous stretch, no await, the same shape as the occupier
+      // probe above: the occupier holds the core thread and the un-awaited
+      // burst queues behind it. removeById's synchronous first read is a
+      // lock request, served at once and still seeing [a]
+      // (misc/dispatch.c:283-286); only a read queued behind the burst
+      // can resolve the target's index in the list the burst produced.
+      final slow = <Future<Object?>>[
+        for (var i = 0; i < _occupierReads; i++)
+          player.mpv.getPropertyAsync('demuxer-lavf-list'),
+      ];
+      final burst = <Future<void>>[
+        player.insertAt(0, wavB),
+        player.add(wavC),
+        player.insertAt(1, wavD),
+      ];
+      // Queued behind the burst and ahead of everything removeById
+      // queues, so its reply carries the post-burst, pre-removal list:
+      // the ids mpv assigned to the burst entries.
+      final afterBurst = player.mpv.getPropertyAsync('playlist');
+      final removed = await player.removeById(targetId);
+      // Captured before any further await, in the shape of the existing
+      // call sites that read the cache right after removeById: it can only
+      // hold if removeById reconciled the projection before returning.
+      final cacheAfterReturn = _basenames(player.playlist.value);
+      await Future.wait([...burst, ...slow]);
+      final postBurst = _entriesOf(await afterBurst);
+      final burstIds = <int>{
+        for (final e in postBurst)
+          if (e.id != null && e.id != targetId) e.id!,
+      };
+
+      expect(
+        removed,
+        isTrue,
+        reason:
+            'the index must be resolved from a read queued behind the '
+            'un-awaited burst, not from the synchronous first read, which '
+            'still saw [a] alone',
+      );
+      final live = _livePlaylist(player);
+      expect(_basenames(live), ['b.wav', 'd.wav', 'c.wav']);
+      expect(cacheAfterReturn, ['b.wav', 'd.wav', 'c.wav']);
+      expect(
+        burstIds,
+        hasLength(3),
+        reason:
+            'premise: the post-burst list holds the target and the three '
+            'burst entries',
+      );
+      expect(
+        live.map((e) => e.id),
+        containsAll(burstIds),
+        reason: 'no collateral: every burst entry survived the removal',
+      );
+    });
+
+    test('removeById twice: the second call is a benign miss', () async {
+      final player = await _newIdlePlayer();
+      await player.openPlaylist([wavA, wavB, wavC], play: false);
+      final list = await _until(
+        player.playlist,
+        (l) => l.length == 3 && l.every((e) => e.id != null),
+      );
+      final idB = list[1].id!;
+      expect(await player.removeById(idB), isTrue);
+      final afterFirst = _basenames(_livePlaylist(player));
+
+      // The id no longer exists. The synchronous first read already says so,
+      // so the call returns before any ordered read is queued and the list
+      // is exactly what the first removal left.
+      expect(await player.removeById(idB), isFalse);
+      expect(_basenames(_livePlaylist(player)), afterFirst);
+      expect(_basenames(player.playlist.value), afterFirst);
+      expect(afterFirst, ['a.wav', 'c.wav']);
+    });
+
+    test('removeById racing dispose in the same turn returns false', () async {
+      final player = await _newIdlePlayer();
+      await player.insertAt(0, wavA);
+      final seeded = await _until(
+        player.playlist,
+        (l) => l.length == 1 && l.first.id != null,
+      );
+      final idA = seeded.first.id!;
+
+      // Same synchronous turn: the ordered read is in flight when the
+      // teardown starts, and Mpv.dispose fails pending requests with a
+      // StateError, which the ordered read turns into a benign miss.
+      final pending = player.removeById(idA);
+      final disposing = player.dispose();
+      expect(await pending, isFalse);
+      await disposing;
+    });
+
+    test('removeById is benign when a listener disposes the handle as the '
+        'ordered reply arrives', () async {
+      final player = await _newIdlePlayer();
+      await player.insertAt(0, wavA);
+      final seeded = await _until(
+        player.playlist,
+        (l) => l.length == 1 && l.first.id != null,
+      );
+      final idA = seeded.first.id!;
+
+      // The other dispose schedule. The reply has been delivered, and a
+      // synchronous events listener tears the handle down inside the same
+      // drain, before the awaiting continuation runs. Nothing is pending
+      // by then for Mpv.dispose to fail, so the ordered read still returns
+      // a value and the code after it meets a dead handle.
+      final sub = player.mpv.events.listen((e) {
+        if (e is GetPropertyReplyEvent && e.name == 'playlist') {
+          player.mpv.dispose();
+        }
+      });
+      addTearDown(sub.cancel);
+
+      expect(await player.removeById(idA), isFalse);
+      expect(
+        player.mpv.isDisposed,
+        isTrue,
+        reason: 'premise: the listener disposed the handle on the reply',
+      );
+    });
+
+    test('ordered-snapshot latency samples (log only)', () async {
+      // Research assumption A5: what the extra round trip costs, measured on
+      // this machine only. The timings go to the printed evidence line and
+      // never into an expectation; the only assertion is that every removal
+      // succeeded.
+      final player = await _newIdlePlayer();
+      final samples = <int>[];
+      for (var round = 0; round < _latencySamples; round++) {
+        await player.insertAt(0, wavA);
+        final seeded = await _until(
+          player.playlist,
+          (l) => l.length == 1 && l.first.id != null,
+        );
+        final id = seeded.first.id!;
+        final sw = Stopwatch()..start();
+        final removed = await player.removeById(id);
+        final elapsedUs = sw.elapsedMicroseconds;
+        samples.add(elapsedUs);
+        expect(removed, isTrue, reason: 'latency round $round');
+      }
+      final sorted = [...samples]..sort();
+      // Even sample count: the median is the mean of the two middle order
+      // statistics.
+      final half = sorted.length ~/ 2;
+      final evidence = <String, Object?>{
+        'schema': 'flke-latency-1',
+        'samples': samples,
+        'medianUs': (sorted[half - 1] + sorted[half]) / 2,
+        'maxUs': sorted.last,
+        'os': Platform.operatingSystem,
+      };
+      print('FLKE-PROBE ${jsonEncode(evidence)}');
+    });
   });
 
   group(
