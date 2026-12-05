@@ -1075,20 +1075,36 @@ final class Player {
       _reconcileFromLive();
       return false;
     }
-    // The snapshot can be stale the moment it is taken: verify the live
-    // per-index id before sending the command.
+    // Ordered snapshot. The first read above is a lock request, served
+    // before the queue head (misc/dispatch.c:283-286), so it ran ahead of
+    // the playlist writes the caller queued before this call and never
+    // awaited. This read is an async item on the same client queue, which
+    // appends at the tail and serves from the head (misc/dispatch.c:142-147),
+    // so it lands behind every async item already queued and resolves
+    // id -> index against the list those writes produced.
+    final ordered = await _readOrderedPlaylistSnapshot();
+    if (ordered == null || _disposed || mpv.isDisposed) {
+      // Benign read failure, or dispose raced the in-flight read: before
+      // the reply, which fails the pending request, or after it, from a
+      // synchronous events listener inside the same drain. Nothing is sent
+      // to a dead handle.
+      _reconcileFromLive();
+      return false;
+    }
+    index = _indexOfPlaylistId(ordered, id);
+    knownIds = _livePlaylistIds(ordered);
+    if (index < 0) {
+      // A write queued ahead of the ordered read removed the entry: benign.
+      _reconcileFromLive();
+      return false;
+    }
+    // No await from the reply to the enqueue: the per-index re-check and
+    // the command share one synchronous stretch. A mismatch means a write
+    // was enqueued while the ordered read was in flight and moved the
+    // entry: benign miss, not attempted again.
     if (_tryReadPlaylistId(index) != id) {
-      final fresh = _readLivePlaylistSnapshot();
-      if (fresh == null) {
-        _reconcileFromLive();
-        return false;
-      }
-      index = _indexOfPlaylistId(fresh, id);
-      knownIds = _livePlaylistIds(fresh);
-      if (index < 0) {
-        _reconcileFromLive();
-        return false;
-      }
+      _reconcileFromLive();
+      return false;
     }
     final outcome = await _playlistRemoveIndex(index, id, knownIds);
     if (outcome.gone) return true;
@@ -1102,11 +1118,14 @@ final class Player {
       return false;
     }
     // The command failed benignly (an MpvException, or dispose raced the
-    // in-flight command). One bounded retry from a fresh snapshot, only if
+    // in-flight command). One bounded retry from an ordered snapshot, so
+    // the same ordering invariant holds as for the first attempt, only if
     // the id survived the race.
     if (_disposed || mpv.isDisposed) return false;
-    final retrySnapshot = _readLivePlaylistSnapshot();
-    if (retrySnapshot == null) {
+    final retrySnapshot = await _readOrderedPlaylistSnapshot();
+    // Same liveness clause as after the first ordered read: the reply may
+    // have been followed by a dispose before this continuation ran.
+    if (retrySnapshot == null || _disposed || mpv.isDisposed) {
       _reconcileFromLive();
       return false;
     }
@@ -1785,6 +1804,31 @@ final class Player {
       final raw = mpv.tryGetProperty('playlist');
       return _maps(raw).map(MpvPlaylistEntry.fromNode).toList();
     } on MpvException {
+      return null;
+    }
+  }
+
+  /// Reads and parses the live `playlist` node through one ordered async
+  /// read (`mpv_get_property_async`).
+  ///
+  /// Where the read lands is the point. A synchronous read is a lock
+  /// request, which every dispatch-loop turn serves before the queue head
+  /// (`misc/dispatch.c:283-286`), so it runs ahead of the async playlist
+  /// writes the caller queued earlier. This read is an async item on the
+  /// same client queue, which appends at the tail and serves from the head
+  /// (`misc/dispatch.c:142-147`), so it lands behind every async item the
+  /// caller already enqueued, awaited or not; the API itself orders nothing
+  /// between async and other calls (`client.h:127-129`).
+  ///
+  /// Null means a benign read failure, or [Mpv.dispose] racing the
+  /// in-flight read (pending requests are failed with [StateError]).
+  Future<List<MpvPlaylistEntry>?> _readOrderedPlaylistSnapshot() async {
+    try {
+      final raw = await mpv.getPropertyAsync('playlist');
+      return _maps(raw).map(MpvPlaylistEntry.fromNode).toList();
+    } on MpvException {
+      return null;
+    } on StateError {
       return null;
     }
   }
