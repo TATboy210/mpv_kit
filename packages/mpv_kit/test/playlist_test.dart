@@ -119,6 +119,10 @@ const _occupierReads = 200;
 /// Forced rounds per run (RULING D2 in 31-DECISIONS.md).
 const _forcedRounds = 20;
 
+/// Rounds of the natural interleaving histogram, which queues no occupier
+/// and only records how long the list was when the un-aided read landed.
+const _naturalRounds = 100;
+
 void main() {
   late Directory tmp;
   late String wavA;
@@ -755,6 +759,94 @@ void main() {
         };
         print('FLKE-PROBE ${jsonEncode(evidence)}');
       }
+    }, timeout: const Timeout(Duration(minutes: 5)));
+
+    test('reply barrier: the burst lands before the removal and the removal '
+        'still hits the target', () async {
+      // Complement of the probe above, which forces the read ahead of the
+      // burst. Here the burst is served first and the order is fixed by
+      // waiting for its replies, so both real schedules are covered.
+      final player = await _newIdlePlayer();
+      await player.insertAt(0, wavA);
+      final seeded = await _until(
+        player.playlist,
+        (l) => l.length == 1 && l.first.id != null,
+      );
+      final targetId = seeded.first.id!;
+
+      final burst = <Future<void>>[
+        player.insertAt(0, wavB),
+        player.add(wavC),
+        player.insertAt(1, wavD),
+      ];
+      // All three replies have arrived, so all three changes have run: a
+      // reply is sent from inside its own dispatch item and async items are
+      // strictly FIFO. The replies guarantee the core state only, never the
+      // Dart cache (misc/dispatch.c:283-286, client.h:127-129), so every
+      // assertion below reads the live list; the cache is only waited for.
+      await Future.wait(burst);
+      expect(
+        _basenames(_livePlaylist(player)),
+        ['b.wav', 'd.wav', 'a.wav', 'c.wav'],
+        reason:
+            'three replies received means three changes executed, so the '
+            'removal resolves its index against the post-burst list',
+      );
+
+      final removed = await player.removeById(targetId);
+      expect(removed, isTrue);
+      expect(_basenames(_livePlaylist(player)), ['b.wav', 'd.wav', 'c.wav']);
+      final settled = await _until(
+        player.playlist,
+        (l) =>
+            l.length == 3 &&
+            l[0].filename == wavB &&
+            l[1].filename == wavD &&
+            l[2].filename == wavC,
+      );
+      expect(_basenames(settled), ['b.wav', 'd.wav', 'c.wav']);
+    });
+
+    // The cap only bounds a hang here as well, for the same reason as above:
+    // 100 player lifecycles cost about 1-1.5 s locally, nothing below depends
+    // on the cap, and a run that exceeds it fails as it is.
+    test('natural interleaving histogram (log only)', () async {
+      // Control data for the question whether natural interleaving is more
+      // common on slow CI legs: how long the list was when the un-aided read
+      // landed (1 = before the whole burst, 4 = after it). The tally is
+      // logged and never expected, so timing noise cannot fail this test.
+      // JSON object keys are strings, so the lengths are keyed "1".."4".
+      final readLengths = <String, int>{'1': 0, '2': 0, '3': 0, '4': 0};
+      for (var round = 0; round < _naturalRounds; round++) {
+        final player = await _newIdlePlayer();
+        await player.insertAt(0, wavA);
+        await _until(
+          player.playlist,
+          (l) => l.length == 1 && l.first.id != null,
+        );
+        final burst = <Future<void>>[
+          player.insertAt(0, wavB),
+          player.add(wavC),
+          player.insertAt(1, wavD),
+        ];
+        final snap = _livePlaylist(player);
+        readLengths.update('${snap.length}', (n) => n + 1, ifAbsent: () => 1);
+        await Future.wait(burst);
+        expect(_basenames(_livePlaylist(player)), [
+          'b.wav',
+          'd.wav',
+          'a.wav',
+          'c.wav',
+        ], reason: 'the burst completes whatever order the read observed');
+        await player.dispose();
+      }
+      final evidence = <String, Object?>{
+        'schema': 'flke-natural-1',
+        'k': _naturalRounds,
+        'len': readLengths,
+        'os': Platform.operatingSystem,
+      };
+      print('FLKE-PROBE ${jsonEncode(evidence)}');
     }, timeout: const Timeout(Duration(minutes: 5)));
   });
 
