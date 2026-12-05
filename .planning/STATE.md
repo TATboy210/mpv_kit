@@ -5,16 +5,16 @@ milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 31
 current_phase_name: FLKE playlist 测试竞态根因加固
 status: executing
-stopped_at: "Phase 31 规划完成（5 个计划 / 5 个波次，校验通过）— 下一步 /gsd:execute-phase 31（执行中有闸门 A、闸门 B、推送闸门三处用户裁定）"
-last_updated: "2026-12-05T07:35:09.930Z"
+stopped_at: "Completed 31-01-PLAN.md（FLKE-03 台账 + 闸门 A / 闸门 B 九项裁定已落盘 31-DECISIONS.md）— 下一步执行 31-02-PLAN.md（/gsd:execute-phase 31；剩余用户裁定检查点：31-04 的推送闸门）"
+last_updated: "2026-12-05T08:49:16.595Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 31 规划完成（5 个计划 / 5 个波次，校验通过；尚未执行）
-state_head: b868bc97c79d341f48fd72f5e724d539d6e59ba2
+last_activity_desc: Phase 31 execution started
+state_head: 48bf6fb1e077a48dc2b335abb5ead045ff195f7b
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 5
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** v0.1.10 稳定性加固、播放列表缩略图与效率清算（路线图已建：Phases 31–36，33/33 需求映射；下一个 Phase 31）
+**Current focus:** Phase 31 — FLKE playlist 测试竞态根因加固
 
 ## Current Position
 
-Phase: 31 (FLKE playlist 测试竞态根因加固) — READY TO EXECUTE
-Plan: —
+Phase: 31 (FLKE playlist 测试竞态根因加固) — EXECUTING
+Plan: 2 of 5
 Status: Ready to execute
-Last activity: 2026-12-05 — Phase 31 规划完成（5 个计划 / 5 个波次，校验通过；尚未执行）
+Last activity: 2026-12-05 — Phase 31 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -183,6 +183,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 28 P03 | 60min | 3 tasks | 8 files |
 | Phase 30 P01 | 12min | 2 tasks | 2 files |
 | Phase 30 P02 | 6min | 3 tasks | 2 files |
+| Phase 31 P01 | 56 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -366,6 +367,15 @@ Recent decisions affecting current work:
 - [Phase 30]: SECURITY.md landed committed-public per D-01 with threats_open: 0 (as-of 2026-12-03 @ 77301cc) — grounded only after all 5 evidence-chain live gates re-ran PASS and both local artifacts held zero halt-state rows; public file cites tracked paths + consumer-rerunnable commands exclusively
 - [Phase 30]: 30-02 per-task commits collapsed into the plan-prescribed Task 3 commit (1a07686): Task 1's evidence matrix is local-only, SECURITY.md commits only after the Task 3 gate sweep passes
 - [Phase 30]: Rule 3 auto-fix — one negated halt-vocabulary phrase in 30-CONTEXT7-AUDIT.md:109 normalized ("no blocked or failed record") to satisfy the zero-literal gate; no claim or gate changed, local-only file
+- [Phase 31]: 31-01 gate A, RULING D1 = t1-sync+barrier: T1-sync replaces the original playlist_test case (three synchronous burst commands, asserts that the Dart cache lags mpv) and T1-barrier is kept as a regression; decided by the user at the blocking checkpoint, 2026-12-05
+- [Phase 31]: 31-01 gate A, RULING D2 = occupier=demuxer-lavf-list count=200 rounds=20: the hard assertion falls only on the first synchronous read and the probe emits an FLKE-PROBE evidence line; margin on hosted macOS/Linux (A2, A3) and property availability there (A4) are unverified; user ruling 2026-12-05
+- [Phase 31]: 31-01 gate A, RULING D4 = default-reporter: FLKE-PROBE lines are excerpted from the native-verify macOS job logs into evidence/ci/, zero workflow change; user ruling 2026-12-05
+- [Phase 31]: 31-01 gate A, RULING D5 = in-file: the new FLKE-02 group goes into packages/mpv_kit/test/playlist_test.dart after the PLIST-03 group; user ruling 2026-12-05
+- [Phase 31]: 31-01 gate A, RULING D6 = whole-file: the local 100 runs cover the whole playlist_test.dart; user ruling 2026-12-05
+- [Phase 31]: 31-01 gate A, RULING S1 = native-verify-only: the six-target CI evidence is one native-verify.yml run; release.yml belongs to Phase 36 and is not evidenced this phase; user ruling 2026-12-05
+- [Phase 31]: 31-01 gate A, RULING S2 = defer-other-tests-audit: the five direct cache reads after an await in player_test.dart:76,167,186-188, stream_bridge_test.dart:201 and audio_devices_test.dart:17 stay a known un-audited scope, not audited this phase; user ruling 2026-12-05
+- [Phase 31]: 31-01 gate B, RULING D3 = H2 retry-ordered=yes: Player.removeById keeps its synchronous first read, then takes one ordered snapshot read (await getPropertyAsync('playlist')) with the re-check and the playlist-remove enqueue in the same synchronous stretch, and the same ordering invariant extends to the bounded retry read (planner's extension, accepted); private-only, API surface unchanged; latency (A5) to be measured by 31-03; user ruling 2026-12-05
+- [Phase 31]: 31-01 gate B, RULING CHANGELOG = new-0.1.10-section: a new ## 0.1.10 section above ## 0.1.9; the released 0.1.8 and 0.1.9 text stays untouched (append-only release history); the version bump itself belongs to Phase 36; user ruling 2026-12-05
 
 ### CI Deferral
 
@@ -436,9 +446,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T07:35:09.648Z
-Stopped at: Phase 31 规划完成（5 个计划 / 5 个波次，校验通过）— 下一步 /gsd:execute-phase 31（执行中有闸门 A、闸门 B、推送闸门三处用户裁定）
-Resume file: .planning/phases/31-flke-playlist/31-01-PLAN.md
+Last session: 2026-12-05T08:49:16.276Z
+Stopped at: Completed 31-01-PLAN.md（FLKE-03 台账 + 闸门 A / 闸门 B 九项裁定已落盘 31-DECISIONS.md）— 下一步执行 31-02-PLAN.md（/gsd:execute-phase 31；剩余用户裁定检查点：31-04 的推送闸门）
+Resume file: .planning/phases/31-flke-playlist/31-02-PLAN.md
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
@@ -446,6 +456,6 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 
 
 - **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
-- Phase 31 已规划（2026-12-05：5 个计划 / 5 个波次，校验通过，尚未执行）——下一步 `/gsd:execute-phase 31`；执行中有三处需要用户裁定的检查点：31-01 的闸门 A 与闸门 B、31-04 的推送闸门（按审阅过的尖端 sha 批准）
+- Phase 31 执行中（2026-12-05：31-01 已完成——FLKE-03 台账落盘，闸门 A 与闸门 B 的九项裁定记入 `31-DECISIONS.md`，没有「需要重新规划」的裁定）——下一步继续 `/gsd:execute-phase 31` 执行 31-02；剩余一处需要用户裁定的检查点：31-04 的推送闸门（按审阅过的尖端 sha 批准）
 - Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始
