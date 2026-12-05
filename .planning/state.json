@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v0.1.10",
+  "milestone": "v0.1.10 — 稳定性加固、播放列表缩略图与效率清算",
   "phases": [
     {
       "number": "23",
@@ -42,6 +42,36 @@
       "number": "30",
       "name": "Context7 数据与代码安全性验证",
       "status": "complete"
+    },
+    {
+      "number": "31",
+      "name": "FLKE playlist 测试竞态根因加固",
+      "status": "pending"
+    },
+    {
+      "number": "32",
+      "name": "LIFE C-#5 `Mpv.dispose()` 异步拆除",
+      "status": "pending"
+    },
+    {
+      "number": "33",
+      "name": "LIFE C-#6 method channel 陈旧句柄守卫",
+      "status": "pending"
+    },
+    {
+      "number": "34",
+      "name": "THMB 播放列表缩略图",
+      "status": "pending"
+    },
+    {
+      "number": "35",
+      "name": "PERF 死代码清理与实测效率",
+      "status": "pending"
+    },
+    {
+      "number": "36",
+      "name": "REL v0.1.10 自动发布",
+      "status": "pending"
     }
   ],
   "next": {
@@ -49,5 +79,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-04T07:26:41.899Z"
+  "updated_at": "2026-12-05T07:31:37.493Z"
 }
