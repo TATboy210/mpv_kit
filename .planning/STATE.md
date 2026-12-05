@@ -5,16 +5,16 @@ milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 31
 current_phase_name: FLKE playlist 测试竞态根因加固
 status: executing
-stopped_at: "Completed 31-01-PLAN.md（FLKE-03 台账 + 闸门 A / 闸门 B 九项裁定已落盘 31-DECISIONS.md）— 下一步执行 31-02-PLAN.md（/gsd:execute-phase 31；剩余用户裁定检查点：31-04 的推送闸门）"
-last_updated: "2026-12-05T08:49:16.595Z"
+stopped_at: "Completed 31-02-PLAN.md (rewritten coalesced-events case + reply-barrier regression + occupier probe; playlist_test.dart only, zero product-code change) - next: 31-03-PLAN.md (/gsd:execute-phase 31; remaining user checkpoint: the 31-04 push gate)"
+last_updated: "2026-12-05T09:33:42.789Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 31 execution started
-state_head: 48bf6fb1e077a48dc2b335abb5ead045ff195f7b
+state_head: 2caa78a108aabf1fad07460a28389d20da8ccde5
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 5
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 31 (FLKE playlist 测试竞态根因加固) — EXECUTING
-Plan: 2 of 5
+Plan: 3 of 5
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 31 execution started
 
@@ -184,6 +184,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 30 P01 | 12min | 2 tasks | 2 files |
 | Phase 30 P02 | 6min | 3 tasks | 2 files |
 | Phase 31 P01 | 56 min | 3 tasks | 2 files |
+| Phase 31 P02 | 24 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -376,6 +377,10 @@ Recent decisions affecting current work:
 - [Phase 31]: 31-01 gate A, RULING S2 = defer-other-tests-audit: the five direct cache reads after an await in player_test.dart:76,167,186-188, stream_bridge_test.dart:201 and audio_devices_test.dart:17 stay a known un-audited scope, not audited this phase; user ruling 2026-12-05
 - [Phase 31]: 31-01 gate B, RULING D3 = H2 retry-ordered=yes: Player.removeById keeps its synchronous first read, then takes one ordered snapshot read (await getPropertyAsync('playlist')) with the re-check and the playlist-remove enqueue in the same synchronous stretch, and the same ordering invariant extends to the bounded retry read (planner's extension, accepted); private-only, API surface unchanged; latency (A5) to be measured by 31-03; user ruling 2026-12-05
 - [Phase 31]: 31-01 gate B, RULING CHANGELOG = new-0.1.10-section: a new ## 0.1.10 section above ## 0.1.9; the released 0.1.8 and 0.1.9 text stays untouched (append-only release history); the version bump itself belongs to Phase 36; user ruling 2026-12-05
+- [Phase 31]: 31-02 executed RULING D1 t1-sync+barrier: the coalesced-events case sends its burst as three synchronous commands and asserts its premise (Dart cache at length 1, live list [b, d, a, c]); the FIFO queue-order comment is replaced by misc/dispatch.c:283-286 and client.h:127-129
+- [Phase 31]: 31-02 executed RULING D2 occupier=demuxer-lavf-list count=200 rounds=20 and RULING D5 in-file: P1 occupier probe in playlist_test.dart with the hard assertion on the first synchronous read only and a FLKE-PROBE flke-probe-1 line; pre == total == 20 in 4 of 4 local Windows runs; margin and property availability on hosted macOS/Linux unverified (A2, A3, A4)
+- [Phase 31]: 31-02: only the P1 probe and the natural interleaving histogram carry an explicit five-minute hang cap (timeout count exactly 2 in playlist_test.dart); timings and the histogram go to the log only; the old test's ~5% local failure rate was not re-measured, so stability evidence is 31-04 (100 local runs) and 31-05 (hosted CI)
+- [Phase 31]: 31-02: FLKE-01 marked complete; FLKE-02 delivered as its reproduction half only and left Pending in REQUIREMENTS.md by the shared-ID gate because 31-05 also declares it (macOS-leg evidence)
 
 ### CI Deferral
 
@@ -446,9 +451,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T08:49:16.276Z
-Stopped at: Completed 31-01-PLAN.md（FLKE-03 台账 + 闸门 A / 闸门 B 九项裁定已落盘 31-DECISIONS.md）— 下一步执行 31-02-PLAN.md（/gsd:execute-phase 31；剩余用户裁定检查点：31-04 的推送闸门）
-Resume file: .planning/phases/31-flke-playlist/31-02-PLAN.md
+Last session: 2026-12-05T09:33:42.576Z
+Stopped at: Completed 31-02-PLAN.md (rewritten coalesced-events case + reply-barrier regression + occupier probe; playlist_test.dart only, zero product-code change) - next: 31-03-PLAN.md (/gsd:execute-phase 31; remaining user checkpoint: the 31-04 push gate)
+Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
