@@ -577,7 +577,15 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 33（硬）、34（硬）、35、36。
 
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 32-01-PLAN.md — LIFE-01 七段探针（dispose_probe_test.dart + 双口径 C5-PROBE 行）与本地 Windows 采集（数据先于裁定）
+- [ ] 32-02-PLAN.md — 推送闸门 A + 单次 native-verify 派发，六腿探针 C5-PROBE 台账（本地不提交）
+- [ ] 32-03-PLAN.md — 阶段裁定闸门：D1 变体 / D2 有界等待与显式 API / D3 命名 / T-BLOCK 阻塞目标（blocking-human，由 LIFE-01 数据驱动）+ VALIDATION 回填
+- [ ] 32-04-PLAN.md — 变体实现：mpv.dart 序言/尾声拆分 + 异步入口（api_freeze 只增）、player.dart 换载体（hook 屏障不动）、LIFE-02 阻塞数值门、LIFE-05 三件套与 LIFE-06 定性修正
+- [ ] 32-05-PLAN.md — dispose 期故障注入组（LIFE-04 四场景 + v1 重证分支）+ golden 本机门禁复验 + 全套件与 lifecycle soak
+- [ ] 32-06-PLAN.md — 推送闸门 C + 第二次（最后一次）native-verify 派发，六腿 c5-block-1 阻塞数值 ≤ blockTargetUs 台账
 
 ### Phase 33: LIFE C-#6 method channel 陈旧句柄守卫
 
