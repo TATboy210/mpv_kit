@@ -67,3 +67,35 @@
 **裁定行（闸门 B）**（用户答复后在本行之下逐条落盘，每条独占一行）：
 - RULING D3: H2 retry-ordered=yes 用户选择「H2 + 接受重试读延伸 (Recommended)」 | date=2026-12-05
 - RULING CHANGELOG: new-0.1.10-section 用户选择「新增 0.1.10 节 (Recommended)」 | date=2026-12-05
+
+## C. 推送闸门（2026-12-10）
+
+**呈报时点：** 2026-12-10（本地门禁全部通过之后、任何对外动作之前）。本节由 31-04 Task 2 在闸门处写入；`RULING PUSH` 行在用户答复后追加于本节末尾，随 31-04 的收尾提交入库。
+
+**闸门时审阅的分支尖端（待推送 HEAD）：**
+
+- 40 位 sha：`f4b8f44242962205e99545634e41915717e4d4f6`
+- 7 位短 sha（呈报与用户回复对照用）：`f4b8f44`
+
+**待推送清单摘要：** `origin/feat/mpv-master-upgrade..HEAD` 共 26 个提交（`897706d` → `f4b8f44`），逐文件清单已在检查点呈报。其中：
+
+- 触及产品路径（`packages/`、`native/`、`tools/`、`.github/`）的提交只有 4 个，全部只在 `packages/mpv_kit/` 之下（精确 numstat）：
+  - `adf7528` test(31-02)：`packages/mpv_kit/test/playlist_test.dart`（+158/−11）
+  - `2caa78a` test(31-02)：`packages/mpv_kit/test/playlist_test.dart`（+92/−0）
+  - `1e12e73` fix(31-03)：`packages/mpv_kit/lib/src/player/player.dart`（+60/−16）、`packages/mpv_kit/test/playlist_test.dart`（+181/−0）
+  - `5bf932a` docs(31-03)：`packages/mpv_kit/CHANGELOG.md`（+9/−0）、`packages/mpv_kit/README.md`（+17/−11）、`packages/mpv_kit/lib/src/player/player.dart`（+47/−25）
+- 其余 22 个提交只触及 `.planning/`（里程碑规划文档、STATE/ROADMAP/REQUIREMENTS 记账、以及 31-04 的台账 `evidence/local-100/runs.txt`——FLKE-05 的凭据，经证据策略预检确认合规）。
+- `native/`、`tools/`、`.github/`：待推送清单里零改动。
+
+**证据策略预检（2026-12-10 复核）：** `git log --format= --name-only origin/feat/mpv-master-upgrade..HEAD -- .planning/phases/31-flke-playlist/evidence` 列出的路径只有 `evidence/local-100/runs.txt`；`evidence/sweep-2026-12-04/`、`evidence/probe-2026-12-04/`、`evidence/local-100/logs/` 在待推送提交里的文件数为 0。`evidence/local-100/logs/`（100 份批量运行日志）有意保持未跟踪、未加忽略规则。
+
+**被测产品/测试文件无未提交改动：** pathspec 排除式 `git status`（31-04 Task 1 前置条件同款）输出为空，2026-12-10 复核。
+
+**本地门禁（Task 1，2026-12-05，真实 libmpv v0.42.0 pinned bundle，本机 Windows x64）：**
+
+- 全套件门：`dart analyze --fatal-infos` → `No issues found!`；`dart test` → `00:08 +239 ~2: All tests passed!`（239 通过、2 个既有跳过）。采集前在 `95472fe` 与验证时在 `f4b8f44` 各跑一次，均绿。
+- 本机 100 次台账（`evidence/local-100/runs.txt`，提交 `f4b8f44`）：头行 `attempt=1 sha=95472fe83f5e6dd82570175bb506cb22da1c5dce utc=2026-12-05T11:05:58Z os=windows file=test/playlist_test.dart`；`exit=0` 成功行 100 条、非零退出 0 条；首行 11:06:07Z，末行 `run=100 attempt=1 exit=0` 11:21:43Z，总耗时约 15 分 45 秒（每轮 8–11 秒，均值约 9.5 秒）。100 份批量日志逐一复核：均以 `+33: All tests passed!` 结束，每份含 `FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20}…}`（每轮运行内部 20 次强制交错全部命中前突发快照）。
+
+**裁定（2026-12-10 用户答复，随 31-04 收尾提交入库）：**
+- RULING PUSH: hold | date=2026-12-10
+- 用户答复原文（2026-12-10）：「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」——编排器解读：hold；本阶段不推送、不派发任何 workflow；推送待 GSD 流水线全部完成、且可运行性与安全检查通过后再由用户重新考虑。批准前本节呈报的尖端 `f4b8f44` 之后若新增任何触及 `.planning/` 之外的提交，届时须重走本闸门。
