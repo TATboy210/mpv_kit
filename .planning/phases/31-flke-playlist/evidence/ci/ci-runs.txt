@@ -1,0 +1,19 @@
+workflow=native-verify.yml run=48589215323 sha=9c74e5552a0cccbf7676f62da5bb901d1093a59b approved=f4b8f44242962205e99545634e41915717e4d4f6 attempt=1 conclusion=success url=https://github.com/TATboy210/mpv_kit/actions/runs/48589215323 dispatched=2026-12-10T16:09:45Z
+job=sanitizers job_id=149304137197 conclusion=success
+job=linux (ubuntu-24.04-arm) job_id=149304137550 conclusion=success
+job=patch-drift job_id=149304137668 conclusion=success
+job=macos (macos-15-intel) job_id=149304137689 conclusion=success
+job=hwdec-samples job_id=149304137735 conclusion=success
+job=linux (ubuntu-24.04) job_id=149304137880 conclusion=success
+job=macos (macos-15) job_id=149304137939 conclusion=success
+job=windows (windows-11-arm, CLANGARM64, arm64) job_id=149304138015 conclusion=success
+job=windows (windows-2025, CLANG64, x64) job_id=149304138126 conclusion=success
+job=flutter-video-coverage job_id=149306468593 conclusion=success
+job=integration-test (ubuntu-24.04, linux, libmpv-verify-linux-ubuntu-24.04, lib/libmpv.so.2) job_id=149309112428 conclusion=success
+job=integration-test (windows-2025, windows, libmpv-verify-CLANG64, libmpv-2.dll) job_id=149309112680 conclusion=success
+job=macos (macos-15-intel) line=FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":723,"max":18080},"occupierTotalUs":{"min":38155,"max":106422},"os":"macos"}
+job=macos (macos-15-intel) line=FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":50,"2":32,"3":8,"4":10},"os":"macos"}
+job=macos (macos-15-intel) line=FLKE-PROBE {"schema":"flke-latency-1","samples":[901,786,923,795,824,721,784,871,1089,878,749,842,1066,869,836,952,1219,877,872,804],"medianUs":870.0,"maxUs":1219,"os":"macos"}
+job=macos (macos-15) line=FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":138,"max":2695},"occupierTotalUs":{"min":13405,"max":26268},"os":"macos"}
+job=macos (macos-15) line=FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":56,"2":29,"3":13,"4":2},"os":"macos"}
+job=macos (macos-15) line=FLKE-PROBE {"schema":"flke-latency-1","samples":[591,487,371,215,263,172,444,444,494,216,400,288,507,121,269,464,151,234,295,235],"medianUs":291.5,"maxUs":591,"os":"macos"}
