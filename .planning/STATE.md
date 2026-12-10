@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
-current_phase: 31
-current_phase_name: FLKE playlist 测试竞态根因加固
-status: executing
-stopped_at: "Completed 31-05-PLAN.md in full (2026-12-11 approved session): RULING PUSH = approved @f4b8f44 (user, committed 9c74e55) -> one fast-forward push 886bb35..9c74e55, one native-verify dispatch -> run 48589215323 attempt=1 conclusion=success all 12 jobs green incl. six Dart legs, no rerun; ledger evidence/ci/ci-runs.txt committed 1d3c017 + 4bca24f with verbatim macOS flke-probe-1 lines (pre=total=20) and six-leg excerpts + verify=/remote= reconciliation; FLKE-02 and FLKE-05 flipped to Complete - Phase 31 ready for verify-work"
-last_updated: "2026-12-10T16:36:16.079Z"
-last_activity: 2026-12-10
-last_activity_desc: Phase 31 execution started
-state_head: 4bca24f526c35d78abe41c9d2cfee52dffb8797b
+current_phase: 32
+current_phase_name: "LIFE C-#5 `Mpv.dispose()` 异步拆除"
+status: planning
+stopped_at: Phase 31 complete, ready to plan Phase 32
+last_updated: "2026-12-10T16:49:59.728Z"
+last_activity: 2026-12-11
+last_activity_desc: Phase 31 complete, transitioned to Phase 32
+state_head: 3f11917b43ef48d062a51f8bf2d8cb47a4c19fc5
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 5
   completed_plans: 5
-  percent: 0
+  percent: 17
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 31 (FLKE playlist 测试竞态根因加固) — EXECUTED (5/5 plans; ready for verification)
-Plan: 5 of 5 — all plans executed; FLKE-01..05 all Complete
-Status: 31-05 executed in full on the 2026-12-11 approval — one fast-forward push 886bb35..9c74e55, one native-verify dispatch -> run 48589215323 attempt=1 conclusion=success, all 12 jobs green incl. all six Dart-test legs, no rerun; ledger evidence/ci/ci-runs.txt committed (1d3c017 + 4bca24f) with verbatim macOS flke-probe-1 lines (pre=total=20); branch now pushed (origin == 9c74e55)
-Last activity: 2026-12-11 — 31-05 CI session: approved push + one-shot run + six-leg evidence ledger + requirements flipped to Complete
+Phase: 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-11 — Phase 31 complete, transitioned to Phase 32
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 17%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
@@ -51,7 +51,7 @@ Progress: [░░░░░░░░░░] 0%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 75
+- Total plans completed: 80
 - Average duration: ~15 min
 - Total execution time: ~6 hours
 
@@ -78,6 +78,7 @@ Progress: [░░░░░░░░░░] 0%
 | 28 | 4 | - | - |
 | 29 | 5 | - | - |
 | 30 | 2 | - | - |
+| 31 | 5 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -465,7 +466,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-10T16:36:14.278Z
-Stopped at: Completed 31-05-PLAN.md in full (2026-12-11 approved session): RULING PUSH = approved @f4b8f44 (user, committed 9c74e55) -> one fast-forward push 886bb35..9c74e55, one native-verify dispatch -> run 48589215323 attempt=1 conclusion=success all 12 jobs green incl. six Dart legs, no rerun; ledger evidence/ci/ci-runs.txt committed 1d3c017 + 4bca24f with verbatim macOS flke-probe-1 lines (pre=total=20) and six-leg excerpts + verify=/remote= reconciliation; FLKE-02 and FLKE-05 flipped to Complete - Phase 31 ready for verify-work
+Stopped at: Phase 31 complete, ready to plan Phase 32
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
