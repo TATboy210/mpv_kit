@@ -5,11 +5,11 @@ milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 31
 current_phase_name: FLKE playlist 测试竞态根因加固
 status: executing
-stopped_at: "Completed 31-03-PLAN.md (ordered removeById snapshot read, RULING D3 = H2 retry-ordered=yes; FLKE-04 group in playlist_test.dart; dartdoc, README and a new 0.1.10 CHANGELOG entry aligned; full suite green) - next: 31-04-PLAN.md (/gsd:execute-phase 31; it ends in a blocking-human push gate: the user approves the push by the reviewed tip sha or defers)"
-last_updated: "2026-12-05T10:08:06.315Z"
+stopped_at: "Completed 31-04-PLAN.md (FLKE-05 local half: 100-run ledger f4b8f44, all exit=0; full suite green; RULING PUSH = hold 2026-12-10 - no push, no dispatch) - next: 31-05 stops-and-reports because its precondition requires an approved sha (hold recorded); CI evidence for FLKE-05 and FLKE-02 macOS-leg stays uncollected"
+last_updated: "2026-12-10T15:05:07.963Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 31 execution started
-state_head: 5bf932a1e2d3770a913e07d3bd1dc44d39dc4662
+state_head: f4b8f44242962205e99545634e41915717e4d4f6
 progress:
   total_phases: 6
   completed_phases: 0
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 31 (FLKE playlist 测试竞态根因加固) — EXECUTING
-Plan: 4 of 5
-Status: Ready to execute
-Last activity: 2026-12-05 — Phase 31 execution started
+Plan: 5 of 5
+Status: 31-05 gated — RULING PUSH = hold (user, 2026-12-10): no push, no workflow dispatch; 31-05 stops-and-reports until the user approves a push after the full GSD pipeline (incl. runnability and security checks)
+Last activity: 2026-12-10 — 31-04 executed (100-run ledger f4b8f44, all exit=0; push gate answered hold)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -186,6 +186,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 31 P01 | 56 min | 3 tasks | 2 files |
 | Phase 31 P02 | 24 min | 2 tasks | 1 files |
 | Phase 31 P03 | 26 min | 2 tasks | 4 files |
+| Phase 31 P04 | 5d wall / 4 sessions | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -387,6 +388,8 @@ Recent decisions affecting current work:
 - [Phase 31]: 31-03 executed RULING D5 in-file: the FLKE-04 group lives in packages/mpv_kit/test/playlist_test.dart after the FLKE-02 group (five cases, not four: see the Rule 2 deviation); no flke_scheduling_test.dart was created; 31-DECISIONS.md needed no change
 - [Phase 31]: 31-03 deviation (Rule 2): the plan-prescribed H2 shape let a StateError escape removeById when a synchronous events listener disposed the handle after the ordered reply was delivered; reproduced on real libmpv, fixed by a liveness clause (_disposed || mpv.isDisposed) after each awaited ordered read, covered by a fifth test in the same green commit 1e12e73
 - [Phase 31]: 31-03: the flke-latency-1 evidence is log-only data from 20 samples on one Windows host: medianUs 568.0-698.0 and maxUs 671-1163 across four local runs; A5 (negligible extra round trip) is supported on this host only, while A6 and the hosted macOS / Linux occupier margin (A2-A4) remain unverified; the full suite is green at 239 passed, 2 pre-existing skips
+- [Phase 31]: RULING PUSH = hold at the 31-04 blocking push gate: user verdict 2026-12-10 「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」— no push, no workflow dispatch this phase; the push is reconsidered only after the full GSD pipeline incl. runnability and security checks completes; gate-time tip f4b8f44242962205e99545634e41915717e4d4f6
+- [Phase 31]: 31-04 executed RULING D6 whole-file + D5 in-file: the FLKE-05 local loop ran exactly once on test/playlist_test.dart (attempt=1 @ 95472fe, 100 rows all exit=0, 945 s) and self-guarded the ledger; evidence/local-100/logs/ stays intentionally untracked with no ignore-rule change
 
 ### CI Deferral
 
@@ -457,8 +460,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T10:08:06.107Z
-Stopped at: Completed 31-03-PLAN.md (ordered removeById snapshot read, RULING D3 = H2 retry-ordered=yes; FLKE-04 group in playlist_test.dart; dartdoc, README and a new 0.1.10 CHANGELOG entry aligned; full suite green) - next: 31-04-PLAN.md (/gsd:execute-phase 31; it ends in a blocking-human push gate: the user approves the push by the reviewed tip sha or defers)
+Last session: 2026-12-10T15:05:07.741Z
+Stopped at: Completed 31-04-PLAN.md (FLKE-05 local half: 100-run ledger f4b8f44, all exit=0; full suite green; RULING PUSH = hold 2026-12-10 - no push, no dispatch) - next: 31-05 stops-and-reports because its precondition requires an approved sha (hold recorded); CI evidence for FLKE-05 and FLKE-02 macOS-leg stays uncollected
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
@@ -467,6 +470,6 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 
 
 - **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
-- Phase 31 执行中（2026-12-05：31-01、31-02、31-03 已完成——31-03 按 RULING D3 = `H2 retry-ordered=yes` 落地 `Player.removeById` 的有序快照读，FLKE-04 记为完成；提交 `1e12e73`（测试与实现同一个绿色提交）与 `5bf932a`（dartdoc / README / 新增 `## 0.1.10` CHANGELOG 节），真实 libmpv 全套件 239 通过、2 个既有跳过；31-03 有一处 Rule 2 偏差，见 `31-03-SUMMARY.md`）——下一步继续 `/gsd:execute-phase 31` 执行 31-04；剩余一处需要用户裁定的检查点：31-04 的推送闸门（`gate="blocking-human"`，用户按审阅过的尖端 sha 批准推送或暂缓，不可自动批准）
+- Phase 31 执行中（2026-12-05：31-01、31-02、31-03 已完成；2026-12-05/10：31-04 完成——FLKE-05 本机一半达成：`evidence/local-100/runs.txt` 提交 `f4b8f44`，attempt=1 @ `95472fe`，100 行全部 exit=0、零非零行，约 15 分 45 秒；全套件在真实 libmpv 上 239 通过、2 个既有跳过。推送闸门答复：**RULING PUSH = hold**（用户 2026-12-10：「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」）——本阶段未推送、未派发任何 workflow；`31-DECISIONS.md` C 节记录了清单、本地门禁数字与裁定。FLKE-05 的 CI 一半与 FLKE-02 的 macOS 腿证据保持未采集）——下一步：31-05 因前置条件要求 approved sha 而 stops-and-reports；待 GSD 流水线全部完成（含 verify 阶段的可运行性与安全检查）后由用户重新考虑推送，再走 31-05（其闸门要求届时重走，若尖端已前移）
 - Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始
