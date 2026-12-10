@@ -3,17 +3,16 @@ gsd_state_version: "1.0"
 milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 32
-current_phase_name: "LIFE C-#5 `Mpv.dispose()` 异步拆除"
-status: planning
+status: executing
 stopped_at: Phase 31 complete, ready to plan Phase 32
-last_updated: "2026-12-10T16:49:59.728Z"
+last_updated: "2026-12-10T18:35:24.139Z"
 last_activity: 2026-12-11
-last_activity_desc: Phase 31 complete, transitioned to Phase 32
-state_head: 3f11917b43ef48d062a51f8bf2d8cb47a4c19fc5
+last_activity_desc: Phase 32 execution resumed (wave continue)
+state_head: 438ff77a91293f958bf80284bffbbb3bd647e102
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 5
+  total_plans: 11
   completed_plans: 5
   percent: 17
 ---
@@ -25,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** Phase 31 — FLKE playlist 测试竞态根因加固
+**Current focus:** Phase 32
 
 ## Current Position
 
-Phase: 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-11 — Phase 31 complete, transitioned to Phase 32
+Phase: 32 — EXECUTING
+Plan: 1 of ?
+Status: Executing Phase 32
+Last activity: 2026-12-11 — Phase 32 execution resumed (wave continue)
 
 Progress: [██░░░░░░░░] 17%
 
