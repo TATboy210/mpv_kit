@@ -490,7 +490,7 @@ Plans:
 **Coverage:** 33/33 v0.1.10 需求映射（Phase 31 x5、Phase 32 x6、Phase 33 x4、Phase 34 x10、Phase 35 x5、Phase 36 x3），无孤儿、无重复。
 
 **Phases:**
-- [ ] **Phase 31: FLKE playlist 测试竞态根因加固** - 查清「coalesced property events」用例的竞态根因并在真实 libmpv 上动态复现；用例对两种调度次序都成立，六目标 CI 一次全绿不靠重跑
+- [x] **Phase 31: FLKE playlist 测试竞态根因加固** - 查清「coalesced property events」用例的竞态根因并在真实 libmpv 上动态复现；用例对两种调度次序都成立，六目标 CI 一次全绿不靠重跑 (completed 2026-12-11)
 - [ ] **Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除** - 三平台分段实测后裁定变体，core 拆除不再长时间占用平台线程；阻塞时间以数值验收，关闭次序保持或重新证明
 - [ ] **Phase 33: LIFE C-#6 method channel 陈旧句柄守卫** - 通道句柄地址 + lease 守卫；零句柄三平台统一 `bad_args`；陈旧句柄走有类型拒绝路径且 native 零解引用
 - [ ] **Phase 34: THMB 播放列表缩略图** - `mpv_kit` 纯 Dart 引擎（headless `Mpv`、mpv 内缩放、LRU、并发上限、可取消）+ `mpv_kit_video` 便捷层；按需单条 + 整表预生成
@@ -530,7 +530,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 32（软）、34（软）、35、36。
 
-**Plans**: 5/5 plans executed（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿，`evidence/ci/ci-runs.txt` 已提交）
+**Plans**: 5/5 plans complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿，`evidence/ci/ci-runs.txt` 已提交）
 
 Plans:
 **Wave 1**
@@ -719,7 +719,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 28. LEGAL 合规与发布 | v0.1.8 | 4/4 | Complete    | 2026-12-03 |
 | 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
-| 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | In Progress | - |
+| 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 0/0 | Not started | - |
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 0/0 | Not started | - |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
