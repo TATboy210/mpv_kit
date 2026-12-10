@@ -99,3 +99,9 @@
 **裁定（2026-12-10 用户答复，随 31-04 收尾提交入库）：**
 - RULING PUSH: hold | date=2026-12-10
 - 用户答复原文（2026-12-10）：「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」——编排器解读：hold；本阶段不推送、不派发任何 workflow；推送待 GSD 流水线全部完成、且可运行性与安全检查通过后再由用户重新考虑。批准前本节呈报的尖端 `f4b8f44` 之后若新增任何触及 `.planning/` 之外的提交，届时须重走本闸门。
+
+**裁定更新（2026-12-11 用户答复，推送解锁）：**
+- 可运行与安全检查已完成（`31-VERIFICATION.md` status: human_needed 的两项人工项正是推送解锁项；`31-SECURITY.md` SECURED / threats_open: 0；`31-VALIDATION.md` validated；阶段门产物提交 `055b164`）。
+- 用户答复原文（2026-12-11）：「批准推送」，并在编排器的 sha 回显问题中选择 **approved f4b8f44（推荐）**——批准落在闸门时呈报并经用户核对的短 sha `f4b8f44` 上。
+- RULING PUSH: approved @f4b8f44242962205e99545634e41915717e4d4f6 | date=2026-12-11
+- 批准范围：该 sha 及其后工作流自身只触及 `.planning/` 的文档提交（已机械核验：`f4b8f44..HEAD` 非 `.planning/` 路径数 = 0；裁定更新提交本身也只触及 `.planning/`）。31-05 据此执行推送（快进、经代理 `http://127.0.0.1:7897`、不 force、不推 tag）与单次 `gh workflow run native-verify.yml --ref feat/mpv-master-upgrade`。
