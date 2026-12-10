@@ -530,7 +530,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 32（软）、34（软）、35、36。
 
-**Plans**: 5/5 plans executed（31-05 为 hold 分支的 stop-and-report：FLKE-02 的 macOS 腿证据与 FLKE-05 的 CI 证据未采集）
+**Plans**: 5/5 plans executed（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿，`evidence/ci/ci-runs.txt` 已提交）
 
 Plans:
 **Wave 1**
@@ -546,7 +546,7 @@ Plans:
 - [x] 31-04-PLAN.md — 全套件门 + 本机连续 100 次零失败退出码台账（只追加）+ 推送闸门（阻塞式检查点：用户按审阅的尖端 sha 批准推送或暂缓）(FLKE-05)
 
 **Wave 5** *(依赖 31-04 的批准)*
-- [ ] 31-05-PLAN.md — 推送批准的分支尖端、只派发一次 `native-verify.yml`、只读一次结论：六目标一次全绿入账，两条 macOS 腿的 FLKE-PROBE 证据逐字入账；不 rerun (FLKE-02, FLKE-05) **〔闸门状态 2026-12-10：RULING PUSH = hold——31-05 已于 2026-12-10 按 stop-and-report 执行（见 31-05-SUMMARY.md）：未推送、未派发、`evidence/ci/` 台账未创建；FLKE-02 的 macOS 腿证据与 FLKE-05 的 CI 一半保持未采集（FLKE-05 本机一半由 `evidence/local-100/runs.txt` @ `f4b8f44` 凭证）；待用户在 GSD 流水线（含可运行性与安全检查）完成后重新考虑推送；尖端若越过 `f4b8f44` 出现 `.planning/` 之外的提交须重走闸门〕**
+- [x] 31-05-PLAN.md — 推送批准的分支尖端、只派发一次 `native-verify.yml`、只读一次结论：六目标一次全绿入账，两条 macOS 腿的 FLKE-PROBE 证据逐字入账；不 rerun (FLKE-02, FLKE-05) **〔执行记录：2026-12-10 RULING PUSH = hold，31-05 按 stop-and-report 停下（零对外动作）；2026-12-11 用户批准 `approved @f4b8f44`（提交 `9c74e55`）后重走前置断言并执行：快进推送 `886bb35..9c74e55` 一次、派发 `native-verify.yml` 一次——run 48589215323，attempt=1、conclusion=success、12 个 job 全部 success（六个 Dart 测试腿全绿、无 rerun）；台账 `evidence/ci/ci-runs.txt`（提交 `1d3c017` + `4bca24f`）逐字记录两条 macOS 腿的 `flke-probe-1`（`"pre":20,"total":20`）与六条腿全部 FLKE-PROBE 摘录及 `verify=` / `remote=` 只读对账〕**
 
 ### Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除
 
