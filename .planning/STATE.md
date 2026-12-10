@@ -5,11 +5,11 @@ milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 31
 current_phase_name: FLKE playlist 测试竞态根因加固
 status: executing
-stopped_at: "Completed 31-05-PLAN.md (executed as stop-and-report: RULING PUSH = hold, 2026-12-10 - no push, no gh workflow run, no evidence/ci ledger created; FLKE-05 local half stands via the committed 100-run ledger f4b8f44, CI half + FLKE-02 macOS-leg evidence stay uncollected) - the phase's remaining outward action (push + single native-verify dispatch + CI/macOS evidence) is deferred to the user's later push decision after the full GSD pipeline incl. runnability and security checks"
-last_updated: "2026-12-10T15:18:02.661Z"
+stopped_at: "Completed 31-05-PLAN.md in full (2026-12-11 approved session): RULING PUSH = approved @f4b8f44 (user, committed 9c74e55) -> one fast-forward push 886bb35..9c74e55, one native-verify dispatch -> run 48589215323 attempt=1 conclusion=success all 12 jobs green incl. six Dart legs, no rerun; ledger evidence/ci/ci-runs.txt committed 1d3c017 + 4bca24f with verbatim macOS flke-probe-1 lines (pre=total=20) and six-leg excerpts + verify=/remote= reconciliation; FLKE-02 and FLKE-05 flipped to Complete - Phase 31 ready for verify-work"
+last_updated: "2026-12-10T16:36:16.079Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 31 execution started
-state_head: dc97793c1329d8a51e0418e5e4ca06a278ba0456
+state_head: 4bca24f526c35d78abe41c9d2cfee52dffb8797b
 progress:
   total_phases: 6
   completed_phases: 0
@@ -30,15 +30,15 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 31 (FLKE playlist 测试竞态根因加固) — EXECUTED (5/5 plans; ready for verification)
-Plan: 5 of 5 — all plans executed
-Status: 31-05 executed as stop-and-report — RULING PUSH = hold (user, 2026-12-10): no push, no workflow dispatch, no evidence/ci ledger created; FLKE-02 macOS-leg evidence and FLKE-05's CI half stay uncollected; the phase's remaining outward action (push + single native-verify dispatch + CI/macOS evidence collection) is deferred to the user's later push decision after the full GSD pipeline (incl. runnability and security checks)
-Last activity: 2026-12-10 — 31-05 executed (stop-and-report under hold; SUMMARY + STATE/ROADMAP/REQUIREMENTS bookkeeping only, zero product or evidence files)
+Plan: 5 of 5 — all plans executed; FLKE-01..05 all Complete
+Status: 31-05 executed in full on the 2026-12-11 approval — one fast-forward push 886bb35..9c74e55, one native-verify dispatch -> run 48589215323 attempt=1 conclusion=success, all 12 jobs green incl. all six Dart-test legs, no rerun; ledger evidence/ci/ci-runs.txt committed (1d3c017 + 4bca24f) with verbatim macOS flke-probe-1 lines (pre=total=20); branch now pushed (origin == 9c74e55)
+Last activity: 2026-12-11 — 31-05 CI session: approved push + one-shot run + six-leg evidence ledger + requirements flipped to Complete
 
 Progress: [░░░░░░░░░░] 0%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
-- [ ] 31 — FLKE playlist 测试竞态根因加固 ← **当前：5/5 计划已执行（31-05 为 RULING PUSH = hold 的 stop-and-report）；FLKE-02 / FLKE-05 的 CI 与 macOS 腿证据保持未采集，待 verify 阶段与用户的推送裁定**
+- [ ] 31 — FLKE playlist 测试竞态根因加固 ← **当前：5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收**
 - [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除（规划时需要 `--research-phase`）
 - [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）
 - [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
@@ -187,7 +187,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 31 P02 | 24 min | 2 tasks | 1 files |
 | Phase 31 P03 | 26 min | 2 tasks | 4 files |
 | Phase 31 P04 | 5d wall / 4 sessions | 2 tasks | 1 files |
-| Phase 31 P05 | 5 min | 0 tasks | 4 files |
+| Phase 31 P05 | 2 sessions: hold stop 5 min (12-10) + approved CI session ~25 min active + CI wait (12-11) | 2 tasks | 5 files (ledger ci-runs.txt + SUMMARY + STATE/ROADMAP/REQUIREMENTS) |
 
 ## Accumulated Context
 
@@ -393,6 +393,7 @@ Recent decisions affecting current work:
 - [Phase 31]: 31-04 executed RULING D6 whole-file + D5 in-file: the FLKE-05 local loop ran exactly once on test/playlist_test.dart (attempt=1 @ 95472fe, 100 rows all exit=0, 945 s) and self-guarded the ledger; evidence/local-100/logs/ stays intentionally untracked with no ignore-rule change
 - [Phase 31]: 31-05 executed as its designed stop-and-report: Task 1's precondition requires RULING PUSH = approved @<40-hex sha>; the recorded ruling is hold (31-DECISIONS.md line 100, user 2026-12-10), so no push, no gh workflow run, no network, and evidence/ci/ci-runs.txt was deliberately not created - a ledger would fabricate the phase's only CI credential for a run that never happened
 - [Phase 31]: 31-05 keeps FLKE-02 and FLKE-05 Pending in REQUIREMENTS.md (FLKE-02 macOS-leg evidence missing; FLKE-05 CI half uncollected while the local half stands via the committed 100-run ledger f4b8f44); requirements mark-complete was not run; the CI leg re-opens only at a re-walked push gate - the re-walk is mandatory if any commit touching something outside .planning/ lands past f4b8f44
+- [Phase 31]: 31-05 executed in full on the 2026-12-11 approval (RULING PUSH: approved @f4b8f44, user; committed 9c74e55): gate re-walk asserts green, one fast-forward push 886bb35..9c74e55, one gh workflow run native-verify.yml dispatch -> run 48589215323 attempt=1 conclusion=success, all 12 jobs success incl. all six Dart-test legs; evidence/ci/ci-runs.txt ledger (1d3c017 + 4bca24f) carries verbatim macOS flke-probe-1 rows with pre=total=20, all six legs' probe/natural/latency lines, and verify=/remote= reconciliation; FLKE-02 + FLKE-05 marked Complete via requirements tooling; hosted data answers A2/A3/A4 (worst margin macos-15-intel: enqueue max 18080us vs occupier min 38155us)
 
 ### CI Deferral
 
@@ -463,8 +464,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T15:17:31.707Z
-Stopped at: Completed 31-05-PLAN.md (executed as stop-and-report: RULING PUSH = hold, 2026-12-10 - no push, no gh workflow run, no evidence/ci ledger created; FLKE-05 local half stands via the committed 100-run ledger f4b8f44, CI half + FLKE-02 macOS-leg evidence stay uncollected) - the phase's remaining outward action (push + single native-verify dispatch + CI/macOS evidence) is deferred to the user's later push decision after the full GSD pipeline incl. runnability and security checks
+Last session: 2026-12-10T16:36:14.278Z
+Stopped at: Completed 31-05-PLAN.md in full (2026-12-11 approved session): RULING PUSH = approved @f4b8f44 (user, committed 9c74e55) -> one fast-forward push 886bb35..9c74e55, one native-verify dispatch -> run 48589215323 attempt=1 conclusion=success all 12 jobs green incl. six Dart legs, no rerun; ledger evidence/ci/ci-runs.txt committed 1d3c017 + 4bca24f with verbatim macOS flke-probe-1 lines (pre=total=20) and six-leg excerpts + verify=/remote= reconciliation; FLKE-02 and FLKE-05 flipped to Complete - Phase 31 ready for verify-work
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
@@ -473,6 +474,6 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 
 
 - **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
-- Phase 31 执行中（2026-12-05：31-01、31-02、31-03 已完成；2026-12-05/10：31-04 完成——FLKE-05 本机一半达成：`evidence/local-100/runs.txt` 提交 `f4b8f44`，attempt=1 @ `95472fe`，100 行全部 exit=0、零非零行，约 15 分 45 秒；全套件在真实 libmpv 上 239 通过、2 个既有跳过。推送闸门答复：**RULING PUSH = hold**（用户 2026-12-10：「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」）——本阶段未推送、未派发任何 workflow；`31-DECISIONS.md` C 节记录了清单、本地门禁数字与裁定。FLKE-05 的 CI 一半与 FLKE-02 的 macOS 腿证据保持未采集）——下一步：31-05 已于 2026-12-10 按 stop-and-report 执行（不推送、不派发、`evidence/ci/` 台账未创建，见 31-05-SUMMARY.md）；本阶段的对外动作（推送 + 一次 native-verify 派发 + CI/macOS 腿取证）待 GSD 流水线全部完成（含 verify 阶段的可运行性与安全检查）后由用户重新考虑推送再执行（其闸门要求届时重走，若尖端已越过 `f4b8f44` 出现 `.planning/` 之外的提交）
+- Phase 31 执行中（2026-12-05：31-01、31-02、31-03 已完成；2026-12-05/10：31-04 完成——FLKE-05 本机一半达成：`evidence/local-100/runs.txt` 提交 `f4b8f44`，attempt=1 @ `95472fe`，100 行全部 exit=0、零非零行，约 15 分 45 秒；全套件在真实 libmpv 上 239 通过、2 个既有跳过。推送闸门答复：**RULING PUSH = hold**（用户 2026-12-10：「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」）——本阶段未推送、未派发任何 workflow；`31-DECISIONS.md` C 节记录了清单、本地门禁数字与裁定。FLKE-05 的 CI 一半与 FLKE-02 的 macOS 腿证据保持未采集）——下一步：2026-12-11 用户批准 `approved @f4b8f44`（提交 `9c74e55`）后 31-05 已完整执行：前置断言复检全绿 → 快进推送 `886bb35..9c74e55` 一次 → 派发 `native-verify.yml` 一次 → run 48589215323 attempt=1、conclusion=success、12 个 job 全部 success（六个 Dart 测试腿全绿、无 rerun）→ 台账 `evidence/ci/ci-runs.txt`（提交 `1d3c017` + `4bca24f`）逐字入账两条 macOS 腿的 `flke-probe-1`（`"pre":20,"total":20`）与六条腿全部 FLKE-PROBE 摘录及 `verify=` / `remote=` 对账；FLKE-01..05 全部 Complete，分支已推送（origin == `9c74e55`），Phase 31 待 verify-work 验收
 - Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始
