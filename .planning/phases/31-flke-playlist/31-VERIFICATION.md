@@ -1,8 +1,8 @@
 ---
 phase: 31-flke-playlist
-verified: 2026-12-10T15:57:20Z
-status: human_needed
-score: 5/7 must-haves verified
+verified: 2026-12-10T16:46:41Z
+status: passed
+score: 7/7 must-haves verified
 covered_files:
   - ".planning/phases/31-flke-playlist/31-01-PLAN.md"
   - ".planning/phases/31-flke-playlist/31-01-SUMMARY.md"
@@ -16,181 +16,202 @@ covered_files:
   - ".planning/phases/31-flke-playlist/31-05-SUMMARY.md"
   - ".planning/phases/31-flke-playlist/31-DECISIONS.md"
   - ".planning/phases/31-flke-playlist/31-FLKE-03-SWEEP.md"
+  - ".planning/phases/31-flke-playlist/evidence/ci/ci-runs.txt"
   - ".planning/phases/31-flke-playlist/evidence/local-100/runs.txt"
   - "packages/mpv_kit/CHANGELOG.md"
   - "packages/mpv_kit/README.md"
   - "packages/mpv_kit/lib/src/player/player.dart"
   - "packages/mpv_kit/test/playlist_test.dart"
-covered_digest: "v4:sha256:3881b2437b691085417cfeab9a49332d0cab872f24f0f50ac22d84603a7f0408"
+covered_digest: "v4:sha256:4de92be359f1719eb6aa8ddababb8850baa292b95f8bf82713b6d25f69e9d73b"
 behavior_unverified: 0
 overrides_applied: 0
-human_verification:
-  - test: "推送闸门重走 + 单次 native-verify 派发（FLKE-05 六目标 CI 半 / FLKE-02 macOS 腿证据的唯一采集路径）。用户按 31-DECISIONS.md §C 的过期规则重走闸门（当前成立：f4b8f44..HEAD 仅触及 .planning/，非 .planning/ 路径数为 0），批准分支尖端；31-05 按原文执行：快进推送（不 force、不推 tag）、`gh workflow run native-verify.yml --ref feat/mpv-master-upgrade` 只派发一次、只读一次结论。"
-    expected: "run 的 headSha 等于被推送尖端、attempt=1、conclusion=success，六个 Dart 测试 job（linux ×2、macos ×2、windows ×2）全 success；macos-15 与 macos-15-intel 日志各含 `FLKE-PROBE {\"schema\":\"flke-probe-1\"…\"pre\":20,\"total\":20}` 证据行；六腿 FLKE-PROBE 摘录与 verify=/remote= 对账行逐字入账 `.planning/phases/31-flke-playlist/evidence/ci/ci-runs.txt` 并提交。run 不绿则 attempt、各 job 结论与失败步骤原文如实入账，不 rerun，停下交用户裁定。"
-    why_human: "推送是不可撤回的对外动作，唯一许可来自用户在 blocking-human 检查点按尖端 sha 批准（RULING PUSH 现为 hold | date=2026-12-10，31-DECISIONS.md:100）；本验证被明确禁止任何 push、gh workflow run 或网络/CI 动作，hosted 证据在程序上不可采集。"
-  - test: "裁定记录合规性人工复核（judgment 项收尾）：通读 31-FLKE-03-SWEEP.md 与 31-03-SUMMARY 的 deviation 1（活性子句 + 第五用例），确认台账只含标题、URL 与本仓库自己的一行摘要（无第三方 issue 正文/评论复制），以及 MD-01（CHANGELOG 0.1.10 vs pubspec 0.1.9）按 31-REVIEW-DISPOSITION.md 的处置在 Phase 36 发布前解决。"
-    expected: "两份记录经人工通读无第三方正文复制、无令牌形态字符串（机械 grep 已为 0）；MD-01 保持 open (deferred by design) 至 Phase 36 的版本号提交，不在本阶段自行 bump pubspec。"
-    why_human: "「是否构成第三方正文复制」「文档散文是否与实现语义一致」是阅读判断（31-03 coverage D4 的 human_judgment=true 同源）；机械门只能验证结构。"
+re_verification:
+  previous_status: human_needed
+  previous_score: 5/7
+  gaps_closed:
+    - "SC2b：最慢的 macOS CI 腿（native-verify.yml 的 macos-15 / macos-15-intel job）上留有可复核的证据记录"
+    - "SC5b：六目标 CI 一次全绿、无重跑"
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 31: FLKE playlist 测试竞态根因加固 — 验证报告
 
 **Phase Goal:** 发布 CI 的「全绿」不再依赖重跑：`packages/mpv_kit/test/playlist_test.dart`「coalesced property events」用例（约 579–611 行）的竞态根因在真实 libmpv 上被动态复现并消除——用例对 mpv 的两种真实调度次序都成立，「dispatch queue is FIFO」的隐式假设被源码引用取代，并有 mpv 上游社区反馈的对照记录；`Player.removeById` 是否做产品加固有明确裁定。
-**Verified:** 2026-12-10T15:57:20Z（HEAD `f2241b3`，分支 `feat/mpv-master-upgrade`，领先 `origin/feat/mpv-master-upgrade` 28 个提交，均未推送）
-**Status:** human_needed
-**Re-verification:** No — initial verification
+**Verified:** 2026-12-10T16:46:41Z（HEAD `f40f526`，分支 `feat/mpv-master-upgrade`；`origin/feat/mpv-master-upgrade` = `9c74e55`，本地 tip 为其后的 3 个仅 `.planning/` 文档提交 `1d3c017`/`4bca24f`/`f40f526`）
+**Status:** passed
+**Re-verification:** Yes — after gap closure（2026-12-11 批准推送会话落地后复验；初验 2026-12-10T15:57:20Z 为 human_needed 5/7）
+
+## 复验记要（2026-12-11，本次新增）
+
+初验（2026-12-10）时 FLKE-02 的 macOS 腿证据与 FLKE-05 的六目标 CI 半被用户裁定 `RULING PUSH: hold | date=2026-12-10`（`31-DECISIONS.md:100`）阻塞，路由为两项人工验证。本次复验逐项核实解锁链条：
+
+1. **用户批准已入档：** `RULING PUSH: approved @f4b8f44242962205e99545634e41915717e4d4f6 | date=2026-12-11`（`31-DECISIONS.md:106`），随 `9c74e55`（2026-12-11 00:08:33 +0800，仅改 `31-DECISIONS.md` +6 行）入库；用户答复原文「批准推送」与 sha 回显选择记录在案（`:103-107`）；hold 行保留于 `:100`。
+2. **推送恰好一次（本地凭据）：** reflog `refs/remotes/origin/feat/mpv-master-upgrade@{0}: update by push`（2026-12-11 00:09:38 +0800）`886bb35 → 9c74e55`——快进（`git log 886bb35..9c74e55` 正常列出 30 个提交，`9c74e55` 是 `886bb35` 后代）、无 force、无 tag（推送为分支 refspec，仅该分支 ref 更新）；本次会话只有这一条 `update by push` 记录。闸门过期条件在执行时成立并经本次复核：`f4b8f44..9c74e55` 非 `.planning/` 路径数 = 0（批准 sha 是被 run 尖端的祖先，`git merge-base --is-ancestor` exit 0）。推送跨度 `886bb35..9c74e55` 的全部非 `.planning/` 路径恰为 4 个产品文件（`packages/mpv_kit/` 下的 CHANGELOG.md、README.md、lib/src/player/player.dart、test/playlist_test.dart）——即用户在闸门审阅过的本阶段产品工作。
+3. **单次派发与结论：** run 48589215323 —— 本次复验只读重读 `gh run view`：`{"attempt":1,"conclusion":"success","createdAt":"2026-12-10T16:09:45Z","headSha":"9c74e5552a0cccbf7676f62da5bb901d1093a59b","displayTitle":"native-verify","status":"completed"}`；逐 job 结论 12/12 `success`（六条 Dart 测试腿 linux ×2 / macos ×2 / windows ×2 全绿，另含 sanitizers、patch-drift、hwdec-samples、flutter-video-coverage 与两个 integration-test）。台账只记录这一个 run；attempt=1（GitHub 权威字段）证明该 run 未被 rerun；无任何第二次派发/run 的记录存在。
+4. **台账已提交并经本验证器重跑全部门：** `.planning/phases/31-flke-playlist/evidence/ci/ci-runs.txt`（33 行：1 头行 + 12 job 行 + 18 条 FLKE-PROBE 逐字证据行 + verify=/remote= 对账行）由 `1d3c017` + `4bca24f` 两个提交只增不改入库；31-05-PLAN 的三道 `<automated>` 门由本验证器逐字重跑，全部 exit 0（K=20 取自 RULING D2；approved= 与裁定 sha 相等；被 run sha 是其后代且两者 `.planning/` 之外零差异）。原始 CI 日志（gitignored `.planning/tmp/p31-ci.log`，3.5 MB）中的 18 条 FLKE-PROBE 行与台账逐值一致（如 macos-15-intel `38155/106422`、六腿 latency 采样数组逐数相同）。A2/A3/A4 由真实 hosted 数据回答：最差 occupier 余量在 macos-15-intel（enqueueReadUs max 18080 µs vs occupierTotalUs min 38155 µs，≈2.1×），六腿全部 >2×；`demuxer-lavf-list` 在六腿 verify 构建上全部可用（探针均产出数据）。
+5. **REQUIREMENTS 已如实翻转：** FLKE-02、FLKE-05 勾选 + 追溯表 Complete（`REQUIREMENTS.md:95,99,209,212`），五个 FLKE 全部 Complete。
+6. **产品面零变化：** 提交产品 diff 相对 `67a4b48` 仍恰为 4 个文件且全部在 `packages/mpv_kit/` 下；`f2241b3`（初验点）→ HEAD 非 `.planning/` 路径 diff = 0——初验的全部结论对当前产品树逐字节有效。
+
+**口径更正（ℹ️ Info，不影响判定）：** `31-05-SUMMARY.md` 叙述（frontmatter D4 与正文）称台账含「16 条 FLKE-PROBE 证据行」；实际台账为 18 条（六腿 × 三种 schema 各 1：flke-probe-1 ×6、flke-natural-1 ×6、flke-latency-1 ×6；33 = 1+12+18+verify+remote）。行数算术在提交结构内自洽（Task 1 = 19 行 = 1+12+6 条 macOS 行；Task 2 = +14 行 = 12 条其餘腿行 + verify + remote），计划门要求的是 ≥6 腿有摘录、≥2 条 natural 行、两 macOS 腿 pre=total=轮数——实际文件全部超额满足；「16」仅为 SUMMARY 散文的计数笔误，台账本身正确。
 
 ## Goal Achievement
 
 ### Observable Truths
 
-路线图 5 条 Success Criteria 作为契约；SC2 与 SC5 各含「本机一半 + CI 一半」，拆为 7 条逐项判定。
+路线图 5 条 Success Criteria 作为契约；SC2 与 SC5 各含「本机一半 + CI 一半」，拆为 7 条逐项判定。本次复验：#3 与 #7 由真实 hosted 凭据转正；#1/#2/#4/#5/#6 快速回归通过（产品与证据文件自初验逐字节未变）。
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | SC1：「coalesced property events」用例在读播放列表前建立显式顺序前提，对「同步读先于突发写入被服务」与「突发写入先被服务」两种调度次序都成立；「dispatch queue is FIFO」注释已删除，改为引用 mpv 真实调度次序 | ✓ VERIFIED | `grep -c "dispatch queue is FIFO" packages/mpv_kit/test/playlist_test.dart` = 0（基线 1）；`misc/dispatch.c:283-286` ×4、`client.h:127-129` ×2 在场；T1-sync（:621）三条同步命令 + 两条带 `reason:` 的前提断言（缓存 hasLength(1)、实时列表 [b, d, a, c]）；reply barrier（:775）覆盖另一真实次序——两用例在本次全套件运行中均通过 |
-| 2 | SC2a：调度探针（不含 sleep / retry / 重跑直到绿）在真实 libmpv 上可重复构造「同步读先于突发写入被服务」的交错 | ✓ VERIFIED | P1（`playlist_test.dart:679`）本次运行实测通过：`FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},…}`——20 轮强制交错全部命中前突发快照；硬断言只落在第一次同步读（hasLength(1) + id 相符，带 reason），`.then` 计数 = 0；用量门 `delayed(=5`、`retry:=0`、`Timer(=0`、`_pollUntil(=12` 全部保持基线；显式超时恰好 2 处（P1 与直方图，仅挂起封顶） |
-| 3 | SC2b：最慢的 macOS CI 腿（`native-verify.yml` 的 macos-15 / macos-15-intel job）上留有可复核的证据记录 | ? UNCERTAIN（用户闸门阻塞） | `.planning/phases/31-flke-playlist/evidence/ci/` 不存在——`RULING PUSH: hold \| date=2026-12-10`（`31-DECISIONS.md:100`）的直接后果；31-05 执行其设计的 stop-and-report 分支，拒绝伪造台账。测试与 workflow 结构均核实到位（六腿无 retry），采集只能待用户批准推送后按 31-05 原文执行。这不是实现缺陷，是不可自动完成的用户闸门项——见 Human Verification |
-| 4 | SC3：mpv 上游定向检索完成并记录检索日期；每条结论与源码证据一致或逐条解释差异 | ✓ VERIFIED | `31-FLKE-03-SWEEP.md` 六节齐全（sec1–6 各 1）、CLAIMED ×8 / VERIFIED ×14、`- incremental-check: done date=2026-12-05`、检索日期 2026-12-04 在案；13 条上游逐条带 URL 与「一致 / 解释差异 / 无关」对照；三处源码锚点在 vendored 树上本次逐行复核成立：`misc/dispatch.c:283-286`（lock_requests 先于 queue head）、`client.h:127-129`（reordered in arbitrarily）、`player/client.c:1093`（mp_dispatch_enqueue） |
-| 5 | SC4：`Player.removeById` 的产品加固有明确裁定并如实执行 | ✓ VERIFIED | `RULING D3: H2 retry-ordered=yes \| date=2026-12-05`（`31-DECISIONS.md:68`）；实现实质完整（`player.dart:1081-1167`）：同步首读保留（dispose 仍抛 StateError）、`await _readOrderedPlaylistSnapshot()` 有序解析、复核与入队同一同步段、每个 await 后带 `\|\| _disposed \|\| mpv.isDisposed` 活性子句、有界重试读同为有序（retry-ordered=yes）；本次运行 FLKE-04 五用例全过（含 occupier 强制用例：removed=true、实时列表 [b, d, c]、无 collateral）；`api_freeze_test.dart` 相对 67a4b48 字节不变（`git diff --quiet` exit 0）、无新增 `@visibleForTesting`；`Future<bool> removeById(int id)` 签名不变 |
-| 6 | SC5a：该用例本机连续重复 ≥ 100 次零失败 | ✓ VERIFIED | 提交台账 `.planning/phases/31-flke-playlist/evidence/local-100/runs.txt`（提交 `f4b8f44`）：1 头行（`attempt=1 sha=95472fe… utc=2026-12-05T11:05:58Z os=windows file=test/playlist_test.dart`，sha 为 HEAD 祖先）+ 100 行 `exit=0`、非零退出行 0；`logs/` 恰好 100 份（有意未跟踪，`git ls-files` = 0），抽查首/中/末 3 份均以 `+33: All tests passed!` 结束且含 `flke-probe-1 pre==total==20`；本次全套件独立复跑亦全绿 |
-| 7 | SC5b：六目标 CI 一次全绿、无重跑 | ? UNCERTAIN（用户闸门阻塞） | 同 #3：无任何 hosted run 存在（也不得存在——伪造即违约）；`.github/workflows/native-verify.yml` 六条腿跑完整 `packages/mpv_kit` 测试且无 retry 的结构已核实（31-VALIDATION.md 2026-12-10 审计注记），采集被 `RULING PUSH: hold` 阻塞，待用户批准后由 31-05 单次派发取证。REQUIREMENTS.md 如实保持 FLKE-05 Pending（本机半已达成并注记提交号） |
+| 1 | SC1：「coalesced property events」用例在读播放列表前建立显式顺序前提，对「同步读先于突发写入被服务」与「突发写入先被服务」两种调度次序都成立；「dispatch queue is FIFO」注释已删除，改为引用 mpv 真实调度次序 | ✓ VERIFIED | 回归：`grep -c "dispatch queue is FIFO" packages/mpv_kit/test/playlist_test.dart` = 0；`misc/dispatch.c` / `client.h` 引用在场；`f2241b3..HEAD` 非 `.planning/` diff = 0（初验结论逐字节有效）；hosted 六腿全套件绿（含 T1-sync / reply barrier 两用例） |
+| 2 | SC2a：调度探针（不含 sleep / retry / 重跑直到绿）在真实 libmpv 上可重复构造「同步读先于突发写入被服务」的交错 | ✓ VERIFIED | 本机：初验真实 libmpv 运行 `flke-probe-1 forced pre=20 total=20`；hosted 补强：run 48589215323 六条腿的 `flke-probe-1` 全部 `"pre":20,"total":20`（RULING D2 rounds=20，台账逐字行）——探针不变量在 6 个平台上被真实执行并命中 |
+| 3 | SC2b：最慢的 macOS CI 腿（`native-verify.yml` 的 macos-15 / macos-15-intel job）上留有可复核的证据记录 | ✓ VERIFIED（本次转正，原 ? UNCERTAIN） | 台账 `job=macos (macos-15)` / `job=macos (macos-15-intel)` 名下各 1 条 `flke-probe-1` 逐字行含 `"pre":20,"total":20`（门重跑 exit 0）；数值（enqueueReadUs 138–2695 / 723–18080 µs vs occupierTotalUs 13405–26268 / 38155–106422 µs）与原始 CI 日志逐值一致；提交 `1d3c017`+`4bca24f`；live `gh run view` 与头行 sha/attempt/conclusion 相等 |
+| 4 | SC3：mpv 上游定向检索完成并记录检索日期；每条结论与源码证据一致或逐条解释差异 | ✓ VERIFIED | `31-FLKE-03-SWEEP.md` 六节齐全；本次复验全文通读（见人工项 #2 处置）：18 条社区陈述全部 CLAIMED+URL 一行摘要、结论列 VERIFIED+`path:line`、`- incremental-check: done date=2026-12-05` 在案（§1.2）；内容边界声明（第 17 行）与文件实际结构一致；三处源码锚点经安全审计 T-31-01 复核成立；文件自 2026-12-05 未变 |
+| 5 | SC4：`Player.removeById` 的产品加固有明确裁定并如实执行 | ✓ VERIFIED | `RULING D3: H2 retry-ordered=yes | date=2026-12-05`（`31-DECISIONS.md:68`）在档；回归：`_readOrderedPlaylistSnapshot` ×3 在场、`api_freeze_test.dart` 相对 67a4b48 不变、`Future<bool> removeById(int id)` 签名不变；hosted 六腿中 FLKE-04 五用例（含 T4）全绿 |
+| 6 | SC5a：该用例本机连续重复 ≥ 100 次零失败 | ✓ VERIFIED | 台账 `.planning/phases/31-flke-playlist/evidence/local-100/runs.txt`（提交 `f4b8f44`）：1 头行 + 100 × `exit=0` + 0 非零行；`f4b8f44..HEAD` 触及该文件的提交数 = 0（未改动）；初验的 logs/ 抽查与本次独立复跑结论继续有效 |
+| 7 | SC5b：六目标 CI 一次全绿、无重跑 | ✓ VERIFIED（本次转正，原 ? UNCERTAIN） | run 48589215323（只读重读）：attempt=1、conclusion=success、headSha = `9c74e55…` = 被推送尖端；12/12 job success（六 Dart 腿全绿）；推送恰一次（reflog `886bb35→9c74e55` 一条记录）；台账 verify=/remote= 只读对账行与 live 重读相等；无 rerun / 二次派发的任何记录 |
 
-**Score:** 5/7 truths verified（2 项为用户闸门阻塞的 UNCERTAIN，见 Human Verification；0 项 PRESENT_BEHAVIOR_UNVERIFIED——全部行为依赖型 truth 均有本次真实 libmpv 运行的行为学证据）
-
-**分类说明（审计用）：** #3 与 #7 的支持工件 `evidence/ci/ci-runs.txt` 按 31-05-PLAN frontmatter 属于 must_haves.artifacts，verify.artifacts 判定 MISSING（见下表）。未据此触发 gaps_found 的理由：该工件的不存在是用户在 blocking-human 检查点作出的 `RULING PUSH: hold` 裁定（2026-12-10，原文入档）的直接、被记录的后果；31-05 执行的是其自身定义的 stop-and-report 分支，且明确拒绝以伪造台账代替真实 run。缺口无法由任何新计划闭合——只能由用户的推送决定解锁——这正是 Escalation Gate 路由到人工判定的定义场景，而非实现失败。它未被静默吸收为 passed：以 human_verification 项驱动 `human_needed`。
+**Score:** 7/7 truths verified（0 项 UNCERTAIN；0 项 PRESENT_BEHAVIOR_UNVERIFIED——全部行为依赖型 truth 均有真实 libmpv 运行的行为学证据：本机（初验）+ hosted 六腿（本次，被推送树与当前产品树在产品路径上逐字节相同））
 
 ### Required Artifacts
 
-verify.artifacts 对 5 个 PLAN 逐个运行（exit code 按判定：01–04 全过；05 负判定）。
+verify.artifacts 对 5 个 PLAN 逐个运行（本次复验全部正判定：10/10）。
 
 | Artifact | Expected | Status | Details |
 | -------- | -------- | ------ | ------- |
-| `.planning/phases/31-flke-playlist/31-FLKE-03-SWEEP.md` | FLKE-03 台账 | ✓ VERIFIED | exists + contains CLAIMED（8）；六节齐全、增量核对标记在案（PLAN 01 门 exit 0） |
-| `.planning/phases/31-flke-playlist/31-DECISIONS.md` | 阶段裁定记录 | ✓ VERIFIED | exists + contains RULING（10 条带日期：D1/D2/D4/D5/D6/S1/S2/D3/CHANGELOG/PUSH=hold）；A/B/C 三节齐全（PLAN 01/03/04 门 exit 0） |
-| `packages/mpv_kit/test/playlist_test.dart` | 改写用例 + FLKE-02/04 group + 证据行 | ✓ VERIFIED | exists + contains FLKE-PROBE（3）；33 个用例，无 skip 机制，全部静态门保持（PLAN 02 门 exit 0） |
-| `packages/mpv_kit/lib/src/player/player.dart` | H2 有序快照读 + dartdoc | ✓ VERIFIED | `_readOrderedPlaylistSnapshot` ×3、`misc/dispatch.c` ×5、`un-awaited` ×1、`dispatch hop` 0（PLAN 03 门 exit 0） |
-| `packages/mpv_kit/README.md` | removeById 契约说明 | ✓ VERIFIED | `un-awaited` ×2、`misc/dispatch.c` ×1、`dispatch hop` 0 |
-| `packages/mpv_kit/CHANGELOG.md` | `## 0.1.10` 节 | ✓ VERIFIED | 首行 `## 0.1.10`（位于 0.1.9 之上）；相对 67a4b48 diff 删除行 = 0（只增不删） |
-| `.planning/phases/31-flke-playlist/evidence/local-100/runs.txt` | 100 次退出码台账 | ✓ VERIFIED | 1 头行 + 100 × `exit=0` + 0 非零行（PLAN 04 门 exit 0）；logs/ 未入索引、.gitignore 相对 67a4b48 无 diff |
-| `.planning/phases/31-flke-playlist/evidence/ci/ci-runs.txt` | native-verify 单次 run 台账 | ✗ MISSING（hold 分支设计性不创建 — 用户闸门项） | PLAN 05 门如设计返回负判定：run 从未发生，创建台账即伪造唯一 CI 凭据；采集路径见 Human Verification #1 |
+| `.planning/phases/31-flke-playlist/31-FLKE-03-SWEEP.md` | FLKE-03 台账 | ✓ VERIFIED | PLAN 01 门 exit 0（exists + contains CLAIMED）；复验通读确认结构 |
+| `.planning/phases/31-flke-playlist/31-DECISIONS.md` | 阶段裁定记录 | ✓ VERIFIED | PLAN 01/03/04 门 exit 0；RULING 11 条（PUSH 现含 hold + approved 两行，均带日期） |
+| `packages/mpv_kit/test/playlist_test.dart` | 改写用例 + FLKE-02/04 group + 证据行 | ✓ VERIFIED | PLAN 02 门 exit 0（exists + contains FLKE-PROBE ×3）；33 用例、0 skip、静态门保持 |
+| `packages/mpv_kit/lib/src/player/player.dart` | H2 有序快照读 + dartdoc | ✓ VERIFIED | PLAN 03 门 exit 0（`_readOrderedPlaylistSnapshot` ×3 等全部模式在场） |
+| `packages/mpv_kit/README.md` | removeById 契约说明 | ✓ VERIFIED | PLAN 03 门 exit 0 |
+| `packages/mpv_kit/CHANGELOG.md` | `## 0.1.10` 节 | ✓ VERIFIED | PLAN 03 门 exit 0；相对 67a4b48 只增不删 |
+| `.planning/phases/31-flke-playlist/evidence/local-100/runs.txt` | 100 次退出码台账 | ✓ VERIFIED | PLAN 04 门 exit 0；`f4b8f44..HEAD` 零改动 |
+| `.planning/phases/31-flke-playlist/evidence/ci/ci-runs.txt` | native-verify 单次 run 台账 | ✓ VERIFIED（本次转正，原 ✗ MISSING） | PLAN 05 门 exit 0；exists + contains FLKE-PROBE（18 行）；33 行结构 = 1 头行 + 12 job 行 + 18 证据行 + verify= + remote=；提交 `1d3c017`+`4bca24f`，工作区对该文件零未提交改动 |
 
 ### Key Link Verification
 
-`verify.key-links` 的字面路径 grep 对跨文件 API 调用类链接系统性误报（报 "Target not referenced in source"）。按 Step 5 fallback 逐条手工核验真实接线证据：
+`verify.key-links` 的字面路径 grep 对跨文件 API 调用类链接系统性误报（"Target not referenced in source"），与初验一致；按 Step 5 fallback 逐条手工核验真实接线证据。产品/文档文件自初验未变，初验的 8 条手工核验结论继续有效；PLAN 05 的两条新链接本次以确定性凭据核验。
 
 | From | To | Via | Status | Details |
 | ---- | -- | --- | ------ | ------- |
-| `playlist_test.dart` | `lib/src/core/mpv.dart` | `player.mpv.getPropertyAsync('demuxer-lavf-list')`（occupier）、`player.mpv.command([...])`（同步突发） | WIRED | 调用 ×3 / ×4；mpv.dart 提供两 API；P1 本次运行真实执行（pre==total==20 即 occupier 真被服务的直接证据） |
-| `playlist_test.dart` | `lib/src/player/player.dart` | `Player.insertAt` / `Player.add` 发出的 loadfile 形状 | WIRED | 调用 ×25 / ×4；player.dart 定义两方法；突发列表断言 [b, d, a, c] 每轮成立 |
-| `playlist_test.dart` | `native/mpv/misc/dispatch.c` | 用例注释引用 `misc/dispatch.c:283-286` 与 `client.h:127-129` | WIRED | 引用 ×4 / ×2；两处锚点在 vendored 树上本次逐行复核成立 |
-| `player.dart` | `lib/src/core/mpv.dart` | `removeById` 经 `getPropertyAsync('playlist')` 有序读；同步首读 `tryGetProperty` | WIRED | `getPropertyAsync('playlist')` ×1（`_readOrderedPlaylistSnapshot`）、`tryGetProperty` ×16；本次运行 T4 通过 |
-| `playlist_test.dart`（FLKE-04 group） | `player.dart` | T4：occupier + 未 await 突发 + `removeById` | WIRED | group 内 `removeById`/`_livePlaylist`/`Future.wait` ×9；本次运行五用例全过（含 T4 判别性前提：31-03 记录的 RED 输出显示旧实现返回 false） |
-| `README.md` | `player.dart` | removeById 段落镜像 dartdoc 结论 | WIRED | 两段均含 `un-awaited` 与 `misc/dispatch.c:283-286` 引用、残留窗口如实声明、`dispatch hop` 0 |
-| `evidence/local-100/runs.txt` | `playlist_test.dart` | 头行记录被测 sha 与目标文件；行记录退出码 | WIRED | 头行 `sha=95472fe…`（HEAD 祖先）+ `file=test/playlist_test.dart`；100 行退出码与 100 份日志一一对应 |
-| `31-DECISIONS.md` | `.github/workflows/native-verify.yml` | RULING PUSH 是 31-05 推送+派发的唯一许可 | WIRED | `## C` 节 + `RULING PUSH: hold` 在案；gate 过期条件本次复核成立：`f4b8f44..HEAD` 非 `.planning/` 路径数 = 0 |
-| `evidence/ci/ci-runs.txt` | `native-verify.yml` / `31-DECISIONS.md` | run id / sha / attempt 与 approved= 对账 | 未可评估 | 源工件不存在（hold 分支）——随 Human Verification #1 采集时按 31-05 两道 `<automated>` 门判定 |
+| `playlist_test.dart` | `lib/src/core/mpv.dart` | `player.mpv.getPropertyAsync('demuxer-lavf-list')`（occupier）、`player.mpv.command([...])`（同步突发） | WIRED | 初验核验结论有效（调用 ×3 / ×4）；hosted 六腿执行即 P1 真实运行的直接证据 |
+| `playlist_test.dart` | `lib/src/player/player.dart` | `Player.insertAt` / `Player.add` 发出的 loadfile 形状 | WIRED | 初验核验结论有效（调用 ×25 / ×4） |
+| `playlist_test.dart` | `native/mpv/misc/dispatch.c` | 用例注释引用 `misc/dispatch.c:283-286` 与 `client.h:127-129` | WIRED | 初验核验结论有效（锚点逐行复核成立，文件未变） |
+| `player.dart` | `lib/src/core/mpv.dart` | `removeById` 经 `getPropertyAsync('playlist')` 有序读；同步首读 `tryGetProperty` | WIRED | 初验核验结论有效 |
+| `playlist_test.dart`（FLKE-04 group） | `player.dart` | T4：occupier + 未 await 突发 + `removeById` | WIRED | 初验核验结论有效；hosted 六腿 T4 全绿 |
+| `README.md` | `player.dart` | removeById 段落镜像 dartdoc 结论 | WIRED | 初验核验结论有效（文件未变） |
+| `evidence/local-100/runs.txt` | `playlist_test.dart` | 头行记录被测 sha 与目标文件；行记录退出码 | WIRED | 头行 `sha=95472fe…` + `file=test/playlist_test.dart`；文件自 f4b8f44 未变 |
+| `31-DECISIONS.md` | `.github/workflows/native-verify.yml` | RULING PUSH 是 31-05 推送+派发的唯一许可 | WIRED | §C 节齐全；hold→approved 两行在档；批准后执行与 workflow 触发（`workflow_dispatch`，native-verify.yml:11）一致 |
+| `evidence/ci/ci-runs.txt` | `.github/workflows/native-verify.yml` | run id / sha / attempt 取自 gh run view；FLKE-PROBE 行取自六个 Dart 测试 job 日志 | WIRED（本次新增） | 头行 `workflow=native-verify.yml run=48589215323 sha=9c74e55…`；live `gh run view` 同 id 同 sha 同结论、displayTitle=native-verify；workflow 含 `workflow_dispatch` 触发与六腿结构；18 条证据行与原始日志逐值一致 |
+| `31-DECISIONS.md` | `evidence/ci/ci-runs.txt` | 台账头行 approved= 等于 RULING PUSH 批准 sha；被 run sha 是其后代且 `.planning/` 之外零差异 | WIRED（本次新增） | 31-05 PLAN Task 1 第 2 道 `<automated>` 门由本验证器逐字重跑 exit 0（A=`f4b8f44…`，S=`9c74e55…`，`git merge-base --is-ancestor` + `git diff --quiet -- . ':(exclude).planning/**'` 均 0） |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 | -------- | ------------- | ------ | ------------------ | ------ |
-| `playlist_test.dart` 证据行 | `enqueueReadUs` / `occupierTotalUs` / `forced.pre` | 真实 libmpv 上的 `Stopwatch` 采样与每轮计数（打印于 finally） | 是——本次运行数值（min 878 / max 3224 µs 等）与历史 100 份日志均不同且合理 | ✓ FLOWING |
-| `runs.txt` | `exit=` 逐行退出码 | 真实 `dart test` 进程退出码（只追加） | 是——100 行时间戳单调递增（11:06:07Z→11:21:43Z），logs/ 一一对应 | ✓ FLOWING |
-| dartdoc / README / CHANGELOG 的次序声明 | `misc/dispatch.c` / `client.h` 锚点 | vendored 源码（本次逐行复核） | 是 | ✓ FLOWING |
-| （静态值如 `_occupierReads = 200`） | 探针常量 | RULING D2 裁定值，上限 500（事件环 1000 槽，`player/client.c:284`） | 是（声明常量，非渲染数据） | ✓ FLOWING |
+| `ci-runs.txt` 证据行 | `enqueueReadUs` / `occupierTotalUs` / `forced.pre` | hosted run 48589215323 六腿 `dart test` 的 `Stopwatch` 采样（打印于 finally） | 是——与原始 CI 日志（gh run view --log 下载件）逐值一致，六腿数值互不相同且与平台性能画像相符 | ✓ FLOWING |
+| `ci-runs.txt` 头行 / 对账行 | run id / headSha / attempt / conclusion | GitHub API（gh run view / ls-remote 只读） | 是——本次复验 live 重读相等 | ✓ FLOWING |
+| `playlist_test.dart` 证据行 | 同上（本机） | 真实 libmpv 采样 | 是——初验运行数值（min 878 / max 3224 µs 等）与历史日志不同且合理 | ✓ FLOWING |
+| `runs.txt` | `exit=` 逐行退出码 | 真实 `dart test` 进程退出码（只追加） | 是——初验已复核时间戳单调、logs 一一对应；文件未变 | ✓ FLOWING |
+| dartdoc / README / CHANGELOG 的次序声明 | `misc/dispatch.c` / `client.h` 锚点 | vendored 源码（初验逐行复核；T-31-01 再复核） | 是 | ✓ FLOWING |
+| （静态值如 `_occupierReads = 200`） | 探针常量 | RULING D2 裁定值，上限 500 | 是（声明常量，非渲染数据） | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
-本次验证独立运行（真实 libmpv pinned bundle v0.1.9 / mpv v0.42.0，HEAD `f2241b3`；全套件命令只跑这一次，结果存 `.planning/tmp/p31-verify-full.log`）：
+本次复验不重跑本机全套件（产品树自初验逐字节未变，行为学证据由 hosted run 以更强的 6 平台覆盖补足）；以下为复验会话实际执行的检查（全部只读）：
 
 | Behavior | Command | Result | Status |
 | -------- | ------- | ------ | ------ |
-| 静态检查零问题 | `cd packages/mpv_kit && dart analyze --fatal-infos` | `No issues found!` | ✓ PASS |
-| 全套件全绿 | `dart test`（带 `MPV_KIT_LIBMPV_PATH` / `PATH` 前缀） | exit 0；`00:12 +239 ~2: All tests passed!`（239 通过，2 个既有跳过属 format_matrix / stream_bridge，非本阶段文件） | ✓ PASS |
-| P1 探针强制次序（行为依赖型不变量） | 同上运行内 | `FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},…,"os":"windows"}` | ✓ PASS |
-| 直方图（只记录） | 同上运行内 | `flke-natural-1` k=100，计数 12+43+4+41=100 | ✓ PASS |
-| 有序快照延迟（A5，只记录） | 同上运行内 | `flke-latency-1` medianUs 994.0 / maxUs 1171 | ✓ PASS |
-| T1-sync / reply barrier / FLKE-04 五用例 / api_freeze | 同上运行内 | 全部通过（239 计数内） | ✓ PASS |
-| 100 次台账复核 | `grep -c` 头行/成功行/非零行 + logs 抽查 | 1+100+0；3 份抽查日志均 `+33: All tests passed!` 且含 probe 行 | ✓ PASS（100 次循环本身按约束不重跑——台账即凭据） |
+| 31-05 Task 1 台账结构门 | 31-05-PLAN 第一道 `<automated>` 逐字重跑 | exit 0（K=20；头行 attempt=1 success；≥6 Dart 腿 success 行；两 macOS 腿 `"pre":20,"total":20` 各 ≥1；0 令牌形态字符串） | ✓ PASS |
+| 31-05 批准-台账对账门 | 31-05-PLAN 第二道 `<automated>` 逐字重跑 | exit 0（approved= = 裁定 sha；run sha 为其后代；`.planning/` 之外零差异） | ✓ PASS |
+| 31-05 Task 2 六腿附录门 | 31-05-PLAN 第三道 `<automated>` 逐字重跑 | exit 0（6 腿有 FLKE-PROBE 摘录；≥2 条 natural 行——实际 6 条；verify=/remote= 行良构；0 令牌） | ✓ PASS |
+| hosted run 结论与台账一致性 | `gh run view 48589215323 --json attempt,conclusion,headSha,status` + `--json jobs --jq …`（只读） | `attempt:1, conclusion:success, headSha:9c74e55…, completed`；12/12 job success——与台账头行与 12 条 job 行完全一致 | ✓ PASS |
+| 推送恰一次、快进、无 tag | `git reflog show origin/feat/mpv-master-upgrade` + `git log 886bb35..9c74e55` | 恰 1 条 `update by push`（2026-12-11 00:09:38 +0800，`886bb35→9c74e55`）；30 个提交线性、被 run sha 为推送尖端后代 | ✓ PASS |
+| 台账逐字性 | `command grep -a FLKE-PROBE .planning/tmp/p31-ci.log`（gitignored 原始日志，本地文件）比对台账 | 18 = 18 条，数值逐值一致（如 macos-15-intel `38155/106422`、六腿 latency 数组） | ✓ PASS |
+| 产品面回归 | `git diff --name-only 67a4b48 HEAD -- . ':(exclude).planning/**'`；`git diff --name-only f2241b3 HEAD -- . ':(exclude).planning/**'` | 恰 4 文件（全在 packages/mpv_kit/ 下）；0 文件（初验后产品路径零变化）；工作区被改文件全部为 `.claude`/`.mimosa` 会话状态，0 个受跟踪产品文件 | ✓ PASS |
+| 静态门回归 | `grep`：FIFO=0、FLKE-PROBE ×3、`_readOrderedPlaylistSnapshot` ×3、skip=0、债务标记=0（4 产品文件） | 全部与初验一致 | ✓ PASS |
+| 初验已核行为（引用初验记录） | `dart analyze --fatal-infos` / `dart test` @ f2241b3（`00:12 +239 ~2: All tests passed!`，P1 20/20、直方图、延迟、T1/T4、api_freeze） | 初验真实运行存档；现由 hosted 六腿在 `9c74e55`（同一产品树）上复证全绿 | ✓ PASS（引用 + hosted 复证） |
 
 ### Probe Execution
 
-未发现 `scripts/*/tests/probe-*.sh` 约定路径，5 个 PLAN 亦未声明任何 probe 脚本；本阶段的「探针」即 `playlist_test.dart` 内的 P1 / 直方图 / 延迟用例，其执行结果已由上节行为学抽检覆盖（验证器亲自运行并摘录输出，不依赖任何 SUMMARY 叙述）。
+未发现 `scripts/*/tests/probe-*.sh` 约定路径，5 个 PLAN 亦未声明任何 probe 脚本；本阶段的「探针」即 `playlist_test.dart` 内的 P1 / 直方图 / 延迟用例——其 hosted 执行结果已逐字入账 `ci-runs.txt` 并与原始日志比对一致（见上节）。
 
 ### Test Quality Audit
 
 | Test File | Linked Req | Active | Skipped | Circular | Assertion Level | Verdict |
 |-----------|-----------|--------|---------|----------|-----------------|---------|
-| `packages/mpv_kit/test/playlist_test.dart` | FLKE-01/02/04 | 33 | 0（`skip:`=0、`markTestSkipped(`=0） | 否（WAV fixture 是输入，非期望值） | Behavioral（前提断言 + 带 reason 的硬断言 + 无 collateral id 检查） | 有效 |
+| `packages/mpv_kit/test/playlist_test.dart` | FLKE-01/02/04 | 33 | 0（`skip:`=0、`markTestSkipped(`=0） | 否（WAV fixture 是输入，非期望值） | Behavioral（前提断言 + 带 reason 的硬断言 + 无 collateral id 检查） | 有效（初验判定维持；hosted 六腿执行） |
 | `packages/mpv_kit/test/api_freeze_test.dart` | FLKE-04 公共面守卫 | 1 | 0 | 否 | 值级（反射冻结基线）且文件字节不变 | 有效 |
 
-**Disabled tests on requirements:** 0 → 无 BLOCKER。全套件的 2 个 skip 为既有（本阶段未触碰的文件）。
-**Circular patterns detected:** 0。
-**Insufficient assertions:** 0——每个新增用例断言自身前提（T1-sync 断言缓存长度 1；listener-dispose 用例断言 `player.mpv.isDisposed`），失败模式写入 `reason:`。
+**Disabled tests on requirements:** 0 → 无 BLOCKER。**Circular patterns detected:** 0。**Insufficient assertions:** 0。
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
 | ----------- | ---------- | ----------- | ------ | -------- |
 | FLKE-01 | 31-02 | 用例读播放列表前显式顺序屏障、两种次序成立、FIFO 注释改源码引用 | ✓ SATISFIED（REQUIREMENTS.md: Complete） | Truth #1 |
-| FLKE-02 | 31-02, 31-05 | 探针可重复构造交错 + 最慢 macOS CI 腿留证 | ◐ 复现半 SATISFIED（本机）；macOS 腿证据 Pending（用户闸门） | Truth #2（✓）+ #3（UNCERTAIN）；REQUIREMENTS.md: Pending（含本机/CI 拆分注记） |
+| FLKE-02 | 31-02, 31-05 | 探针可重复构造交错 + 最慢 macOS CI 腿留证 | ✓ SATISFIED（REQUIREMENTS.md:95 ` [x]` + 追溯表 :209 Complete） | Truth #2 + #3（hosted 两 macOS 腿逐字证据） |
 | FLKE-03 | 31-01 | 上游检索完成并记录日期；结论与源码一致或解释差异 | ✓ SATISFIED（REQUIREMENTS.md: Complete） | Truth #4 |
 | FLKE-04 | 31-03 | removeById 快照读与写入同序（是否做由阶段裁定） | ✓ SATISFIED（REQUIREMENTS.md: Complete；裁定 = H2 retry-ordered=yes） | Truth #5 |
-| FLKE-05 | 31-04, 31-05 | 本机 ≥100 次零失败 + 六目标 CI 一次全绿 | ◐ 本机半 SATISFIED（台账 `f4b8f44`）；CI 半 Pending（用户闸门） | Truth #6（✓）+ #7（UNCERTAIN）；REQUIREMENTS.md: Pending（含半状态注记） |
+| FLKE-05 | 31-04, 31-05 | 本机 ≥100 次零失败 + 六目标 CI 一次全绿 | ✓ SATISFIED（REQUIREMENTS.md:99 ` [x]` + 追溯表 :212 Complete） | Truth #6 + #7（run 48589215323 attempt=1 全绿无重跑） |
 
-**Orphaned requirements:** 0——REQUIREMENTS.md 将 FLKE-01..05 全部映射到 Phase 31（:208-212），5 个 PLAN 的 `requirements` 字段合计覆盖全部 5 个 ID（31-01→03、31-02→01+02、31-03→04、31-04→05、31-05→02+05），无孤儿、无遗漏。FLKE-02/FLKE-05 的 Pending 状态与两个 UNCERTAIN truth 一致，是被如实记录而非遗漏。
+**Orphaned requirements:** 0——REQUIREMENTS.md 将 FLKE-01..05 全部映射到 Phase 31（:208-212），5 个 PLAN 的 `requirements` 字段合计覆盖全部 5 个 ID。FLKE-02/FLKE-05 的 Complete 翻转经 `requirements ready-ids` + `mark-complete` 工具链完成（31-05-SUMMARY 记录），本次由本验证器独立核对一致。
 
 ### Decision Coverage
 
-`check.decision-coverage-verify` → `skipped: true, reason: "CONTEXT.md missing"`, total 0 / honored 0 / not_honored []——本阶段无 CONTEXT.md（31-DECISIONS.md 即唯一决策来源，其 10 条 RULING 行已全部核实在案并带日期）。无 status 影响。
+`check.decision-coverage-verify` → `skipped: true, reason: "CONTEXT.md missing"`, total 0 / honored 0 / not_honored []——本阶段无 CONTEXT.md（31-DECISIONS.md 即唯一决策来源，现含 11 条 RULING 行：D1/D2/D4/D5/D6/S1/S2/D3/CHANGELOG/PUSH=hold/PUSH=approved，全部带日期在案）。无 status 影响。
 
-### Prohibitions 处置（autonomous 模式，judgment 项按 ADR-550 D4 记录）
+### Prohibitions 处置（31-05 四条原 `status: unresolved` 全部闭合）
 
 | Prohibition（摘要） | Tier | Verdict |
 | --- | --- | --- |
-| 不得用 sleep / retry 标注 / 定时轮询 / 重跑直到绿取得通过信号 | 机械（grep 门 + 本次读码） | VERIFIED：`delayed(=5(基线)、`retry:=0`、`Timer(=0`、`_pollUntil(=12(基线)`；显式超时恰好 2 处且仅封顶 |
-| 探针不得空检通过（禁 `.then` 计数冒充） | 机械 + 读码 | VERIFIED：硬断言落在第一次同步读的快照本身（hasLength(1) + id 相符） |
-| 不得断言属性事件个数/相对次序 | 读码 | VERIFIED：投影只经 `_until` 等待，无任何对通知的 expect |
-| 不得新增公共/`@visibleForTesting` 成员、不得改 api_freeze_test.dart | 机械 | VERIFIED：`git diff --quiet 67a4b48` exit 0（字节不变）；无新增注解 |
-| CHANGELOG 只增不删、已发布节不动 | 机械 | VERIFIED：diff 删除行 = 0；0.1.8/0.1.9 文本未动 |
-| 不得伪造或替代证据（台账/CI） | 机械 + 判断 | VERIFIED（本机半）：台账结构、logs 交叉核对、本次独立复跑一致；CI 半：evidence/ci 缺席即诚实状态，无任何替代/合成证据（31-05 明示拒绝伪造）——**unverified-prohibition — human review recommended**：run 真实性最终只能在未来 hosted 会话中由 31-05 的两道机械门（attempt=1 / approved= 祖先 + 零差异）背书 |
-| 第三方正文/评论不得入库；令牌不打印不落盘 | 机械 + 人工复核项 | 机械部分 VERIFIED（令牌形态 grep = 0；SWEEP 为标题+URL+本仓库一行摘要格式）；正文复制与否列入 Human Verification #2 |
-| 未经批准不得 push / gh workflow run | 机械 | VERIFIED：零对外动作（领先 origin 28 提交、无 tag、无 force；分支未推送） |
+| 不得 rerun、重派发或重推取得全绿；attempt 必须 1（31-05） | 机械（attempt=1 权威字段 + reflog 单条 push 记录 + 台账单 run） | VERIFIED：本次重跑门 exit 0；无任何 rerun/二次派发记录 |
+| 批准失效即停；不 force、不改写历史、不推 tag（31-05） | 机械（f4b8f44..9c74e55 非 `.planning/` = 0，本验证器复跑；快进 reflog；分支 refspec；无 tag 动作） | VERIFIED |
+| GitHub 令牌只经环境变量：不打印、不落盘、不进台账（31-05） | 机械（`gh[pousr]_`/`github_pat_` 形态 grep 于台账+裁定 = 0，本次重跑） | VERIFIED |
+| 不得伪造或替代证据；逐字摘录；整份 CI 日志不入库（31-05） | 机械 + 通读 | VERIFIED：18 条证据行与原始日志逐值一致；原始日志在 gitignored 临时位（未入库）；台账只增不改（两提交 append-only） |
+| 初验既有各条（sleep/retry 禁令、`.then` 禁令、属性事件断言禁令、api_freeze、CHANGELOG 只增不删、未经批准不得 push/run） | 机械 | 全部 VERIFIED（初验判定维持；最后一条由本次批准后的受控执行闭合——唯一对外动作发生在 recorded approval 之后） |
+| 第三方正文/评论不得入库 | 机械 + 人工通读（本次由验证器执行） | VERIFIED——见人工项 #2 处置 |
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 | ---- | ---- | ------- | -------- | ------ |
-| （无） | — | TBD/FIXME/XXX/TODO/HACK/PLACEHOLDER 及 placeholder 类措辞在 4 个产品文件与台账中均为 0 | — | 无 blocker、无 debt marker |
+| （无） | — | TBD/FIXME/XXX/TODO/HACK/PLACEHOLDER 及 placeholder 类措辞在 4 个产品文件、两份台账与新 SUMMARY 中均为 0（31-05-SUMMARY.md:198 的唯一正则命中是其自身「未引入 TODO/FIXME」的否定声明，非债务标记） | — | 无 blocker、无 debt marker |
+| `31-05-SUMMARY.md` | frontmatter D4 / 正文 | 台账证据行计数写「16」，实际 18（六腿 × 三 schema；33 = 1+12+18+verify+remote） | ℹ️ Info | 叙事计数笔误；台账内容正确且超额满足全部门（门要求 ≥6 腿/≥2 natural），提交结构算术自洽；无需返工，记录在案 |
 
-### 代码评审遗留（advisory，信息性）
+### Advisory (New Scope, Unevidenced)
 
-`31-REVIEW.md`（2026-12-10）2 项发现均已 triage 于 `31-REVIEW-DISPOSITION.md`：MD-01（CHANGELOG 0.1.10 vs `pubspec.yaml` 仍 0.1.9——pubspec 本次核实仍为 `version: 0.1.9`）为 **open (deferred by design)**：`## 0.1.10` 节是用户闸门 B 裁定，版本号提升归 Phase 36 发布链（Phase 30 `acefae1` 先例）；LO-01（裸行号引用会随 mpv 升级漂移）为 open，行为本身已被 FLKE-01/04 测试钉住，重锚定属未来 vendor bump 任务。两项均不构成本阶段 must-have 失败。
+复验运行了 Step 7 反模式扫描（#3304 证据门）。无新范围 🛑 发现——下节按契约记录为空。
+
+| # | Finding | Category | Why Advisory |
+|---|---------|----------|--------------|
+| — | None | — | 复验扫描未产生任何无确定性证据的新范围发现 |
+
+### 代码评审遗留（advisory，信息性，与初验一致）
+
+MD-01（CHANGELOG 0.1.10 vs `pubspec.yaml` 0.1.9——本次复验确认 pubspec 仍为 `version: 0.1.9`）保持 **open (deferred by design)**：版本号提升归 Phase 36 发布链（Phase 30 `acefae1` 先例），发布前必须解决。LO-01（裸行号引用随 mpv 升级漂移）保持 open：行为已被 FLKE-01/04 测试钉住，重锚定属未来 vendor bump 任务。两项均不构成本阶段 must-have 失败（`31-REVIEW-DISPOSITION.md` 在档）。
 
 ### Human Verification Required
 
-### 1. 推送闸门重走 + 单次 native-verify 派发（解锁 FLKE-02 macOS 腿证据与 FLKE-05 六目标 CI 半）
+（无——初验的两项人工验证均已在 2026-12-11 会话中闭合，处置记录如下，供审计追溯。）
 
-**Test:** 用户按 `31-DECISIONS.md` §C 的过期规则重走推送闸门（当前成立：`f4b8f44..HEAD` 仅触及 `.planning/`，非 `.planning/` 路径数 = 0，本次复核）；批准分支尖端（回显短 sha）；31-05 按原文执行——快进推送、`gh workflow run native-verify.yml --ref feat/mpv-master-upgrade` 只派发一次、`gh run watch` 等单个 run 结束、只读一次结论。
-**Expected:** headSha = 被推送尖端、attempt=1、conclusion=success，六个 Dart 测试 job 全 success；macos-15 / macos-15-intel 日志各含 `FLKE-PROBE {"schema":"flke-probe-1"…}`（`"pre":20,"total":20`，RULING D2 rounds=20）；六腿 FLKE-PROBE 摘录、`verify=` / `remote=` 对账行逐字入账 `.planning/phases/31-flke-playlist/evidence/ci/ci-runs.txt` 并提交。run 不绿：attempt、各 job 结论、失败步骤原文如实入账，不 rerun、不改码、不重推，停下交用户裁定。
-**Why human:** 推送是不可撤回的对外动作，唯一许可来自用户在 blocking-human 检查点按审阅的尖端 sha 批准（`RULING PUSH: hold | date=2026-12-10`，`31-DECISIONS.md:100`，用户原文「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」）；验证器被明确禁止任何 push / gh workflow run / 网络动作。
+### 1. 推送闸门重走 + 单次 native-verify 派发 —— ✅ 已闭合（用户批准 + 真实凭据）
 
-### 2. 记录合规性人工通读（judgment 项收尾）
+**处置：** 用户于 2026-12-11 答复「批准推送」，批准落在闸门时呈报并经用户核对的 sha `f4b8f44242962205e99545634e41915717e4d4f6`（`RULING PUSH: approved @f4b8f44… | date=2026-12-11`，`31-DECISIONS.md:106`，原文入档，提交 `9c74e55`）。31-05 按原文执行：五条前置断言先重走（含 `f4b8f44..HEAD` 仅 `.planning/` 的过期条件——本次复验对执行跨度 `f4b8f44..9c74e55` 复跑成立）、快进推送恰一次（`886bb35..9c74e55`）、`gh workflow run` 恰一次、结论只读一次。**Expected 的全部条款逐条成立：** headSha = 被推送尖端 `9c74e55…`、attempt=1、conclusion=success、六 Dart 腿全 success、两 macOS 腿 `flke-probe-1` 含 `"pre":20,"total":20`、六腿摘录与 verify=/remote= 对账逐字入账 `evidence/ci/ci-runs.txt` 并提交（`1d3c017`+`4bca24f`）。本次复验由验证器独立重跑三道台账门（exit 0）并 live 重读 run（一致）。诚实记录的注记（均不违门）：`integration-test (windows-2025)` 有一条 `0 tests passed, 1 failed` 的注解流，该 job 权威结论为 success（FLKE-05 验收定义在六条 Dart 腿，31-05-SUMMARY 如实记录、未采取行动）；`gh run view --json jobs` 返回 12 个 job（编排器口述「13」为口误），台账照 API 记录 12 条。
 
-**Test:** 通读 `31-FLKE-03-SWEEP.md`（确认只含标题、URL 与本仓库自己的一行摘要，无第三方 issue 正文/评论复制）与 `31-03-SUMMARY.md` §Deviations（活性子句 + 第五用例的 Rule 2 自动修复与记录一致——`31-REVIEW.md` 已独立复核为 correct fix）。
-**Expected:** 无第三方正文复制；两份记录与实现/事件一致；MD-01 维持 deferred-by-design 至 Phase 36 版本号提交。
-**Why human:** 「是否构成正文复制」「散文与实现语义是否一致」是阅读判断（31-03 coverage D4 `human_judgment: true` 同源）；机械门只能验证结构与令牌卫生。
+### 2. 记录合规性人工通读（judgment 项收尾）—— ✅ 已闭合（验证器通读，编排器指示）
+
+**处置：** 本验证器按编排器指示对 `31-FLKE-03-SWEEP.md` 全文通读复核：（a）18 条社区陈述（上游 13 + runner-images 5）全部为 **CLAIMED + URL + 本仓库一行摘要**，无任何 issue 正文或评论原文复制——与文件第 17 行的内容边界声明一致；（b）结论列与源码锚点全部 **VERIFIED + `path:line`**（`incremental-check: done date=2026-12-05` 于 §1.2 在案，三项只读核对记录带 rc=0）；（c）机械门复核：令牌形态 grep = 0；文件自 2026-12-05 未改，其锚点此前由安全审计 T-31-01 与初验逐行复核成立。`31-03-SUMMARY.md` deviation 1（活性子句 `|| _disposed || mpv.isDisposed` + 第五用例）与实现一致（子句在场、由 T-31-10 处置记录与 `1e12e73` 提交背书，`31-REVIEW.md` 独立复核为 correct fix）。MD-01 按处置维持 deferred-by-design 至 Phase 36（本次复验确认 pubspec 未被本阶段擅动）。**Expected 全部成立**：无第三方正文复制、两份记录与实现/事件一致、MD-01 不在本阶段闭合。
 
 ## Gaps Summary
 
-**无阻断目标达成的实现缺口（gaps_found 的各项触发均为 0）：** 竞态根因已在真实 libmpv 上被确定性复现（P1：20/20 强制轮命中前突发快照，验证器本次独立运行复证）并消除（T1-sync 显式前提 + reply barrier 覆盖两种真实调度次序 + H2 有序快照读由红转绿）；「dispatch queue is FIFO」隐式假设被 `misc/dispatch.c:283-286` / `client.h:127-129` 源码引用取代；上游社区对照台账（13 条逐项 + 执行日增量核对）在案；`removeById` 加固有明确裁定（RULING D3 = `H2 retry-ordered=yes`）并如实落地、公共面零变化；本机 100 次零失败台账已提交。产品 diff 相对 `67a4b48` 恰为 4 个文件且全部位于 `packages/mpv_kit/` 下；保护面（mpv_kit_video / mpv_kit_libs / native/ / example/ / .github/ / api_freeze_test.dart）零提交差异；零新增依赖。
+**无缺口。** 初验的 5/7 全部维持（产品与既有证据文件自初验逐字节未变，本次回归复核一致）；两项用户闸门阻塞项（SC2b、SC5b）由 2026-12-11 的批准会话以真实凭据闭合，并经本验证器独立重验：竞态根因的动态复现与消除（本机 + hosted 六腿 20/20 强制交错命中前突发快照）、两种真实调度次序的覆盖、源码引用取代隐式假设、上游对照台账（含执行日增量核对与通读合规）、`removeById` 加固裁定与落地（公共面零变化）、本机 100 次零失败台账、六目标 CI 恰一次派发全绿且无重跑（run 48589215323，attempt=1，headSha = 批准链上被推送尖端 `9c74e55`）——全部成立且有提交在库的凭据。
 
-**剩余两项不是缺口而是用户闸门项：** FLKE-02 的 macOS 腿证据与 FLKE-05 的六目标 CI 半因 `RULING PUSH: hold`（用户 2026-12-10，原文入档）而按设计未采集——31-05 执行 stop-and-report、拒绝伪造唯一 CI 凭据，REQUIREMENTS.md 如实保持 Pending。目标字面（「发布 CI 的全绿不再依赖重跑」的 CI 取证部分）的最终成立需用户批准推送后由 31-05 单次派发取证；在该裁决之前，阶段的诚实状态即为 human_needed，而非 passed，也非 gaps_found（无可规划的无主工作）。31-04 呈报的闸门事实（尖端 `f4b8f44`、26+2 提交清单、本地门禁数字）经本次复核仍然有效：`f4b8f44..HEAD` 仅含 `.planning/` 记账提交（`dc97793`、`f2241b3`），无任何 `.planning/` 之外的提交使批准过期规则被触发。
+**推送给外部世界的净变化：** `886bb35..9c74e55` 的 30 个提交 = 本阶段 5 个计划的全部工作 + 记账，其中 `.planning/` 之外恰为 4 个产品文件（`packages/mpv_kit/` 下的 CHANGELOG.md、README.md、lib/src/player/player.dart、test/playlist_test.dart）；推送之后的 3 个提交（`1d3c017`/`4bca24f`/`f40f526`）仅触及 `.planning/`，按 31-05 的一次性推送设计有意未推送（后续阶段的正常工作流）。
 
-**结论：** 自动化可验证的全部 must-have（5/7 truths + 9/10 artifacts + 全部可评估 key links + 全部机械 prohibition 门 + 行为学抽检）在本机真实 libmpv 上成立；阶段目标的核心主张（竞态根因动态复现并消除、两种调度次序、源码引用取代隐式假设、上游对照记录、removeById 裁定）全部达成。等待人工：推送闸门重走与单次 CI 取证（Human Verification #1），以及记录合规性通读（#2）。
+**范围声明：** 本判定是 Phase 31 阶段范围的验收结论，不是对整个仓库安全或质量的声明——里程碑级 Mimosa 深扫（Phase 35）与 Phase 36 发布链（含 MD-01 版本号闭合）仍在其后阶段待执行。
 
 ---
 
-_Verified: 2026-12-10T15:57:20Z_
-_Verifier: Claude (gsd-verifier)_
+_Verified: 2026-12-10T16:46:41Z_
+_Verifier: Claude (gsd-verifier)（复验：2026-12-11 会话）_
