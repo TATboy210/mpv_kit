@@ -93,10 +93,11 @@
 
 - [x] **FLKE-01**: 「coalesced property events」用例（`packages/mpv_kit/test/playlist_test.dart`）在读播放列表前建立显式顺序屏障，断言对两种调度次序都成立；删除「dispatch queue is FIFO」注释并引用 mpv 真实调度次序（`misc/dispatch.c` 先服务锁请求再取命令队列）
 - [ ] **FLKE-02**: 用调度探针（不用 sleep / retry）在真实 libmpv 上可重复构造出「同步读先于突发写入被服务」的交错，并在最慢的 macOS CI 腿上留证
+  - 复现一半已达成（2026-12-05，31-02 本机 Windows：occupier 探针 `flke-probe-1`，`pre == total == 20`）；最慢 macOS CI 腿（macos-15 / macos-15-intel）的证据未采集——同 RULING PUSH = hold（用户 2026-12-10），31-05 已于 2026-12-10 按 stop-and-report 执行，本机侧证据（31-02/31-04 的记录与 100 次运行日志的 `flke-probe-1` 行）均为本地文件；待用户批准推送后由托管 run 留证。保持 Pending。
 - [x] **FLKE-03**: mpv 上游关于属性事件合并与命令回复顺序的 issue 定向检索完成并记录日期；结论与源码证据一致或解释差异
 - [x] **FLKE-04**: 产品加固（是否做由阶段裁定）：`Player.removeById` 的快照读与写入同序，应用自身未 await 的写入不会导致删错条目
 - [ ] **FLKE-05**: 该用例本机重复 ≥ 100 次零失败，六目标 CI 一次全绿、无需重跑
-  - 本机一半已达成（2026-12-05）：`evidence/local-100/runs.txt`（提交 `f4b8f44`，attempt=1 @ `95472fe`，100 行全部 `exit=0`、零非零行）；CI 一半未采集——推送闸门 RULING PUSH = hold（用户 2026-12-10），本阶段未推送、未派发，待用户重新批准推送后由 31-05 取证。保持 Pending。
+  - 本机一半已达成（2026-12-05）：`evidence/local-100/runs.txt`（提交 `f4b8f44`，attempt=1 @ `95472fe`，100 行全部 `exit=0`、零非零行）；CI 一半未采集——推送闸门 RULING PUSH = hold（用户 2026-12-10），31-05 已于 2026-12-10 按 stop-and-report 执行：未推送、未派发、`evidence/ci/` 台账未创建；待用户重新批准推送并重走闸门后再取证。保持 Pending。
 
 ### LIFE 生命周期缺陷（外科修复许可）
 
