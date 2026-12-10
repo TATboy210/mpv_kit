@@ -3,7 +3,7 @@ phase: "31"
 slug: "flke-playlist"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
+status: validated
 nyquist_compliant: false
 wave_0_complete: false
 created: "2026-12-04"
@@ -33,7 +33,7 @@ export MPV_KIT_LIBMPV_PATH="D:/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_li
 export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9/windows-x64/lib:$PATH"
 ```
 
-六目标证据来自 `.github/workflows/native-verify.yml`（触发：push 到 `main`、`pull_request`、`workflow_dispatch`）。它的六条腿都跑完整的 `packages/mpv_kit` 测试且没有 retry；`release.yml` 的六个目标属于 Phase 36 的发布链，不在本阶段取证。这一范围取舍对应 31-RESEARCH.md 的 Open Question 3，由 31-01 闸门 A 的范围裁定 S1 交用户确认。
+六目标证据来自 `.github/workflows/native-verify.yml`（触发：push 到 `main`、`pull_request`、`workflow_dispatch`）。它的六条腿都跑完整的 `packages/mpv_kit` 测试且没有 retry；`release.yml` 的六个目标属于 Phase 36 的发布链，不在本阶段取证。这一范围取舍对应 31-RESEARCH.md 的 Open Question 3，由 31-01 闸门 A 的范围裁定 S1 交用户确认。（2026-12-10 审计注记：该 workflow 的 `integration-test` job 的 macOS shard 暂时解耦——`native-verify.yml:233-240` 的 GAP-H2 注释；这不影响六条 Dart 测试腿，也不影响 FLKE-02 证据计划——证据读自 `macos` job 日志。）
 
 ---
 
@@ -55,13 +55,13 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 
 | Req | Behavior | Threat Ref | Secure Behavior | Test Type | Automated Command | Environment | File Exists | Status |
 |-----|----------|------------|-----------------|-----------|-------------------|-------------|-------------|--------|
-| FLKE-01 | 「dispatch queue is FIFO」注释消失，改引 `misc/dispatch.c` | — | N/A | 静态检查 | `! grep -q "dispatch queue is FIFO" packages/mpv_kit/test/playlist_test.dart && grep -q "misc/dispatch.c" packages/mpv_kit/test/playlist_test.dart` | 本地 | ✅ | ⬜ pending |
-| FLKE-01 | T1-sync：同步突发后 Dart 缓存落后，`removeById` 用实时快照 | — | N/A | 真实 libmpv 测试 | `cd packages/mpv_kit && dart test test/playlist_test.dart -N "<T1-sync 用例名>"` | 本地 + 六目标 CI | ❌ 31-02 Tracer（改写现有用例） | ⬜ pending |
-| FLKE-01 | T1-barrier：`await Future.wait(burst)` 后同步读为 `[b, d, a, c]`，`removeById` 为 true；不断言缓存 | — | N/A | 真实 libmpv 测试 | 同文件（同 group） | 本地 + 六目标 CI | ❌ 31-02 Task 2 | ⬜ pending |
-| FLKE-02 | P1：occupier 强制「同步读先于突发」，K = 20 全部读到长度 1，并输出 `FLKE-PROBE` 证据行 | — | N/A | 真实 libmpv 测试 | 同文件（FLKE 探针 group） | 本机；证据取自 `native-verify` 的 `macos-15` / `macos-15-intel` job 日志 | ❌ 31-02 Tracer | ⬜ pending |
-| FLKE-03 | 检索记录与逐条对照 | — | N/A | 文档检查 | `ls .planning/phases/31-flke-playlist/evidence/sweep-2026-12-04/` | 案头 | ✅（`search-hits.json`、`opened-items.json`） | ⬜ pending |
-| FLKE-04 | H2：调用方未 await 的写入不致删错（取决于决策 D3） | — | N/A | 真实 libmpv 测试 + API 冻结基线 | `cd packages/mpv_kit && dart test test/playlist_test.dart -N "<T4 用例名>"` 与 `cd packages/mpv_kit && dart test test/api_freeze_test.dart` | 本地 + 六目标 CI | ❌ 31-03 Task 1（取决于 D3） | ⬜ pending |
-| FLKE-05 | 本机连续 ≥ 100 次零失败（整个 `playlist_test.dart`） | — | N/A | 后台脚本循环（自动） | 31-04 Task 1 的循环命令（`attempt=` 头行 + 每次运行一行退出码，取代 `31-RESEARCH.md` §5.2 的裸循环） | 本机 Windows 真实 libmpv | ❌ 31-04 Task 1（`evidence/local-100/runs.txt`） | ⬜ pending |
+| FLKE-01 | 「dispatch queue is FIFO」注释消失，改引 `misc/dispatch.c` | — | N/A | 静态检查 | `! grep -q "dispatch queue is FIFO" packages/mpv_kit/test/playlist_test.dart && grep -q "misc/dispatch.c" packages/mpv_kit/test/playlist_test.dart` | 本地 | ✅ | ✅ green（2026-12-10 复测 exit 0） |
+| FLKE-01 | T1-sync：同步突发后 Dart 缓存落后，`removeById` 用实时快照 | — | N/A | 真实 libmpv 测试 | `cd packages/mpv_kit && dart test test/playlist_test.dart -N "<T1-sync 用例名>"` | 本地 + 六目标 CI | ❌ 31-02 Tracer（改写现有用例） | ✅ green（本地；hosted 腿受推送 hold 未跑） |
+| FLKE-01 | T1-barrier：`await Future.wait(burst)` 后同步读为 `[b, d, a, c]`，`removeById` 为 true；不断言缓存 | — | N/A | 真实 libmpv 测试 | 同文件（同 group） | 本地 + 六目标 CI | ❌ 31-02 Task 2 | ✅ green（本地；hosted 腿受推送 hold 未跑） |
+| FLKE-02 | P1：occupier 强制「同步读先于突发」，K = 20 全部读到长度 1，并输出 `FLKE-PROBE` 证据行 | — | N/A | 真实 libmpv 测试 | 同文件（FLKE 探针 group） | 本机；证据取自 `native-verify` 的 `macos-15` / `macos-15-intel` job 日志 | ❌ 31-02 Tracer | ✅ green（本机；macOS 腿证据受推送 hold 未采集） |
+| FLKE-03 | 检索记录与逐条对照 | — | N/A | 文档检查 | `ls .planning/phases/31-flke-playlist/evidence/sweep-2026-12-04/` | 案头 | ✅（`search-hits.json`、`opened-items.json`） | ✅ green（31-01 台账落盘） |
+| FLKE-04 | H2：调用方未 await 的写入不致删错（取决于决策 D3） | — | N/A | 真实 libmpv 测试 + API 冻结基线 | `cd packages/mpv_kit && dart test test/playlist_test.dart -N "<T4 用例名>"` 与 `cd packages/mpv_kit && dart test test/api_freeze_test.dart` | 本地 + 六目标 CI | ❌ 31-03 Task 1（取决于 D3） | ✅ green（本地；hosted 腿受推送 hold 未跑） |
+| FLKE-05 | 本机连续 ≥ 100 次零失败（整个 `playlist_test.dart`） | — | N/A | 后台脚本循环（自动） | 31-04 Task 1 的循环命令（`attempt=` 头行 + 每次运行一行退出码，取代 `31-RESEARCH.md` §5.2 的裸循环） | 本机 Windows 真实 libmpv | ❌ 31-04 Task 1（`evidence/local-100/runs.txt`） | ✅ green（台账 f4b8f44：100/100 exit=0，零非零行） |
 | FLKE-05 | 六目标 CI 一次全绿、无重跑 | — | N/A | CI | `gh run view <id> --json attempt,conclusion,jobs` | hosted CI | ✅（现有 workflow） | ⬜ pending |
 
 **计划 → 任务映射**（任务 ID 对应到上表的行；每一行都落在某个任务的 `<automated>` 门上）：
@@ -101,6 +101,18 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 
 ---
 
+## Validation Audit（2026-12-10，validate-phase §6 State A）
+
+- 审计人：`gsd-nyquist-auditor`（只读审计 + 当日单次复测，无重试、无重跑；测试与实现文件未改动）。
+- 当日复测（HEAD `f2241b3`，真实 libmpv）：`dart analyze --fatal-infos` → `No issues found!`；`dart test` → `00:19 +239 ~2: All tests passed!`（239 通过、2 个既有跳过）；当次运行的证据行：`flke-probe-1` `forced:{"pre":20,"total":20}`、`flke-natural-1` k=100 计数合计 100、`flke-latency-1` medianUs 768.0。
+- 台账复数：`evidence/local-100/runs.txt` = 1 头行（`attempt=1 sha=95472fe… os=windows`）+ 恰好 100 行 `exit=0`、零非零行；`logs/` 恰好 100 份（有意未跟踪），抽查首/中/末 3 份均以 `+33: All tests passed!` 结束并含 `flke-probe-1`（全量 100 份的逐份复核是 31-04 已记录的主张，本次未重做）。
+- 分类结果：7 行 ✅ green（见 Per-Task Map 状态列）；2 项 hosted 证据为 **人工闸门阻塞、非缺口**：FLKE-02 macOS 腿摘录与 FLKE-05 六目标 CI 一次全绿——测试与 workflow 结构均已核实在位（六条腿无 retry；唯一的 retry 字样是 `native-verify.yml:798` 的 msys2 环境准备，不是测试执行），不存在任何 run 是 `RULING PUSH: hold | date=2026-12-10`（`31-DECISIONS.md:100`）的直接后果；推送批准后由 31-05 按原计划采集。
+- 前置结论：`A2–A4`（occupier 余量与 `demuxer-lavf-list` 在托管 macOS/Linux 的可用性）与两个 5 分钟封顶用例的 hosted 超时余量保持未实测、本地不可测。
+- 结论组合：`status: validated` + `nyquist_compliant: false`（#2117 的 PARTIAL 语义：validated 但两项 hosted 采样未完成）。
+- 未验证项之外无失败：无测试失败、无台账异常、无静态门漂移；`git log f4b8f44..HEAD` 只含两个仅触及 `.planning/` 的记账提交（`dc97793`、`f2241b3`），推送闸门呈报事实仍然有效。
+
+---
+
 ## Manual-Only Verifications
 
 | Behavior | Requirement | Why Manual | Test Instructions |
@@ -131,3 +143,11 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
+
+## Validation Audit（2026-12-10，validate-phase §6 State A） 2026-12-10
+
+| Metric | Count |
+|---|---|
+| Gaps found | 2 |
+| Resolved | 0 |
+| Escalated | 0 |
