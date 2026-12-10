@@ -17,3 +17,17 @@ job=macos (macos-15-intel) line=FLKE-PROBE {"schema":"flke-latency-1","samples":
 job=macos (macos-15) line=FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":138,"max":2695},"occupierTotalUs":{"min":13405,"max":26268},"os":"macos"}
 job=macos (macos-15) line=FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":56,"2":29,"3":13,"4":2},"os":"macos"}
 job=macos (macos-15) line=FLKE-PROBE {"schema":"flke-latency-1","samples":[591,487,371,215,263,172,444,444,494,216,400,288,507,121,269,464,151,234,295,235],"medianUs":291.5,"maxUs":591,"os":"macos"}
+job=linux (ubuntu-24.04-arm) line=FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":233,"max":4102},"occupierTotalUs":{"min":16747,"max":47703},"os":"linux"}
+job=linux (ubuntu-24.04-arm) line=FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":18,"2":32,"3":16,"4":34},"os":"linux"}
+job=linux (ubuntu-24.04-arm) line=FLKE-PROBE {"schema":"flke-latency-1","samples":[569,566,585,551,1046,3923,1557,1211,1092,1524,1373,1043,815,1050,469,651,924,798,819,941],"medianUs":932.5,"maxUs":3923,"os":"linux"}
+job=linux (ubuntu-24.04) line=FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":262,"max":1003},"occupierTotalUs":{"min":10808,"max":24607},"os":"linux"}
+job=linux (ubuntu-24.04) line=FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":2,"2":41,"3":5,"4":52},"os":"linux"}
+job=linux (ubuntu-24.04) line=FLKE-PROBE {"schema":"flke-latency-1","samples":[564,492,446,552,407,473,485,550,578,562,468,421,467,479,614,521,480,457,623,402],"medianUs":482.5,"maxUs":623,"os":"linux"}
+job=windows (windows-11-arm, CLANGARM64, arm64) line=FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":264,"max":1267},"occupierTotalUs":{"min":12844,"max":29441},"os":"windows"}
+job=windows (windows-11-arm, CLANGARM64, arm64) line=FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":7,"2":28,"3":27,"4":38},"os":"windows"}
+job=windows (windows-11-arm, CLANGARM64, arm64) line=FLKE-PROBE {"schema":"flke-latency-1","samples":[494,370,533,475,420,513,679,473,464,425,443,434,437,547,455,533,500,816,634,538],"medianUs":484.5,"maxUs":816,"os":"windows"}
+job=windows (windows-2025, CLANG64, x64) line=FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":368,"max":1319},"occupierTotalUs":{"min":14435,"max":32069},"os":"windows"}
+job=windows (windows-2025, CLANG64, x64) line=FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":18,"2":5,"3":26,"4":51},"os":"windows"}
+job=windows (windows-2025, CLANG64, x64) line=FLKE-PROBE {"schema":"flke-latency-1","samples":[828,470,858,729,757,940,705,799,631,734,562,505,706,464,663,677,500,541,563,483],"medianUs":670.0,"maxUs":940,"os":"windows"}
+verify= run=48589215323 attempt=1 conclusion=success headSha=9c74e5552a0cccbf7676f62da5bb901d1093a59b utc=2026-12-10T16:31:51Z
+remote= refs/heads/feat/mpv-master-upgrade sha=9c74e5552a0cccbf7676f62da5bb901d1093a59b utc=2026-12-10T16:31:53Z
