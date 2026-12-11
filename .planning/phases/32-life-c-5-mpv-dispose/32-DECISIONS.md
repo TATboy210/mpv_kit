@@ -217,3 +217,14 @@ T-BLOCK 上界 = 本机最忙态 worst-case × **显式安全因子**（默认�
 - `- RULING T-BLOCK: blockTargetUs=<正整数> factor=<正整数> caveat=macos-linux-unmeasured …`
 
 一致性由落盘时自查保证：D1 含 v3 ⇔ D2 adopt；D2 adopt ⇔ api 给出标识符；T-BLOCK 行必带 factor 与 caveat；`other-mechanism-needs-replan` / `v2-fixable-factor-retest` 出现时该行注明「32-04 不开工」（前者回到规划，后者回到 32-01 的受控重测）。验证门核对四条 RULING 行、令牌零明文与产品路径零改动（以裁定提交的父为基线）。
+
+### 裁定落盘（Task 2，2026-12-12）
+
+**用户裁定原文（2026-12-12）：「全都选择你推荐的吧」——四项均按 §B2 建议项落盘**（阻塞检查点逐条呈报后的用户答复；性质 = 用户对推荐组合的显式委托，逐字留档。检查点曾出现一次「用户未答复即自动推进」的编排请求，执行器按 gate 语义拒绝并等待——裁定只在用户原文到达后落盘。用户在 32-06 闸门 C 保留对实现的否决权；如需改裁，修订回路回 32-03 重走。）
+
+- RULING D1: v1+v3 用户裁定原文「全都选择你推荐的吧」——四项均按 §B2 建议项落盘（libmpv 握手 + F1 显式泵停转原语 + 有界等待；残余 terminate 仍在平台线程 = 数值有界语义非结构性移出） | date=2026-12-12
+- RULING D2: bounded-wait=adopt bound=120000us api=coreDisposed 用户裁定原文「全都选择你推荐的吧」——四项均按 §B2 建议项落盘（bound 算式 = 序言 5550µs + 最慢桥 shutdown 6271µs = 11821µs × ≥10 = 118210 → 向上取整 120000us；dartdoc 写明「Player.dispose() 返回 ≠ core 已消失」窗口口径与弃置语义） | date=2026-12-12
+- RULING D3: name=disposeAsync 用户裁定原文「全都选择你推荐的吧」——四项均按 §B2 建议项落盘（与 getPropertyAsync 命名族一致；进 api_freeze baseline、barrel、dartdoc、CHANGELOG） | date=2026-12-12
+- RULING T-BLOCK: blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured 用户裁定原文「全都选择你推荐的吧」——四项均按 §B2 建议项落盘（单位 µs；算式 = quit 2795µs + 残余忙态 5377µs = 8172µs × 10 = 81720 → 向上取整 90000µs；因子是对 macOS/Linux 未实测腿的覆盖，慢腿失守即如实失败并成为新裁定数据） | date=2026-12-12
+
+落盘时一致性自查：D1=v1+v3 含 v3 ⇔ D2=adopt ✓；D2 adopt 带 api 标识符（coreDisposed）✓；T-BLOCK 带 factor=10 与 caveat=macos-linux-unmeasured ✓（blockTargetUs=90000，单位 µs）。菜单的 `v2-fixable-factor-retest` 与 `other-mechanism-needs-replan` 未被选择 → **32-04 按裁定开工**，不回 32-01、不回规划。
