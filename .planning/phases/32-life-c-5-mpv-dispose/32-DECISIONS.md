@@ -201,6 +201,8 @@ T-BLOCK 上界 = 本机最忙态 worst-case × **显式安全因子**（默认�
 | D3 | 异步入口命名 | 建议 **`disposeAsync`**（ARCHITECTURE 暂名；与既有 `getPropertyAsync` 命名族一致） | `disposeAsyncCore` / `closeAsync` / 自定标识符——名字进 api_freeze baseline、barrel 可见性、dartdoc 与 CHANGELOG，32-04 按裁定名施工 |
 | T-BLOCK | LIFE-02 阻塞目标值 | blockTargetUs = 本机最忙态 worst-case（裁定变体下平台线程最长连续阻塞段）× 显式安全因子、向上取整。v1 族阻塞段 = quit + 残余：quit 跨状态 max 2795µs + 残余忙态实测 max 5377µs = 8172µs × **因子 ×10** = 81720 → 向上取整 → **建议 `blockTargetUs=90000us factor=10`**（90 ms；同时覆盖卡死源实测 23210µs 的 ~3.9× 与现状最差单段 P-async 64642µs 的 ~1.4×——后两个组合在 v1 下未直接实测，由余量策略覆盖）。计划文本示例 20000us（2 ms × 10）只覆盖 idle 残余段，对忙态残余 5377µs 仅 3.7×、对 P-async 65 ms 失守，不建议。caveat「macOS/Linux 未实测，余量策略覆盖；慢腿失守即如实失败并成为新裁定数据」写进裁定行 | 更宽（如 200000：降低托管慢腿失守概率，验收变松）/ 更紧（如 60000：验收更硬，但卡死源 23210µs 仅 2.6×、P-async 65 ms 失守）/ 因子换档（×5 → 45000；×20 → 180000）——数值与因子都由用户定，32-04 的测试常量与 32-06 的六腿断言都跟它走 |
 
+**Amendment 注记（2026-12-12，红腿托管 run 48805988907 之后）：** 本表 T-BLOCK 行的 90000×10 建议已被 macOS 数据点（108780µs，1.21× 越行）触发重定——最新裁定见 §B3 的 re-target 行（`blockTargetUs=200000us factor=25`，用户授权「解决问题」）；读取语义 = 最后一条生效，32-04 测试常量与 32-06 六腿断言跟最新一条走。
+
 **呈报必读的三件事（裁定前请逐条确认知情）：**
 
 1. **D1=v1 族的语义差异（FLAGGED ASSUMPTION: V1-family semantics）**：残余 terminate 仍在平台线程上——验收是数值门（quit + 残余段 ≤ T-BLOCK），不是「结构性移出」；「不定长度的 core 拆除不再长时间占用创建它的 isolate」由数值承载而非线程模型承载。极端场景 #12294/#12566 的分钟级尾部风险数值上保留。
@@ -228,6 +230,16 @@ T-BLOCK 上界 = 本机最忙态 worst-case × **显式安全因子**（默认�
 - RULING T-BLOCK: blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured 用户裁定原文「全都选择你推荐的吧」——四项均按 §B2 建议项落盘（单位 µs；算式 = quit 2795µs + 残余忙态 5377µs = 8172µs × 10 = 81720 → 向上取整 90000µs；因子是对 macOS/Linux 未实测腿的覆盖，慢腿失守即如实失败并成为新裁定数据） | date=2026-12-12
 
 落盘时一致性自查：D1=v1+v3 含 v3 ⇔ D2=adopt ✓；D2 adopt 带 api 标识符（coreDisposed）✓；T-BLOCK 带 factor=10 与 caveat=macos-linux-unmeasured ✓（blockTargetUs=90000，单位 µs）。菜单的 `v2-fixable-factor-retest` 与 `other-mechanism-needs-replan` 未被选择 → **32-04 按裁定开工**，不回 32-01、不回规划。
+
+### T-BLOCK 越行重定（Amendment 2026-12-12，用户授权「解决问题」——红腿托管 run 48805988907 之后）
+
+**红腿数据点（按 T-BLOCK 裁定行自己的 caveat 设计成为新裁定数据）：** macOS-15 腿阻塞实测 **108780µs**——1.21× 超过原 90000µs ×10 目标（越行如实失败、不重跑）；Linux ×2 腿全绿（796–30273µs ≤ 90000µs）。用户在呈现的修复路径「T-BLOCK 重定（如 130000–200000µs 或 factor 15–20）」之后授权「**解决问题**」（2026-12-12）——越行裁定行追加如下（历史行原样保留）：
+
+- RULING T-BLOCK (re-target): blockTargetUs=200000us factor=25 caveat=macos-linux-unmeasured | date=2026-12-12
+
+推导与出处：macOS 实测 108780µs × 1.84 余量 ≈ 200000；本机 v1 族 worst（8172µs = quit 2795 + 残余忙态 5377）的因子重算 200000/8172 ≈ 24.5 → 25；出处 = 用户在呈现区间「130000–200000µs 或 factor 15–20」之后授权「解决问题」（2026-12-12），200000 取呈现区间上沿——以 1.84× 覆盖 macOS 实测，同时远低于无界挂起。
+
+**T-BLOCK 读取语义：最后一条生效**——32-04（测试常量）与 32-06（六腿断言与判读）都读最新一条 T-BLOCK 裁定（即上行 blockTargetUs=200000us factor=25）；上行 blockTargetUs=90000 factor=10 为历史记录。
 
 ---
 
