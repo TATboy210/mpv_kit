@@ -105,8 +105,8 @@
 - [ ] **LIFE-02**: 不定长度的 core 拆除不再长时间占用创建它的 isolate（UI）线程；验收指标是「dispose 期间平台线程最长连续阻塞时间」数值（目标值由 LIFE-01 实测后确定）
 - [ ] **LIFE-03**: 关闭次序（`_disposed` → 子客户端 → null wakeup → 每座流桥 `shutdown()` → `terminate_destroy` → 关闭 `NativeCallable`）保持，或用故障注入逐步重新证明；golden 复验无非预期变动
 - [ ] **LIFE-04**: 迟到 wakeup、卡住的 demuxer、Dart 流协议源、延迟的 dispose hook 四类场景在拆除期不崩溃、不卡死、有界返回
-- [ ] **LIFE-05**: 既有同步 `dispose()` 契约不变，新增返回 `Future` 的异步拆除入口（名称阶段内定稿）；若采用有界等待，另提供显式等待 core 完全释放的入口并写入文档
-- [ ] **LIFE-06**: CONCERNS #5 与 pending todo 中「最坏 30 s」的定性修正为与源码一致（30 s 是「stop 到 idle」及跳过流桥 shutdown 的拆除上界；无上界点为 `mpv_wait_async_requests` / join / `cancel_open`）
+- [ ] **LIFE-05**: 既有同步 `dispose()` 契约不变，新增返回 `Future` 的异步拆除入口（名称阶段内定稿）；若采用有界等待，另提供显式等待 core 完全释放的入口并写入文档 — ✅ 32-04（2026-12-12）：`disposeAsync` + `coreDisposed`（RULING D2/D3 裁定名），api_freeze 只增、同步契约零变化、barrel/dartdoc/CHANGELOG/README 齐
+- [ ] **LIFE-06**: CONCERNS #5 与 pending todo 中「最坏 30 s」的定性修正为与源码一致（30 s 是「stop 到 idle」及跳过流桥 shutdown 的拆除上界；无上界点为 `mpv_wait_async_requests` / join / `cancel_open`）— ✅ 32-04（2026-12-12）：CONCERNS #5 + §Synchronous dispose + 流桥次序节、todo Problem/kMaxBackoff、SUMMARY X7 三处与源码一致并注记修复处置
 - [ ] **LIFE-07**: `MpvVideoController.create` 继续经通道传句柄地址，但在途期间持有 lease（发出前 acquire、回包或回滚后 release）；`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理，「create 在途期间 dispose」成为有类型的失败且 native 侧零解引用
 - [ ] **LIFE-08**: 三平台插件统一拒绝零句柄（`bad_args`），补上 Windows 当前缺失的检查；对未知 / 陈旧 id 的 `dispose` 是干净的 no-op
 - [ ] **LIFE-09**: 模拟热重启后，旧 isolate 发出的在途 `create` 被有类型地拒绝（不产生纹理、零解引用）
@@ -214,8 +214,8 @@
 | LIFE-02 | Phase 32 | Pending |
 | LIFE-03 | Phase 32 | Pending |
 | LIFE-04 | Phase 32 | Pending |
-| LIFE-05 | Phase 32 | Pending |
-| LIFE-06 | Phase 32 | Pending |
+| LIFE-05 | Phase 32 | Complete (32-04) |
+| LIFE-06 | Phase 32 | Complete (32-04) |
 | LIFE-07 | Phase 33 | Pending |
 | LIFE-08 | Phase 33 | Pending |
 | LIFE-09 | Phase 33 | Pending |
