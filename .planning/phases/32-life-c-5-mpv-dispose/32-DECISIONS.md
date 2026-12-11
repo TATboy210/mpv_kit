@@ -15,6 +15,7 @@
 ## F2. 探针现场分类（32-01 写入）
 
 - F2-CLASS: (b) factor=inprocess-bare-residual-terminate-sequencing | date=2026-12-11
+- F2-ESCALATE: not-required class=(b) | date=2026-12-11
 
 ### 分类依据（逐细胞事实 + 两份保留现场）
 
@@ -48,3 +49,18 @@
 
 - V1（libmpv 握手）与活泵观察的安全性：矩阵 f1/f2/f3 单次干净支持「握手链本身可测」，但 (b) 因子的存在把「SHUTDOWN 后残余拆除」列为测量侧风险点——32-03 的 D1 菜单在评估 V1 分支时应把「残余段以子进程隔离采集」作为前置条件，并在忙段数值上保留单次采集的间歇性注记。
 - T-BLOCK / 双口径数据：proceed 分支（F2-ESCALATE 见下）的 ten-segment 采集以子进程逐危险场景变体进行——每段崩溃只污染自己的细胞；同进程序列效应（本分类命名的因子）从此不再污染测量。
+
+### F3. I-helper 隔离 abort/hang 发现（32-01 采集写入，2026-12-12）
+
+- F3: helper-isolate-terminate-abort first-run=exit-3-stderr-empty second-run=exit-3-stderr-empty reproducible=yes busy-side=hang-killed-at-cell-bound-120s | date=2026-12-12
+
+**两个数据点：**
+
+1. **首次隔离采集**（`evidence/probe-2026-12-11/run1-crashed-first-collection.log`，2026-12-11）：`I-helper:idle`（唤醒回调置空后，helper isolate 内 `MpvLibrary.open(path: resolvedPath)` + `terminateDestroy` 裸句柄——32-RESEARCH §4.2 的 V2 推荐载体）以 exit code 3（CRT `abort()`）崩溃，stderr 为空，零测量行；串行 harness 按当时设计在首个失败细胞停止。
+2. **被授权的全新采集**（`evidence/probe-2026-12-11/run1.log`，2026-12-12，用户裁定见 32-01-SUMMARY 采集历史节）：`I-helper:idle` **完全同签名复现**（exit 3、stderr 空、0 行）→ **可复现发现，非间歇**；新数据点 `I-helper:busy`（回调置空先于 loadfile、core 忙态播放、helper 内 terminate_destroy）**挂死**——触到 120 s 细胞挂起边界被 sigkill（exit -9）、零测量行。
+
+**机制边界（如实）：** 崩溃/挂死的 native 侧机制未定性——stderr 为空与本机缓解降级一致（release `ucrtbase.dll` 不含 `_CrtSetReportMode`/`_CrtSetReportFile` 导出，见上方缓解降级记录；CRT 报告走被抑制的调试器路径）。`Isolate.run` 闭包只捕获 `int` + `String?`（sendability 合同满足——send 失败会在父 isolate 抛错走 exit 1，不是 exit 3）。exit 3 = CRT abort，非 Dart 异常。
+
+**对 D1 菜单的影响（32-03 用户裁定输入）：** V2（一次性 helper isolate 承载第 5 步）的核心机制在本机 Windows 上 idle 态必崩（两次同签名 abort）、忙态必挂（120 s 边界 kill）——RESEARCH §4.2「V2 是唯一对 core 卡死有硬上界的承载」的主张在本机被实测否定（helper 自己都到不了完成点）。菜单含义：V2 单独承载在 Windows 上不可行（除非 F3 定性后发现可修复的用法因子）；V1（握手）在矩阵 f1/f2/f3 干净、V3（有界等待）可与任何承载组合——V2 的角色（如仍要）需先过 F3 定性。修复路径、变体取舍由用户在 32-03 门槛裁定；本计划不改产品代码。
+
+**采集历史注记：** I-helper:idle 共运行两次（首次 = 原计划采集；第二次 = 用户授权的全新采集），均崩溃同签名；I-helper:busy 仅运行一次（授权采集中），挂死。两份日志（`run1-crashed-first-collection.log` 失败现场 + `run1.log` 授权采集）都在 `evidence/probe-2026-12-11/`，本地不提交。
