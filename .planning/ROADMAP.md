@@ -577,11 +577,11 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 33（硬）、34（硬）、35、36。
 
-**Plans**: 1/6 plans complete
+**Plans**: 2/6 plans executed（32-01 complete；32-02 执行到推送闸门 A 后按用户 hold 裁定收尾——CI 六腿未取证，重入路径见其执行记录）
 
 Plans:
 - [x] 32-01-PLAN.md — LIFE-01 七段探针（dispose_probe_test.dart + 双口径 C5-PROBE 行）与本地 Windows 采集（数据先于裁定） **〔执行记录（2026-12-11/12，rescope 后 reproduce-first 版）：Task 1 F2 子进程复现矩阵一次通过（5/5 细胞 exit 0，`evidence/probe-2026-12-11/f2-matrix.log` 本地）；Task 2 分类 `- F2-CLASS: (b) factor=inprocess-bare-residual-terminate-sequencing`（f1–f5 全干净，排除法锁定探针装配因子）；Task 3 (b) 分支落 `- F2-ESCALATE: not-required` 无用户轮次；Task 4 十段探针重构为子进程逐场景 harness + 采集——首次采集在 `I-helper:idle`（exit 3 abort）停下汇报，用户裁定（2026-12-12）授权仪器级重排 + 一次全新采集：14/16 细胞测得数值（≥12 行门过），`I-helper:idle` 同签名复现（可复现）+ `I-helper:busy` 挂死 120 s kill——`- F3: helper-isolate-terminate-abort …` 入 32-DECISIONS §F3，V2 承载在本机被实测否定，D1 菜单数据边界已收窄；提交 0518656 / 5bdd100 / c25a62f；两份采集日志本地不提交〕**
-- [ ] 32-02-PLAN.md — 推送闸门 A + 单次 native-verify 派发，六腿探针 C5-PROBE 台账（本地不提交）
+- [x] 32-02-PLAN.md — 推送闸门 A + 单次 native-verify 派发，六腿探针 C5-PROBE 台账（本地不提交） **〔执行记录（2026-12-12）：Task 1 推送闸门 A 完整呈报于闸门时尖端 9718fc8（待推送 20 提交：31 收尾 5 + 32 规划 11 全 `.planning/`，32-01 执行 4——触及 `packages/` 的仅两个探针 test 提交，逐文件列明；零 native/tools/.github/产品 lib 路径；证据预检干净；本地门禁实测 analyzer 干净 + f2 矩阵 5/5 全绿）——呈报发现探针测试文件是默认套件成员且无跳过守卫，F3 的 I-helper 确定性失败使 Windows 两腿大概率红（macOS/Linux 按 A1/A6 未实测），一次性派发不可重跑；用户裁定 **hold**（「先修探针再推」）→ `- RULING PUSH: hold | date=2026-12-12` 落盘 §A 并过 Task 1 验证门（exit 0）；零推送、零派发、零对外动作。重入路径：32-01 修订（I-helper 细胞 → 记录性发现语义，套件全腿通过、F3 保持逐腿数据）→ 新尖端重走推送闸门（批准永不跨尖端携带）→ Task 2 按原文执行（attempt=1 纪律不变）。32-02-SUMMARY status: halted；LIFE-01 保持 Pending〕**
 - [ ] 32-03-PLAN.md — 阶段裁定闸门：D1 变体 / D2 有界等待与显式 API / D3 命名 / T-BLOCK 阻塞目标（blocking-human，由 LIFE-01 数据驱动）+ VALIDATION 回填
 - [ ] 32-04-PLAN.md — 变体实现：mpv.dart 序言/尾声拆分 + 异步入口（api_freeze 只增）、player.dart 换载体（hook 屏障不动）、LIFE-02 阻塞数值门、LIFE-05 三件套与 LIFE-06 定性修正
 - [ ] 32-05-PLAN.md — dispose 期故障注入组（LIFE-04 四场景 + v1 重证分支）+ golden 本机门禁复验 + 全套件与 lifecycle soak
@@ -728,7 +728,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
 | 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
-| 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 0/0 | Not started | - |
+| 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 2/6 | In Progress | - |
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 0/0 | Not started | - |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
