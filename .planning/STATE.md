@@ -4,17 +4,17 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 32
 status: executing
-stopped_at: Phase 31 complete, ready to plan Phase 32
-last_updated: "2026-12-10T18:35:24.139Z"
-last_activity: 2026-12-11
-last_activity_desc: Phase 32 execution resumed (wave continue)
+stopped_at: 32-01 complete (proceed branch, F3 finding recorded), ready for 32-02
+last_updated: "2026-12-12T00:00:00.000Z"
+last_activity: 2026-12-12
+last_activity_desc: 32-01 executed to completion (F2 matrix + classification + authorized fresh collection)
 state_head: 438ff77a91293f958bf80284bffbbb3bd647e102
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 5
-  percent: 17
+  completed_plans: 6
+  percent: 18
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 32 — EXECUTING
-Plan: 1 of ?
+Plan: 2 of 6
 Status: Executing Phase 32
-Last activity: 2026-12-11 — Phase 32 execution resumed (wave continue)
+Last activity: 2026-12-12 — 32-01 complete (proceed branch, F3 finding recorded, ready for 32-02)
 
 Progress: [██░░░░░░░░] 17%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
-- [ ] 31 — FLKE playlist 测试竞态根因加固 ← **当前：5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收**
-- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除（规划时需要 `--research-phase`）
+- [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
+- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：1/6 计划已执行（32-01 于 2026-12-12 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；下一步 32-02 推送闸门 A）**
 - [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）
 - [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
 - [ ] 35 — PERF 死代码清理与实测效率
@@ -188,6 +188,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 31 P03 | 26 min | 2 tasks | 4 files |
 | Phase 31 P04 | 5d wall / 4 sessions | 2 tasks | 1 files |
 | Phase 31 P05 | 2 sessions: hold stop 5 min (12-10) + approved CI session ~25 min active + CI wait (12-11) | 2 tasks | 5 files (ledger ci-runs.txt + SUMMARY + STATE/ROADMAP/REQUIREMENTS) |
+| Phase 32 P01 | 2 sessions: 12-11 (matrix + classification + first collection stop) + 12-12 (ruling execution + fresh collection + close) | 4 tasks | 4 code/docs files + 2 local logs (matrix + run1; local-only) |
 
 ## Accumulated Context
 
@@ -394,6 +395,10 @@ Recent decisions affecting current work:
 - [Phase 31]: 31-05 executed as its designed stop-and-report: Task 1's precondition requires RULING PUSH = approved @<40-hex sha>; the recorded ruling is hold (31-DECISIONS.md line 100, user 2026-12-10), so no push, no gh workflow run, no network, and evidence/ci/ci-runs.txt was deliberately not created - a ledger would fabricate the phase's only CI credential for a run that never happened
 - [Phase 31]: 31-05 keeps FLKE-02 and FLKE-05 Pending in REQUIREMENTS.md (FLKE-02 macOS-leg evidence missing; FLKE-05 CI half uncollected while the local half stands via the committed 100-run ledger f4b8f44); requirements mark-complete was not run; the CI leg re-opens only at a re-walked push gate - the re-walk is mandatory if any commit touching something outside .planning/ lands past f4b8f44
 - [Phase 31]: 31-05 executed in full on the 2026-12-11 approval (RULING PUSH: approved @f4b8f44, user; committed 9c74e55): gate re-walk asserts green, one fast-forward push 886bb35..9c74e55, one gh workflow run native-verify.yml dispatch -> run 48589215323 attempt=1 conclusion=success, all 12 jobs success incl. all six Dart-test legs; evidence/ci/ci-runs.txt ledger (1d3c017 + 4bca24f) carries verbatim macOS flke-probe-1 rows with pre=total=20, all six legs' probe/natural/latency lines, and verify=/remote= reconciliation; FLKE-02 + FLKE-05 marked Complete via requirements tooling; hosted data answers A2/A3/A4 (worst margin macos-15-intel: enqueue max 18080us vs occupier min 38155us)
+- [Phase 32]: 32-01 F2 classification = (b) probe-assembly factor, factor=inprocess-bare-residual-terminate-sequencing (32-DECISIONS.md §F2, marker line the phase consumes): all five subprocess matrix cells clean (f1-f5, 32-REPRO rows in local f2-matrix.log), falsifying (a) handshake-chain and (c) product-path classes; the F2 ta-canary is attributed by elimination to bare terminateDestroy right after the quit SHUTDOWN handshake racing the still-running exit chain, detected by later in-process allocations; single-run caveat recorded
+- [Phase 32]: F3 reproducible finding (32-DECISIONS.md §F3): I-helper:idle (null wakeup + helper-isolate terminateDestroy on the bare address - RESEARCH §4.2's V2 carrier) aborted exit 3 with empty stderr on BOTH isolated runs (first collection + authorized fresh collection), and I-helper:busy hung to the 120 s cell cap (exit -9); V2's hard-upper-bound claim is empirically broken on this Windows host - V1/V2/V3 menu implications are the user's to weigh at the 32-03 gate; no product edit made
+- [Phase 32]: 32-01 collection history: user ruling 2026-12-12 authorized instrument-level reorder (bridged cells first, I-helper last) + ONE fresh collection, explicitly breaking the one-collection rule; the failed first collection is preserved as evidence/probe-2026-12-11/run1-crashed-first-collection.log (11/16, serial stop at I-helper:idle), the authorized collection is run1.log (14/16 cells >= the 12-line gate bar; the two I-helper cells are the recorded F3 datapoints); both logs local-only untracked
+- [Phase 32]: mitigation honesty: crtRedirect=unavailable on this host (release ucrtbase.dll lacks the debug-CRT exports _CrtSetReportMode/_CrtSetReportFile, lookup error 127; verified by an out-of-repo diagnostic), errorMode=ok (SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX, process-local) - CRT assert text cannot be captured locally, GP-fault dialogs suppressed; recorded once in 32-DECISIONS.md
 
 ### CI Deferral
 

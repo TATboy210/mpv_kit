@@ -577,10 +577,10 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 33（硬）、34（硬）、35、36。
 
-**Plans**: 6 plans
+**Plans**: 1/6 plans complete
 
 Plans:
-- [ ] 32-01-PLAN.md — LIFE-01 七段探针（dispose_probe_test.dart + 双口径 C5-PROBE 行）与本地 Windows 采集（数据先于裁定）
+- [x] 32-01-PLAN.md — LIFE-01 七段探针（dispose_probe_test.dart + 双口径 C5-PROBE 行）与本地 Windows 采集（数据先于裁定） **〔执行记录（2026-12-11/12，rescope 后 reproduce-first 版）：Task 1 F2 子进程复现矩阵一次通过（5/5 细胞 exit 0，`evidence/probe-2026-12-11/f2-matrix.log` 本地）；Task 2 分类 `- F2-CLASS: (b) factor=inprocess-bare-residual-terminate-sequencing`（f1–f5 全干净，排除法锁定探针装配因子）；Task 3 (b) 分支落 `- F2-ESCALATE: not-required` 无用户轮次；Task 4 十段探针重构为子进程逐场景 harness + 采集——首次采集在 `I-helper:idle`（exit 3 abort）停下汇报，用户裁定（2026-12-12）授权仪器级重排 + 一次全新采集：14/16 细胞测得数值（≥12 行门过），`I-helper:idle` 同签名复现（可复现）+ `I-helper:busy` 挂死 120 s kill——`- F3: helper-isolate-terminate-abort …` 入 32-DECISIONS §F3，V2 承载在本机被实测否定，D1 菜单数据边界已收窄；提交 0518656 / 5bdd100 / c25a62f；两份采集日志本地不提交〕**
 - [ ] 32-02-PLAN.md — 推送闸门 A + 单次 native-verify 派发，六腿探针 C5-PROBE 台账（本地不提交）
 - [ ] 32-03-PLAN.md — 阶段裁定闸门：D1 变体 / D2 有界等待与显式 API / D3 命名 / T-BLOCK 阻塞目标（blocking-human，由 LIFE-01 数据驱动）+ VALIDATION 回填
 - [ ] 32-04-PLAN.md — 变体实现：mpv.dart 序言/尾声拆分 + 异步入口（api_freeze 只增）、player.dart 换载体（hook 屏障不动）、LIFE-02 阻塞数值门、LIFE-05 三件套与 LIFE-06 定性修正
