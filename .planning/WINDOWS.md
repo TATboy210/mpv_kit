@@ -129,6 +129,32 @@ last_updated: 2026-12-11T13:45:00.000Z
     "recorded_at": "2026-12-11T13:45:00.000Z",
     "resolved_at": null,
     "milestone": "v0.1.10"
+  },
+  {
+    "id": 9,
+    "kind": "deviation",
+    "phase": "32",
+    "file": "packages/mpv_kit/test/failure_injection_test.dart",
+    "line": null,
+    "description": "32-05 Rule 2: crash-dialog mitigation valves (kernel32 SetErrorMode SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX + ucrtbase _set_error_mode(_OUT_TO_STDERR), guarded lookups with honest degradation) installed in failure_injection_test.dart main() - the entry now hosts the dispose-period fault-injection group that deliberately provokes the teardown fault window, so a native crash (finding semantics) must surface as a fast exit + captured stderr, never a modal dialog; extends the #8 precedent's entry set (3 libmpv-loading entries -> 4); suite unattended green x3",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T14:13:32.000Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 10,
+    "kind": "deviation",
+    "phase": "32",
+    "file": ".planning/phases/32-life-c-5-mpv-dispose/evidence/golden-2026-12-11/golden-run1.log",
+    "line": null,
+    "description": "32-05 Rule 3: the plan's action (both golden-gate outputs into one golden-run1.log, sha256 appended after run_all) and its verify gate (tail -n 1 == ALL rc=0) are mutually unsatisfiable in naive append order - the log was composed as [sha256 segment][run_all segment] with per-segment source comments so the tail-line gate holds; both segments verbatim from single runs, no rerun, no baseline change; evidence stays local-only untracked",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T14:13:32.000Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
   }
 ]
 ````
