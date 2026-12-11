@@ -4,17 +4,17 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 32
 status: executing
-stopped_at: 32-02 closed on hold at push gate A (RULING PUSH: hold, 2026-12-12, "fix the probe first") — next: 32-01 amendment, then gate re-walk at the new tip
+stopped_at: 32-03 complete — four RULING lines recorded (D1=v1+v3 / D2 bounded-wait=adopt bound=120000us api=coreDisposed / D3 name=disposeAsync / T-BLOCK blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured; user verbatim delegation 「全都选择你推荐的吧」, 2026-12-12) — next: 32-04 implementation per the rulings
 last_updated: "2026-12-12T00:00:00.000Z"
 last_activity: 2026-12-12
-last_activity_desc: 32-02 executed to push gate A (full presentation at tip 9718fc8) and closed on user hold ruling — zero push, zero dispatch
+last_activity_desc: 32-03 executed: ruling menu from mechanism facts + local data + margin strategy, blocking-checkpoint presentation, user delegation ruling recorded (d033b8d / f9c63df / c71f08a), VALIDATION backfilled — zero product code change, zero push, zero dispatch
 state_head: 438ff77a91293f958bf80284bffbbb3bd647e102
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 6
-  percent: 18
+  completed_plans: 7
+  percent: 21
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 32 — EXECUTING
-Plan: 2 of 6（32-02 已按 hold 收尾，等待 32-01 修订后在新尖端重走闸门——指针不前移）
+Plan: 3 of 6 executed（32-03 完成——四条 RULING 落盘；32-04 按裁定开工）
 Status: Executing Phase 32
-Last activity: 2026-12-12 — 32-02 closed on hold at push gate A (user: 「先修探针再推」; probe revision precedes gate re-walk)
+Last activity: 2026-12-12 — 32-03 ruling gate closed on the user's verbatim delegation (「全都选择你推荐的吧」): D1=v1+v3, D2 adopt 120000us coreDisposed, D3 disposeAsync, T-BLOCK 90000 ×10 caveat=macos-linux-unmeasured
 
-Progress: [██░░░░░░░░] 17%
+Progress: [██░░░░░░░░] 21%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
 - [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
-- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：2/6 计划已执行（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 于 2026-12-12 执行到推送闸门 A 后按用户裁定 hold 收尾——呈报完整、零推送零派发、CI 六腿未取证；下一步：32-01 修订（I-helper 细胞 → 记录性发现语义）→ 新尖端重走推送闸门 → Task 2 按原文执行；32-03 阻塞于三平台数据）**
+- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：3/6 计划已执行（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成 2026-12-12：§B 数据基础（机制事实 + 本机数值 + ×10 余量策略）+ 用户逐字委托裁定「全都选择你推荐的吧」——四条 RULING 落盘（D1=v1+v3 / D2 bounded-wait=adopt bound=120000us api=coreDisposed / D3 name=disposeAsync / T-BLOCK blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured）+ VALIDATION 回填；下一步：32-04 按裁定开工）**
 - [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）
 - [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
 - [ ] 35 — PERF 死代码清理与实测效率
@@ -190,6 +190,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 31 P05 | 2 sessions: hold stop 5 min (12-10) + approved CI session ~25 min active + CI wait (12-11) | 2 tasks | 5 files (ledger ci-runs.txt + SUMMARY + STATE/ROADMAP/REQUIREMENTS) |
 | Phase 32 P01 | 2 sessions: 12-11 (matrix + classification + first collection stop) + 12-12 (ruling execution + fresh collection + close) | 4 tasks | 4 code/docs files + 2 local logs (matrix + run1; local-only) |
 | Phase 32 P02 | 2 sessions: 12-12 (gate prep + presentation + checkpoint stop) + 12-12 (hold-ruling close) | 1 task executed, 1 not entered (hold branch by plan design) | 4 planning files (SUMMARY + DECISIONS §A + STATE + ROADMAP); zero code, zero push, zero dispatch, ci-runs.txt deliberately not created |
+| Phase 32 P03 | 2 sessions: 12-12 (menu prep + blocking-checkpoint hold) + 12-12 continuation (user delegation ruling + record + backfill + close) | 3 tasks | 2 planning files (DECISIONS §B + VALIDATION) + SUMMARY/STATE/ROADMAP; zero product code, zero push, zero dispatch |
 
 ## Accumulated Context
 
@@ -400,6 +401,8 @@ Recent decisions affecting current work:
 - [Phase 32]: F3 reproducible finding (32-DECISIONS.md §F3): I-helper:idle (null wakeup + helper-isolate terminateDestroy on the bare address - RESEARCH §4.2's V2 carrier) aborted exit 3 with empty stderr on BOTH isolated runs (first collection + authorized fresh collection), and I-helper:busy hung to the 120 s cell cap (exit -9); V2's hard-upper-bound claim is empirically broken on this Windows host - V1/V2/V3 menu implications are the user's to weigh at the 32-03 gate; no product edit made
 - [Phase 32]: 32-01 collection history: user ruling 2026-12-12 authorized instrument-level reorder (bridged cells first, I-helper last) + ONE fresh collection, explicitly breaking the one-collection rule; the failed first collection is preserved as evidence/probe-2026-12-11/run1-crashed-first-collection.log (11/16, serial stop at I-helper:idle), the authorized collection is run1.log (14/16 cells >= the 12-line gate bar; the two I-helper cells are the recorded F3 datapoints); both logs local-only untracked
 - [Phase 32]: mitigation honesty: crtRedirect=unavailable on this host (release ucrtbase.dll lacks the debug-CRT exports _CrtSetReportMode/_CrtSetReportFile, lookup error 127; verified by an out-of-repo diagnostic), errorMode=ok (SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX, process-local) - CRT assert text cannot be captured locally, GP-fault dialogs suppressed; recorded once in 32-DECISIONS.md
+- [Phase 32]: 32-03 ruling gate (user verbatim delegation 「全都选择你推荐的吧」, 2026-12-12): RULING D1 = v1+v3 (libmpv handshake + F1 explicit pump-stop primitive + bounded wait; residual terminate stays on the platform thread — numerically-bounded semantics, FLAGGED); RULING D2 = bounded-wait=adopt bound=120000us api=coreDisposed (prologue 5550us + slowest bridge shutdown 6271us = 11821us × >=10 rounded up; Player.dispose() completion semantics weakened — handle is dying-not-dead in the window, Phase 33 lease covers it); RULING D3 = name=disposeAsync; RULING T-BLOCK = blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured (quit 2795us + residual-busy 5377us = 8172us × 10 rounded up; unmeasured macOS/Linux legs covered by the factor per the runner-images #14181 ~22x precedent — failing legs become new ruling data); V2 stays REFUTED (F3), v2-fixable-factor-retest / other-mechanism-needs-replan not chosen → 32-04 opens per the rulings
+- [Phase 32]: 32-03 checkpoint discipline: the executor refused an orchestrator request to auto-record the four rulings before any user answer arrived (decision checkpoint carries no auto_select; config auto_advance=false/_auto_chain_active=false; plan frontmatter forbids ruling D2/T-BLOCK on the user's behalf) and held at the gate; the rulings landed only after the user's verbatim delegation arrived — provenance and date are genuine
 
 ### CI Deferral
 
@@ -471,7 +474,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-12
-Stopped at: 32-02 closed on hold at push gate A (RULING PUSH: hold | date=2026-12-12, user: 「先修探针再推」) — next: 32-01 amendment (I-helper cells → recorded-findings semantics), then gate re-walk at the new tip, then 32-02 Task 2 as written (attempt=1 discipline unchanged)
+Stopped at: Completed 32-03-PLAN.md — four RULING lines recorded (user verbatim delegation 「全都选择你推荐的吧」; f9c63df) and VALIDATION backfilled (c71f08a); 32-04 opens per the rulings
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
@@ -481,6 +484,7 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 
 - **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
 - Phase 31 执行中（2026-12-05：31-01、31-02、31-03 已完成；2026-12-05/10：31-04 完成——FLKE-05 本机一半达成：`evidence/local-100/runs.txt` 提交 `f4b8f44`，attempt=1 @ `95472fe`，100 行全部 exit=0、零非零行，约 15 分 45 秒；全套件在真实 libmpv 上 239 通过、2 个既有跳过。推送闸门答复：**RULING PUSH = hold**（用户 2026-12-10：「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」）——本阶段未推送、未派发任何 workflow；`31-DECISIONS.md` C 节记录了清单、本地门禁数字与裁定。FLKE-05 的 CI 一半与 FLKE-02 的 macOS 腿证据保持未采集）——下一步：2026-12-11 用户批准 `approved @f4b8f44`（提交 `9c74e55`）后 31-05 已完整执行：前置断言复检全绿 → 快进推送 `886bb35..9c74e55` 一次 → 派发 `native-verify.yml` 一次 → run 48589215323 attempt=1、conclusion=success、12 个 job 全部 success（六个 Dart 测试腿全绿、无 rerun）→ 台账 `evidence/ci/ci-runs.txt`（提交 `1d3c017` + `4bca24f`）逐字入账两条 macOS 腿的 `flke-probe-1`（`"pre":20,"total":20`）与六条腿全部 FLKE-PROBE 摘录及 `verify=` / `remote=` 对账；FLKE-01..05 全部 Complete，分支已推送（origin == `9c74e55`），Phase 31 待 verify-work 验收
-- Phase 32 执行中（2026-12-12：32-01 完成；32-02 推送闸门 A 于尖端 9718fc8 完整呈报后用户裁定 **hold**（「先修探针再推」）——`- RULING PUSH: hold | date=2026-12-12` 落盘 32-DECISIONS §A，零推送、零派发、CI 六腿未取证）。**下一步（顺序固定）**：32-01 修订（I-helper 两细胞改为记录性发现语义——套件在所有腿上通过、F3 保持为逐腿捕获数据）→ 在新尖端重走推送闸门（重新呈报 + 重新批准，批准永不跨尖端携带）→ 32-02 Task 2 按原文执行（attempt=1 纪律不变）；32-03 阻塞于三平台数据
+- Phase 32 执行中（2026-12-12：32-01 完成；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——阶段裁定闸门经用户逐字委托「全都选择你推荐的吧」落盘四条 RULING（f9c63df）：**D1=v1+v3 / D2 bounded-wait=adopt bound=120000us api=coreDisposed / D3 name=disposeAsync / T-BLOCK blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured**，VALIDATION 已回填（c71f08a）；检查点纪律留档：无答复时的自动推进请求被执行器按 gate 语义拒绝，裁定只在用户原文到达后落盘）。**下一步**：32-04 按裁定开工（v1+v3 载体 + disposeAsync 入口 + coreDisposed（bound=120000us）+ F1 泵停转原语 + 阻塞门常量 90000µs；LIFE-03 走重证分支）→ 32-05 dispose 期故障注入 + golden 复验 → 32-06 闸门 C 单次派发（六腿断言 blockTargetUs=90000 factor=10；三平台对照落地后补进 §B）
+- Phase 33 / 34 规划时仍需 `--research-phase`（通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 32 的规划与裁定均已收口（C-#5 变体已由 32-03 RULING D1 定为 v1+v3）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 32 / 33 / 34 规划时需要 `--research-phase`（C-#5 变体未定 / 通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）
 - Phase 35 / 36 为标准模式；Phase 35 必须从基线测量与分类清单开始，Phase 36 从读取 `.github/workflows/release.yml` 与 PROJECT.md「发布流程残留」开始
