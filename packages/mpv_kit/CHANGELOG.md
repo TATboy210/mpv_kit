@@ -6,6 +6,17 @@
   remove the wrong entry. Signature and return type are unchanged. Writes
   enqueued after the call are still not covered (see the `Player.removeById`
   dartdoc); the call costs one extra core round trip.
+- `Mpv.disposeAsync()` bounds the core teardown instead of running one
+  unbounded `mpv_terminate_destroy` on the calling isolate: the six-step
+  dispose ordering of the synchronous `dispose()` is kept (prologue and
+  epilogue verbatim), the core is asked to `quit` and the owner waits for
+  `MPV_EVENT_SHUTDOWN` on a temporary watch client within the bounded wait,
+  then the residual destroy runs with the platform-thread blocking segments
+  measured and asserted below the Phase 32 target. The synchronous
+  `dispose()` signature and semantics are unchanged. `Player.dispose()`
+  returning does not mean the core has already vanished — `Mpv.coreDisposed`
+  is the explicit bounded wait for that window. A teardown wedged in native
+  code cannot be interrupted; it is abandoned and reported, never killed.
 
 ## 0.1.9
 
