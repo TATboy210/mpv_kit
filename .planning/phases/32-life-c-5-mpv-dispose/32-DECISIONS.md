@@ -142,3 +142,78 @@
 - RULING PUSH: hold | date=2026-12-12
 
 「闸门 A 重走（post-amendment tip `132173a`）后用户再度暂缓——修订后探针已就位，闸门可随时再走；三平台数据保持未采集」
+
+---
+
+## B. 阶段裁定——变体、有界等待、命名与阻塞目标（32-03 Task 1 写入，2026-12-12）
+
+**Plan A 数据入径说明：** 32-02 的 hosted 探针腿已按用户 Plan A 裁定合并进 32-06 的单次派发——本闸门的裁定依据 = (i) 机制事实 + (ii) 本机 Windows 十段/十六细胞数值 + (iii) 显式余量策略，三者共同构成；三平台对照数值由 32-06 的单次派发落地后补进本节。本节由 Task 1 从 32-01-SUMMARY（含 Amendment 节）、§F2/§F3 与本地 run 日志再生成；B3 的四条 RULING 行由 Task 2 在用户裁定后落盘（本任务不写裁定行）。
+
+### B1. 数据基础
+
+#### (i) 机制事实（平台无关 by construction）
+
+- **F1 泵停转竞态（§F2 机制链；现场 `evidence/probe-2026-12-11/crash-run-wer-retry.log`）：** 0xC0000005 waitEvent-after-free——活泵窗口（`Mpv._drain` 零定时器续延 × libmpv `client.c:380-384` 的回调置空语义）与拆除重叠。这是 Dart 事件循环 × libmpv 契约的交互，**平台无关** by construction；bb75ecc 已裁定忙态走真实 dispose 修复。→ 任何 v1 族裁定都必须携带 F1 要求的**显式泵停转原语**（置空 wakeup + 排空静默确认，api_freeze 只增候选）。
+- **F2 分类（`- F2-CLASS: (b) factor=inprocess-bare-residual-terminate-sequencing`；现场 `evidence/probe-2026-12-11/busy-handshake-ta-assert-partial.log`）：** 五细胞子进程矩阵（f1–f5，`f2-matrix.log`）全干净，排除 (a) 握手链与 (c) 产品路径——**测量方法问题，产品与握手链无罪**；致损因子是探针自己的「SHUTDOWN 后裸残余拆除 + 同进程继续分配」时序。→ 十段采集已全部改为子进程逐场景隔离，本节数值不受该因子污染；SHUTDOWN→退出链重叠窗口的单次采集间歇性注记保留。
+- **F3：V2 在 Windows 上 REFUTED（`- F3: helper-isolate-terminate-abort … reproducible=yes`）：** I-helper:idle 两次隔离运行**同签名 abort**（exit 3、stderr 空、0 行）→ 可复现；I-helper:busy 挂死触 120 s 细胞边界被 kill（exit -9）。32-RESEARCH §4.2「V2 是唯一对 core 卡死有硬上界的承载」的主张在本机被实测否定——helper 自己到不了完成点。run2-amendment 再采时两细胞结局换签名（idle→timeout/-9、busy→crash/1）：逐次结局波动如实入档、native 侧机制未定性（本机 release ucrtbase 缺调试 CRT 导出，断言文本不可摘录）。→ **V2 单独承载在本机不可行**（除非用户裁定存在可修的使用因子并回到 32-01 受控重测）；下表 D1 菜单的 V2 项标 **REFUTED**。
+
+#### (ii) 本机 Windows 十段/十六细胞数值表
+
+来源（每行数值逐字对照本地日志的 `C5-PROBE` / `C5-FINDING` 行；两份日志本地不提交、零入库）：`evidence/probe-2026-12-11/run1.log`（2026-12-12 授权采集，14/16 细胞测得）与 `evidence/probe-2026-12-11/run2-amendment.log`（2026-12-12 修订验证重采，14 行 C5-PROBE + 2 行 C5-FINDING，`All tests passed!`）。判读表另见 32-01-SUMMARY「16-Cell Collection Table」与其 Amendment 节。数值列 = 两采较大值。
+
+| 段/场景 | run1.log | run2-amendment.log | 取值 (µs) | 判读 |
+|---|---|---|---|---|
+| P-prologue:bridged-blocked | 5550 | 4758 | **5550** | D2 bound 输入（V3 序言，blocked reader 下） |
+| P-shutdown:blocked-readers | 4912 | 6271 | **6271** | D2 bound 输入（最慢桥 shutdown） |
+| P-shutdown:idle-bridge | 33 | 29 | 33 | 空闲桥 shutdown 近零 |
+| P-quit:idle | 1567 | 2795 | **2795** | v1 族阻塞段（quit 分发，跨状态最大） |
+| P-SHUTDOWN:idle | 50054 | 58051 | 58051 | **不阻塞平台线程**——SHUTDOWN 等待在 isolate 事件循环上泵 |
+| P-残余:idle | 1945 | 2377 | **2377** | v1 族阻塞段（SHUTDOWN 后残余 terminate，idle） |
+| P-quit:busy | 2178 | 1551 | 2178 | 忙态不放大 quit 分发 |
+| P-SHUTDOWN:busy | 10217 | 9742 | 10217 | 同上不阻塞 |
+| P-同步全拆:busy-after-handshake | 5136 | 5377 | **5377** | **v1 残余段的忙态实测**（握手后 terminate 全墙钟） |
+| P-同步全拆:idle（max，10 样本） | 14595 | 15299 | 15299 | 现状同步路径基线 |
+| P-同步全拆:busy（max，10 样本） | 14925 | 13790 | 14925 | 现状同步路径忙态基线 |
+| P-async:idle | 64642 | 62290 | **64642** | 现状路径最差单段实测（在途 async 请求的 `mpv_wait_async_requests`） |
+| H-join:stuck-source | 23210 | 20845 | **23210** | 卡死源端到端（现状路径；未触 120 s 顶） |
+| I-spawn:idle（max，20 样本） | 31957 | 32970 | 32970 | V2 spawn 开销（moot：V2 REFUTED） |
+| I-helper:idle | crash exit 3 | timeout exit -9 | —（0 行） | **F3 数据点**（C5-FINDING） |
+| I-helper:busy | hung kill exit -9 | crash exit 1 | —（0 行） | **F3 数据点**（C5-FINDING） |
+
+**忙/闲判读：** 忙态不放大同步拆除段（P-同步全拆 busy max 14925 vs idle max 15299）；大数值集中在 core 退出链——P-SHUTDOWN:idle 50054/58051µs（事件等待，不占线程）、P-async:idle 62290/64642µs、disposeWall ~50–73 ms。I-helper 两细胞两采均无测量行（F3）。
+
+#### (iii) 余量策略（FLAGGED ASSUMPTION: margin strategy covers unmeasured legs, LIFE-02）
+
+T-BLOCK 上界 = 本机最忙态 worst-case × **显式安全因子**（默认建议 **×10**）。因子参照先例：actions/runner-images **#14181**——macos-15-arm64 一次镜像回归使进程创建密集的测试慢约 **22×**（closed unfixed；台账行见 `31-FLKE-03-SWEEP.md`）——托管 macOS 的性能可随镜像变化一个数量级，绝对时间余量不能只按本机比例外推；×10 是对 22× 先例的下探建议，因子取值是 T-BLOCK 裁定的一部分。
+
+**caveat（写进 T-BLOCK 裁定行）：** macOS/Linux 未实测，余量策略覆盖；因子不足时 32-06 的托管慢腿如实失败（有界断言的唯一允许例外），不重跑，失败本身成为新裁定数据。
+
+**FLAGGED（忙态代表性）：** 循环播放本地 WAV 的忙态不等于真实 4K / 网络流负载下的忙态；目标值按「本机最忙态 worst-case × 因子」设定并由用户裁定，本节如实记录这一边界。
+
+### B2. 裁定菜单（含余量标注）
+
+按 32-RESEARCH §4.4 矩阵用 B1 数据判读后的选项表（V2 已被 F3 在 Windows 上 REFUTED；三平台对照由 32-06 落地后补进本节）：
+
+| 编号 | 问题 | 依据数据与建议 | 备选及其后果 |
+|---|---|---|---|
+| D1 | 变体组合（第 5 步载体） | V2 已被 F3 在 Windows 上 **REFUTED**（I-helper:idle 两次同签名 abort、I-helper:busy 挂死——机制未定性、逐次结局波动）。握手链数值干净：quit 分发 max 2795µs、SHUTDOWN 等待不占线程（50054/58051µs 事件循环泵）、残余段 idle 2377µs / 忙态实测 5377µs（P-同步全拆:busy-after-handshake）——残余段可被 T-BLOCK 数值覆盖。**推荐 `v1+v3`**：libmpv 握手（quit → 子客户端收 SHUTDOWN → 残余 terminate 仍在平台线程）+ F1 要求的显式泵停转原语（api_freeze 只增候选）+ 有界等待（序言/桥 shutdown 输入已本地实测 5550/6271µs） | `v1`（握手单用 + 泵停转原语：残余 terminate 仍在平台线程，语义是「数值有界」而非「结构性移出」；极端场景 #12294/#12566 分钟级风险数值上保留）；`v2-fixable-factor-retest`（用户裁定 F3 因子可修：**32-04 不开工**，回到 32-01 做因子修复 + 一次受控矩阵重跑——不是开放返工；但 F3 两采四数据点签名各不相同，「可修因子」是否存在本身未证实）；`other-mechanism-needs-replan`（研究菜单之外的机制，例如 media_kit 式延迟销毁——研究已点名 5 s 延迟不可观测的显式反模式，选它需要重新规划，**32-04 不开工**） |
+| D2 | 有界等待：采用与否、上界、显式 API | 若 D1 含 v3：**建议 adopt**。bound 算式 = 本机实测序言 5550µs + 最慢桥 shutdown 6271µs = 11821µs × 至少 10 倍余量 = 118210 → 向上取整 → **建议 `bound=120000us`**（120 ms；同时 ≥ 忙态第 5 步全程实测 ~17 ms 的 7×，idle 第 5 步 ~55–63 ms 也在界内）；api 建议 **`coreDisposed`**（`Future<void> get coreDisposed`，挂在 Mpv 上；dartdoc 写明「`Player.dispose()` 返回 ≠ core 已消失」的窗口口径与弃置语义） | `bounded-wait=reject api=none`（disposeAsync 完成即 core 消失，Player.dispose 语义不变；代价：卡死场景下 Future 完成无上界，弃置 + 上报语义承担——与 D1 含 v3 不一致，一致性门要求 D1 含 v3 ⇔ D2 adopt）；adopt 但 api 换 `whenCoreDisposed()`（方法形态）或自定标识符——只改形态不需要重新规划 |
+| D3 | 异步入口命名 | 建议 **`disposeAsync`**（ARCHITECTURE 暂名；与既有 `getPropertyAsync` 命名族一致） | `disposeAsyncCore` / `closeAsync` / 自定标识符——名字进 api_freeze baseline、barrel 可见性、dartdoc 与 CHANGELOG，32-04 按裁定名施工 |
+| T-BLOCK | LIFE-02 阻塞目标值 | blockTargetUs = 本机最忙态 worst-case（裁定变体下平台线程最长连续阻塞段）× 显式安全因子、向上取整。v1 族阻塞段 = quit + 残余：quit 跨状态 max 2795µs + 残余忙态实测 max 5377µs = 8172µs × **因子 ×10** = 81720 → 向上取整 → **建议 `blockTargetUs=90000us factor=10`**（90 ms；同时覆盖卡死源实测 23210µs 的 ~3.9× 与现状最差单段 P-async 64642µs 的 ~1.4×——后两个组合在 v1 下未直接实测，由余量策略覆盖）。计划文本示例 20000us（2 ms × 10）只覆盖 idle 残余段，对忙态残余 5377µs 仅 3.7×、对 P-async 65 ms 失守，不建议。caveat「macOS/Linux 未实测，余量策略覆盖；慢腿失守即如实失败并成为新裁定数据」写进裁定行 | 更宽（如 200000：降低托管慢腿失守概率，验收变松）/ 更紧（如 60000：验收更硬，但卡死源 23210µs 仅 2.6×、P-async 65 ms 失守）/ 因子换档（×5 → 45000；×20 → 180000）——数值与因子都由用户定，32-04 的测试常量与 32-06 的六腿断言都跟它走 |
+
+**呈报必读的三件事（裁定前请逐条确认知情）：**
+
+1. **D1=v1 族的语义差异（FLAGGED ASSUMPTION: V1-family semantics）**：残余 terminate 仍在平台线程上——验收是数值门（quit + 残余段 ≤ T-BLOCK），不是「结构性移出」；「不定长度的 core 拆除不再长时间占用创建它的 isolate」由数值承载而非线程模型承载。极端场景 #12294/#12566 的分钟级尾部风险数值上保留。
+2. **D2 adopt 的代价**：`Player.dispose()` 完成时 core 可能尚未消失——`player.mpv.handle` 在窗口期是「正在死而不是已死」；`coreDisposed` 的 dartdoc 必须写明这一窗口口径；Phase 33 的 lease 衔接正是为这个窗口设计的。
+3. **V2 的 REFUTED 状态与 `v2-fixable-factor-retest` 的代价**：F3 两细胞两次采集共四个数据点、签名各不相同（crash3/crash3 + hang-9 与 timeout-9/crash1）——「可修因子」是否存在本身未证实；选受控重测 = 32-04 不开工，回到 32-01 做因子修复 + 一次受控矩阵重跑，D1 裁定延后。
+
+### B3. 裁定行（Task 2 落盘）
+
+本任务不写裁定行。Task 2 在用户答复后于本节末尾追加四条 RULING 行（31-DECISIONS 先例形制：每条独占一行、机器可读关键词开头、以 ` | date=YYYY-MM-DD` 结尾、关键词之后可附用户原话不含竖线）：
+
+- `- RULING D1: v1|v1+v3|v2-fixable-factor-retest|other-mechanism-needs-replan …`
+- `- RULING D2: (bounded-wait=reject api=none|bounded-wait=adopt bound=<正整数><us|ms> api=<标识符>) …`
+- `- RULING D3: name=<标识符> …`
+- `- RULING T-BLOCK: blockTargetUs=<正整数> factor=<正整数> caveat=macos-linux-unmeasured …`
+
+一致性由落盘时自查保证：D1 含 v3 ⇔ D2 adopt；D2 adopt ⇔ api 给出标识符；T-BLOCK 行必带 factor 与 caveat；`other-mechanism-needs-replan` / `v2-fixable-factor-retest` 出现时该行注明「32-04 不开工」（前者回到规划，后者回到 32-01 的受控重测）。验证门核对四条 RULING 行、令牌零明文与产品路径零改动（以裁定提交的父为基线）。
