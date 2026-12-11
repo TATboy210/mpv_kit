@@ -14,12 +14,50 @@
 library;
 
 import 'dart:async';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:mpv_kit/mpv_kit.dart';
 import 'package:test/test.dart';
+
+/// Crash-dialog mitigation for the dispose-period fault injection (Phase 32
+/// precedent, WINDOWS #8): these tests deliberately provoke the teardown
+/// fault window, so a native crash — a *finding*, not a harness failure —
+/// must surface as a fast exit with captured stderr, never as a modal dialog
+/// that blocks the unattended run. Release ucrtbase lacks the debug-CRT
+/// exports (`_CrtSetReportMode`, lookup error 127, recorded in 32-DECISIONS
+/// §F2), so the valves are kernel32 `SetErrorMode`
+/// (SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX, process-local) plus the
+/// release assert valve ucrtbase `_set_error_mode(_OUT_TO_STDERR)`. Guarded
+/// lookups: a missing export degrades to a no-op, never a failed test.
+/// Non-Windows: nothing to do.
+void _installCrashDialogMitigation() {
+  if (!Platform.isWindows) return;
+  try {
+    final kernel32 = DynamicLibrary.open('kernel32.dll');
+    final setErrorMode = kernel32
+        .lookupFunction<Uint32 Function(Uint32), int Function(int)>(
+          'SetErrorMode',
+        );
+    setErrorMode(0x0001 | 0x0002); // SEM_FAILCRITICALERRORS|NOGPFAULTERRORBOX
+  } on Object {
+    // Degraded honestly: the dialog path stays available; the suite never
+    // turns a missing export into a failed test.
+  }
+  try {
+    final ucrt = DynamicLibrary.open('ucrtbase.dll');
+    final setErrorMode = ucrt
+        .lookupFunction<IntPtr Function(IntPtr), int Function(int)>(
+          '_set_error_mode',
+        );
+    setErrorMode(1); // _OUT_TO_STDERR
+  } on Object {
+    // Degraded honestly: the dialog path stays available; the suite never
+    // turns a missing export into a failed test.
+  }
+}
 
 /// Whether the loaded libmpv exports the mpv_kit stream bridge (patch 0006).
 ///
@@ -34,8 +72,10 @@ final bool _streamBridgeAvailable = MpvLibrary.open().library.providesSymbol(
 bool _skipWithoutStreamBridge() {
   if (_streamBridgeAvailable) return false;
   if (Platform.environment['MPV_KIT_REQUIRE_LIBMPV'] != null) {
-    fail('the stream bridge is required by CI (MPV_KIT_REQUIRE_LIBMPV) but '
-        'this libmpv lacks mpv_kit patch 0006 — the wrong library loaded');
+    fail(
+      'the stream bridge is required by CI (MPV_KIT_REQUIRE_LIBMPV) but '
+      'this libmpv lacks mpv_kit patch 0006 — the wrong library loaded',
+    );
   }
   markTestSkipped(
     'MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream '
@@ -162,12 +202,51 @@ final class _ThrowingCloseSource implements MpvStreamSource {
   }
 }
 
+/// A source whose first read stays in flight until [release] is completed.
+///
+/// The dispose-period variant of the stuck-read injection: when the teardown
+/// shuts the bridge down, the read has been claimed by the bridge's begin
+/// handshake (patch 0006:42-45 — the mpv thread waits and the buffer stays
+/// valid until the matching complete). Completing [release] *after* dispose
+/// is the late buffer: shutdown already released the waiter (patch 0006:46-49),
+/// so the answer must be dropped, never written into a released request
+/// buffer (`stream_bridge.dart`: the `if (_shutdown) return;` write guard).
+/// [entered] fires when the bridge actually entered the read, giving the test
+/// event-driven convergence without any polling.
+final class _InFlightReadSource implements MpvStreamSource {
+  _InFlightReadSource(this.entered, this.release);
+
+  final Completer<void> entered;
+  final Completer<Uint8List> release;
+
+  @override
+  int? get size => null;
+
+  @override
+  FutureOr<Uint8List> read(int maxBytes) {
+    if (!entered.isCompleted) entered.complete();
+    return release.future;
+  }
+
+  @override
+  int seek(int offset) => throw UnsupportedError('not seekable');
+
+  @override
+  void close() {}
+}
+
 Mpv _createMpv() => Mpv.create(
   options: const {'vo': 'null', 'ao': 'null', 'idle': 'yes', 'terminal': 'no'},
 );
 
 Player _createPlayer() =>
     Player(options: const {'vo': 'null', 'ao': 'null', 'idle': 'yes'});
+
+/// A long-playing local source for the suspending-hook case: playback must
+/// still be running (position events flowing) while the dispose hook holds
+/// the core teardown behind the barrier (same family as player_test's
+/// `_lavfi`, sized so it cannot EOF inside the test window).
+const _lavfi60 = 'av://lavfi:testsrc2=size=320x240:rate=30:duration=60';
 
 /// Runs [body] inside a guarded error zone.
 ///
@@ -223,6 +302,8 @@ bool _seen(List<Object> zoneErrors, Object sentinel) =>
     zoneErrors.any((error) => identical(error, sentinel));
 
 void main() {
+  _installCrashDialogMitigation();
+
   test('throwing observer listener does not stop another observer', () async {
     final mpv = _createMpv();
     addTearDown(mpv.dispose);
@@ -369,8 +450,9 @@ void main() {
         reason: 'the bridge must have called read before reporting the error',
       );
       // The original exception identity survives (OBS-01): type + message.
-      final readEntry = entries
-          .firstWhere((e) => e.message.contains('stream source read failed'));
+      final readEntry = entries.firstWhere(
+        (e) => e.message.contains('stream source read failed'),
+      );
       expect(readEntry.message, contains('StateError'));
       expect(readEntry.message, contains('read boom'));
       expect(readEntry.error, MpvError.generic);
@@ -409,8 +491,9 @@ void main() {
         () =>
             entries.any((e) => e.message.contains('stream source seek failed')),
       );
-      final seekEntry = entries
-          .firstWhere((e) => e.message.contains('stream source seek failed'));
+      final seekEntry = entries.firstWhere(
+        (e) => e.message.contains('stream source seek failed'),
+      );
       expect(seekEntry.message, contains('StateError'));
       expect(seekEntry.message, contains('seek boom'));
       expect(seekEntry.error, MpvError.generic);
@@ -426,36 +509,40 @@ void main() {
     expect(zoneErrors, isEmpty, reason: 'a seek throw must stay in the bridge');
   });
 
-  test('a close failure during dispose is reported before the stream closes',
-      () async {
-    if (_skipWithoutStreamBridge()) return;
-    final player = _createPlayer();
-    addTearDown(player.dispose);
-    final source = _ThrowingCloseSource(blockReads: true);
-    final zoneErrors = <Object>[];
-    await _guarded(zoneErrors, () async {
-      player.mpv.registerStreamProtocol('failclosedispose', (_) => source);
-      final entries = <MpvPlaybackError>[];
-      final done = Completer<void>();
-      player.errors.listen(entries.add, onDone: done.complete);
-      unawaited(player.open('failclosedispose://x').catchError((Object _) {}));
-      await _waitFor(
-        'the live source to be read',
-        () => source.readAttempts > 0,
-      );
-      // The shutdown sweep closes the source while Player.errors is still
-      // open, so the failure stays observable (OBS-01) before `done`.
-      await player.dispose().timeout(const Duration(seconds: 10));
-      await done.future.timeout(const Duration(seconds: 5));
-      expect(
-        entries.any((e) => e.message.contains('stream source close failed')),
-        isTrue,
-        reason: 'the shutdown-sweep close failure stays observable',
-      );
-      expect(player.mpv.isDisposed, isTrue);
-    });
-    expect(zoneErrors, isEmpty);
-  });
+  test(
+    'a close failure during dispose is reported before the stream closes',
+    () async {
+      if (_skipWithoutStreamBridge()) return;
+      final player = _createPlayer();
+      addTearDown(player.dispose);
+      final source = _ThrowingCloseSource(blockReads: true);
+      final zoneErrors = <Object>[];
+      await _guarded(zoneErrors, () async {
+        player.mpv.registerStreamProtocol('failclosedispose', (_) => source);
+        final entries = <MpvPlaybackError>[];
+        final done = Completer<void>();
+        player.errors.listen(entries.add, onDone: done.complete);
+        unawaited(
+          player.open('failclosedispose://x').catchError((Object _) {}),
+        );
+        await _waitFor(
+          'the live source to be read',
+          () => source.readAttempts > 0,
+        );
+        // The shutdown sweep closes the source while Player.errors is still
+        // open, so the failure stays observable (OBS-01) before `done`.
+        await player.dispose().timeout(const Duration(seconds: 10));
+        await done.future.timeout(const Duration(seconds: 5));
+        expect(
+          entries.any((e) => e.message.contains('stream source close failed')),
+          isTrue,
+          reason: 'the shutdown-sweep close failure stays observable',
+        );
+        expect(player.mpv.isDisposed, isTrue);
+      });
+      expect(zoneErrors, isEmpty);
+    },
+  );
 
   test('a source whose open throws surfaces the original error on '
       'Player.errors', () async {
@@ -476,22 +563,29 @@ void main() {
         () =>
             entries.any((e) => e.message.contains('stream source open failed')),
       );
-      final sourceLevel = entries
-          .firstWhere((e) => e.message.contains('stream source open failed'));
+      final sourceLevel = entries.firstWhere(
+        (e) => e.message.contains('stream source open failed'),
+      );
       expect(sourceLevel.error, MpvError.loadingFailed);
       expect(sourceLevel.message, contains('StateError'));
       expect(sourceLevel.message, contains('open boom'));
       // Playback still ends with an explicit error (the END_FILE entry).
       await _waitFor(
         'the playback-level end-file error',
-        () => entries.any((e) =>
-            e.error == MpvError.loadingFailed &&
-            !e.message.contains('stream source')),
+        () => entries.any(
+          (e) =>
+              e.error == MpvError.loadingFailed &&
+              !e.message.contains('stream source'),
+        ),
       );
       await sub.cancel();
       await player.dispose().timeout(const Duration(seconds: 10));
     });
-    expect(zoneErrors, isEmpty, reason: 'an open throw must stay in the bridge');
+    expect(
+      zoneErrors,
+      isEmpty,
+      reason: 'an open throw must stay in the bridge',
+    );
   });
 
   test('a source whose close throws is contained on every close path', () async {
@@ -567,5 +661,188 @@ void main() {
       isEmpty,
       reason: 'the unawaited _handleOpen must contain the throwing close',
     );
+  });
+
+  group('dispose-period teardown faults (real libmpv)', () {
+    // LIFE-04: the four teardown-period fault families must be proven against
+    // the *async* teardown window (32-04's disposeAsync carrier), not the old
+    // synchronous dispose. Every scenario asserts the same triad: no crash
+    // (zoneErrors stays empty — the _guarded zone is the carrier), bounded
+    // (the await completes without hitting its .timeout cap), and the
+    // reporting path fires (isDisposed / the hook barrier observation).
+
+    test(
+      'a wakeup delivered in the carrier window cannot re-enter Dart',
+      () async {
+        final mpv = _createMpv();
+        addTearDown(mpv.dispose);
+        final zoneErrors = <Object>[];
+        await _guarded(zoneErrors, () async {
+          // disposeAsync runs its synchronous prefix to completion before its
+          // first await: the prologue (stop pump, child clients, null wakeup,
+          // bridge shutdowns) has fully run by the time the unawaited future is
+          // in hand, and the residual terminate sits behind the SHUTDOWN wait —
+          // so the handle is necessarily alive right here (FLAGGED edge probe:
+          // if a platform deferred the first suspension past the destroy, this
+          // test fails loudly instead of passing silently).
+          final f = mpv.disposeAsync();
+          // Same synchronous segment, no waiting to time the injection: after
+          // the prologue mpv no longer calls the (now nulled) wakeup callback
+          // (client.c:380-384), and a stale event already queued on the
+          // listener port is dropped by _onWakeup's _disposed short-circuit
+          // (mpv.dart:744-747). Calling a freed handle here would itself be a
+          // defect signal, never a test means.
+          mpv.bindings.wakeup(mpv.handle);
+          await f.timeout(const Duration(seconds: 30));
+          expect(mpv.isDisposed, isTrue);
+        });
+        expect(
+          zoneErrors,
+          isEmpty,
+          reason: 'a carrier-window wakeup must not re-enter Dart',
+        );
+      },
+    );
+
+    test(
+      'a stream read that never answers cannot stall the async teardown',
+      () async {
+        if (_skipWithoutStreamBridge()) return;
+        final player = _createPlayer();
+        addTearDown(player.dispose);
+        final source = _ThrowingCloseSource(blockReads: true);
+        final zoneErrors = <Object>[];
+        await _guarded(zoneErrors, () async {
+          player.mpv.registerStreamProtocol('stuckdispose', (_) => source);
+          // Load and dispose immediately: the teardown interleaves with the
+          // mpv thread wedged inside the never-answering open/read. Each
+          // bridge shutdown releases every waiter — request_fn is never called
+          // again after shutdown returns and the waiting read exits its wait
+          // loop on the abandoned flag (patch 0006:46-49, :257) — so the core
+          // teardown chain proceeds instead of joining the wedged demuxer.
+          unawaited(player.open('stuckdispose://x').catchError((Object _) {}));
+          await player.dispose().timeout(const Duration(seconds: 30));
+          expect(player.mpv.isDisposed, isTrue);
+        });
+        expect(
+          zoneErrors,
+          isEmpty,
+          reason: 'a wedged demuxer must not crash the async teardown',
+        );
+      },
+    );
+
+    test('shutdown during an in-flight read drops the late buffer instead of '
+        'writing it', () async {
+      if (_skipWithoutStreamBridge()) return;
+      final player = _createPlayer();
+      addTearDown(player.dispose);
+      final entered = Completer<void>();
+      final release = Completer<Uint8List>();
+      final source = _InFlightReadSource(entered, release);
+      final zoneErrors = <Object>[];
+      await _guarded(zoneErrors, () async {
+        player.mpv.registerStreamProtocol('latebuf', (_) => source);
+        unawaited(player.open('latebuf://x').catchError((Object _) {}));
+        // Event-driven convergence: the completer inside read() fires when
+        // the bridge entered the read, i.e. the begin handshake has claimed
+        // an in-flight request.
+        await entered.future.timeout(const Duration(seconds: 30));
+        await player.dispose().timeout(const Duration(seconds: 30));
+        // The late buffer: the answer arrives after shutdown released the
+        // waiter, so the read continuation must bail on its
+        // `if (_shutdown) return;` write guard — dropping the chunk instead
+        // of writing into a released request buffer (patch 0006:42-49).
+        // A write there would corrupt freed native memory: this assertion
+        // (plus the empty zone below) is the no-crash proof.
+        release.complete(Uint8List.fromList(<int>[1, 2, 3, 4]));
+        expect(player.mpv.isDisposed, isTrue);
+      });
+      expect(
+        zoneErrors,
+        isEmpty,
+        reason: 'the late buffer must be dropped, not written',
+      );
+    });
+
+    test(
+      'a suspending dispose hook holds the core teardown behind the barrier',
+      () async {
+        final player = _createPlayer();
+        addTearDown(player.dispose);
+        final hookStarted = Completer<void>();
+        final suspender = Completer<void>();
+        final zoneErrors = <Object>[];
+        var suspendRequested = false;
+        // The release signal is playback itself: the next position event after
+        // dispose begins completes the suspender (no timed wait anywhere).
+        final posSub = player.position.stream.listen((_) {
+          if (suspendRequested && !suspender.isCompleted) suspender.complete();
+        });
+        await _guarded(zoneErrors, () async {
+          await player.open(_lavfi60);
+          await player.position.stream
+              .firstWhere((p) => p > Duration.zero)
+              .timeout(const Duration(seconds: 30));
+          player.addDisposeHook(() {
+            hookStarted.complete();
+            return suspender.future;
+          });
+          final d = player.dispose();
+          // Same synchronous stretch as the dispose call: no event can slip in
+          // between, so the first position event dispatched from now on is the
+          // in-suspension release signal.
+          suspendRequested = true;
+          // The hook has started and is suspended inside the barrier: the
+          // hooks-stay-first stage awaits every hook before the teardown's
+          // step 5 (player.dart:1409-1421) — the Phase 33 joint-acceptance
+          // point is that the async teardown *starts* only after all hooks.
+          await hookStarted.future.timeout(const Duration(seconds: 30));
+          expect(
+            player.mpv.isDisposed,
+            isFalse,
+            reason:
+                'the suspending hook holds the core teardown behind the '
+                'barrier — the async teardown has not started',
+          );
+          await suspender.future.timeout(const Duration(seconds: 30));
+          await d.timeout(const Duration(seconds: 30));
+          expect(player.mpv.isDisposed, isTrue);
+          await posSub.cancel();
+        });
+        expect(
+          zoneErrors,
+          isEmpty,
+          reason: 'a suspended dispose hook must not crash the teardown',
+        );
+      },
+    );
+
+    test('the handshake watch client lives and dies inside the teardown '
+        'without a second destroy', () async {
+      final mpv = _createMpv();
+      addTearDown(mpv.dispose);
+      final zoneErrors = <Object>[];
+      await _guarded(zoneErrors, () async {
+        // Step-by-step re-proof record (32-RESEARCH §6.1, RULING D1=v1+v3):
+        // (1) quit moved early — dispatched inside the carrier right after
+        // the prologue, and test 1 proves that window is wakeup-inert;
+        // (2) the SHUTDOWN wait rides the temporary watch child client —
+        // this await runs the handshake to completion on the event loop;
+        // (3) the residual terminate closes the teardown on the platform
+        // thread (the numeric gate, not a structural off-load).
+        await mpv.disposeAsync();
+        // Core gone: the D2 explicit wait resolves once the destroy returned.
+        await mpv.coreDisposed.timeout(const Duration(seconds: 30));
+        // A second entry completes normally — the teardown ran exactly once.
+        await mpv.disposeAsync();
+        expect(mpv.isDisposed, isTrue);
+      });
+      expect(
+        zoneErrors,
+        isEmpty,
+        reason: 'the handshake teardown must not crash or double-destroy',
+      );
+    });
   });
 }
