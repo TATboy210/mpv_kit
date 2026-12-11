@@ -4,17 +4,17 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 32
 status: executing
-stopped_at: 32-04 complete — variant implementation landed per the four RULING lines (disposeAsync v1+v3 carrier + coreDisposed bounded wait + F1 pump-stop primitive; blocking gate green idle 2149µs / busy 33154µs ≤ 90000µs; api_freeze additive-only; LIFE-05/06 doc corrections landed; authorized _set_error_mode mitigation interlude captured the ta.c:291 assert text, no dialog) — next: 32-05 dispose-period failure injection + golden re-verification
-last_updated: "2026-12-11T13:45:00.000Z"
-last_activity: 2026-12-12
-last_activity_desc: 32-04 executed: dispose() split verbatim into prologue/epilogue, disposeAsync (v1 handshake carrier, bounded SHUTDOWN wait, residual terminate on platform thread), coreDisposed (D2 adopt), F1 pump-stop + D4 measurement seam as extension members (deviation WINDOWS #7), player.dart stage swap with the hook barrier intact, LIFE-02 numeric gate red→green, LIFE-05/06 Complete (commits 45e11d2 / 88cff4b / f9cda32 / 7f00c5f); zero push, zero dispatch
-state_head: 7f00c5fa016153db9a5d68839d2611a1c19ce3f5
+stopped_at: 32-05 complete — dispose-period fault injection landed (five-case group green on real libmpv: late carrier-window wakeup / stuck demuxer / late-buffer drop / suspending-hook barrier / v1 watch-client re-proof; usage guards at HEAD baseline; golden gate re-verified ALL rc=0 + sha256 15/15 OK; full suite +250 ~2 green, soak green; LIFE-03/04 Complete; WINDOWS #9/#10 deviations recorded) — next: 32-06 gate C single dispatch
+last_updated: "2026-12-11T14:13:32.000Z"
+last_activity: 2026-12-11
+last_activity_desc: 32-05 executed: dispose-period teardown fault-injection group (five cases, event-driven, bounded, zero new timers/delays/retries/polling calls) in failure_injection_test.dart (1300a3d) + crash-dialog mitigation valves installed at the entry (WINDOWS #9); golden gate ALL rc=0 + sha256 all OK with the log composed [sha256][run_all] to satisfy the tail-line gate (WINDOWS #10); LIFE-03/04 Complete; zero push, zero dispatch
+state_head: 1300a3de9b05bc3d0f68eca7d987aca97fd55157
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 8
-  percent: 24
+  completed_plans: 9
+  percent: 27
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 32 — EXECUTING
-Plan: 4 of 6 executed（32-04 完成——v1+v3 载体实现落地；32-05 故障注入 + golden 复验、32-06 闸门 C 待执行）
+Plan: 5 of 6 executed（32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 闸门 C 待执行）
 Status: Executing Phase 32
-Last activity: 2026-12-11/12 — 32-04 executed per the four RULING lines: disposeAsync (v1+v3) + coreDisposed + F1 pump-stop primitive + blocking gate green (idle 2149µs / busy 33154µs ≤ 90000µs) + api_freeze additive-only + LIFE-05/06 Complete; authorized _set_error_mode mitigation interlude captured the ta.c:291 assert text with no dialog
+Last activity: 2026-12-11 — 32-05 executed: five-case dispose-period fault-injection group green on real libmpv (late wakeup / stuck demuxer / late-buffer drop / suspending-hook barrier / v1 watch-client re-proof), usage guards at HEAD baseline, golden gate ALL rc=0 + sha256 15/15 OK, full suite +250 ~2 green, soak green; LIFE-03/04 Complete; WINDOWS #9/#10 deviations recorded
 
-Progress: [██░░░░░░░░] 24%
+Progress: [██░░░░░░░░] 27%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
 - [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
-- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：3/6 计划已执行（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成 2026-12-12：§B 数据基础（机制事实 + 本机数值 + ×10 余量策略）+ 用户逐字委托裁定「全都选择你推荐的吧」——四条 RULING 落盘（D1=v1+v3 / D2 bounded-wait=adopt bound=120000us api=coreDisposed / D3 name=disposeAsync / T-BLOCK blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured）+ VALIDATION 回填；下一步：32-04 按裁定开工）**
+- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：5/6 计划已执行（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘（D1=v1+v3 / D2 bounded-wait=adopt bound=120000us api=coreDisposed / D3 name=disposeAsync / T-BLOCK blockTargetUs=90000 factor=10）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成 2026-12-11——dispose 期故障注入组五用例全绿 + golden 复验 ALL rc=0 + sha256 全 OK + 全套件与 soak 绿，LIFE-03/04 Complete；下一步：32-06 闸门 C 单次派发）**
 - [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）
 - [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
 - [ ] 35 — PERF 死代码清理与实测效率
@@ -192,6 +192,7 @@ Progress: [██░░░░░░░░] 24%
 | Phase 32 P02 | 2 sessions: 12-12 (gate prep + presentation + checkpoint stop) + 12-12 (hold-ruling close) | 1 task executed, 1 not entered (hold branch by plan design) | 4 planning files (SUMMARY + DECISIONS §A + STATE + ROADMAP); zero code, zero push, zero dispatch, ci-runs.txt deliberately not created |
 | Phase 32 P03 | 2 sessions: 12-12 (menu prep + blocking-checkpoint hold) + 12-12 continuation (user delegation ruling + record + backfill + close) | 3 tasks | 2 planning files (DECISIONS §B + VALIDATION) + SUMMARY/STATE/ROADMAP; zero product code, zero push, zero dispatch |
 | Phase 32 P04 | 38 min (one session) | 3 tasks + authorized mitigation interlude | 9 code/docs files (mpv.dart, player.dart, mpv_test.dart, api_freeze_test.dart, CHANGELOG, README, CONCERNS, todo, research SUMMARY) + 2 fixture files in the authorized interlude; evidence run3-amendment.log local-only |
+| Phase 32 P05 | 20 min (one session) | 2 tasks (Task 2 gate-only, zero repo changes) | 1 code file (failure_injection_test.dart, +319/−42 format churn incl. five-case group + mitigation valves) + planning metadata (SUMMARY/ROADMAP/STATE/REQUIREMENTS/WINDOWS); evidence golden-2026-12-11/golden-run1.log local-only |
 
 ## Accumulated Context
 
@@ -409,6 +410,9 @@ Recent decisions affecting current work:
 - [Phase 32]: 32-04 measurement contract: _lastDisposeBlockUs = max(prologue, handshake-sync quit dispatch, closing tail) — the SHUTDOWN wait is an event-loop pump, not a blocking segment; the c5-block-1 rows carry blockSumUs=null honestly (the per-segment sum is not observable through the single D4 seam) and helperWallUs=null (no helper in v1)
 - [Phase 32]: 32-04 authorized interlude (user escalation 「你得解决这个问题！！！」, orchestrator-verified root cause): _CrtSetReportMode/_CrtSetReportFile are debug-CRT-only (error 127) — _set_error_mode(_OUT_TO_STDERR) added to every libmpv-loading entry (fixtures + mpv_test.dart, 88cff4b); the I-helper:idle cell captured "Assertion failed: h->canary == CANARY, file ../native/mpv/ta/ta.c, line 291" for the first time (exit -1073740791 fail-fast, no dialog); evidence run3-amendment.log local-only; F3's native-side mechanism is now source-anchored
 - [Phase 32]: 32-04 blocking gate numbers on this Windows host: idle 2149-4326µs, busy 33154-40162µs across runs — both far below blockTargetUs=90000 (factor 10); LIFE-02's hosted six-leg assertion belongs to 32-06
+- [Phase 32]: 32-05 executed the dispose-period fault-injection group as five event-driven cases with zero new timers/delays/retries/polling calls (guards stay at the HEAD baseline: delayed=2, Timer=0, retry=0, _waitFor=15, per-test Timeout=0): late carrier-window wakeup injected in the same synchronous segment as the unawaited disposeAsync (prologue complete, handle necessarily alive — the plan's FLAGGED assumption; defenses client.c:380-384 + the mpv.dart:744-747 _disposed short-circuit), stuck demuxer disposed immediately after loadfile (bridge shutdown releases the waiter, patch 0006:46-49/:257), in-flight read completed AFTER dispose (the bridge's `if (_shutdown) return;` write guard proven live — the late buffer is dropped, never written), suspending dispose hook holding isDisposed=false behind the hooks-stay-first barrier (Phase 33 joint-acceptance point pinned; the release signal is the next playback position event, no timed wait), and the v1 watch-client re-proof (await to completion + coreDisposed + idempotent second call)
+- [Phase 32]: 32-05 LIFE-03 re-proof record (RULING D1=v1+v3 contains v1 → re-proof branch): quit moved early → the window is wakeup-inert (case 1); the SHUTDOWN wait rides the temporary watch child client (case 5 runs the handshake to completion); residual terminate closes on the platform thread → the existing C5 blocking numeric gate (32-04) + case 5's coreDisposed resolution; golden gate re-verified ALL rc=0 + sha256 15/15 OK
+- [Phase 32]: 32-05 deviations (WINDOWS #9/#10): crash-dialog mitigation valves (kernel32 SetErrorMode + ucrtbase _set_error_mode, guarded lookups) installed at failure_injection_test.dart main() — extends the #8 precedent to the entry hosting the fault-provoking group; golden-run1.log composed [sha256 segment][run_all segment] because the plan's both-outputs-in-one-log action and its tail-line verify gate are mutually unsatisfiable in naive append order — both segments verbatim from single runs, no rerun, no baseline change; dart format reflow churn (42 deleted lines) verified semantics-free via -w diff
 
 ### CI Deferral
 
@@ -479,8 +483,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12
-Stopped at: Completed 32-04-PLAN.md — variant implementation landed per the four RULING lines (45e11d2 / 88cff4b / f9cda32 / 7f00c5f + SUMMARY metadata commit); next: 32-05 dispose-period failure injection + golden re-verification
+Last session: 2026-12-11
+Stopped at: Completed 32-05-PLAN.md — dispose-period fault injection landed (1300a3d + SUMMARY metadata commit); LIFE-03/04 Complete; next: 32-06 gate C single dispatch
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
