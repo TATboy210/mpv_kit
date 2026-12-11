@@ -15,13 +15,13 @@ affects: [32-04-variant-implementation, 32-05-dispose-failure-injection, 32-06-p
 
 # Actuals (#2632)
 actuals:
-  tokens: 8500    # chars/4 over the realized diff: DECISIONS+VALIDATION diff 20456 + SUMMARY ~9500 + STATE/ROADMAP deltas ~4000 ≈ 34000 chars; the plan's estimate (26000) priced a heavier menu than the final two-session shape
-  tasks: 3
-  commits: 3      # MEASURED: git rev-list --count 183a8638..HEAD at SUMMARY write = 3 — d033b8d (Task 1 menu), f9c63df (Task 2 rulings), c71f08a (Task 3 backfill); the closing metadata commit follows
+  tokens: 8000    # chars/4 over this plan's own realized diffs across both closes: DECISIONS (+75 menu, +11 rulings, +12 re-target) + VALIDATION (+5/-3, +1/-1) + two SUMMARY writes + STATE/ROADMAP deltas ≈ 32000 chars; the plan's estimate (26000) priced a heavier menu than the final shape
+  tasks: 3        # three tasks, Task 2 and Task 3 each executed twice (original + planner amendment a1bd976)
+  commits: 7      # MEASURED: 32-03's own commits at this write = d033b8d (T1 menu), f9c63df (T2 rulings), c71f08a (T3 backfill), c2dc78d (first metadata close), d137322 (T2 amended re-target), 4abc971 (T3 amended backfill) + the closing metadata commit of this amendment close; the ledger range 183a8638..HEAD also contains 12 interleaved non-32-03 commits (32-04/32-05/32-06 executor + planner commits, listed in ROADMAP/STATE)
 
-commits: 3
+commits: 7
 plan_head_before: 183a8638124c46ddffb2718db55771635b27870a
-plan_head_after: c71f08ace68a827f8896535ea6d3e20acca21a02   # at SUMMARY write; the closing metadata commit follows
+plan_head_after: 4abc971ea4d076899a3b46e7c6f6e291970db046   # at this SUMMARY write; the closing metadata commit follows
 
 # Tech tracking
 tech-stack:
@@ -71,11 +71,19 @@ coverage:
     human_judgment: true
     rationale: "the gate proves format and consistency; the substance is the user's delegation quote (「全都选择你推荐的吧」) recorded verbatim — a human should confirm the provenance line reflects their intent"
   - id: D3
-    description: "32-VALIDATION.md 回填：LIFE-01 green（本机）、目标值行 blockTargetUs=90000us factor=10 与 RULING 值一致、Phase gate 单次派发表述"
+    description: "32-VALIDATION.md 回填：LIFE-01 green（本机）、目标值行随最新 T-BLOCK 裁定（tail -1）一致、Phase gate 单次派发表述"
     requirement: LIFE-02
     verification:
       - kind: other
-        ref: "command: Task 3 gate (extract blockTargetUs=90000 from RULING line, grep VALIDATION for blockTargetUs=90000 / LIFE-01 row green / 单次派发) — PASS, commit c71f08a"
+        ref: "command: Task 3 gate (tail -1 extraction of blockTargetUs from RULING lines, grep VALIDATION for that value / LIFE-01 row green / 单次派发) — PASS twice: 90000 @ c71f08a, re-target 200000 @ 4abc971 (VALIDATION 内 90000 引用清零)"
+        status: pass
+    human_judgment: false
+  - id: D5
+    description: "T-BLOCK 越行重定裁定：红腿 macOS 数据点（108780µs，1.21× 越行）触发，`- RULING T-BLOCK (re-target): blockTargetUs=200000us factor=25`（用户逐字「解决问题」，最后一条生效），32-04 常量（588e25e）与本计划 VALIDATION 回填（4abc971）对齐同一取值"
+    requirement: LIFE-02
+    verification:
+      - kind: other
+        ref: "command: amended Task 2 gate (tolerant re-target regex, RC==HEAD=d137322, product-path zero diff) + tail -1 extraction B=200000 + Task 3 gate PASS — commits d137322/4abc971"
         status: pass
     human_judgment: false
 
@@ -107,7 +115,14 @@ status: complete
 2. **Task 2: 阶段裁定闸门——四条 RULING 落盘** - `f9c63df` (docs)
 3. **Task 3: VALIDATION 目标值行与 LIFE-01 状态回填** - `c71f08a` (docs)
 
-**Plan metadata:** closing docs commit（见执行器返回）
+**Plan metadata:** closing docs commit（`c2dc78d`，首次收尾）
+
+**Amendment commits（fix cycle，2026-12-12，planner 修订 a1bd976）：**
+
+4. **Task 2 (amended): T-BLOCK 越行重定裁定** - `d137322` (docs)——红腿 run 48805988907 的 macOS 数据点（108780µs，1.21× 越行）触发；`- RULING T-BLOCK (re-target): blockTargetUs=200000us factor=25`，用户逐字「解决问题」，历史行保留、最后一条生效；B2 注记同步
+5. **Task 3 (amended): VALIDATION 重定回填** - `4abc971` (docs)——LIFE-01→02 行改 `blockTargetUs=200000us factor=25`（tail -1 = re-target 行；断言位置注 `32-04 _blockTargetUs=200000`（588e25e）与本机复验 idle 1756µs / busy 36370µs）；LIFE-01 行 green（本机）与 Phase gate 单次派发表述保持；VALIDATION 内 90000 引用清零
+
+依赖落点：32-04 Task 6 常量 `_blockTargetUs = 200000`（提交 `588e25e`，本机 GREEN）——tail -1 提取 `blockTargetUs=200000` 与之对齐。
 
 ## Decisions Made（四条裁定逐字）
 
@@ -116,7 +131,7 @@ status: complete
 - `RULING D1: v1+v3` | date=2026-12-12 —— libmpv 握手 + F1 显式泵停转原语 + 有界等待
 - `RULING D2: bounded-wait=adopt bound=120000us api=coreDisposed` | date=2026-12-12 —— bound 算式 = 序言 5550µs + 最慢桥 shutdown 6271µs = 11821µs × ≥10 → 120000us
 - `RULING D3: name=disposeAsync` | date=2026-12-12
-- `RULING T-BLOCK: blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured` | date=2026-12-12 —— 算式 = quit 2795µs + 残余忙态 5377µs = 8172µs × 10 → 90000µs
+- `RULING T-BLOCK: blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured` | date=2026-12-12 —— 算式 = quit 2795µs + 残余忙态 5377µs = 8172µs × 10 → 90000µs **〔已被越行重定取代（Amendment，见下）——最后一条生效：`blockTargetUs=200000us factor=25`〕**
 
 **FLAGGED assumptions（随裁定入账）：**
 
@@ -144,9 +159,21 @@ None - no external service configuration required.
 
 ## Next Phase Readiness
 
-- **32-04（变体实现）按裁定开工**：D1=v1+v3 → mpv.dart 序言/尾声拆分 + `disposeAsync` 入口（api_freeze 只增）+ F1 泵停转原语 + `coreDisposed`（`Future<void> get coreDisposed`，bound 120000us）；LIFE-02 阻塞门常量 = 90000（µs）；LIFE-03 走「重证」分支（握手重排次序，每步配故障注入测试）。
-- **32-06（闸门 C）**：六腿托管断言跟 T-BLOCK=90000 × factor=10 走；Plan A 单次派发（探针 + 实现后证据同一 run，不重跑）；三平台对照数值落地后补进 §B。
+- **32-04（变体实现）已按裁定执行完毕**：v1+v3 载体落地、阻塞数值门绿（首次派发后经 Task 6 把常量提到 200000，`588e25e`）、api_freeze 只增、LIFE-05/06 Complete；32-05 故障注入 + golden 复验 Complete（LIFE-03/04 Complete）。
+- **32-06（闸门 C）**：首派发 run 48805988907 红腿诚实收口（macOS 108780µs 数据点触发本计划的重定裁定）；修复回路按 re-target 值走——六腿托管断言跟 `blockTargetUs=200000us factor=25`（最后一条生效）；下一步 = 重走闸门 C + 新派发（attempt=1 对新 run 重置）；三平台对照数值落地后补进 §B。
 - **LIFE-01/LIFE-02 保持 Pending**（requirements-completed 空）：LIFE-01 green 仅本机，三平台半由 32-06 落地；31-05 先例（共享 ID + 证据未齐不 mark-complete）。
+
+## Amendment (2026-12-12): T-BLOCK 越行重定（fix cycle）
+
+**触发。** 32-06 闸门 C 唯一派发（run 48805988907，attempt=1，conclusion=failure，零 rerun）按 T-BLOCK 裁定行自己的 caveat 设计产出第一条 hosted 裁定数据：macos-15 腿阻塞实测 **108780µs**——1.21× 超过 90000µs ×10 目标（慢 runner 类，#14181 约 22× 先例；Linux ×2 全绿 796–30273µs）。用户在呈现的修复路径「T-BLOCK 重定（如 130000–200000µs 或 factor 15–20）」之后逐字授权「**解决问题**」（2026-12-12）；planner 修订 `a1bd976` 重写本计划 Task 2/3。
+
+**越行裁定行（§B3 末尾，历史行原样保留）：**
+
+- `- RULING T-BLOCK (re-target): blockTargetUs=200000us factor=25 caveat=macos-linux-unmeasured | date=2026-12-12`
+
+推导与出处：macOS 实测 108780µs × 1.84 余量 ≈ 200000；本机 v1 族 worst 8172µs 的因子重算 200000/8172 ≈ 24.5 → 25；200000 取呈现区间上沿——1.84× 覆盖 macOS 实测，同时远低于无界挂起。**读取语义 = 最后一条生效**：32-04 测试常量与 32-06 六腿断言读最新一条。
+
+**落点与验证：** 裁定提交 `d137322`（修订版 Task 2 完整验证门 PASS：tolerant re-target 正则、四条 RULING 锚点、v3⇔adopt、令牌零明文、RC==HEAD、产品路径零 diff；tail -1 提取 = 200000）；32-04 Task 6 常量 `_blockTargetUs = 200000` 落地（`588e25e`，本机 GREEN：c5-block-1 idle 1756µs / busy 36370µs 远低于目标；14 C5-PROBE + 2 C5-FINDING；run3-tblock.log 本地）；VALIDATION 回填至 re-target 值（`4abc971`，修订版 Task 3 门 PASS，VALIDATION 内 90000 引用清零）。下一步：重走闸门 C + 新派发（attempt=1 对新 run 重置）。
 
 ## Self-Check: PASSED
 
