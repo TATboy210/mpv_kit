@@ -64,3 +64,47 @@
 **对 D1 菜单的影响（32-03 用户裁定输入）：** V2（一次性 helper isolate 承载第 5 步）的核心机制在本机 Windows 上 idle 态必崩（两次同签名 abort）、忙态必挂（120 s 边界 kill）——RESEARCH §4.2「V2 是唯一对 core 卡死有硬上界的承载」的主张在本机被实测否定（helper 自己都到不了完成点）。菜单含义：V2 单独承载在 Windows 上不可行（除非 F3 定性后发现可修复的用法因子）；V1（握手）在矩阵 f1/f2/f3 干净、V3（有界等待）可与任何承载组合——V2 的角色（如仍要）需先过 F3 定性。修复路径、变体取舍由用户在 32-03 门槛裁定；本计划不改产品代码。
 
 **采集历史注记：** I-helper:idle 共运行两次（首次 = 原计划采集；第二次 = 用户授权的全新采集），均崩溃同签名；I-helper:busy 仅运行一次（授权采集中），挂死。两份日志（`run1-crashed-first-collection.log` 失败现场 + `run1.log` 授权采集）都在 `evidence/probe-2026-12-11/`，本地不提交。
+
+---
+
+## A. 推送闸门——探针六腿取证（32-02 Task 1 写入，2026-12-12）
+
+### 待推送范围与闸门时尖端
+
+- 闸门时 HEAD：`9718fc8e7b7ba5326d4e7a8a9c602bf5aaa188c7`（短 sha **9718fc8**——呈报与用户批准回复都用这串短 sha 对照）
+- origin/feat/mpv-master-upgrade 尖端：`9c74e5552a0cccbf7676f62da5bb901d1093a59b`（31-05 批准推送的尖端）
+- 待推送：`origin/feat/mpv-master-upgrade..HEAD` 共 **20 个提交**，三类：
+  1. **31 阶段收尾（5 个，全部只触及 `.planning/`）**：`1d3c017`（31-05 台账）、`4bca24f`（六腿 FLKE-PROBE 附录）、`f40f526`（31-05 收尾文档）、`3f11917`（31 复验）、`59b3504`（31 阶段收尾）。注：31 的 evidence 台账按 31 阶段策略入库，不在本阶段证据预检范围。
+  2. **32 阶段规划（11 个，全部只触及 `.planning/`）**：`f962827`（研究）、`1b92873`（模式）、`093a154`（验证策略）、`0b7745c`（六计划）、`c7d6711`、`438ff77`、`1538fba`、`bb75ecc`、`c00c57e`、`ffa067a`、`5fa95f7`（检查器轮次修订与 STATE）。
+  3. **32-01 执行（4 个）**：
+     - `0518656`（test）逐文件：`packages/mpv_kit/test/f2_repro_test.dart`（+133，F2 矩阵 harness）、`packages/mpv_kit/test/fixtures/f2_cell.dart`（+217，五因子细胞 + CRT/SetErrorMode 缓解）
+     - `5bdd100`（docs）：`32-DECISIONS.md` §F2 分类
+     - `c25a62f`（test）逐文件：`packages/mpv_kit/test/dispose_probe_test.dart`（+122，spawn harness）、`packages/mpv_kit/test/fixtures/c5_probe_cell.dart`（+670，段实现）、`32-DECISIONS.md` §F3
+     - `9718fc8`（docs）：32-01 收尾（SUMMARY + STATE/ROADMAP/WINDOWS，全 `.planning/`）
+
+**逐文件核验结论**：触及 `packages/` 的只有 32-01 的两个 test 提交，全部位于 `packages/mpv_kit/test/`（探针测试与 fixture）；零 `native/`、`tools/`、`.github/` 改动；零产品源码（`lib/`）路径。产品路径无未提交改动（带 pathspec 排除的 `git status` 无输出）。
+
+### 证据策略预检
+
+`git log --format= --name-only origin..HEAD -- .planning/phases/32-life-c-5-mpv-dispose/evidence` 为空——本阶段 probe/ci/golden 证据零入库（与 31 相反，by design）；`evidence/` 目录保持未跟踪。
+
+### 本地门禁（推送前最后确认，2026-12-12 实测）
+
+- `dart analyze --fatal-infos`（packages/mpv_kit，钉住 bundle v0.1.9 环境前缀）：**No issues found**
+- `dart test test/f2_repro_test.dart`：**All tests passed!**（约 48 s，5/5 F2-REPRO 细胞干净；输出落 `.planning/tmp/`，未触碰已采集证据）
+- `dispose_probe_test.dart` **不重跑**：本机采集已在 32-01 完成并被授权记录（14/16 细胞、≥12 行门过），采集纪律不因推送门重开
+
+### 32-01 本机判读要点（呈报数据）
+
+- **F2 分类结论**：`- F2-CLASS: (b) factor=inprocess-bare-residual-terminate-sequencing` + `- F2-ESCALATE: not-required class=(b)`——五细胞矩阵（f1–f5）全干净，排除 (a) 握手链与 (c) 产品路径；致损因子是探针自己的「SHUTDOWN 后裸残余拆除 + 同进程继续分配」时序。测量方法问题，产品与握手链无罪。
+- **探针在推送尖端中的形态（CI 影响，须知情）**：两套测试文件（`dispose_probe_test.dart` + `f2_repro_test.dart` + 两个 fixture）随尖端入库，是 package:test 默认套件成员——native-verify 六个 Dart 测试腿的 `dart test` 会执行它们。`dispose_probe_test.dart` 无跳过守卫、末尾 `expect(failures, isEmpty)`：**F3 是已知的确定性本机失败**（I-helper:idle 两次同签名 abort exit 3、I-helper:busy 挂死 120 s kill），Windows 两腿的探针大概率按同形态累积失败 → 腿红（除非 CI Windows 行为不同）；macOS/Linux 两腿的 I-helper 行为按 A1/A6 未实测。崩溃容忍 harness 保证单细胞失败不饿死其余测量——即使腿红，其余 14 个细胞的 C5-PROBE 行仍在该腿日志里。按计划纪律：run 不绿时 attempt/job 结论/失败原文如实入账、不 rerun、不改码、停下汇报。要不要带着这个已知风险推送，由用户裁定。
+- **十段数值要点（本机授权采集 run1.log，16 细胞表见 32-01-SUMMARY）**：忙/闲差小——P-同步全拆 busy max 14925µs vs idle max 14595µs（忙态不放大同步拆除段）；大数值集中在 core 退出链——P-SHUTDOWN:idle 50054µs、P-async:idle 64642µs、多细胞 disposeWall ~50–68 ms；helper 阻塞口径 vs 同步基线——I-helper 两细胞无数值（F3 崩溃/挂死），V2 承载被本机实测否定；H-join:stuck-source 23210µs 测得，未触 120 s 顶。
+- **缓解降级（诚实）**：本机 crtRedirect=unavailable（release ucrtbase 缺调试 CRT 导出）、errorMode=ok——CI 腿上若崩溃，断言文本能否摘录取决于各 runner 的 CRT 形态。
+
+### 裁定（用户，2026-12-12）
+
+- RULING PUSH: hold | date=2026-12-12
+
+**Hold 理由（用户原文）：**「先修探针再推」——I-helper 两细胞的已知确定性套件失败（F3）要先经计划修订修掉，再在新尖端重走一次新的推送闸门。
+
+**后续路径：** 32-01 修订（I-helper 两细胞改为记录性发现语义——套件在所有腿上通过、F3 作为逐腿数据照常捕获）→ 在新尖端重走推送闸门（重新呈报 + 重新批准，批准落在用户亲眼核对的新短 sha 上）→ Task 2 按原文执行（attempt=1 纪律不变、单次派发）。本节呈报事实（待推送清单、本地门禁、判读要点）保持原样留档；新闸门在新尖端重新生成呈报材料。
