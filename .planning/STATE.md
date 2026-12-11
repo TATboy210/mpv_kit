@@ -4,17 +4,17 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 32
 status: executing
-stopped_at: 32-03 complete — four RULING lines recorded (D1=v1+v3 / D2 bounded-wait=adopt bound=120000us api=coreDisposed / D3 name=disposeAsync / T-BLOCK blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured; user verbatim delegation 「全都选择你推荐的吧」, 2026-12-12) — next: 32-04 implementation per the rulings
-last_updated: "2026-12-12T00:00:00.000Z"
+stopped_at: 32-04 complete — variant implementation landed per the four RULING lines (disposeAsync v1+v3 carrier + coreDisposed bounded wait + F1 pump-stop primitive; blocking gate green idle 2149µs / busy 33154µs ≤ 90000µs; api_freeze additive-only; LIFE-05/06 doc corrections landed; authorized _set_error_mode mitigation interlude captured the ta.c:291 assert text, no dialog) — next: 32-05 dispose-period failure injection + golden re-verification
+last_updated: "2026-12-11T13:45:00.000Z"
 last_activity: 2026-12-12
-last_activity_desc: 32-03 executed: ruling menu from mechanism facts + local data + margin strategy, blocking-checkpoint presentation, user delegation ruling recorded (d033b8d / f9c63df / c71f08a), VALIDATION backfilled — zero product code change, zero push, zero dispatch
-state_head: 438ff77a91293f958bf80284bffbbb3bd647e102
+last_activity_desc: 32-04 executed: dispose() split verbatim into prologue/epilogue, disposeAsync (v1 handshake carrier, bounded SHUTDOWN wait, residual terminate on platform thread), coreDisposed (D2 adopt), F1 pump-stop + D4 measurement seam as extension members (deviation WINDOWS #7), player.dart stage swap with the hook barrier intact, LIFE-02 numeric gate red→green, LIFE-05/06 Complete (commits 45e11d2 / 88cff4b / f9cda32 / 7f00c5f); zero push, zero dispatch
+state_head: 7f00c5fa016153db9a5d68839d2611a1c19ce3f5
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 7
-  percent: 21
+  completed_plans: 8
+  percent: 24
 ---
 
 # Project State
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 32 — EXECUTING
-Plan: 3 of 6 executed（32-03 完成——四条 RULING 落盘；32-04 按裁定开工）
+Plan: 4 of 6 executed（32-04 完成——v1+v3 载体实现落地；32-05 故障注入 + golden 复验、32-06 闸门 C 待执行）
 Status: Executing Phase 32
-Last activity: 2026-12-12 — 32-03 ruling gate closed on the user's verbatim delegation (「全都选择你推荐的吧」): D1=v1+v3, D2 adopt 120000us coreDisposed, D3 disposeAsync, T-BLOCK 90000 ×10 caveat=macos-linux-unmeasured
+Last activity: 2026-12-11/12 — 32-04 executed per the four RULING lines: disposeAsync (v1+v3) + coreDisposed + F1 pump-stop primitive + blocking gate green (idle 2149µs / busy 33154µs ≤ 90000µs) + api_freeze additive-only + LIFE-05/06 Complete; authorized _set_error_mode mitigation interlude captured the ta.c:291 assert text with no dialog
 
-Progress: [██░░░░░░░░] 21%
+Progress: [██░░░░░░░░] 24%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
@@ -191,6 +191,7 @@ Progress: [██░░░░░░░░] 21%
 | Phase 32 P01 | 2 sessions: 12-11 (matrix + classification + first collection stop) + 12-12 (ruling execution + fresh collection + close) | 4 tasks | 4 code/docs files + 2 local logs (matrix + run1; local-only) |
 | Phase 32 P02 | 2 sessions: 12-12 (gate prep + presentation + checkpoint stop) + 12-12 (hold-ruling close) | 1 task executed, 1 not entered (hold branch by plan design) | 4 planning files (SUMMARY + DECISIONS §A + STATE + ROADMAP); zero code, zero push, zero dispatch, ci-runs.txt deliberately not created |
 | Phase 32 P03 | 2 sessions: 12-12 (menu prep + blocking-checkpoint hold) + 12-12 continuation (user delegation ruling + record + backfill + close) | 3 tasks | 2 planning files (DECISIONS §B + VALIDATION) + SUMMARY/STATE/ROADMAP; zero product code, zero push, zero dispatch |
+| Phase 32 P04 | 38 min (one session) | 3 tasks + authorized mitigation interlude | 9 code/docs files (mpv.dart, player.dart, mpv_test.dart, api_freeze_test.dart, CHANGELOG, README, CONCERNS, todo, research SUMMARY) + 2 fixture files in the authorized interlude; evidence run3-amendment.log local-only |
 
 ## Accumulated Context
 
@@ -403,6 +404,11 @@ Recent decisions affecting current work:
 - [Phase 32]: mitigation honesty: crtRedirect=unavailable on this host (release ucrtbase.dll lacks the debug-CRT exports _CrtSetReportMode/_CrtSetReportFile, lookup error 127; verified by an out-of-repo diagnostic), errorMode=ok (SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX, process-local) - CRT assert text cannot be captured locally, GP-fault dialogs suppressed; recorded once in 32-DECISIONS.md
 - [Phase 32]: 32-03 ruling gate (user verbatim delegation 「全都选择你推荐的吧」, 2026-12-12): RULING D1 = v1+v3 (libmpv handshake + F1 explicit pump-stop primitive + bounded wait; residual terminate stays on the platform thread — numerically-bounded semantics, FLAGGED); RULING D2 = bounded-wait=adopt bound=120000us api=coreDisposed (prologue 5550us + slowest bridge shutdown 6271us = 11821us × >=10 rounded up; Player.dispose() completion semantics weakened — handle is dying-not-dead in the window, Phase 33 lease covers it); RULING D3 = name=disposeAsync; RULING T-BLOCK = blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured (quit 2795us + residual-busy 5377us = 8172us × 10 rounded up; unmeasured macOS/Linux legs covered by the factor per the runner-images #14181 ~22x precedent — failing legs become new ruling data); V2 stays REFUTED (F3), v2-fixable-factor-retest / other-mechanism-needs-replan not chosen → 32-04 opens per the rulings
 - [Phase 32]: 32-03 checkpoint discipline: the executor refused an orchestrator request to auto-record the four rulings before any user answer arrived (decision checkpoint carries no auto_select; config auto_advance=false/_auto_chain_active=false; plan frontmatter forbids ruling D2/T-BLOCK on the user's behalf) and held at the gate; the rulings landed only after the user's verbatim delegation arrived — provenance and date are genuine
+- [Phase 32]: 32-04 executed D1=v1+v3 as: dispose() split verbatim into _disposePrologue/_disposeEpilogue (six-step ordering byte-preserved, LIFE-03 keep branch locally proven by the green existing suites + golden gate), disposeAsync carries a temporary watch CHILD client that receives MPV_EVENT_SHUTDOWN (A6 contract — the owner pump is stopped by the prologue), quit dispatched through the bindings table (public commandString is closed by the _disposed gate, by design), the SHUTDOWN wait bounded by the D2 bound (120000µs) with discard-and-report on timeout, and the residual terminateDestroy on the platform thread (numeric-gate semantics, FLAGGED per the ruling)
+- [Phase 32]: 32-04 deviation (Rule 3, WINDOWS #7): the api_freeze zero-deletion gate is unsatisfiable for instance-member seam registration because _seams[Mpv] is a single-line literal — the two new observation ports landed as same-library extension members (MpvDisposeObservationForTesting): class reflection cannot see extensions, the frozen assertions stayed untouched, registration is additive (_extensionSeamsPhase32 beside _seams), the RULING-grepped names are byte-identical
+- [Phase 32]: 32-04 measurement contract: _lastDisposeBlockUs = max(prologue, handshake-sync quit dispatch, closing tail) — the SHUTDOWN wait is an event-loop pump, not a blocking segment; the c5-block-1 rows carry blockSumUs=null honestly (the per-segment sum is not observable through the single D4 seam) and helperWallUs=null (no helper in v1)
+- [Phase 32]: 32-04 authorized interlude (user escalation 「你得解决这个问题！！！」, orchestrator-verified root cause): _CrtSetReportMode/_CrtSetReportFile are debug-CRT-only (error 127) — _set_error_mode(_OUT_TO_STDERR) added to every libmpv-loading entry (fixtures + mpv_test.dart, 88cff4b); the I-helper:idle cell captured "Assertion failed: h->canary == CANARY, file ../native/mpv/ta/ta.c, line 291" for the first time (exit -1073740791 fail-fast, no dialog); evidence run3-amendment.log local-only; F3's native-side mechanism is now source-anchored
+- [Phase 32]: 32-04 blocking gate numbers on this Windows host: idle 2149-4326µs, busy 33154-40162µs across runs — both far below blockTargetUs=90000 (factor 10); LIFE-02's hosted six-leg assertion belongs to 32-06
 
 ### CI Deferral
 
@@ -474,7 +480,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-12
-Stopped at: Completed 32-03-PLAN.md — four RULING lines recorded (user verbatim delegation 「全都选择你推荐的吧」; f9c63df) and VALIDATION backfilled (c71f08a); 32-04 opens per the rulings
+Stopped at: Completed 32-04-PLAN.md — variant implementation landed per the four RULING lines (45e11d2 / 88cff4b / f9cda32 / 7f00c5f + SUMMARY metadata commit); next: 32-05 dispose-period failure injection + golden re-verification
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/

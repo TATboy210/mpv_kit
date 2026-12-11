@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 5
+open_count: 7
 waived_count: 0
 fixed_count: 1
-total_count: 6
-last_updated: 2026-12-11T08:18:16.234Z
+total_count: 8
+last_updated: 2026-12-11T13:45:00.000Z
 ---
 
 # Broken Windows Ledger
@@ -21,6 +21,8 @@ last_updated: 2026-12-11T08:18:16.234Z
 | 4 | 24 | unrun-verify | .planning/milestones/v0.1.8-phases/24-lcyc/evidence/ci-runs.txt | 22 | macOS integration-test cell (BACKEND-MATRIX platform=macos + W10 first-run v0.1.6-pre) never ran: hosted-runner infra cancel x2 (GAP-H2); open for Phase 24 VERIFICATION | open |  | 2026-11-30T18:05:47.291Z |  |
 | 5 | 26 | unrun-verify | .github/workflows/native-verify.yml | 473 | GAP-H2-recurrence (26-04): native-verify run 46702119232 on 352606d had macos (macos-15) build job 142838220726 infra-cancelled (runner_name empty, steps=0), skipping dependent integration-test job 142848972092 including the 3 Linux A4K steps (lavapipe/llvmpipe/software); retries stopped per escalation rule, open for Phase 26 VERIFICATION | fixed | Closed by 3d127e5 (integration-test decoupled from macos) + run 46828916093 on headSha 3d127e5: 12/12 green, all 3 Linux A4K legs executed (vulkan/gpu-next 12 chains cache=288 files; opengl/gpu 12 chains cache=408; software gate ok typed reason); windows leg BACKEND-MATRIX ok + REQUIRE-HWDEC-NEGATIVE ok; macos-15-intel attempt-1 playlist flake passed on rerun | 2026-12-02T04:22:48.518Z | 2026-12-02T08:05:00.000Z |
 | 6 | 32 | unrun-verify | packages/mpv_kit/test/fixtures/c5_probe_cell.dart |  | 32-01 ten-segment collection: the two I-helper cells produced no measurement in the authorized fresh collection (evidence/probe-2026-12-11/run1.log, 14/16 cells >= the 12-line gate bar) - I-helper:idle aborted exit 3 with empty stderr on BOTH isolated runs (reproducible F3, 32-DECISIONS.md section F3) and I-helper:busy hung to the 120 s cell cap (exit -9); the two cells are recorded decision data for the 32-03 D1 menu (V2 helper carrier broken on Windows), not a defect to fix in this phase | open |  | 2026-12-11T08:18:16.234Z |  |
+| 7 | 32 | deviation | packages/mpv_kit/lib/src/core/mpv.dart |  | 32-04 api_freeze zero-deletion gate vs the single-line _seams[Mpv] literal: instance-member seam registration would reformat the literal and trip the deletion-line guard - the two observation ports (disposePlatformBlockUsForTesting, pumpStoppedForTesting) landed as same-library extension members (MpvDisposeObservationForTesting), invisible to the class-reflection freeze; registered additively as _extensionSeamsPhase32 beside _seams; the RULING-grepped names are byte-identical; open for the 32-06 close (and the planner's next revision) to ratify or re-shape | open |  | 2026-12-11T13:45:00.000Z |  |
+| 8 | 32 | deviation | packages/mpv_kit/test/fixtures/c5_probe_cell.dart |  | 32-04 authorized mitigation correction (user escalation, orchestrator-verified): _CrtSetReportMode/_CrtSetReportFile are DEBUG-CRT-only exports (error 127, recorded crtRedirect=unavailable) - the release valve _set_error_mode(_OUT_TO_STDERR) was added to every libmpv-loading entry (c5_probe_cell.dart, f2_cell.dart, mpv_test.dart; F2-MITIG gains a seterrmode column); first in-vivo capture of the ta.c:291 canary assert text in the I-helper:idle stderrTail, no dialog; evidence run3-amendment.log local-only; planner ratifies next revision | open |  | 2026-12-11T13:45:00.000Z |  |
 
 ````json
 [
@@ -99,6 +101,32 @@ last_updated: 2026-12-11T08:18:16.234Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-11T08:18:16.234Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 7,
+    "kind": "deviation",
+    "phase": "32",
+    "file": "packages/mpv_kit/lib/src/core/mpv.dart",
+    "line": null,
+    "description": "32-04 api_freeze zero-deletion gate vs the single-line _seams[Mpv] literal: instance-member seam registration would reformat the literal and trip the deletion-line guard - the two observation ports (disposePlatformBlockUsForTesting, pumpStoppedForTesting) landed as same-library extension members (MpvDisposeObservationForTesting), invisible to the class-reflection freeze; registered additively as _extensionSeamsPhase32 beside _seams; the RULING-grepped names are byte-identical; open for the 32-06 close (and the planner's next revision) to ratify or re-shape",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T13:45:00.000Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 8,
+    "kind": "deviation",
+    "phase": "32",
+    "file": "packages/mpv_kit/test/fixtures/c5_probe_cell.dart",
+    "line": null,
+    "description": "32-04 authorized mitigation correction (user escalation, orchestrator-verified): _CrtSetReportMode/_CrtSetReportFile are DEBUG-CRT-only exports (error 127, recorded crtRedirect=unavailable) - the release valve _set_error_mode(_OUT_TO_STDERR) was added to every libmpv-loading entry (c5_probe_cell.dart, f2_cell.dart, mpv_test.dart; F2-MITIG gains a seterrmode column); first in-vivo capture of the ta.c:291 canary assert text in the I-helper:idle stderrTail, no dialog; evidence run3-amendment.log local-only; planner ratifies next revision",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T13:45:00.000Z",
     "resolved_at": null,
     "milestone": "v0.1.10"
   }
