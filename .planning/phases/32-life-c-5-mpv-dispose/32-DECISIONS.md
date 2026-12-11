@@ -307,3 +307,44 @@ T-BLOCK 上界 = 本机最忙态 worst-case × **显式安全因子**（默认�
 
   用户原文（闸门 C，2026-12-12）：「approved 8315091」——回显短 sha 与本节呈报的闸门时尖端一致（解析 = `83150915a3e35270d98551a593ed66bdc53ad460`，即批准时 HEAD 本身）；Task 2 按本行执行一次快进推送与本阶段唯一一次 native-verify 派发。
 
+### 重走呈报（post-fix tip，32-06 Task 1B，2026-12-12）
+
+**前置条件核验：** §B 四条 RULING 行 + re-target 行（`- RULING T-BLOCK (re-target): blockTargetUs=200000us factor=25 caveat=macos-linux-unmeasured | date=2026-12-12`，d137322）在案；上方历史 `- RULING PUSH: approved @8315091…` 行原样保留——**裁定行以最后一条生效**，本节之后的新 RULING PUSH 行落盘于本节末尾。
+
+**T-BLOCK 重定事实（红腿 run 48805988907 之后）：** macOS 腿阻塞门实测 busy **108780µs**（对 90000µs×factor10 越行 1.21×）触发重定；用户授权原文「解决问题」；新裁定 `blockTargetUs=200000us factor=25 caveat=macos-linux-unmeasured`（d137322）→ 32-04 常量落地（588e25e：`_blockTargetUs = 200000`）→ VALIDATION 回填（4abc971，90000 引用清零）。新目标对 macOS 实测数据点的余量 ≈ **1.84×**（200000/108780）；对本机 busy 门实测 36370µs 的余量 ≈ **5.5×**。
+
+- **闸门时 HEAD：`05e3f9ea892b2e2fb7fb5b2f5cb581243a72bd6f`**（短 sha **05e3f9e**——呈报与批准回复都用它对照）
+- origin 尖端不变：`e0715fb66923a0a7831138ff2774ddf5cf0efe74`（红腿 run 的推送尖端；`git ls-remote` 只读复测一致，2026-12-12）
+- 待推送：`origin..HEAD` 共 **8 个提交** = `7b4e34e`（32-06 收尾元数据：SUMMARY/STATE/ROADMAP/WINDOWS #11）+ `a1bd976`/`c030f93`（修复回路规划与 32-06 后续闸门任务）+ `d137322`（§B3 re-target 裁定行）+ `e584d17`（32-04 Task 6 验证口径修正）+ `588e25e`（**唯一产品路径提交**，见下表）+ `4abc971`（VALIDATION 回填）+ `05e3f9e`（32-03 amendment 收尾）——七提交只触及 `.planning/`
+
+**逐文件（触及 `packages/` 的全部提交——本轮唯一）：**
+
+| 提交 | 类型 | 逐文件 |
+| ---- | ---- | ------ |
+| `588e25e` | fix(32-04) | M `packages/mpv_kit/test/mpv_test.dart`（`_blockTargetUs` 90000 → 200000，对照 re-target 裁定行） |
+
+**全范围扫描结论**：8 提交中触及 `packages/` 的仅 `588e25e`（测试常量，`test/` 下）；**零 `native/`、零 `tools/`、零 `.github/`、零 `packages/mpv_kit_video`、零 `packages/mpv_kit_libs`**。零容忍复检：`git diff 5fa95f7..HEAD -- native/ packages/mpv_kit_video packages/mpv_kit_libs` 为空（相位基线三目录零 diff）。
+
+**证据策略预检**：待推送提交里 32 阶段 evidence 路径数为 0（`run3-tblock.log` 保持本地未跟踪）。
+
+**产品路径洁净度（2026-12-12 实测）**：已跟踪文件零改动（`':(exclude)**/.claude/**'` 等排除惯用法后零 diff）；未跟踪残留同前 5 项（`.swarm/`、`CLAUDE.md`、`docs/bench-2026-11-04/`、`engine_repo_embedder.cc`、`scripts/`——全部 Phase 32 之前，不入推送、本闸门不动）。
+
+**本地门禁（新 tip 实测，2026-12-12）**：
+
+- `dart analyze --fatal-infos`（packages/mpv_kit，钉住 bundle v0.1.9 前缀）：**No issues found!**
+- `dart test test/f2_repro_test.dart`：**All tests passed!**（31 s，5/5 F2-REPRO 细胞干净）
+- `mpv_test.dart + dispose_probe_test.dart` 组合运行：**引用已记录运行 `evidence/probe-2026-12-11/run3-tblock.log`，不重跑采集**——c5-block-1 两行 idle **1756µs** / busy **36370µs**（`"targetUs":200000`，均过）+ **14 行 C5-PROBE**（非 I-helper 细胞全测得）+ **2 行 C5-FINDING**（`I-helper:idle` crash exitCode -1073740791、stderrTail 捕获 `ta.c:291` 断言原文；`I-helper:busy` crash exitCode 1），`02:57 +33: All tests passed!`
+
+**托管六腿预期（全绿为预期结局）**：六条 Dart 测试腿（linux (ubuntu-24.04)、linux (ubuntu-24.04-arm)、macos (macos-15)、macos (macos-15-intel)、windows (windows-2025, CLANG64, x64)、windows (windows-11-arm, CLANGARM64, arm64)）——每腿探针产 **14 或 16 条 C5-PROBE + C5-FINDING 数据点**（I-helper 结局逐腿记录）；**c5-block-1 ≥ 6**（每腿 ≥ 1，`"targetUs":200000`）；阻塞断言 ≤ **200000µs**——macOS 红腿原因已按实测数据消除（108780 < 200000，1.84× 余量；runner 波动的诚实边界同前：慢腿失守仍是设计行为，不 rerun）。
+
+**infra 风险诚实（同前）**：Windows 原生 DLL_NOT_FOUND（0xc0000135）与 macOS brew setup 失败是 runner-image 类，**可能复现**——若再次阻塞 Dart 腿：事实 + 失败步骤原文 + 逐细胞数据照常入账，保护面 `.github/workflows` 的修复选项**只呈报交用户，绝不自行执行**；不 rerun、不重推。
+
+**单次后续派发声明**：本派发是红腿 run 48805988907 之后**经用户授权的修复回路的唯一后续派发**——attempt=1 绑定**新** run（run headSha 必须等于本次推送尖端）；红腿 run 是历史，不可重跑、不可 rerun；批准后一次快进推送（8 提交）+ 一次 `gh workflow run native-verify.yml --ref feat/mpv-master-upgrade`；台账按同形制记录新 run 第二段（`approved=<05e3f9e…>`，红/绿如实、leg-red 与逐细胞数据成对）。**批准之后会发生什么**：本节末尾落盘新 RULING PUSH 行（最后一条生效）+ 只追加触及 `.planning/` 的文档提交；Task 2B 推送前断言自批准 sha 起只有这类提交。**暂缓的后果**：LIFE-01/LIFE-02 三平台验收保持未取证，阶段如实汇报。
+
+### 重走裁定（用户答复后落盘；最后一条生效）
+
+- RULING PUSH: approved @05e3f9ea892b2e2fb7fb5b2f5cb581243a72bd6f | date=2026-12-12
+
+  用户原文（闸门 C 重走，2026-12-12）：「approved 05e3f9e（批准推送）」——回显短 sha 与本节重走呈报的闸门时尖端一致（解析 = `05e3f9ea892b2e2fb7fb5b2f5cb581243a72bd6f`，即批准时 HEAD 本身）；上方历史行 `approved @8315091…` 原样保留（红腿 run 的批准），本行最后生效；Task 2B 按本行执行修复回路的唯一后续推送与派发。
+
+
