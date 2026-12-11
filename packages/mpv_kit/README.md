@@ -55,6 +55,19 @@ mpv.observeProperty('time-pos').listen(print);
 mpv.setOptionValue(MpvOptions.volume, 50.0);
 ```
 
+Disposing a low-level `Mpv` without holding the platform thread:
+
+```dart
+await mpv.disposeAsync();
+// Returning does not mean the core is already gone; wait explicitly:
+await mpv.coreDisposed;
+```
+
+`disposeAsync` keeps the same six-step teardown ordering as the synchronous
+`dispose()` (which is unchanged) and bounds the blocking segments instead of
+one unbounded native destroy; `coreDisposed` is the bounded wait for the
+core handle.
+
 Serving a stream from memory:
 
 ```dart
