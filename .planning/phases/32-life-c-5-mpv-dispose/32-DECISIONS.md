@@ -228,3 +228,70 @@ T-BLOCK 上界 = 本机最忙态 worst-case × **显式安全因子**（默认�
 - RULING T-BLOCK: blockTargetUs=90000 factor=10 caveat=macos-linux-unmeasured 用户裁定原文「全都选择你推荐的吧」——四项均按 §B2 建议项落盘（单位 µs；算式 = quit 2795µs + 残余忙态 5377µs = 8172µs × 10 = 81720 → 向上取整 90000µs；因子是对 macOS/Linux 未实测腿的覆盖，慢腿失守即如实失败并成为新裁定数据） | date=2026-12-12
 
 落盘时一致性自查：D1=v1+v3 含 v3 ⇔ D2=adopt ✓；D2 adopt 带 api 标识符（coreDisposed）✓；T-BLOCK 带 factor=10 与 caveat=macos-linux-unmeasured ✓（blockTargetUs=90000，单位 µs）。菜单的 `v2-fixable-factor-retest` 与 `other-mechanism-needs-replan` 未被选择 → **32-04 按裁定开工**，不回 32-01、不回规划。
+
+---
+
+## C. 推送闸门——整阶段尖端、唯一派发（32-06 Task 1 写入，2026-12-11）
+
+### 待推送范围与闸门时尖端
+
+- 闸门时 HEAD：`83150915a3e35270d98551a593ed66bdc53ad460`（短 sha **8315091**——呈报与用户批准回复都用这串短 sha 对照）
+- origin/feat/mpv-master-upgrade 尖端：`9c74e5552a0cccbf7676f62da5bb901d1093a59b`（31-05 批准推送的尖端；`git ls-remote` 只读复测与本地一致，2026-12-11）
+- 待推送：`origin/feat/mpv-master-upgrade..HEAD` 共 **37 个提交**（快进），四类：
+  1. **31 阶段收尾（5，全部只触及 `.planning/`）**：`1d3c017`（31-05 台账）、`4bca24f`（六腿 FLKE-PROBE 附录）、`f40f526`（31-05 收尾文档）、`3f11917`（31 复验）、`59b3504`（31 阶段收尾）
+  2. **32 规划与裁定（23，全部只触及 `.planning/`）**：`f962827`（研究）、`1b92873`（模式）、`093a154`（验证策略）、`0b7745c`（六计划）、`c7d6711`/`438ff77`/`1538fba`/`bb75ecc`/`c00c57e`/`ffa067a`/`5fa95f7`（检查器轮次与 rescopes）、`75eb746`（Plan A 单次派发合并）、`183a863`/`d033b8d`/`f9c63df`（裁定菜单与四条 RULING）、`c71f08a`（VALIDATION 回填）、`c2dc78d`（32-03 收尾）、`93fe27d`/`4c1c93f`/`1711542`/`9718fc8`（amendment 轮与闸门 A 两次 hold 留痕）、`d4404aa`（32-04 收尾）、`8315091`（32-05 收尾）
+  3. **32-01 执行（4）**：`0518656`（test，F2 矩阵）、`5bdd100`（docs，§F2 分类）、`c25a62f`（test，十段探针）、`132173a`（fix，Amendment——唯一混合提交）
+  4. **32-04/32-05 执行（5）**：`45e11d2`（fix，载体）、`88cff4b`（test，缓解阀）、`f9cda32`（fix，player 换载体）、`7f00c5f`（docs，契约文档）、`1300a3d`（test，dispose 期注入组）
+
+### 逐文件清单（触及 `packages/` 的全部 8 个提交——本阶段产品路径全集）
+
+| 提交 | 类型 | 逐文件 |
+| ---- | ---- | ------ |
+| `0518656` | test(32-01) | A `packages/mpv_kit/test/f2_repro_test.dart`；A `packages/mpv_kit/test/fixtures/f2_cell.dart` |
+| `c25a62f` | test(32-01) | A `packages/mpv_kit/test/dispose_probe_test.dart`；A `packages/mpv_kit/test/fixtures/c5_probe_cell.dart` |
+| `132173a` | fix(32-01) | M `packages/mpv_kit/test/dispose_probe_test.dart`（同提交另 M `.planning/…/32-01-SUMMARY.md` Amendment 节） |
+| `45e11d2` | fix(32-04) | M `packages/mpv_kit/lib/src/core/mpv.dart`；M `packages/mpv_kit/test/api_freeze_test.dart`；M `packages/mpv_kit/test/mpv_test.dart` |
+| `88cff4b` | test(32-04) | M `packages/mpv_kit/test/fixtures/c5_probe_cell.dart`；M `packages/mpv_kit/test/fixtures/f2_cell.dart` |
+| `f9cda32` | fix(32-04) | M `packages/mpv_kit/lib/src/player/player.dart`；M `packages/mpv_kit/test/mpv_test.dart` |
+| `7f00c5f` | docs(32-04) | M `packages/mpv_kit/CHANGELOG.md`；M `packages/mpv_kit/README.md`（同提交另 M CONCERNS/todo/research SUMMARY，全 `.planning/`） |
+| `1300a3d` | test(32-05) | M `packages/mpv_kit/test/failure_injection_test.dart` |
+
+**全范围扫描结论**：37 个待推送提交中触及 `packages/` 的只有上表 8 个，全部位于 `packages/mpv_kit/`（`lib/src/core/mpv.dart`、`lib/src/player/player.dart` 两个产品源文件 + 测试/夹具/CHANGELOG/README）；**零 `native/`、零 `tools/`、零 `.github/`、零 `packages/mpv_kit_video`、零 `packages/mpv_kit_libs` 路径**。零容忍复检：`git diff 5fa95f7..HEAD -- native/ packages/mpv_kit_video packages/mpv_kit_libs` 为空（相位基线 5fa95f7 = 32-01 台账基线，三个保护面目录零 diff）。
+
+### 证据策略预检
+
+`git log --format= --name-only origin..HEAD -- .planning/phases/32-life-c-5-mpv-dispose/evidence` 为空——本阶段 probe/ci/golden 证据零入库（与 §A 预检同口径）；`evidence/` 保持未跟踪。
+
+### 产品路径洁净度（2026-12-11 实测）
+
+- 已跟踪文件的改动：仅会话机制自有的 `.planning/state.json` 与各包 `.claude/state/` 运行时文件（`':(exclude)**/.claude/**'` 等排除惯用法后产品树零 diff）。
+- 未跟踪残留 5 项，**全部形成于 Phase 32 之前**（非本阶段执行器草稿，不入推送、不影响被门禁的树）：`.swarm/`（2026-11-30，会话工具数据）、`CLAUDE.md`（2026-11-15，code-review-graph MCP 说明）、`docs/bench-2026-11-04/`（2026-11-21，本机基准日志）、`engine_repo_embedder.cc`（2026-10-24，一次失败下载遗留的 404 正文）、`scripts/start-crg-http.ps1`（2026-11-17，工具脚本）。处置：原样保留（仅本地），本闸门不动。
+
+### 本地门禁（推送前最后确认；数据取自 32-01/32-04/32-05 SUMMARY 的已记录实测，不重跑）
+
+- `dart analyze --fatal-infos`（packages/mpv_kit）：**No issues found**
+- 全套件（真实 libmpv）：**250 通过 / 2 既有跳过，All tests passed!**（32-05；32-04 期间三次全套件全绿）
+- dispose 期注入组：**5 用例全绿**（事件驱动、零新增定时器/retry/轮询；无人值守三次全绿）
+- golden 门禁复验：`run_all.sh` 13 套件 **ALL rc=0** + `sha256sum -c` 对 golden-freeze-29.sha256 **全 15 行 OK**（32-05 golden-run1.log，本地证据）
+- lifecycle soak：1000 次 create/dispose **All tests passed!**（单跑）
+- F2 矩阵：**5/5 细胞 exit 0 干净**（32-01 f2-matrix.log）
+- 阻塞门本机数值（Windows RTX 4060）：idle **2149–4326µs** / busy **33154–40162µs**，对照 RULING T-BLOCK **blockTargetUs=90000µs**——idle 最坏余量 ~20.8×、busy 最坏余量 ~2.2×；目标值算式 = quit 2795µs + 忙态残余 5377µs = 8172µs × factor 10 向上取整；**caveat=macos-linux-unmeasured**（macOS/Linux 未实测，余量策略覆盖；慢腿失守是数值门的设计行为）
+- 探针本机（run2-amendment.log，不重跑）：**14 行 C5-PROBE**（非 I-helper 细胞全测得）+ **2 行 C5-FINDING**（I-helper 结局），`All tests passed!`——Amendment 契约：I-helper 照常运行、绝不 skip，崩溃/挂起产 `C5-FINDING {"schema":"c5-finding-1",…}` 行（键序 schema/cell/kind/exitCode/stderrTail/os），任何结局都是记录性数据点而非套件失败；最终断言 = C5-PROBE ≥ 12 且除 I-helper 外每细胞 exit 0
+
+### 托管六腿纪律与已知风险（批准前必读）
+
+1. **单次派发**：本阶段只 `gh workflow run native-verify.yml --ref feat/mpv-master-upgrade` 一次（Plan A——32-02 的 hosted 探针腿已并入本 run，**没有第二次机会**）；run 的 headSha 必须等于被推送尖端、attempt=1；**任何结局下都不 rerun**；推送只快进、不 force、不推 tag。
+2. **六条 Dart 测试腿**（job 名逐字取 gh 输出；workflow job 无显式 name 字段，gh 渲染为 `job-id (runner)`）：linux (ubuntu-24.04)、linux (ubuntu-24.04-arm)、macos (macos-15)、macos (macos-15-intel)、windows (windows-2025)、windows (windows-11-arm)——每腿跑 `packages/mpv_kit` 全套件（含阻塞门 c5-block-1 断言 ≤ 90000µs 与探针的 C5-PROBE/C5-FINDING 输出）。
+3. **慢 runner 阻塞断言可能失守**：actions/runner-images **#14181** 先例 ~22× 变慢（macos-15-arm64 镜像回归）；×10 因子是对 22× 的下探建议，因子不足时托管慢腿**如实失败（设计行为）**——不 rerun、不放宽 blockTargetUs、不重推，失败本身成为新裁定数据，LIFE-02 三平台达成与否交用户裁定。
+4. **I-helper 在 hosted 腿的结局未知（A1/A6）**：本机两细胞崩溃/挂死（F3，机制未定性、逐次签名波动）；macOS/Linux 未测——各腿崩溃/挂起/通过皆有可能，结局以 `C5-FINDING` 行逐腿逐字入台账；绿腿 14 或 16 条 C5-PROBE 都算达成（六绿腿合计 84–96 条，≥84 门）；C5-FINDING 行是 F3 平台数据点（pass 凭证），不做计数断言。
+5. **macOS job 有被 infra 取消的先例**（WINDOWS #4/#5：`runner_name` 空、`steps` 0 的签名）：复现时只如实记账，不 rerun。
+6. **红腿的诚实记账（先于成败判定）**：任一腿非 success——attempt、逐 job 结论与失败步骤原文入台账，该腿逐细胞数据（C5-PROBE/C5-FINDING）**照常全量摘录**为已采集证据，并配 `leg-red job=… reason=…` 行；LIFE-01/LIFE-02 三平台达成与否**不由本计划自行宣告**，STOP-AND-REPORT 后由用户裁定。
+7. **暂缓的后果**：LIFE-01 三平台对照与 LIFE-02 三平台验收保持未取证，阶段如实汇报为未完成（全部本地门禁仍然成立）。
+8. **批准之后会发生什么**：工作流只追加触及 `.planning/` 的文档提交（本裁定行 + 收尾元数据）；Task 2 推送前断言自批准 sha 起只有这类提交（任何新产品提交使批准失效、停下重走闸门）；台账 `evidence/ci/ci-runs.txt` 只留本地、整份 CI 日志只落 `.planning/tmp/`。
+
+### 裁定（用户答复后落盘；最后一条生效）
+
+- RULING PUSH: approved @83150915a3e35270d98551a593ed66bdc53ad460 | date=2026-12-12
+
+  用户原文（闸门 C，2026-12-12）：「approved 8315091」——回显短 sha 与本节呈报的闸门时尖端一致（解析 = `83150915a3e35270d98551a593ed66bdc53ad460`，即批准时 HEAD 本身）；Task 2 按本行执行一次快进推送与本阶段唯一一次 native-verify 派发。
+
