@@ -263,3 +263,21 @@ None — no external service configuration required.
 ---
 *Phase: 32-life-c-5-mpv-dispose*
 *Completed: 2026-12-12*
+
+## Amendment (2026-12-12): I-helper cell outcomes as recorded findings
+
+**动机。** F2 分类落定（(b) 探针装配因子）后，子进程隔离的 ten-segment 采集暴露了 F3：I-helper 两细胞（V2 的 helper-isolate 承载，32-RESEARCH §4.2）在本机必崩/必挂——`I-helper:idle` 两次同签名 abort（exit 3、stderr 空），`I-helper:busy` 挂死 120 s 边界 kill。原 harness 把这类结局累积成套件失败（run1 末行 `Some tests failed.`），hosted 三平台腿将因此必红。用户裁定（计划修订 `93fe27d`，checker PASS）：I-helper 细胞的结局是一等记录数据——探针必须修复到 hosted 腿全绿，F3 作为逐腿数据照常捕获。
+
+**契约（本修订的两条语义）。**
+
+- **C5-FINDING 证据行**：凡细胞以非零退出、被 120 s exitCode.timeout 杀死、或 spawn 失败收场，harness 在转发该细胞的残余 C5-PROBE 行之后 print 恰好一行 `C5-FINDING ` + jsonEncode 有序表，键顺序 schema/cell/kind/exitCode/stderrTail/os（kind ∈ crash｜timeout｜spawn-error；timeout 优先于 crash——120 s 封顶触发即 timeout）。与 C5-PROBE/F2-REPRO 同一形制纪律：键顺序即契约、只进日志不进断言。
+- **测得细胞契约（最终断言收窄为两条）**：(i) 转发的 `C5-PROBE {"schema":"c5-probe-1"` 行 ≥ 12；(ii) 除 I-helper 两细胞外的每个细胞 exit 0。I-helper 细胞照常运行、绝不 skip——通过产 C5-PROBE 行、崩溃/挂起产 C5-FINDING 行，静默丢弃禁止（崩溃细胞没有对应的 C5-FINDING 行才是 harness 缺陷）。红色测量细胞仍然套件失败。本修订不放松任何其它纪律：harness 注解恰好 1 处 15 分钟、fixture 0、零定时等待/retry/DateTime.now、零产品改动、F2-REPRO 契约一字不动、run1.log 凭据不覆盖不重跑。
+
+**本机验证结果（`run2-amendment.log`，一次运行，5:22 wall）。** `dart analyze --fatal-infos` 干净（No issues found）；`dart test test/dispose_probe_test.dart` 全绿（`All tests passed!`）；14 行 C5-PROBE（全部 14 个非 I-helper 细胞测得，≥12 门过）+ 2 行 C5-FINDING（I-helper 结局在案）。零产品改动门按计划 Task 1 的既有排除惯用法执行（`':(exclude)**/.claude/**'`）：字面路径内唯一 diff 是三个会话机制自有的 tracked `.claude/state` 运行时文件（spawn 时已在、非本任务产物），排除后静默：
+
+- `C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:idle","kind":"timeout","exitCode":-9,"stderrTail":"","os":"windows"}`
+- `C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:busy","kind":"crash","exitCode":1,"stderrTail":"…c5_probe_cell.dart:255:20 / 651:5 <asynchronous suspension>…","os":"windows"}`
+
+**F3 的逐次数据注记（如实）：** 本机本次结局与 run1 不同签名——`I-helper:idle` 这次未快速 abort 而是挂过 120 s 边界（timeout/-9；run1 两次为快速 abort exit 3），`I-helper:busy` 这次是 exit 1 的 Dart 侧崩溃（fixture helper 闭包栈，run1 为挂死 -9）。机制仍未定性；这正坐实了修订把结局改为逐腿逐次记录数据的动机——固定签名断言会把结局波动误报成套件红。
+
+**hosted 腿预期。** 每腿 C5-PROBE 行为 14 条（I-helper 在该腿崩溃/挂起）或 16 条（通过）——≥12 门两种都满足，套件在所有腿上通过。32-02 的推送闸门与 32-03 的 D1 菜单把逐平台 I-helper 结局（C5-FINDING 行原文）作为 F3 数据点消费。本修订提交 `fix(32-01)` 只含 `dispose_probe_test.dart` 与本 SUMMARY（hash 见执行器返回）。
