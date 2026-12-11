@@ -41,7 +41,7 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 
 - **After every task commit:** `cd packages/mpv_kit && dart test test/dispose_probe_test.dart`（或改动文件的直接测试）
 - **After every plan wave:** `cd packages/mpv_kit && dart analyze --fatal-infos && dart test` + lifecycle soak（单跑）
-- **Phase gate:** 全套件绿 + golden 本机门禁绿 + native-verify 一次全绿（attempt 1，不重跑）后再进 `/gsd:verify-work`
+- **Phase gate:** 全套件绿 + golden 本机门禁绿 + native-verify **单次派发** attempt=1 全绿（探针 + 实现后的全部证据在同一 run——Plan A：唯一派发；不重跑）后再进 `/gsd:verify-work`
 - **Max feedback latency:** < 60 s（quick）；无任何 sleep/retry 掩盖时序（里程碑禁止）
 
 ---
@@ -52,12 +52,14 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 
 | Req ID | Behavior | Test Type | Automated Command | 可观测的通过信号 | 环境 | File Exists? | Status |
 |--------|----------|-----------|-------------------|-------------------|------|--------------|--------|
-| LIFE-01 | 七段探针（P-quit / P-SHUTDOWN / P-残余 / P-同步全拆 / P-async / I-spawn / I-helper）三平台数值落盘 | 真实 libmpv 探针 | `dart test test/dispose_probe_test.dart` | 每场景一行 `C5-PROBE {…}` JSON；`evidence/` 有本机 log + CI 摘录 | 本机 + 六腿 CI | ❌ Wave 0 | ⬜ pending |
-| LIFE-01→02 | 平台线程最长连续阻塞 ≤ 目标值（目标值 = LIFE-01 后写入计划） | 真实 libmpv 测试（变体实现后） | `dart test test/mpv_test.dart -N "<async dispose>"` + 探针 | 实现内 Stopwatch 输出的阻塞数值 ≤ 目标；「dispose 变 Future」不算证据 | 本机 + 六腿 CI | ❌ Wave 0 | ⬜ pending |
+| LIFE-01 | 七段探针（P-quit / P-SHUTDOWN / P-残余 / P-同步全拆 / P-async / I-spawn / I-helper）三平台数值落盘 | 真实 libmpv 探针 | `dart test test/dispose_probe_test.dart` | 每场景一行 `C5-PROBE {…}` JSON；`evidence/` 有本机 log + CI 摘录 | 本机 + 六腿 CI | ❌ Wave 0 | green（本机） |
+| LIFE-01→02 | 平台线程最长连续阻塞 ≤ 目标值（blockTargetUs=90000us factor=10，RULING T-BLOCK 2026-12-12；D1=v1+v3 口径 = quit 分发 + SHUTDOWN 后残余 terminate 的最长连续段——v1 族语义是「数值有界」而非结构性移出） | 真实 libmpv 测试（变体实现后） | `dart test test/mpv_test.dart -N "<async dispose>"` + 探针 | 实现内 Stopwatch 输出的阻塞数值 ≤ 90000µs；「dispose 变 Future」不算证据；断言位置 = 32-04 在 mpv_test.dart 的阻塞门用例 + 32-06 单次派发的六腿托管断言（Plan A：唯一派发） | 本机 + 六腿 CI | ❌ Wave 0 | target=90000 factor=10（RULING T-BLOCK 2026-12-12） |
 | LIFE-03 | 关闭次序保持或逐步重证 | 真实 libmpv 测试 + golden 门禁 | 现有 `mpv_test.dart` / `stream_bridge_test.dart` / `failure_injection_test.dart` 全绿；`bash build/phase24/goldens/run_all.sh` + `sha256sum -c .planning/milestones/v0.1.9-phases/29-bugcln/evidence/golden-freeze-29.sha256` | 全部 rc=0 / sha256 OK；重排时每步一条新故障测试 | 本机（golden 本地门禁）+ CI 测试腿 | ✅（重排分支 ❌ Wave 0） | ⬜ pending |
 | LIFE-04 | 迟到 wakeup / 卡住 demuxer / Dart 流源 / 延迟 hook 四场景不崩溃、不卡死、有界返回 | 故障注入测试 | `dart test test/failure_injection_test.dart` + 新 dispose 期注入 group | 四条新用例断言：不崩（无 unhandled error）、有界（无超时的 await 完成）、报告路径触发 | 本机 + 六腿 CI | ❌ Wave 0（补 dispose 期变体） | ⬜ pending |
 | LIFE-05 | 同步契约不变 + 新增异步入口三件套（barrel 导出 + `///` 文档 + CHANGELOG） | 反射冻结测试 + 静态检查 | `dart test test/api_freeze_test.dart`；`grep -c "disposeAsync" packages/mpv_kit/CHANGELOG.md`（≥ 1；入口名随阶段内 D-命名裁定） | api_freeze 绿（既有成员零变化、新成员已登记）；CHANGELOG ≥ 1 处；barrel 导出可见 | 本地 | ✅（api_freeze 现成）+ ❌（新入口 Wave 0） | ⬜ pending |
 | LIFE-06 | 「30 s」定性修正落地 CONCERNS/todo/SUMMARY | 文档检查 | `grep -c "mpv_wait_async_requests" .planning/codebase/CONCERNS.md`（修正后 ≥ 1） | CONCERNS #5、todo `2026-12-03-…md`、SUMMARY X7 的表述与 32-RESEARCH §2.3 一致 | 案头 | ❌ Wave 0 | ⬜ pending |
+
+*LIFE-01 达成摘要（green=本机，2026-12-12）：本机 `run1.log` / `run2-amendment.log` 的 `C5-PROBE`/`C5-FINDING` 数值在案（14/16 细胞测得，逐行可追溯——见 32-DECISIONS.md §B1 数据表；I-helper 两细胞为 F3 记录性发现数据点）；三平台对照由 32-06 的单次派发落地（Plan A）。*
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
