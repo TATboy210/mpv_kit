@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 5
 waived_count: 0
 fixed_count: 1
-total_count: 5
-last_updated: 2026-12-02T04:22:48.518Z
+total_count: 6
+last_updated: 2026-12-11T08:18:16.234Z
 ---
 
 # Broken Windows Ledger
@@ -20,6 +20,7 @@ last_updated: 2026-12-02T04:22:48.518Z
 | 3 | 12 | unrun-verify | .planning/phases/12-renderbackend-seam/12-06-PLAN.md |  | 12-06 Task 2 CI gate (integration-test reason regex on 52341e1) not awaited at user request | fixed |  | 2026-10-26T13:34:09.399Z | 2026-10-27T02:04:54.892Z |
 | 4 | 24 | unrun-verify | .planning/milestones/v0.1.8-phases/24-lcyc/evidence/ci-runs.txt | 22 | macOS integration-test cell (BACKEND-MATRIX platform=macos + W10 first-run v0.1.6-pre) never ran: hosted-runner infra cancel x2 (GAP-H2); open for Phase 24 VERIFICATION | open |  | 2026-11-30T18:05:47.291Z |  |
 | 5 | 26 | unrun-verify | .github/workflows/native-verify.yml | 473 | GAP-H2-recurrence (26-04): native-verify run 46702119232 on 352606d had macos (macos-15) build job 142838220726 infra-cancelled (runner_name empty, steps=0), skipping dependent integration-test job 142848972092 including the 3 Linux A4K steps (lavapipe/llvmpipe/software); retries stopped per escalation rule, open for Phase 26 VERIFICATION | fixed | Closed by 3d127e5 (integration-test decoupled from macos) + run 46828916093 on headSha 3d127e5: 12/12 green, all 3 Linux A4K legs executed (vulkan/gpu-next 12 chains cache=288 files; opengl/gpu 12 chains cache=408; software gate ok typed reason); windows leg BACKEND-MATRIX ok + REQUIRE-HWDEC-NEGATIVE ok; macos-15-intel attempt-1 playlist flake passed on rerun | 2026-12-02T04:22:48.518Z | 2026-12-02T08:05:00.000Z |
+| 6 | 32 | unrun-verify | packages/mpv_kit/test/fixtures/c5_probe_cell.dart |  | 32-01 ten-segment collection: the two I-helper cells produced no measurement in the authorized fresh collection (evidence/probe-2026-12-11/run1.log, 14/16 cells >= the 12-line gate bar) - I-helper:idle aborted exit 3 with empty stderr on BOTH isolated runs (reproducible F3, 32-DECISIONS.md section F3) and I-helper:busy hung to the 120 s cell cap (exit -9); the two cells are recorded decision data for the 32-03 D1 menu (V2 helper carrier broken on Windows), not a defect to fix in this phase | open |  | 2026-12-11T08:18:16.234Z |  |
 
 ````json
 [
@@ -87,6 +88,19 @@ last_updated: 2026-12-02T04:22:48.518Z
     "recorded_at": "2026-12-02T04:22:48.518Z",
     "resolved_at": "2026-12-02T08:05:00.000Z",
     "milestone": "v0.1.8"
+  },
+  {
+    "id": 6,
+    "kind": "unrun-verify",
+    "phase": "32",
+    "file": "packages/mpv_kit/test/fixtures/c5_probe_cell.dart",
+    "line": null,
+    "description": "32-01 ten-segment collection: the two I-helper cells produced no measurement in the authorized fresh collection (evidence/probe-2026-12-11/run1.log, 14/16 cells >= the 12-line gate bar) - I-helper:idle aborted exit 3 with empty stderr on BOTH isolated runs (reproducible F3, 32-DECISIONS.md section F3) and I-helper:busy hung to the 120 s cell cap (exit -9); the two cells are recorded decision data for the 32-03 D1 menu (V2 helper carrier broken on Windows), not a defect to fix in this phase",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T08:18:16.234Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
   }
 ]
 ````
