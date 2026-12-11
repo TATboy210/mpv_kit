@@ -1417,7 +1417,11 @@ final class Player {
         await stage(s.cancel);
       }
       await stage(() async {
-        mpv.dispose();
+        // Phase 32 (C-#5): the destroy step goes through the bounded async
+        // teardown entry (see Mpv.disposeAsync for the completion window —
+        // returning does not mean the core has vanished; Mpv.coreDisposed
+        // is the explicit wait, which the Phase 33 lease builds on).
+        await mpv.disposeAsync();
       });
       await stage(_errors.close);
       await stage(_logs.close);

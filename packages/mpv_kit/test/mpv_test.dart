@@ -41,12 +41,35 @@ Future<T> _firstWhere<T extends MpvEventData>(
   Mpv mpv, [
   bool Function(T)? test,
 ]) => mpv.events
-    .where((e) => e is T && (test == null || test(e)))
-    .cast<T>()
-    .first
-    .timeout(const Duration(seconds: 10));
+  .where((e) => e is T && (test == null || test(e)))
+  .cast<T>()
+  .first
+  .timeout(const Duration(seconds: 10));
+
+/// CRT assert-dialog mitigation (Phase 32 correction, orchestrator-authorized
+/// under user escalation): release ucrtbase lacks the debug-CRT exports
+/// (`_CrtSetReportMode`/`_CrtSetReportFile`, lookup error 127 — recorded in
+/// 32-DECISIONS §F2), so the release valve for assert() output is
+/// `_set_error_mode(_OUT_TO_STDERR)`: assert text lands in the captured
+/// stderr instead of the modal dialog. Guarded lookup: a missing export
+/// degrades to a no-op, never a failed test. Non-Windows: nothing to do.
+void _installAssertDialogMitigation() {
+  if (!Platform.isWindows) return;
+  try {
+    final ucrt = DynamicLibrary.open('ucrtbase.dll');
+    final setErrorMode = ucrt
+        .lookupFunction<IntPtr Function(IntPtr), int Function(int)>(
+          '_set_error_mode',
+        );
+    setErrorMode(1); // _OUT_TO_STDERR
+  } on Object {
+    // Degraded: the dialog path stays available; recorded honestly, and the
+    // suite never turns a missing export into a failed test.
+  }
+}
 
 void main() {
+  _installAssertDialogMitigation();
   group('library', () {
     test('loads and exposes client API 2.x', () {
       final b = MpvLibrary.open();
@@ -494,7 +517,9 @@ void main() {
       final blocked = mpv.disposePlatformBlockUsForTesting;
       expect(blocked, isNotNull);
       expect(blocked!, lessThanOrEqualTo(_blockTargetUs));
-      // Evidence row (house format, key order is the contract). The D4
+      // Evidence row (house format, key order is the contract). The output
+      // line is exactly `C5-PROBE {"schema":"c5-block-1",...}` — jsonEncode
+      // emits the compact form the CI gates grep. The D4
       // minimal observation set exposes exactly one seam value: the max of
       // the three measured segments (the acceptance metric). The per-segment
       // sum is not observable through a single seam, so blockSumUs is
@@ -534,6 +559,40 @@ void main() {
       // coreDisposed completes only once the destroy call has returned.
       await mpv.coreDisposed.timeout(const Duration(seconds: 30));
       expect(mpv.isDisposed, isTrue);
+    });
+
+    test('disposeAsync on a playing core stays within the blocking target',
+        () async {
+      final mpv = _create();
+      addTearDown(mpv.dispose);
+      // Busy core: the same media convention as the rest of this file
+      // (lavfi) with loop-file=inf, converging event-driven on the
+      // core-idle observation — no timed waits.
+      final playing = mpv
+          .observeProperty('core-idle')
+          .firstWhere((v) => v == false)
+          .timeout(const Duration(seconds: 10));
+      mpv.setPropertyString('loop-file', 'inf');
+      mpv.command(['loadfile', _lavfi]);
+      await playing;
+      await mpv.disposeAsync().timeout(const Duration(seconds: 30));
+      expect(mpv.isDisposed, isTrue);
+      final blocked = mpv.disposePlatformBlockUsForTesting;
+      expect(blocked, isNotNull);
+      expect(blocked!, lessThanOrEqualTo(_blockTargetUs));
+      // Same compact contract token as the idle row: the output line is
+      // exactly `C5-PROBE {"schema":"c5-block-1",...}`.
+      final row = jsonEncode(<String, Object?>{
+        'schema': 'c5-block-1',
+        'entry': 'disposeAsync',
+        'scenario': 'busy',
+        'platformThreadBlockedUs': blocked,
+        'blockSumUs': null,
+        'helperWallUs': null,
+        'targetUs': _blockTargetUs,
+        'os': Platform.operatingSystem,
+      });
+      print('C5-PROBE $row');
     });
   });
 }
