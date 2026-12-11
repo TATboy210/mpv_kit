@@ -105,6 +105,32 @@ String _suppressProcessErrorBoxes() {
   }
 }
 
+/// `_set_error_mode` modes (ucrtbase): route CRT assert() output to stderr
+/// instead of the modal dialog.
+const int _outToStderr = 1;
+
+/// Release-CRT assert valve (Phase 32 correction, orchestrator-authorized
+/// under user escalation): `_CrtSetReportMode`/`_CrtSetReportFile` above are
+/// DEBUG-CRT exports that do not exist in release ucrtbase (lookup error 127,
+/// recorded in 32-DECISIONS §F2 as crtRedirect=unavailable). The release
+/// valve for assert() output is `_set_error_mode(_OUT_TO_STDERR)`: the assert
+/// text lands in the captured stderr pipe instead of the modal dialog.
+/// Guarded lookup: a missing export degrades honestly, never a failed cell.
+String _routeAssertTextToStderr() {
+  if (!Platform.isWindows) return 'not-applicable';
+  try {
+    final ucrt = DynamicLibrary.open('ucrtbase.dll');
+    final setErrorMode = ucrt
+        .lookupFunction<IntPtr Function(IntPtr), int Function(int)>(
+          '_set_error_mode',
+        );
+    setErrorMode(_outToStderr);
+    return 'ok';
+  } on Object {
+    return 'unavailable';
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Shared assembly helpers (verbatim from the superseded draft).
 // ---------------------------------------------------------------------------
@@ -631,9 +657,12 @@ Future<void> main(List<String> args) async {
   // Mitigation first, before any libmpv work, on every platform branch.
   final crt = _redirectCrtAssertsToStderr();
   final errmode = _suppressProcessErrorBoxes();
+  final assertRoute = _routeAssertTextToStderr();
   // One mitigation line; the parent harness buffers it (only C5-PROBE rows
-  // are forwarded into the collection log).
-  print('F2-MITIG crt=$crt errmode=$errmode');
+  // are forwarded into the collection log). The trailing seterrmode field is
+  // appended (the f2_repro harness regex only anchors the crt=/errmode=
+  // prefix), recording the release-CRT valve alongside the older columns.
+  print('F2-MITIG crt=$crt errmode=$errmode seterrmode=$assertRoute');
   final id = args.isEmpty ? '' : args.first;
   final cell = _cells[id];
   if (cell == null) {
