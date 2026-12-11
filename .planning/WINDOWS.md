@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 7
+open_count: 8
 waived_count: 0
 fixed_count: 1
-total_count: 8
-last_updated: 2026-12-11T13:45:00.000Z
+total_count: 9
+last_updated: 2026-12-11T17:04:35.000Z
 ---
 
 # Broken Windows Ledger
@@ -153,6 +153,19 @@ last_updated: 2026-12-11T13:45:00.000Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-11T14:13:32.000Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 11,
+    "kind": "unrun-verify",
+    "phase": "32",
+    "file": ".planning/phases/32-life-c-5-mpv-dispose/evidence/ci/ci-runs.txt",
+    "line": null,
+    "description": "32-06 single dispatch run 48805988907 (attempt=1, conclusion=failure, zero rerun): LIFE-01/LIFE-02 three-platform evidence incomplete - linux ×2 green with full data (block gate idle 1251/796µs busy 30102/30273µs ≤ 90000µs PASS, 14 C5-PROBE + 2 C5-FINDING rows each), macos (macos-15) red at the T-BLOCK busy gate (Expected ≤ 90000 / Actual <108780>, 1.21× over the ×10 factor - the caveat=macos-linux-unmeasured design bought its first hosted datum, slow-runner class per runner-images #14181 ~22× precedent), macos-15-intel red at brew setup (python@3.15 link exit 1, zero Dart output), windows ×2 red at native mpv_kit_native_tests 0xc0000135 STATUS_DLL_NOT_FOUND 8/21 suites (zero Dart output, runner-infra class - 31's green run used the same workflow, phase touched nothing in native/); first macOS F3 datapoints recorded (I-helper:idle crash -6 SIGABRT, I-helper:busy crash 1 - V2 carrier also crashes on macOS); achievement ruling routes to the user; follow-up = user-authorized fix cycle (T-BLOCK re-target from the 108780µs datum + re-walked gate C + NEW dispatch)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T17:04:35.000Z",
     "resolved_at": null,
     "milestone": "v0.1.10"
   }
