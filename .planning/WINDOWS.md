@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 8
+open_count: 9
 waived_count: 0
 fixed_count: 1
-total_count: 9
-last_updated: 2026-12-11T17:04:35.000Z
+total_count: 10
+last_updated: 2026-12-11T18:16:36.000Z
 ---
 
 # Broken Windows Ledger
@@ -166,6 +166,19 @@ last_updated: 2026-12-11T17:04:35.000Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-11T17:04:35.000Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 12,
+    "kind": "unrun-verify",
+    "phase": "32",
+    "file": ".planning/phases/32-life-c-5-mpv-dispose/evidence/ci/ci-runs.txt",
+    "line": null,
+    "description": "32-06 authorized follow-up dispatch run 48841230651 (attempt=1, conclusion=failure, zero rerun; T-BLOCK re-target 200000µs factor=25 landed as 588e25e before the re-walked gate C): LIFE-01/LIFE-02 three-platform evidence STILL incomplete - macos-15-intel SUCCESS with the FIRST macOS block datapoints under 200000µs (idle 1735µs / busy 34850µs PASS; brew self-healed) and linux ×2 SUCCESS (idle 981/858µs busy 30579/29764µs PASS) - macOS busy varies an order of magnitude between runs (34850 vs the red-leg 108780) confirming the caveat's runner-variance warning, both values PASS under the new target; macos (macos-15) CANCELLED with the WINDOWS #4/#5 infra signature (steps=0, runner_name empty, cancelled without starting - zero Dart output); windows ×2 DLL_NOT_FOUND 0xc0000135 8/21 suites DETERMINISTIC recurrence (runner-image drift: run 48589215323 green on the same workflow two days prior; phase touched nothing in native/ or .github - zero Dart output); macOS F3 datapoints recurred same-signature (I-helper idle crash -6, busy crash 1); ledger two sections (red-leg preserved + follow-up purpose=plan-a-follow-up, 145 rows); achievement ruling routes to the user together with the protected-surface .github/workflows fix options (windows dependency-DLL staging, macos runner cancel) - never self-executed",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T18:16:36.000Z",
     "resolved_at": null,
     "milestone": "v0.1.10"
   }
