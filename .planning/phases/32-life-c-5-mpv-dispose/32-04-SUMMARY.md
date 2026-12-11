@@ -260,6 +260,18 @@ None — no external service configuration required.
 - 4/4 task commits verified as ancestors of HEAD（45e11d2、88cff4b、f9cda32、7f00c5f）；ledger base c2dc78d → rev-list count 4 at SUMMARY write（closing metadata commit follows）
 - Gates re-verified: Task 1/2/3 verify gates 全过（各含 dart analyze --fatal-infos + 全绿测试 + 结构 grep）；golden 门禁 ALL rc=0 + sha256 全 OK；prohibition sweeps（Isolate 仅散文引用 ×2、零 Future.delayed、零新增 Timer、零 sleep、NativeFinalizer 计数 0）
 
+## Amendment (2026-12-12): _blockTargetUs re-target per T-BLOCK re-ruling
+
+**动机。** 32-06 的首次授权派发（run 48805988907，attempt=1，conclusion=failure）在 macOS-15 腿采得红腿数据点：阻塞实测 **108780µs**，为前一 ×10 余量（blockTargetUs=90000）的 **1.21×**——T-BLOCK 裁定行自带的 caveat（「慢腿失守即如实失败并成为新裁定数据」）按设计触发。同 run 的 Linux ×2 全绿（796–30273µs ≤ 90000）。
+
+**推导与出处。** 用户在呈现的修复路径（「T-BLOCK 重定（如 130000–200000µs 或 factor 15–20）」）之后授权「解决问题」（2026-12-12），取呈现区间上沿：macOS 实测 108780µs × 1.84 ≈ **200000**；本机 v1 族 worst（quit 2795µs + 残余忙态 5377µs = 8172µs）的因子重算 200000/8172 ≈ 24.5 → **factor 25**。越行裁定行 `- RULING T-BLOCK (re-target): blockTargetUs=200000us factor=25 caveat=macos-linux-unmeasured | date=2026-12-12` 已由 32-03 Task 2（修订版）落盘 §B3（提交 `d137322`）——历史 90000 行原样保留，**最后一条生效**；32-04 测试常量与 32-06 六腿断言都读最新一条。
+
+**常量重定（零产品改动）。** `packages/mpv_kit/test/mpv_test.dart` 的 `_blockTargetUs` 90000 → **200000**（注释同步改引越行行与出处）；c5-block-1 证据行的 targetUs 字段随常量自动变为 200000。超时注解计数（恰好 1 处）与 F2/十段契约文件（f2_repro_test.dart、f2_cell.dart、c5_probe_cell.dart）零改动——门防护核实。
+
+**本机验证（唯一一次运行）。** Windows 本机历史实测（32-04 三次全套件，RTX 4060）：idle **2149–4326µs** / busy **33154–40162µs**——远低于 200000 新界，通过是平凡的，断言的是套件全绿。本任务的唯一验证运行 `dart test test/mpv_test.dart test/dispose_probe_test.dart`（组合选择：阻塞门用例来自 mpv_test 的 C5 组，c5-probe-1/C5-FINDING 来自 dispose_probe 探针契约）写入 `evidence/probe-2026-12-11/run3-tblock.log`（独立文件；run1/run2/run3-amendment 凭证未触碰）。实测结果（`All tests passed!`，02:57 unattended——无对话框阻塞）：**c5-block-1 idle 1756µs / busy 36370µs，targetUs=200000 随常量自动携带**；c5-probe-1 = 14（≥14 门过）、C5-FINDING = 2（I-helper:idle / I-helper:busy 的已知崩溃结局照常记录为 F3 平台数据点——pass 凭证，非套件失败）。
+
+**门路径注记（机制文件噪声）。** 零产品改动防护门的字面路径spec（`packages/mpv_kit/lib packages/mpv_kit_video native tools example .github`）在会话期间被三个 `**/.claude/**` 会话机制运行时文件弄脏（`example/.claude/state/*`、`packages/mpv_kit_video/.claude/state/runtime-reactive.jsonl`——spawn 时已在、非本任务产物）；按既有排除惯用法（`':(exclude)**/.claude/**'`，先例 = 32-01 Amendment `132173a` 与 32-DECISIONS §C）在防护行排除后核实产品树零 diff。排除惯用法的替换仅作用于两条防护 diff 行，链节其余逐字执行；唯一的 `dart test` 运行保持一次。
+
 ---
 *Phase: 32-life-c-5-mpv-dispose*
 *Completed: 2026-12-12*

@@ -29,13 +29,17 @@ Mpv _create() => Mpv.create(
 /// startup), so 15 s would be flaky; the generous bound only delays a failure.
 const _childProcessTimeout = Duration(seconds: 60);
 
-/// LIFE-02 blocking target in µs (RULING T-BLOCK, 32-DECISIONS.md §B,
-/// recorded 2026-12-12): blockTargetUs=90000 = quit 2795 µs + residual-busy
-/// 5377 µs = 8172 µs × factor 10, rounded up; factor covers the unmeasured
-/// macOS/Linux legs (caveat=macos-linux-unmeasured — a failing hosted leg is
-/// the only allowed exception to this assertion and becomes new ruling
-/// data). Value cross-checked against the ruling line by the verify gate.
-const _blockTargetUs = 90000;
+/// LIFE-02 blocking target in µs (RULING T-BLOCK (re-target), 32-DECISIONS.md
+/// §B3, recorded 2026-12-12): blockTargetUs=200000 = the macOS-15 red-leg
+/// datum 108780 µs × 1.84 (that hosted leg measured 1.21× over the previous
+/// ×10 margin of 90000); the local v1-family worst (quit 2795 µs +
+/// residual-busy 5377 µs = 8172 µs) recomputes to factor 24.5 → 25. The
+/// original RULING T-BLOCK line (90000, factor 10) is preserved in §B3 —
+/// the last ruling line wins. The factor covers the unmeasured macOS/Linux
+/// legs (caveat=macos-linux-unmeasured — a failing hosted leg is the only
+/// allowed exception to this assertion and becomes new ruling data). Value
+/// cross-checked against the ruling line by the verify gate.
+const _blockTargetUs = 200000;
 
 Future<T> _firstWhere<T extends MpvEventData>(
   Mpv mpv, [
