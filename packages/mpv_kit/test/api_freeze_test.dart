@@ -36,6 +36,23 @@ const _seams = <Type, Set<String>>{
   },
 };
 
+/// Phase 32 (C-#5, LIFE-02/F1) additive seam registration: the two
+/// observation ports live in `mpv.dart` as the same-library extension
+/// `MpvDisposeObservationForTesting` — extension members are not class
+/// declarations, so `publicMembers` above (and therefore the frozen
+/// assertions) cannot see them and `_seams` stays byte-identical. They are
+/// registered here so the freeze file documents the full seam surface:
+///
+/// - `disposePlatformBlockUsForTesting` — the longest platform-thread
+///   blocking stretch (µs) of the last teardown (LIFE-02 / D4 minimal
+///   observation set);
+/// - `pumpStoppedForTesting` — the explicit pump-stop confirmation
+///   (teardown-contract face of the prologue's incidental pump halt, F1).
+const _extensionSeamsPhase32 = <String>{
+  'disposePlatformBlockUsForTesting',
+  'pumpStoppedForTesting',
+};
+
 /// Public surface before phase 01-02; the phase adds only [_seams].
 const _baseline = <Type, Set<String>>{
   Mpv: <String>{
@@ -46,9 +63,14 @@ const _baseline = <Type, Set<String>>{
     'commandAsync',
     'commandString',
     'compatOptionFallbacks',
+    // Phase 32 (C-#5, RULING D2 adopt): the explicit bounded wait on the
+    // core teardown ("dispose() returning != core gone").
+    'coreDisposed',
     'createClient',
     'deleteProperty',
     'dispose',
+    // Phase 32 (C-#5, RULING D3): the async teardown entry.
+    'disposeAsync',
     'errorString',
     'eventName',
     'events',

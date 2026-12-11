@@ -29,6 +29,14 @@ Mpv _create() => Mpv.create(
 /// startup), so 15 s would be flaky; the generous bound only delays a failure.
 const _childProcessTimeout = Duration(seconds: 60);
 
+/// LIFE-02 blocking target in µs (RULING T-BLOCK, 32-DECISIONS.md §B,
+/// recorded 2026-12-12): blockTargetUs=90000 = quit 2795 µs + residual-busy
+/// 5377 µs = 8172 µs × factor 10, rounded up; factor covers the unmeasured
+/// macOS/Linux legs (caveat=macos-linux-unmeasured — a failing hosted leg is
+/// the only allowed exception to this assertion and becomes new ruling
+/// data). Value cross-checked against the ruling line by the verify gate.
+const _blockTargetUs = 90000;
+
 Future<T> _firstWhere<T extends MpvEventData>(
   Mpv mpv, [
   bool Function(T)? test,
@@ -468,5 +476,64 @@ void main() {
       expect(code, 0, reason: '$out');
       expect(out.toString(), contains('ok'));
     }, timeout: const Timeout(Duration(seconds: 90)));
+  });
+
+  group('C5 async dispose (real libmpv)', () {
+    // LIFE-02 numeric gate (RULING T-BLOCK, 32-DECISIONS.md §B, recorded
+    // 2026-12-12): blockTargetUs=90000 µs = quit 2795 µs + residual-busy
+    // 5377 µs (P-同步全拆:busy-after-handshake) = 8172 µs × factor 10,
+    // rounded up; the factor covers the unmeasured macOS/Linux legs
+    // (caveat=macos-linux-unmeasured). This is the only numeric assertion
+    // allowed in Phase 32; "dispose became a Future" is not evidence.
+    test('disposeAsync completes on an idle core with bounded '
+        'platform-thread blocking', () async {
+      final mpv = _create();
+      addTearDown(mpv.dispose);
+      await mpv.disposeAsync().timeout(const Duration(seconds: 30));
+      expect(mpv.isDisposed, isTrue);
+      final blocked = mpv.disposePlatformBlockUsForTesting;
+      expect(blocked, isNotNull);
+      expect(blocked!, lessThanOrEqualTo(_blockTargetUs));
+      // Evidence row (house format, key order is the contract). The D4
+      // minimal observation set exposes exactly one seam value: the max of
+      // the three measured segments (the acceptance metric). The per-segment
+      // sum is not observable through a single seam, so blockSumUs is
+      // honestly null rather than a mislabelled copy of the max; there is no
+      // helper isolate in the v1 carrier, so helperWallUs is null too.
+      final row = jsonEncode(<String, Object?>{
+        'schema': 'c5-block-1',
+        'entry': 'disposeAsync',
+        'scenario': 'idle',
+        'platformThreadBlockedUs': blocked,
+        'blockSumUs': null,
+        'helperWallUs': null,
+        'targetUs': _blockTargetUs,
+        'os': Platform.operatingSystem,
+      });
+      print('C5-PROBE $row');
+    });
+
+    test('disposeAsync is idempotent and completes without throwing',
+        () async {
+      final mpv = _create();
+      addTearDown(mpv.dispose);
+      await mpv.disposeAsync().timeout(const Duration(seconds: 30));
+      // The dispose family is idempotent and never throws: the second call
+      // must complete normally, not raise StateError (deliberately different
+      // from getPropertyAsync, which goes through _ensureAlive).
+      await mpv.disposeAsync().timeout(const Duration(seconds: 30));
+      expect(mpv.isDisposed, isTrue);
+    });
+
+    test('coreDisposed completes only after the core is gone', () async {
+      final mpv = _create();
+      addTearDown(mpv.dispose);
+      await mpv.disposeAsync().timeout(const Duration(seconds: 30));
+      // RULING D2 (adopt): the explicit bounded wait. disposeAsync returning
+      // does not mean the core has vanished yet in general; awaiting
+      // coreDisposed completes only once the destroy call has returned.
+      await mpv.coreDisposed.timeout(const Duration(seconds: 30));
+      expect(mpv.isDisposed, isTrue);
+    });
   });
 }

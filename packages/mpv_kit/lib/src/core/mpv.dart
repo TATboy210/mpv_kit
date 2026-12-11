@@ -254,8 +254,232 @@ final class Mpv {
   /// Idempotent. Pending futures complete with an error and observer streams
   /// are closed. Disposing a client also disposes every client created from
   /// it with [createClient], recursively, before its own handle is destroyed.
+  ///
+  /// The destroy itself runs synchronously on the calling isolate; the
+  /// Phase 32 async entry [disposeAsync] bounds the blocking segments
+  /// instead (same six-step ordering, split verbatim into
+  /// `_disposePrologue`/`_disposeEpilogue`).
   void dispose() {
     if (_disposed) return;
+    _disposePrologue();
+    (_owner ? bindings.terminateDestroy : bindings.destroy)(handle);
+    _disposeEpilogue();
+    // Phase 32 (RULING D2): a [coreDisposed] waiter created before this
+    // synchronous teardown resolves here — the destroy call above has
+    // returned, so the core handle is gone.
+    _completeCoreDisposed();
+  }
+
+  /// 异步拆除入口（Phase 32 C-#5；RULING D1=v1+v3、D2 adopt、D3 name）。
+  ///
+  /// Runs the same six-step teardown ordering as [dispose] — the prologue
+  /// and epilogue are the moved-verbatim private methods — but the destroy
+  /// step is carried by the libmpv handshake (RULING D1=v1): the core is
+  /// asked to `quit` and the owner waits for `MPV_EVENT_SHUTDOWN` on a
+  /// temporary watch child client, an event-loop wait that does not hold
+  /// this isolate, before the residual `mpv_terminate_destroy` runs on the
+  /// calling (platform) thread. On healthy cores the measured blocking
+  /// segments stay far below the Phase 32 target (blockTargetUs=90000,
+  /// asserted by the C5 tests and observable via
+  /// `disposePlatformBlockUsForTesting`); a core wedged inside native code
+  /// can still hold the calling thread inside the FFI call itself, which
+  /// Dart cannot interrupt.
+  ///
+  /// Idempotent like [dispose] and never throws: a second call completes
+  /// normally instead of raising [StateError] — deliberately different
+  /// from [getPropertyAsync], which gates through `_ensureAlive`.
+  ///
+  /// Completion is NOT core disposal (RULING D2 window): this future
+  /// returns once this call's teardown steps have run, at most one
+  /// coreDisposed bound (120000 µs) after the handshake; on timeout it
+  /// returns anyway while the teardown keeps going, and the abandonment is
+  /// reported through [developer.log] — a teardown wedged in native code
+  /// is discarded and reported, never killed (sdk#46680: an isolate
+  /// blocked in foreign code cannot be interrupted; no `Isolate.kill` and
+  /// no native-finalizer fallback, per the Phase 32 ruling). [coreDisposed]
+  /// is the explicit wait for the destroy call itself.
+  Future<void> disposeAsync() async {
+    if (_disposed) return;
+    final coreGone = _coreDisposed ??= Completer<void>();
+    final prologueSw = Stopwatch()..start();
+    _disposePrologue();
+    final prologueUs = prologueSw.elapsedMicroseconds;
+
+    // --- RULING D1 (v1): libmpv handshake -------------------------------
+    // The prologue stopped this client's pump (drain continuation
+    // cancelled, `_disposed` short-circuits `_onWakeup` — the facts the F1
+    // primitive exposes via pumpStoppedForTesting): no native thread can
+    // re-enter Dart through the owning client from here, so the handshake
+    // runs against a silent pump instead of the live-pump window that
+    // produced the F1 use-after-free (pending zero-timer drain
+    // continuation x freed handle, 0xC0000005).
+    final handshakeSw = Stopwatch()..start();
+    var handshakeUs = 0;
+    Future<void>? shutdownWait;
+    Mpv? watch;
+    if (_owner) {
+      // The public createClient/commandString are closed by the prologue's
+      // `_disposed` gate — that is by design; the handshake uses the
+      // internal direct forms.
+      final h = using((a) {
+        final n = 'c5-dispose-watch'.toNativeUtf8(allocator: a);
+        return bindings.createClient(handle, n);
+      });
+      if (h != nullptr) {
+        // The watch child's own pump (its own NativeCallable.listener) is
+        // live even though the owner's pump is stopped: SHUTDOWN crosses
+        // the silent owner pump via this independent client — the A6
+        // contract the 32-01 probe verified (RESEARCH §2.4: after the
+        // prologue no callback can re-enter the owning client, so a
+        // separate client is the only receiver).
+        final w = Mpv._(bindings, h, owner: false, parent: this);
+        _children.add(w);
+        watch = w;
+        shutdownWait = w.events
+            .firstWhere((e) => e is ShutdownEvent)
+            .then<void>(
+              (_) {},
+              // A watch-side failure must not throw out of a teardown:
+              // the carrier continues either way (discard-and-report).
+              onError: (Object _) {},
+            );
+      } else {
+        developer.log(
+          'mpv_kit: disposeAsync could not create the watch client; '
+          'continuing without the handshake wait',
+          level: 900,
+        );
+      }
+      // `quit` is a synchronous command (client.c:440): the dispatch below
+      // is one of the measured blocking segments, not a non-blocking
+      // signal (core-busy dispatch queues, cf. #9385 mechanism).
+      using((a) {
+        final rc = bindings.commandString(
+          handle,
+          'quit'.toNativeUtf8(allocator: a),
+        );
+        if (rc < 0) {
+          developer.log(
+            'mpv_kit: disposeAsync quit dispatch failed with $rc; '
+            'continuing the carrier',
+            level: 900,
+          );
+        }
+      });
+      handshakeUs = handshakeSw.elapsedMicroseconds;
+      // The SHUTDOWN wait pumps this isolate's event loop — it does not
+      // block the platform thread. Bounded by the RULING D2 bound; on
+      // timeout the wait is abandoned and reported, and the carrier
+      // continues (the residual destroy below still tears the core down).
+      await shutdownWait?.timeout(
+        const Duration(microseconds: _coreDisposedBoundUs),
+        onTimeout: () {
+          developer.log(
+            'mpv_kit: disposeAsync saw no MPV_EVENT_SHUTDOWN within '
+            '${_coreDisposedBoundUs ~/ 1000} ms (wedged core?); abandoning '
+            'the wait and continuing the carrier — discard-and-report, '
+            'never Isolate.kill (sdk#46680)',
+            level: 900,
+          );
+        },
+      );
+    }
+
+    // --- Residual step 5 + epilogue (still on the calling thread) -------
+    // The numeric gate covers this segment: the v1 composition of the
+    // metric is quit (above) + residual (here), target blockTargetUs=90000
+    // (RULING T-BLOCK). After the handshake the exit chain has already
+    // consumed most of the join (client.h:529-532 official async-destroy
+    // path); mp_destroy's data-dependent cleanup remains on this thread
+    // (main.c:178-220, #12294/#12566).
+    final epilogueSw = Stopwatch()..start();
+    // The core needs zero clients to terminate (client.c:561-563): take
+    // the watch down before the destroy.
+    watch?.dispose();
+    (_owner ? bindings.terminateDestroy : bindings.destroy)(handle);
+    _disposeEpilogue();
+    final epilogueUs = epilogueSw.elapsedMicroseconds;
+
+    // --- D4 minimal observation seam + RULING D2 bounded wait -----------
+    // Measurement contract: max(prologue, handshake sync part, closing
+    // tail). The SHUTDOWN wait above is not a blocking segment (event-loop
+    // pump); a helper (v2) carrier would add a spawn segment and a helper
+    // wall — the v1 composition is quit + residual, both inside these
+    // segments.
+    var blockUs = prologueUs;
+    if (handshakeUs > blockUs) blockUs = handshakeUs;
+    if (epilogueUs > blockUs) blockUs = epilogueUs;
+    _lastDisposeBlockUs = blockUs;
+    if (!coreGone.isCompleted) coreGone.complete();
+    // RULING D2 (adopt, bound 120000 µs): the explicit bounded wait. In
+    // the v1 carrier the destroy ran synchronously above, so this resolves
+    // immediately; the bound is structural so the completion semantics —
+    // return within the bound even if a teardown wedges, abandonment
+    // reported, coreDisposed stays the explicit wait — hold for any
+    // carrier of this entry.
+    await coreGone.future.timeout(
+      const Duration(microseconds: _coreDisposedBoundUs),
+      onTimeout: () {
+        developer.log(
+          'mpv_kit: disposeAsync exceeded the coreDisposed bound '
+          '(${_coreDisposedBoundUs ~/ 1000} ms); returning while the '
+          'teardown continues — discard-and-report, never killed '
+          '(sdk#46680)',
+          level: 900,
+        );
+      },
+    );
+  }
+
+  /// Explicit bounded wait for the core teardown (RULING D2 adopt: bound
+  /// 120000 µs; the entry is named by RULING D3 as [disposeAsync]).
+  ///
+  /// Completes once the destroy call of the running (or most recent)
+  /// teardown has returned — for the owner that is `mpv_terminate_destroy`,
+  /// i.e. the core handle is gone (`client.h:523-524`: nothing may call
+  /// into the context any more). `disposeAsync()` returning — and therefore
+  /// `Player.dispose()` returning — does NOT mean the core has vanished;
+  /// this getter is the explicit wait for that window.
+  ///
+  /// OBS-02 discipline: the returned future is marked handled, because the
+  /// caller may never await it. If the core is already destroyed, the
+  /// returned future is already complete.
+  Future<void> get coreDisposed {
+    if (_disposed && _coreDisposed == null) {
+      // A synchronous [dispose] already ran and nobody held a waiter: the
+      // destroy call has returned, so the wait is already satisfied.
+      return Future<void>.value();
+    }
+    final f = (_coreDisposed ??= Completer<void>()).future;
+    f.ignore(); // caller may never await: no unhandled error (OBS-02)
+    return f;
+  }
+
+  /// Completes when the destroy call of a teardown has returned; created
+  /// lazily by [coreDisposed] or [disposeAsync], completed by whichever
+  /// teardown runs first (see `_completeCoreDisposed` for the synchronous
+  /// path).
+  Completer<void>? _coreDisposed;
+
+  /// RULING D2 bound in microseconds (120000 µs = 120 ms; 32-DECISIONS.md
+  /// §B, recorded 2026-12-12): bounds the SHUTDOWN wait of the v1
+  /// handshake and the structural wait of [disposeAsync].
+  static const int _coreDisposedBoundUs = 120000;
+
+  int? _lastDisposeBlockUs;
+
+  void _completeCoreDisposed() {
+    final c = _coreDisposed;
+    if (c != null && !c.isCompleted) c.complete();
+  }
+
+  /// 六步关闭次序的序言（Phase 32 C-#5 拆分，逐字承载 `dispose()` 原第
+  /// 1–4 步；次序是 LIFE-03 的保护骨架，不得改写）：`_disposed` 置位 +
+  /// 停泵 → 子客户端递归销毁 → 置空 wakeup → 每桥 shutdown。返回后本
+  /// client 不可能再被 native 回调进入（wakeup 已置空、桥已 shutdown，
+  /// `client.c:380-384` 与 patch 0006:46-49）——这是把第 5 步交给任何
+  /// 载体的完整安全前提。
+  void _disposePrologue() {
     _disposed = true;
     _drainTimer?.cancel();
     _drainTimer = null;
@@ -280,7 +504,13 @@ final class Mpv {
     for (final b in _streamBridges) {
       b.shutdown();
     }
-    (_owner ? bindings.terminateDestroy : bindings.destroy)(handle);
+  }
+
+  /// 六步关闭次序的尾声（Phase 32 C-#5 拆分，逐字承载 `dispose()` 原第
+  /// 6–7 步）：关 NativeCallable → 桥 close → pending 以 StateError 完成
+  /// → observers/events 收尾。只能在第 5 步（core 销毁）之后运行——core
+  /// 没了才可能安全 close 回调（close 后再被调用是 UB，ffi.dart:509-512）。
+  void _disposeEpilogue() {
     _wakeup.close();
     for (final b in _streamBridges) {
       b.close();
@@ -922,4 +1152,46 @@ final class MpvAsyncCommand {
   void abort() {
     if (!_mpv.isDisposed) _mpv.bindings.abortAsyncCommand(_mpv.handle, id);
   }
+}
+
+/// Phase 32 (C-#5) observation seams on [Mpv], as same-library extension
+/// members so that the class-reflection freeze test (`api_freeze_test.dart`)
+/// stays untouched — extensions are not class declarations, so the frozen
+/// assertions do not see them and the additive registration lives in the
+/// freeze file beside `_seams` (`_extensionSeamsPhase32`). Same-library
+/// placement is what lets these getters read the private teardown state.
+extension MpvDisposeObservationForTesting on Mpv {
+  /// Explicit pump-stop primitive (Phase 32, Finding F1 — RULING D1=v1
+  /// carries the pump halt as an observable teardown-contract face instead
+  /// of an incidental prologue side effect).
+  ///
+  /// True exactly when this client's event pump is fully stopped:
+  /// `_disposed` short-circuits `_onWakeup` (a wakeup posted before the
+  /// callback was nulled is dropped), the pending zero-timer drain
+  /// continuation is cancelled and the re-arm flag is clear — the same
+  /// facts the dispose prologue establishes at the top of
+  /// `_disposePrologue` (formerly `mpv.dart:259-262`). Combined with
+  /// prologue step 3 (wakeup callback nulled while the handle was still
+  /// alive, `client.c:380-384`), this is what makes the `disposeAsync`
+  /// handshake safe: after the prologue a pending `Mpv._drain`
+  /// continuation can never touch a freed handle — the F1 0xC0000005
+  /// window (probe evidence crash-run-wer-retry.log, 2026-12-11).
+  @visibleForTesting
+  bool get pumpStoppedForTesting =>
+      _disposed && _drainTimer == null && !_drainScheduled;
+
+  /// Longest platform-thread blocking stretch of the last teardown, in
+  /// microseconds (Phase 32 LIFE-02 seam; the D4 minimal observation set —
+  /// the only measurement port this phase adds).
+  ///
+  /// Measurement contract: the max of the three in-teardown Stopwatches —
+  /// the prologue segment, the handshake synchronous part (watch client +
+  /// `quit` dispatch) and the closing tail (watch disposal + residual
+  /// destroy + epilogue). The SHUTDOWN event wait is not a blocking
+  /// segment: it pumps this isolate's event loop. Unlike a helper (v2)
+  /// carrier there is no spawn segment and no helper wall here — the v1
+  /// composition of the metric is quit + residual, both inside the
+  /// segments above. Null until the first async teardown runs.
+  @visibleForTesting
+  int? get disposePlatformBlockUsForTesting => _lastDisposeBlockUs;
 }
