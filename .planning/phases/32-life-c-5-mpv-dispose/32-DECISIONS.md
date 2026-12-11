@@ -108,3 +108,37 @@
 **Hold 理由（用户原文）：**「先修探针再推」——I-helper 两细胞的已知确定性套件失败（F3）要先经计划修订修掉，再在新尖端重走一次新的推送闸门。
 
 **后续路径：** 32-01 修订（I-helper 两细胞改为记录性发现语义——套件在所有腿上通过、F3 作为逐腿数据照常捕获）→ 在新尖端重走推送闸门（重新呈报 + 重新批准，批准落在用户亲眼核对的新短 sha 上）→ Task 2 按原文执行（attempt=1 纪律不变、单次派发）。本节呈报事实（待推送清单、本地门禁、判读要点）保持原样留档；新闸门在新尖端重新生成呈报材料。
+
+### 重走呈报（post-amendment tip，32-02 Task 1A，2026-12-12）
+
+**前置条件核验：** `dispose_probe_test.dart` 含 C5-FINDING 契约（grep 退出 0）；本节上方的历史 `- RULING PUSH: hold | date=2026-12-12` 行原样保留——本节之后的新裁定行以**最后一条生效**，Task 2 只认最后一条。
+
+- **闸门时 HEAD：`132173a9cfa7b00ef987b9693b2b8d6172cd44c6`**（短 sha **132173a**——呈报与批准回复都用它对照）
+- origin 尖端不变：`9c74e5552a0cccbf7676f62da5bb901d1093a59b`
+- 待推送：`origin..HEAD` 共 **23 个提交**（git 实际清单，非拼接）= 原 20 个 + `4c1c93f`（32-02 hold 收尾元数据，全 `.planning/`）+ `93fe27d`（修订轮计划文档：32-01-PLAN/32-02-PLAN/32-03-PLAN，全 `.planning/`）+ `132173a`（修订提交，见下）
+
+**产品路径逐文件（本轮新增的唯一产品触及提交）：**
+
+| 提交 | 类型 | 逐文件 |
+| ---- | ---- | ------ |
+| `132173a` | fix(32-01) | `packages/mpv_kit/test/dispose_probe_test.dart`（+110/−25，C5-FINDING 契约 + 测得细胞契约收窄为两条断言）；`.planning/phases/32-life-c-5-mpv-dispose/32-01-SUMMARY.md`（+18，Amendment 节） |
+
+全范围扫描：待推送 23 提交中触及 `packages/native/tools/.github/` 的仍只有三个 test 提交（`0518656`、`c25a62f`、`132173a`），全部位于 `packages/mpv_kit/test/`；零 `native/`、零 `tools/`、零 `.github/`、零产品源码（`lib/`）路径；无 `mpv_kit_video` 改动。产品路径无未提交改动（pathspec 排除检查无输出）。
+
+**证据策略预检：** 待推送提交里 32 阶段 evidence 路径数为 0（`run2-amendment.log` 保持本地未跟踪）。
+
+**本地门禁（新 tip 实测，2026-12-12）：**
+
+- `dart analyze --fatal-infos`（packages/mpv_kit，钉住 bundle v0.1.9 前缀）：**No issues found**
+- `dart test test/f2_repro_test.dart`：**All tests passed!**（48 s，5/5 F2-REPRO；输出落 `.planning/tmp/`）
+- `dispose_probe` 本机绿（**引用修订的已记录运行 `evidence/probe-2026-12-11/run2-amendment.log`，不重跑采集**）：`All tests passed!`（5:22 wall），**14 行 C5-PROBE**（14 个非 I-helper 细胞全测得，≥12 门过）+ **2 行 C5-FINDING**（本机本次结局：`I-helper:idle` kind=timeout exitCode=-9；`I-helper:busy` kind=crash exitCode=1——与 run1 的 crash-3/hang-9 不同签名，逐次结局波动如实入档、机制未定性，这正是把结局改为逐腿记录数据的动机）
+
+**Amendment 语义（呈报核心）：** I-helper 两细胞照常运行、绝不 skip——通过产 C5-PROBE 行、崩溃/挂起产 `C5-FINDING {"schema":"c5-finding-1",...}` 行（键序 schema/cell/kind/exitCode/stderrTail/os，只进日志不进断言）；最终断言 = 转发 C5-PROBE 行 ≥ 12 且除 I-helper 外每个细胞 exit 0；红色测量细胞仍套件失败。
+
+**hosted 六腿预期（legs 全绿）：** 每条 Dart 测试腿的探针产 **14 条 C5-PROBE 行（该腿 I-helper 崩溃/挂起时）或 16 条（通过时）**，≥12 门两种都满足——**腿绿是预期结局；逐腿的 C5-FINDING 行是 F3 的平台数据点（pass 凭证，不是失败）**，进 32-03 的 D1 菜单消费。
+
+### 重走裁定（2026-12-12）
+
+- RULING PUSH: hold | date=2026-12-12
+
+「闸门 A 重走（post-amendment tip `132173a`）后用户再度暂缓——修订后探针已就位，闸门可随时再走；三平台数据保持未采集」
