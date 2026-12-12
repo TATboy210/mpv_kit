@@ -896,10 +896,11 @@ void main() {
         });
         final createFuture = MpvVideoController.create(player);
         // The reply is never released while the teardown runs: disposeAsync's
-        // lease wait hits the 120000 µs coreDisposed bound, abandons with a
-        // report (discard-and-report, 33-DECISIONS §A D3) and the teardown
-        // proceeds. This await is on the tested bound itself — the one timed
-        // wait the plan allows, never a sleep or poll of our own.
+        // lease wait hits the create-scale bound (_createLeaseBoundUs, 10 s —
+        // the create round trip is driver-scale, not teardown-scale), abandons
+        // with a report (discard-and-report, 33-DECISIONS §A D3) and the
+        // teardown proceeds. This await is on the tested bound itself — the
+        // one timed wait the plan allows, never a sleep or poll of our own.
         final disposed = player.dispose();
         await disposed.timeout(const Duration(seconds: 30));
         gate.complete();

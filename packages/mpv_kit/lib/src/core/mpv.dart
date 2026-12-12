@@ -321,13 +321,14 @@ final class Mpv {
   ///
   /// A create lease still held by an in-flight video-controller create is
   /// waited here after the prologue (LIFE-07; 33-DECISIONS §A D3), bounded
-  /// by the same coreDisposed bound (`_coreDisposedBoundUs`, zero new
-  /// constants): on timeout the wait is abandoned and reported, and the
-  /// teardown continues — discard-and-report, never throws. A create
-  /// landing during this wait fails typed at its assembly (the core
-  /// reports disposed) and rolls its texture back while the destroy is
-  /// held off; the joint-acceptance hook barrier in player.dart
-  /// ("hooks stay first") has already completed before this entry runs.
+  /// by the create-scale bound (`_createLeaseBoundUs`, 10 s — the create
+  /// round trip is driver-scale, not teardown-scale): on timeout the wait
+  /// is abandoned and reported, and the teardown continues —
+  /// discard-and-report, never throws. A create landing during this wait
+  /// fails typed at its assembly (the core reports disposed) and rolls its
+  /// texture back while the destroy is held off; the joint-acceptance hook
+  /// barrier in player.dart ("hooks stay first") has already completed
+  /// before this entry runs.
   Future<void> disposeAsync() async {
     if (_disposed) return;
     final coreGone = _coreDisposed ??= Completer<void>();
@@ -341,19 +342,29 @@ final class Mpv {
     // disposeAsync re-entry stays impossible), and a create landing during
     // this wait now fails typed at its assembly (the core reports disposed)
     // and rolls its texture back through the channel while the destroy is
-    // still held off. Bounded like the Phase 32 D2 waits
-    // (_coreDisposedBoundUs, 120000 µs — zero new constants):
-    // discard-and-report, never throws. Joint acceptance: the hook barrier
-    // in player.dart ("hooks stay first") has already completed before this
-    // entry runs, and the destroy below starts only once the lease is clear
-    // (or the bounded wait has been abandoned with a report).
+    // still held off.
+    //
+    // The wait is bounded by _createLeaseBoundUs (10 s), NOT the Phase 32
+    // coreDisposed bound (120000 µs). The D2/D3 bound measures core-teardown
+    // latency; a create round trip measures DRIVER init — a cold vulkan
+    // mpv_render_context_create takes 1–2 s, so 120 ms abandoned the wait
+    // deterministically on real GPUs and let quit/terminate_destroy race the
+    // plugin's worker thread while it was still inside
+    // mpv_render_context_create (silent fast-fail on that worker thread —
+    // the stale-handle integration crash of 33-04, five-for-five
+    // reproductions, static root cause). Holding off the destroy until the
+    // lease clears also guarantees the typed landing's channel `_release`
+    // rollback completes against a LIVE core, closing the
+    // rollback-vs-torn-down-core window by construction. Still bounded,
+    // still discard-and-report, never throws.
     await MpvCreateLease.waitIdle(this).timeout(
-      const Duration(microseconds: _coreDisposedBoundUs),
+      const Duration(microseconds: _createLeaseBoundUs),
       onTimeout: () {
         developer.log(
           'mpv_kit: disposeAsync saw an outstanding create lease beyond the '
-          'coreDisposed bound; abandoning the wait and continuing the '
-          'teardown — discard-and-report',
+          'create-lease bound (${_createLeaseBoundUs ~/ 1000000} s); '
+          'abandoning the wait and continuing the teardown — '
+          'discard-and-report',
           level: 900,
         );
       },
@@ -519,6 +530,19 @@ final class Mpv {
   /// §B, recorded 2026-12-12): bounds the SHUTDOWN wait of the v1
   /// handshake and the structural wait of [disposeAsync].
   static const int _coreDisposedBoundUs = 120000;
+
+  /// Create-scale bound for the [disposeAsync] create-lease wait (10 s).
+  ///
+  /// A create lease must cover the full method-channel create round trip,
+  /// which is driver-scale, not teardown-scale: a cold vulkan
+  /// `mpv_render_context_create` takes 1–2 s. Bounding it with the
+  /// teardown-scale [_coreDisposedBoundUs] (120 ms) abandoned the wait
+  /// deterministically on real GPUs and let the handshake destroy the core
+  /// while the plugin's worker thread was still inside
+  /// `mpv_render_context_create` — a silent fast-fail on that worker
+  /// thread (the stale-handle integration crash, 33-04; five-for-five
+  /// reproductions, static root cause).
+  static const int _createLeaseBoundUs = 10000000;
 
   int? _lastDisposeBlockUs;
 
