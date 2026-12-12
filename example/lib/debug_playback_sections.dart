@@ -1,6 +1,8 @@
 // Playback sections of the debug panel: transport, A-B loop, audio, video
 // rendering options, tracks, and playlist/chapters. Each button maps to one
 // Player API call. Results reach the log through DebugContext.run.
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mpv_kit_video/mpv_kit_video.dart';
 
@@ -503,7 +505,307 @@ final class PlaylistSection extends StatelessWidget {
             '章节 $i ${chapter.title ?? fmtDuration(chapter.time)}',
             () => ctx.run('setChapter $i', () => p.setChapter(i)),
           ),
+        ThumbnailBlock(ctx: ctx),
       ],
+    );
+  }
+}
+
+/// Thumbnail probe block (Phase 34, THMB-09 example half): per-entry
+/// three-state cells over the [MpvThumbnails] facade plus the pregenerate
+/// driver.
+///
+/// 应用形态照 D6 app-holds 语义：the block owns the facade instance, the
+/// facade constructor stays dormant（构造零副作用——no engine, no
+/// subscription, no IO）, the enable toggle calls [MpvThumbnails.start], and
+/// both teardown paths（toggle off / page dispose）call [MpvThumbnails.dispose].
+/// Entries render from `ctx.player.playlist.value`（no new MpvPlaylistEntry
+/// fields — the 2026-12-04 ruling）through the 34-06 three-state widget.
+///
+/// 整表预生成：adding one entry fires `EntriesAdded`; the facade then warms
+/// the new entry at visible priority and background-pregenerates the rest of
+/// the table, streaming `{completed, total, failed}` into the progress line.
+///
+/// 验证分层（THMB-09 逐字）：this block is the human-verification carrier on
+/// the local Windows machine — no integration file, no mock. The automated
+/// half lives in mpv_kit's `thumbnail_test.dart` (CI three-platform legs).
+final class ThumbnailBlock extends StatefulWidget {
+  /// Creates the thumbnail block bound to [ctx].
+  const ThumbnailBlock({super.key, required this.ctx});
+
+  /// Shared action context.
+  final DebugContext ctx;
+
+  @override
+  State<ThumbnailBlock> createState() => _ThumbnailBlockState();
+}
+
+class _ThumbnailBlockState extends State<ThumbnailBlock> {
+  /// App-held facade; null until started（app-holds，无 static 单例）.
+  MpvThumbnails? _thumbs;
+
+  /// Pregenerate progress subscription, cancelled on every teardown path.
+  StreamSubscription<ThumbnailProgress>? _progressSub;
+
+  /// Latest `{completed, total, failed}` reading, shown as a text line.
+  String _progress = '';
+
+  /// Cache box for the probe cells（320x180 与兼容包络同档；20 条目 ≈ 4.6 MiB，
+  /// 远低于 D2 的 64 MiB LRU 预算）.
+  static const _box = (w: 320, h: 180);
+
+  /// Cell display size in logical pixels.
+  static const _cellWidth = 96.0;
+  static const _cellHeight = 54.0;
+
+  Future<void> _toggle() async {
+    if (_thumbs != null) {
+      await _teardown();
+      return;
+    }
+    // 构造零副作用：engine 创建与订阅都发生在 start()（裁定收紧点）。
+    final thumbs = MpvThumbnails(widget.ctx.player);
+    thumbs.start();
+    _progressSub = thumbs.progress.listen(
+      (p) {
+        if (mounted) {
+          setState(() {
+            _progress = '预生成 ${p.completed}/${p.total}（失败 ${p.failed}）';
+          });
+        }
+      },
+    );
+    if (mounted) setState(() => _thumbs = thumbs);
+  }
+
+  Future<void> _teardown() async {
+    await _progressSub?.cancel();
+    _progressSub = null;
+    final thumbs = _thumbs;
+    if (mounted) {
+      setState(() {
+        _thumbs = null;
+        _progress = '';
+      });
+    }
+    await thumbs?.dispose();
+  }
+
+  Future<void> _drivePregenerate(String source) => widget.ctx.run(
+    '整表预生成驱动 add $source',
+    () => widget.ctx.player.add(source),
+  );
+
+  @override
+  void dispose() {
+    // 页面/section 拆除路径（D6 app-holds 的另一半）：app 持有 → app 关闭。
+    unawaited(_progressSub?.cancel());
+    unawaited(_thumbs?.dispose());
+    _thumbs = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final thumbs = _thumbs;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DebugButton(
+              thumbs == null ? '缩略图 开' : '缩略图 关',
+              () => widget.ctx.run('缩略图开关', _toggle),
+            ),
+            if (_progress.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Text(_progress, style: const TextStyle(fontSize: 12)),
+            ],
+          ],
+        ),
+        if (thumbs != null) ...[
+          DebugTextAction(
+            hint: '新条目路径（追加后整表预生成推进）',
+            label: '整表预生成',
+            onSubmit: _drivePregenerate,
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final (i, entry) in widget.ctx.player.playlist.value.indexed)
+                _ThumbnailCell(
+                  key: ValueKey('thumb-$i-${entry.filename}'),
+                  ctx: widget.ctx,
+                  facade: thumbs,
+                  source: entry.filename,
+                  index: i,
+                  boxWidth: _box.w,
+                  boxHeight: _box.h,
+                  cellWidth: _cellWidth,
+                  cellHeight: _cellHeight,
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One playlist entry's thumbnail cell: resolves the facade provider for
+/// [source] and renders the 34-06 three-state widget（loading 占位 / ready
+/// `ui.Image` / failure 原因文本）。A tap re-triggers the on-demand fetch —
+/// the facade's provider fetch face always carries visible priority, and the
+/// engine's in-flight dedup + LRU make a repeat of an already-ready cell
+/// cheap（THMB-04/05 语义）。
+final class _ThumbnailCell extends StatefulWidget {
+  const _ThumbnailCell({
+    super.key,
+    required this.ctx,
+    required this.facade,
+    required this.source,
+    required this.index,
+    required this.boxWidth,
+    required this.boxHeight,
+    required this.cellWidth,
+    required this.cellHeight,
+  });
+
+  final DebugContext ctx;
+  final MpvThumbnails facade;
+  final String source;
+  final int index;
+  final int boxWidth;
+  final int boxHeight;
+  final double cellWidth;
+  final double cellHeight;
+
+  @override
+  State<_ThumbnailCell> createState() => _ThumbnailCellState();
+}
+
+class _ThumbnailCellState extends State<_ThumbnailCell> {
+  ThumbnailViewState _state = const ThumbnailViewStateLoading();
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(_ThumbnailCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.source != widget.source) _resolve();
+  }
+
+  /// Resolves a fresh provider instance for the current source. Resolution
+  /// itself is the on-demand fetch（provider loadImage → facade fetch at
+  /// visible priority）；ImageCache dedups ready cells by key equality.
+  void _resolve() {
+    final oldStream = _stream;
+    final oldListener = _listener;
+    final provider = widget.facade.providerFor(
+      source: widget.source,
+      maxWidth: widget.boxWidth,
+      maxHeight: widget.boxHeight,
+    );
+    final stream = provider.resolve(
+      createLocalImageConfiguration(
+        context,
+        size: Size(widget.cellWidth, widget.cellHeight),
+      ),
+    );
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (ImageInfo info, bool synchronousCall) {
+        // 快照语义：image.dispose 归属 provider/ImageCache 生命周期
+        //（Pitfall 11 标准通道），cell 绝不自行 dispose。
+        final image = info.image;
+        void apply() {
+          if (!mounted) return;
+          setState(() {
+            _state = ThumbnailViewStateReady(
+              image: image,
+              width: image.width,
+              height: image.height,
+            );
+          });
+        }
+
+        if (synchronousCall) {
+          // 缓存命中的同步交付发生在 build 相位内——延迟到帧尾重建。
+          WidgetsBinding.instance.addPostFrameCallback((_) => apply());
+        } else {
+          apply();
+        }
+      },
+      onError: (Object error, StackTrace? stackTrace) {
+        // 失败零穿透：typed 失败对象原样进快照，widget 显示原因文本。
+        final failure = error is MpvThumbnailFailure ? error : null;
+        if (!mounted) return;
+        setState(() {
+          _state = ThumbnailViewStateFailure(
+            reason:
+                failure?.reason ?? MpvThumbnailFailureReason.corruptOrDrm,
+            detail: failure?.detail ?? '$error',
+          );
+        });
+      },
+    );
+    _listener = listener;
+    _stream = stream;
+    stream.addListener(listener);
+    if (oldStream != null && oldListener != null) {
+      oldStream.removeListener(oldListener);
+    }
+  }
+
+  @override
+  void dispose() {
+    final stream = _stream;
+    final listener = _listener;
+    if (stream != null && listener != null) {
+      stream.removeListener(listener);
+    }
+    _stream = null;
+    _listener = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => widget.ctx.run(
+        '缩略图按需 #${widget.index}',
+        () => _resolve(),
+      ),
+      child: SizedBox(
+        width: widget.cellWidth,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MpvThumbnailView(
+              state: _state,
+              width: widget.cellWidth,
+              height: widget.cellHeight,
+            ),
+            Text(
+              '#${widget.index} '
+              '${widget.source.replaceAll('\\', '/').split('/').last}',
+              style: const TextStyle(fontSize: 11),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
