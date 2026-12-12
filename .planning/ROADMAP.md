@@ -614,10 +614,10 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 34（软）、35、36。
 
-**Plans**: 7 plans
+**Plans**: 1/7 plans executed
 
 Plans:
-- [ ] 33-01-PLAN.md — Dart lease 原语（handle_lease.dart + barrel 只增导出）+ create 两点 + dispose 两入口检查点 + D1-D5 planner 定稿落盘 33-DECISIONS §A（LIFE-07 实现）
+- [x] 33-01-PLAN.md — Dart lease 原语（handle_lease.dart + barrel 只增导出）+ create 两点 + dispose 两入口检查点 + D1-D5 planner 定稿落盘 33-DECISIONS §A（LIFE-07 实现）
 - [ ] 33-02-PLAN.md — 受控回包出口 1-5 覆盖 + mpv 层 dispose × 租约矩阵 + Player 级联合验收固化（LIFE-07 单元故障测试）
 - [ ] 33-03-PLAN.md — Windows 零句柄 bad_args 补齐（ToInt 归一后、cast 前）+ 三平台 dispose 豁免 + 契约注释只增（LIFE-08 native）
 - [ ] 33-04-PLAN.md — 真实插件 integration（零句柄 / dispose no-op / 序列模拟）+ native-verify.yml 三平台加行 A2（LIFE-08/09 行为证明）
@@ -738,7 +738,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
 | 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 6/6 | Complete    | 2026-12-12 |
-| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 0/0 | Not started | - |
+| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 1/7 | In Progress | - |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |
