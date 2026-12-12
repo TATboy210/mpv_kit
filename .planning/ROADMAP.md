@@ -655,7 +655,16 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 35、36。
 
-**Plans**: TBD
+**Plans**: 7 plans（2026-12-13 定稿；wave 结构 1/1/2/3/3/4/5——34-01 spike 钦定第一，34-04 与 34-06 并行 wave 3）
+
+Plans:
+- [ ] 34-01-PLAN.md — THMB-01 spike S1-S12 固化 + 34-DECISIONS §A（D1-D11）定稿（wave 1）
+- [ ] 34-02-PLAN.md — THMB-10 `Player.screenshot(format:)` 只增参数 + bgr0 文档修正（wave 1）
+- [ ] 34-03-PLAN.md — THMB-02/04/05 引擎纯 Dart 原语（models/cache/engine 骨架 + barrel）（wave 2）
+- [ ] 34-04-PLAN.md — THMB-02/03/05/06/08/09 真实 libmpv 引擎（mode-A 取帧/预生成/四路径归零）（wave 3）
+- [ ] 34-05-PLAN.md — THMB-01/02 兼容门面（D10 bytes relay）+ S13 parity 取证（wave 4）
+- [ ] 34-06-PLAN.md — THMB-06/07 便捷层（ui.Image/ImageProvider/widget/MpvThumbnails + A2 门）（wave 3）
+- [ ] 34-07-PLAN.md — THMB-03/09 example 接入 + Windows 数值验收 + 保护面四门禁复验（wave 5）
 
 **UI hint**: yes
 
