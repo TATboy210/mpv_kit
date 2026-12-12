@@ -62,3 +62,50 @@
 - RULING X9: known-limitation 推荐（用户原话「推荐」，采纳执行器推荐项） | date=2026-12-12
 
 known-limitation 分支的登记动作（本裁定随附执行）：CONCERNS.md 已在 C-#6 相邻处置区追加「已知限制」条目（一句机制 + 证据路径 + 检出力边界——**非缺陷行语义**，Summary Risk Table 零新行）；research SUMMARY.md X9 行末尾已追加复现结论标注。零缺陷登记（Summary Risk Table 不动）、零产品改动（修复通道关闭——无授权修复，登记即定性收口）。
+
+---
+
+## B. 推送闸门——整阶段尖端、唯一派发（33-07 Task 1 落盘，2026-12-12）
+
+**待推送范围（闸门时审阅对象）：** `origin/feat/mpv-master-upgrade`（本地引用 = 2c7f21b，phase 32 收口）→ HEAD `6080ba74ec1655bafd2201471540b0d02434fa7b`（短 sha **`6080ba7`**），共 27 个提交（phase 33 研究底座 + 33-01..33-06 全部提交）；合计 45 文件 +6341/−324。推送形态 = 快进、不 force、不推 tag；触发 = 本阶段唯一一次 `gh workflow run native-verify.yml`（attempt=1、零 rerun）。
+
+**逐文件清单（按计划归属；保护面审计随附）：**
+
+- 33-01（`18a322b`/`8136e9e`/`02d7944`）：`packages/mpv_kit/lib/src/core/handle_lease.dart`（新）、`lib/mpv_kit.dart`（barrel 只增导出）、`lib/src/core/mpv.dart`（dispose 两入口检查点）、`mpv_kit_video/lib/src/video_controller.dart`（create 两点接线）、`packages/mpv_kit/test/handle_lease_test.dart`（新）
+- 33-02（`78e2033`/`c73aa9f`）：`mpv_kit_video/test/controller_channel_test.dart`（受控回包出口 group + format 重排）、`handle_lease_test.dart`（D3 矩阵 + 回归故障测试）、`handle_lease.dart`（waitIdle async 载体修复，用户授权 Option A）
+- 33-03（`5321793`/`4217317`）：`mpv_kit_video/windows/mpv_kit_video_plugin.cpp`（零句柄守卫 ToInt 后 cast 前 + dispose 豁免 + 契约注释）、`linux/mpv_kit_video_plugin.cc`、`macos/Classes/MpvKitVideoPlugin.mm`（豁免 + 注释）
+- 33-04（`01e1a8c`/`f67e60e`/`6bb69b9`/`f98c3eb`）：`example/integration_test/stale_handle_test.dart`（新）、`.github/workflows/native-verify.yml`（现役两腿各 +1 行——本范围对 `.github` 的全部改动）、`mpv.dart`（create-lease 等待改界 `_createLeaseBoundUs` 10 s——stale_handle 崩溃根因修复，用户授权）、`deferred-items.md`（新，取证台账）
+- 33-05（`693a1f2`/`9a17f74`）：`packages/mpv_kit/test/fixtures/x9_cell.dart`、`test/x9_orphan_core_test.dart`（新）、CONCERNS 已知限制条目、research SUMMARY X9 标注
+- 33-06（`941820e`/`bb71a06`）：两包 CHANGELOG（0.1.10 节只增）、两包 README（各一句）、CONCERNS C-#6 fixed 收口、33-VALIDATION Per-Task Map 回填
+- `.planning/`：phase 33 PLAN×7 / SUMMARY×6 / RESEARCH / PATTERNS / VALIDATION / DECISIONS（本文件）/ deferred-items；32 侧回填（32-03、32-06 SUMMARY、32-DECISIONS、32-VALIDATION）；REQUIREMENTS / ROADMAP / STATE / WINDOWS / CONCERNS / research SUMMARY
+
+**保护面审计（闸门时实测，全绿）：**
+
+- `native/`、`tools/`：范围内零改动（`git log --name-only -- native/ tools/` 为空）
+- `.github/`：仅 `native-verify.yml` 恰 2 个加行（integration-test job 现役 `linux)` 分支带 `xvfb-run -a` 前缀照抄、windows `*)` 分支在 `cd example` 块内——33-04 授权的 two-shard 现役两腿加行）；macos 死分支（:342/:407 区）零触碰
+- 待推送提交零 evidence 路径（`git log --name-only -- */evidence/*` 为空）
+- 产品路径无未提交改动（过滤会话噪声 `.claude*`/`.mimosa*`/`.mcp.json` 等未跟踪/状态文件后 porcelain 为空；推送只携带提交，不受工作树状态影响）
+
+**本地门禁数字（33-01..33-06 SUMMARY 在案）：**
+
+- 两包全套件绿：mpv_kit `dart analyze --fatal-infos` 零问题 + `dart test` +259 ~2 `All tests passed!`；mpv_kit_video `flutter analyze --fatal-infos` 零问题 + `flutter test` +91 `All tests passed!`（33-06 Task 2 四门禁）
+- golden 本机门禁：`run_all.sh` 13 套件末行 `ALL rc=0` + `sha256sum -c golden-freeze-29.sha256` 全 15 行 OK（证据 golden-run1.log 本地）——渲染面零被牵连
+- lifecycle soak：`-t lifecycle --run-skipped` 单跑 `All tests passed!`（1000 create/dispose 循环 RSS 有界）
+- stale-handle 本机 Windows 段：schema `stale-handle-1` 证据行 5 行齐（bad_args "symbols/handle" 逐字 / dispose-noop ok / setSize 仍 no_texture / in-flight-dispose StateError / stale-address StateError），修复后集成双绿（exit 0 ×2）
+- X9 单次采集（不重跑）：两细胞 `exitCode:0, orphanLeaked:true` 存活（idle 阴性 / playing 阳性），套件绿；`- RULING X9: known-limitation`（§X9，用户「推荐」）已落盘
+- api_freeze：零变化（barrel 只增导出、Mpv/Player 零新成员、全套件内反射断言原样绿；`player.dart`/`api_freeze_test.dart` 相对 7fcc4ed 零 diff）
+
+**已知风险（红腿不 rerun——四类呈报）：**
+
+1. 陈旧地址序列在守卫有误时的真实崩溃（0xC0000005）——防线失败的诚实暴露；绝不为了绿腿调整测试或守卫；
+2. runner 镜像类失败——Windows DLL_NOT_FOUND 0xc0000135（WINDOWS #11/#12 先例：48589215323 同 workflow 绿 → 48841230651 确定性复发，phase 零 native/ 触碰）；
+3. 慢 runner——macOS busy 值跨 run 数量级波动先例（32-06 #11：108780µs vs #12：34850µs）；
+4. **GAP-H2 已命名限制（知情项）**：integration-test shard 与 macOS 解耦（workflow :233-237 注释、:241-256 matrix 仅 linux+windows、:342/:407 macos 分支为死代码——2026-12-01 三次零步取消后记录；32-06 run 48841230651 macos-15 再次 CANCELLED 而 macos-15-intel 成功）。**门禁腿集 = linux ×2（ubuntu-24.04 / ubuntu-24.04-arm）+ windows ×2（windows-2025 / windows-11-arm）四条 Dart 腿 + integration-test 两腿（linux/windows）= 6，从 workflow matrix 动态枚举（闸门时实测 EXP=6）；macOS Dart 腿（macos-15 / macos-15-intel）行逐字记录不门禁、pending(GAP-H2)。** 恢复 shard（matrix 条目 + needs + macos 分支加行一起）= 经用户授权的受保护 `.github` 改动，本计划绝不自行执行。**批准 = 接受 two-shard basis（RULING HOSTED-LEGS 同源收口形态——32-06 `RULING LIFE-EVIDENCE: achieved-on-3-of-6-legs`）。**
+
+**触发纪律：** workflow_dispatch 一次（本阶段唯一一次）、attempt 必须 = 1、结论只读一次；门禁腿集全 success 才算托管证据齐备；门禁腿集内红腿时不 rerun、不重推、不改 workflow——已产出证据行照常摘录入本地台账（`evidence/ci/ci-runs.txt`，有意不入库）、`leg-red` 事实同入账，LIFE-07/08/09 达成与否交用户裁定；macOS 腿 cancelled/失败按 `gaph2-datapoint` 入账、不触发 STOP。
+
+**暂缓后果：** LIFE-07/08/09 的托管证据保持未取证（VALIDATION `pending(hosted)` 行保持；macOS `pending(GAP-H2)`），阶段如实汇报未收口（本地门禁全部仍然成立）。
+
+**批准之后：** 执行流程只追加触及 `.planning/` 的文档提交（本节裁定行落盘提交）；Task 2 推送前断言自批准 sha 起只有这类提交、当前分支为 feat/mpv-master-upgrade、产品路径无未提交改动，然后快进推送并派发唯一一次 run。
+
+- RULING PUSH: approved @6080ba74ec1655bafd2201471540b0d02434fa7b（用户原话「approved 6080ba7（推荐）」；短 sha 解析 40 位与闸门时 HEAD 相等） | date=2026-12-12
