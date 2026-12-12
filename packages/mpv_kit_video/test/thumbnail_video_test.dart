@@ -42,50 +42,112 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mpv_kit_video/mpv_kit_video.dart';
-import 'package:mpv_kit_video/src/thumbnail/thumbnail_image.dart';
-import 'package:mpv_kit_video/src/thumbnail/thumbnail_provider.dart';
-import 'package:mpv_kit_video/src/thumbnail/thumbnail_widget.dart';
+
+/// 4x2 合成截图：rgba、stride=20（w*4=16 + 4 字节 padding 垃圾）、
+/// alpha 字节预置 0x00（转换函数必须强制 0xFF——红线）。
+/// 行 0 = 4 个红像素；行 1 = [蓝, 绿, 白, 黑]。
+MpvScreenshot syntheticShot() {
+  const w = 4;
+  const h = 2;
+  const stride = 20; // > w * 4：模拟 padding 行
+  final data = Uint8List(stride * h);
+  void px(int x, int y, int r, int g, int b) {
+    final o = y * stride + x * 4;
+    data[o] = r;
+    data[o + 1] = g;
+    data[o + 2] = b;
+    data[o + 3] = 0x00; // 预置非透明——转换必须覆盖为 0xFF
+  }
+
+  for (var x = 0; x < w; x++) {
+    px(x, 0, 255, 0, 0); // 行 0 全红
+  }
+  px(0, 1, 0, 0, 255); // 行 1 首像素蓝（stride 逐行拷贝正确性锚点）
+  px(1, 1, 0, 255, 0);
+  px(2, 1, 255, 255, 255);
+  px(3, 1, 0, 0, 0);
+  // padding 区（每行尾 4 字节）填垃圾值，证明它从不进入输出
+  for (var y = 0; y < h; y++) {
+    for (var p = w * 4; p < stride; p++) {
+      data[y * stride + p] = 0xAB;
+    }
+  }
+  return MpvScreenshot(
+    width: w,
+    height: h,
+    stride: stride,
+    format: 'rgba',
+    data: data,
+  );
+}
+
+MpvPlaylistEntry entry(String filename) =>
+    MpvPlaylistEntry(filename: filename);
+
+// 假引擎（手写 final class implements ThumbnailEngineFace——ThumbnailEngine
+// 是 final class 库外禁 implements，缝接口按组合适配承载真实引擎；零 mock 包
+// 零 libmpv，34-PATTERNS §15 姿态）。broadcast controller 交付是同步的——
+// 断言零轮询零定时器（S5）。
+final class _FakeEngine implements ThumbnailEngineFace {
+  int evictionsListenCount = 0;
+  int disposeCalls = 0;
+  final List<(String, ThumbnailPriority)> fetchLog =
+      <(String, ThumbnailPriority)>[];
+  final List<(List<String>, ThumbnailPriority)> pregenerateLog =
+      <(List<String>, ThumbnailPriority)>[];
+  final _evictionsController = StreamController<String>.broadcast(sync: true);
+  final _pregenerateControllers = <StreamController<ThumbnailProgress>>[];
+
+  @override
+  Future<MpvThumbnailResult> fetch({
+    required String source,
+    int? timeMs,
+    int? maxWidth,
+    int? maxHeight,
+    ThumbnailPriority priority = ThumbnailPriority.background,
+  }) async {
+    fetchLog.add((source, priority));
+    return MpvThumbnailSuccess(
+      screenshot: syntheticShot(),
+      cacheKey: 'key-$source',
+      elapsed: Duration.zero,
+    );
+  }
+
+  @override
+  Stream<ThumbnailProgress> pregenerate(
+    List<ThumbnailRequest> requests, {
+    ThumbnailPriority priority = ThumbnailPriority.background,
+  }) {
+    pregenerateLog.add(([for (final r in requests) r.source], priority));
+    final controller = StreamController<ThumbnailProgress>(sync: true);
+    _pregenerateControllers.add(controller);
+    return controller.stream;
+  }
+
+  @override
+  Stream<String> get evictions {
+    evictionsListenCount++;
+    return _evictionsController.stream;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposeCalls++;
+  }
+
+  /// Closes every controller this fake created (close_sinks hygiene; called
+  /// via addTearDown).
+  Future<void> closeAll() async {
+    await _evictionsController.close();
+    for (final controller in _pregenerateControllers) {
+      await controller.close();
+    }
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  /// 4x2 合成截图：rgba、stride=20（w*4=16 + 4 字节 padding 垃圾）、
-  /// alpha 字节预置 0x00（转换函数必须强制 0xFF——红线）。
-  /// 行 0 = 4 个红像素；行 1 = [蓝, 绿, 白, 黑]。
-  MpvScreenshot syntheticShot() {
-    const w = 4;
-    const h = 2;
-    const stride = 20; // > w * 4：模拟 padding 行
-    final data = Uint8List(stride * h);
-    void px(int x, int y, int r, int g, int b) {
-      final o = y * stride + x * 4;
-      data[o] = r;
-      data[o + 1] = g;
-      data[o + 2] = b;
-      data[o + 3] = 0x00; // 预置非透明——转换必须覆盖为 0xFF
-    }
-
-    for (var x = 0; x < w; x++) {
-      px(x, 0, 255, 0, 0); // 行 0 全红
-    }
-    px(0, 1, 0, 0, 255); // 行 1 首像素蓝（stride 逐行拷贝正确性锚点）
-    px(1, 1, 0, 255, 0);
-    px(2, 1, 255, 255, 255);
-    px(3, 1, 0, 0, 0);
-    // padding 区（每行尾 4 字节）填垃圾值，证明它从不进入输出
-    for (var y = 0; y < h; y++) {
-      for (var p = w * 4; p < stride; p++) {
-        data[y * stride + p] = 0xAB;
-      }
-    }
-    return MpvScreenshot(
-      width: w,
-      height: h,
-      stride: stride,
-      format: 'rgba',
-      data: data,
-    );
-  }
 
   group('thumbnailImageFrom: MpvScreenshot → ui.Image (raw chain)', () {
     test('produces a width×height image with forced 0xFF alpha and '
@@ -319,6 +381,198 @@ void main() {
         ),
       );
       expect(find.textContaining('corruptOrDrm'), findsOneWidget);
+    });
+  });
+
+  group('MpvThumbnails facade (zero-side-effect constructor / start() / '
+      'orchestration)', () {
+    test('constructor stores references only — start() activates exactly once',
+        () async {
+      final events = StreamController<MpvPlaylistEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final engine = _FakeEngine();
+      addTearDown(engine.closeAll);
+      final facade = MpvThumbnails.forTesting(
+        playlistEvents: events.stream,
+        engine: engine,
+      );
+
+      // 构造零副作用（裁定收紧点直接断言）：不订阅事件流、不订阅 evictions。
+      expect(events.hasListener, isFalse, reason: '构造不订阅 playlistEvents');
+      expect(engine.evictionsListenCount, 0, reason: '构造不触碰 engine');
+
+      facade.start();
+      expect(events.hasListener, isTrue, reason: 'start() 才订阅');
+      expect(engine.evictionsListenCount, 1, reason: 'start() 才激活 engine 面');
+
+      facade.start(); // 幂等
+      expect(engine.evictionsListenCount, 1, reason: '重复 start 不重复激活');
+      expect(events.hasListener, isTrue);
+    });
+
+    test('playlistEvents orchestration: visible on-demand / nearCursor band / '
+        'background rest-of-table', () async {
+      final events = StreamController<MpvPlaylistEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final engine = _FakeEngine();
+      addTearDown(engine.closeAll);
+      final facade = MpvThumbnails.forTesting(
+        playlistEvents: events.stream,
+        engine: engine,
+      );
+      facade.start();
+
+      // broadcast controller 的 add 对 listener 是同步交付——编排日志同步落账。
+      events.add(
+        MpvPlaylistEntriesAdded(
+          entries: [entry('a.mp4')],
+          snapshot: [
+            entry('a.mp4'),
+            entry('b.mp4'),
+            entry('c.mp4'),
+            entry('d.mp4'),
+          ],
+        ),
+      );
+      expect(
+        engine.fetchLog,
+        contains(('a.mp4', ThumbnailPriority.visible)),
+        reason: '新条目按需请求以 visible 优先级入队',
+      );
+      expect(engine.pregenerateLog, hasLength(1));
+      final (sources, priority) = engine.pregenerateLog.single;
+      expect(priority, ThumbnailPriority.background, reason: '其余整表背景预生成');
+      expect(sources, ['b.mp4', 'c.mp4', 'd.mp4'], reason: '新条目不重复入批');
+
+      // 光标附近带（缺省半径 2）：index=2 → 0..3 全带 nearCursor。
+      events.add(
+        MpvPlaylistCurrentChanged(previousIndex: 0, index: 2),
+      );
+      expect(engine.pregenerateLog, hasLength(2));
+      final (band, bandPriority) = engine.pregenerateLog.last;
+      expect(bandPriority, ThumbnailPriority.nearCursor, reason: '光标附近带');
+      expect(band, ['a.mp4', 'b.mp4', 'c.mp4', 'd.mp4']);
+    });
+
+    test('progress passthrough: facade forwards engine progress in order, '
+        'zero rewrite', () async {
+      final events = StreamController<MpvPlaylistEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final engine = _FakeEngine();
+      addTearDown(engine.closeAll);
+      final facade = MpvThumbnails.forTesting(
+        playlistEvents: events.stream,
+        engine: engine,
+      );
+      final progressEvents = <ThumbnailProgress>[];
+      // 事件驱动收敛（S5）：第三事件到达即完成，零微任务泵计数猜谜。
+      final third = Completer<void>();
+      facade.progress.listen((p) {
+        progressEvents.add(p);
+        if (progressEvents.length == 3 && !third.isCompleted) {
+          third.complete();
+        }
+      });
+      facade.start();
+
+      events.add(
+        MpvPlaylistEntriesAdded(
+          entries: [entry('a.mp4')],
+          snapshot: [entry('a.mp4'), entry('b.mp4')],
+        ),
+      );
+      final batch = engine._pregenerateControllers.single;
+      addTearDown(batch.close); // close-sinks hygiene; close 幂等
+      const p0 = ThumbnailProgress(completed: 0, total: 2, failed: 0);
+      const p1 = ThumbnailProgress(completed: 1, total: 2, failed: 0);
+      const p2 = ThumbnailProgress(completed: 1, total: 2, failed: 1);
+      batch.add(p0);
+      batch.add(p1);
+      batch.add(p2);
+      await third.future;
+      expect(
+        progressEvents,
+        [p0, p1, p2],
+        reason: '透传保真：同序同值，门面零改写记账（取消口径在引擎侧）',
+      );
+    });
+
+    test('parent close invalidates in-flight orchestration; dispose is '
+        'idempotent and disposes the owned engine exactly once', () async {
+      final events = StreamController<MpvPlaylistEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final engine = _FakeEngine();
+      addTearDown(engine.closeAll);
+      final facade = MpvThumbnails.forTesting(
+        playlistEvents: events.stream,
+        engine: engine,
+      );
+      final progressEvents = <ThumbnailProgress>[];
+      final progressDone = Completer<void>();
+      facade.progress.listen(
+        progressEvents.add,
+        onDone: progressDone.complete,
+      );
+      facade.start();
+
+      events.add(
+        MpvPlaylistEntriesAdded(
+          entries: [entry('a.mp4')],
+          snapshot: [entry('a.mp4'), entry('b.mp4')],
+        ),
+      );
+      final batch = engine._pregenerateControllers.single;
+      addTearDown(batch.close); // close-sinks hygiene; close 幂等
+      batch.add(const ThumbnailProgress(completed: 0, total: 2, failed: 0));
+      await Future<void>.value(); // _progress 异步交付微任务泵
+      await Future<void>.value();
+      expect(progressEvents, hasLength(1));
+
+      // 父级关闭模拟：关闭订阅（onDone）→ _opSeq 递增 → 在途编排作废。
+      await events.close();
+      await Future<void>.value(); // 微任务泵（onDone 投递），非定时器
+      await Future<void>.value();
+      batch.add(const ThumbnailProgress(completed: 1, total: 2, failed: 0));
+      await Future<void>.value();
+      await Future<void>.value();
+      expect(progressEvents, hasLength(1), reason: '旧纪元回调被作废，零透传');
+
+      // dispose 幂等 + 持有引擎恰好关一次（THMB-08 路径四便捷层半边）。
+      await facade.dispose();
+      expect(engine.disposeCalls, 1);
+      await facade.dispose();
+      expect(engine.disposeCalls, 1, reason: '双 dispose 不重复');
+      await progressDone.future;
+      expect(progressEvents, hasLength(1), reason: 'dispose 后进度流收到 done');
+    });
+
+    test('evict linkage end-to-end: engine.evictions → provider eviction → '
+        're-resolve refetches', () async {
+      final events = StreamController<MpvPlaylistEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final engine = _FakeEngine();
+      addTearDown(engine.closeAll);
+      final facade = MpvThumbnails.forTesting(
+        playlistEvents: events.stream,
+        engine: engine,
+      );
+      facade.start();
+
+      final provider = facade.providerFor(source: 'x.mp4', timeMs: 100);
+      final first = (await resolveFirst(provider))!;
+      addTearDown(first.image.dispose);
+      expect(engine.fetchLog.where((f) => f.$1 == 'x.mp4'), hasLength(1));
+
+      // 引擎 LRU 逐出键广播 → 门面路由 → provider.handleEviction（Task 2 单点）。
+      engine._evictionsController.add('key-x.mp4');
+
+      final second = (await resolveFirst(provider))!;
+      addTearDown(second.image.dispose);
+      expect(
+        engine.fetchLog.where((f) => f.$1 == 'x.mp4'),
+        hasLength(2),
+        reason: '联动贯通：逐出后重新 resolve 触发重新 fetch',
+      );
     });
   });
 }
