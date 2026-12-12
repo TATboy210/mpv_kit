@@ -738,7 +738,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
 | 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 6/6 | Complete    | 2026-12-12 |
-| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 5/7 | In Progress | - |
+| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete    | 2026-12-12 |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |

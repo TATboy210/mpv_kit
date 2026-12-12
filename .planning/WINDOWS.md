@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 11
+open_count: 12
 waived_count: 0
 fixed_count: 2
-total_count: 13
-last_updated: 2026-12-12T07:52:00.000Z
+total_count: 14
+last_updated: 2026-12-12T12:06:00.000Z
 ---
 
 # Broken Windows Ledger
@@ -192,6 +192,19 @@ last_updated: 2026-12-12T07:52:00.000Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-12T07:52:00.000Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 14,
+    "kind": "unrun-verify",
+    "phase": "33",
+    "file": ".planning/phases/33-life-c-6-method-channel/evidence/ci/ci-runs.txt",
+    "line": null,
+    "description": "33-07 single dispatch run 48962727631 (attempt=1, conclusion=failure, zero rerun) on pushed tip be649bd (approved 6080ba7, gate ruling recorded in 33-DECISIONS §B): LIFE-07 hosted lease evidence obtained on linux x2 ONLY (8 lease-entry-1 rows, 4 scenarios per leg; macos-15 bonus 4 os=macos rows recorded-not-gated per RULING HOSTED-LEGS pending(GAP-H2)); LIFE-08/LIFE-09 stale-handle hosted rows NOT obtained - windows x2 red at the native mpv_kit_native_tests render_vk smoke step, 8/21 suites FAIL exit 3221225781 / 0xc0000135 STATUS_DLL_NOT_FOUND (render_vk_smoke render_vk_smoke_drm render_vk_smoke_gpu render_vk_smoke_gpu_drm stream_bridge render_d3d11_smoke render_d3d11_smoke_gpu render_d3d11_smoke_cache; Ok 10/Fail 8/Skipped 3; native build succeeded; Dart tests never reached, zero windows Dart output) = deterministic recurrence of the WINDOWS #11/#12 runner-image class (48589215323 green on the same workflow 2026-12-09; phase 33 pushed zero native/ or tools/ changes - gate-audited); integration-test job skipped (needs windows build) so BOTH integration shards never ran; macos-15-intel red at brew link (zero Dart output, 32-06 #11 same class); macos-15 SUCCESS (first green macos Dart leg incl. X9 idle crash -6 + 4 lease rows, recorded-not-gated); X9 hosted datapoints: linux x2 all cells exit 0 (two passes each), linux-arm playing cell crash -6 (libmpv.so+0xc67a8), macos-15 idle cell crash -6 (mp_play_files/core_thread) - F3-family, RULING X9 known-limitation context; ledger ci-runs.txt local untracked with leg-red + gaph2-datapoint rows; follow-up = user ruling on LIFE-07/08/09 attainment (two-shard gate unmet: windows x2 red, integration x2 skipped) + protected-surface .github fix options (windows dependency-DLL staging per 32-06 #12, macos shard restoration) - never self-executed",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-12T12:06:00.000Z",
     "resolved_at": null,
     "milestone": "v0.1.10"
   }

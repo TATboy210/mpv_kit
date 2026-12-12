@@ -6,17 +6,17 @@ current_phase: 33
 current_phase_name: "LIFE C-#6 method channel 陈旧句柄守卫"
 current_plan: 7 of 7
 status: executing
-stopped_at: Completed 33-06-PLAN.md
-last_updated: "2026-12-12T10:12:00.000Z"
+stopped_at: 33-07 complete (red-leg honest close) — push gate approved (user verbatim 「approved 6080ba7（推荐）」, RULING PUSH in 33-DECISIONS §B, be649bd), single fast-forward push e6c0a39..be649bd, single dispatch run 48962727631 attempt=1 conclusion=failure: linux ×2 Dart legs green (LIFE-07 lease-entry-1 ×4/leg = D3 matrix verbatim, X9-PROBE all exit 0), macos-15 SUCCESS (first green macos Dart leg — 4 os=macos lease rows + X9 datapoints, recorded-not-gated pending(GAP-H2)), windows ×2 red at native render_vk smoke 8/21 suites 0xc0000135 (Dart never reached, zero windows Dart output — WINDOWS #11/#12 runner-image deterministic recurrence, phase pushed zero native/ changes), macos-15-intel red at brew link (zero Dart), integration-test SKIPPED (needs windows build) so BOTH integration shards never ran — stale-handle hosted rows = 0, LIFE-08/09 pending(hosted) UNCHANGED; ledger evidence/ci/ci-runs.txt local-only (leg-red ×2 + gaph2-datapoint ×1 + verify=/remote= equal be649bd); LIFE-07/08/09 stay Pending — attainment routes to the user (fix options: windows dependency-DLL staging / macos shard restoration = protected-surface .github changes, then re-walked push gate + NEW dispatch; WINDOWS #14 recorded)
+last_updated: "2026-12-12T12:10:00.000Z"
 last_activity: 2026-12-12
-last_activity_desc: 33-06 complete — contract docs + local gates landed (LIFE-10)
-state_head: bb71a06822eee88aac8e08f2ee339bcb15d67652
+last_activity_desc: 33-07 executed: push gate approved (user verbatim 「approved 6080ba7（推荐）」, short sha resolved 40-hex == gate-time HEAD, RULING PUSH line in 33-DECISIONS §B, commit be649bd, TASK1 GATE OK); ONE fast-forward push e6c0a39..be649bd (28 commits, native//tools/ zero-diff audited, .github = only the two 33-04 stale_handle add-lines, zero evidence paths); ONE gh workflow run native-verify.yml dispatch (run 48962727631, headSha==T verified via ls-remote, attempt=1, zero rerun); conclusion=failure closed honestly — 22 verbatim evidence rows (lease-entry ×12, X9-PROBE ×8, X9-FINDING ×2, stale-handle ×0 explicit note) + leg-red ×2 + gaph2-datapoint ×1 into the local ledger; Task 2 verify gate failed at the designed conclusion=success clause (red-leg stop-and-report; unconditional guards all green: evidence untracked, zero token-shaped strings, .gitignore zero-diff, reconciliation equal); zero rerun, zero re-push, zero workflow edit
+state_head: be649bd029630c88e184074946f6844a8fbfb029
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 18
-  completed_plans: 17
-  percent: 33
+  completed_plans: 18
+  percent: 50
 ---
 
 # Project State
@@ -31,17 +31,17 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 33 — LIFE C-#6 method channel 陈旧句柄守卫
-Current Plan: 7 of 7
-Status: Ready to execute
-Last activity: 2026-12-12 — 33-06 complete（LIFE-10 本地半边收口：两包 CHANGELOG 0.1.10 只增条目、CONCERNS C-#6 fixed、VALIDATION 回填 two-shard 对齐、golden ALL rc=0 + sha256 全 OK + 两包全套件（含 api_freeze）+ lifecycle soak 全绿；LIFE-08/09 pending 33-07）
+Current Plan: 7 of 7 executed（33-07 完成——推送闸门批准（用户原话「approved 6080ba7（推荐）」，RULING PUSH @6080ba7 落盘 §B + be649bd）+ 快进推送 e6c0a39..be649bd + 唯一一次 native-verify 派发（run 48962727631，attempt=1，conclusion=failure）：linux ×2 Dart 全绿（lease-entry ×4/腿，LIFE-07 linux 归属 8 行齐）、macos-15 首次绿（4 行 os=macos 红利，记录不门禁 pending(GAP-H2)）、windows ×2 原生 render_vk smoke 8/21 套件 0xc0000135 红（Dart 未达，WINDOWS #11/#12 runner-image 类复发——phase 零 native/ 触碰）、macos-15-intel brew link 红、integration-test 跳过（两腿未跑——stale-handle 托管行 = 0）；台账 49 行本地在案（leg-red ×2 + gaph2-datapoint ×1 + 对账相等）；零 rerun）
+Status: Phase 33 plans exhausted — awaiting user ruling: LIFE-07/08/09 attainment（two-shard 门未满足）+ 保护面修复选项（windows DLL staging / macos shard 恢复 → 重走推送闸门 → 新一次派发）
+Last activity: 2026-12-12 — 33-07 executed: approved push + single dispatch run 48962727631 (attempt=1, conclusion=failure) closed honestly with 22 verbatim evidence rows + leg-red ×2 + gaph2-datapoint ×1 in the local ledger; Task 2 verify gate failed at the designed red-leg clause; zero rerun / re-push / workflow edit
 
-Progress: [███░░░░░░░] 33%
+Progress: [█████░░░░░] 50%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
 - [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
 - [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：6/6 计划已执行，LIFE-01..06 全部 Complete（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘 + re-target 修正（blockTargetUs=200000us factor=25，d137322）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 完成 2026-12-12——红腿 run 48805988907（attempt=1 failure：Linux ×2 全绿 + macOS datum 108780µs 触发重定 + Windows DLL/brew infra 红）→ 修复回路（T-BLOCK 重定 200000×25 + 常量落地 588e25e）→ 闸门 C 重走批准 @05e3f9e（e6c0a39）→ 授权后续派发 run 48841230651（attempt=1 failure：macos-15-intel 首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿；macos-15 infra 取消、windows ×2 DLL 漂移确定性复现——零 Dart，WINDOWS #11/#12）；两段台账 145 行本地在案；**达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**（RULING LIFE-EVIDENCE 落盘 §C；REQUIREMENTS Complete + 注记；Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）——待 verify-work 验收）**
-- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07）**
+- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07；33-07 完成 2026-12-12——推送闸门批准（用户原话「approved 6080ba7（推荐）」）→ RULING PUSH @6080ba7 落盘 §B + be649bd → 快进推送 e6c0a39..be649bd → 唯一一次派发 run 48962727631（attempt=1 failure）：linux ×2 绿（LIFE-07 租约 8 行）、macos-15 首次绿（4 行红利记录不门禁）、windows ×2 原生 0xc0000135 红（WINDOWS #11/#12 复发）、integration 跳过（stale-handle 托管行 = 0）——LIFE-07/08/09 达成裁定 + 修复选项交用户，WINDOWS #14 在案）**
 - [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
 - [ ] 35 — PERF 死代码清理与实测效率
 - [ ] 36 — REL v0.1.10 自动发布
@@ -81,7 +81,7 @@ Progress: [███░░░░░░░] 33%
 | 30 | 2 | - | - |
 | 31 | 5 | - | - |
 | 32 | 6 | - | - |
-| 33 | 7 | - | - |
+| 33 | 7 | ~6h | ~50 min |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -202,6 +202,8 @@ Progress: [███░░░░░░░] 33%
 | Phase 33 P02 | 3 sessions | 2 tasks | 3 files |
 | Phase 33 P03 | 15 min (one session) | 2 tasks | 3 files (+17/-1 native lines; RULE 3 anchor fix, WINDOWS #13) |
 | Phase 33 P05 | 17min | 2 tasks | 5 files |
+| Phase 33 P06 | 14 min | 2 tasks | 6 files (+local golden log; 3 auto-fixed deviations) |
+| Phase 33 P07 | 1h54min (incl. 99-min hosted run) | 2 tasks | 1 docs commit (§B ruling be649bd) + local CI ledger; red-leg closeout |
 
 ## Accumulated Context
 
@@ -432,6 +434,9 @@ Recent decisions affecting current work:
 - [Phase 32]: 32-06 follow-up dispatch run 48841230651 (attempt=1, conclusion=failure, headSha==e6c0a39 verified): FIRST macOS block datapoints under the 200000µs target — macos (macos-15-intel) idle 1735µs / busy 34850µs PASS (brew self-healed on a fresh runner); linux ×2 idle 981/858µs busy 30579/29764µs PASS; macOS busy varies an order of magnitude between runs (34850 vs the red-leg 108780) — the T-BLOCK caveat's runner-variance warning is empirically confirmed, both values PASS under 200000; macos (macos-15) CANCELLED with the WINDOWS #4/#5 infra signature (steps=0, runner_name empty, queued 17:53:26Z cancelled 18:08:28Z without starting); windows ×2 DLL_NOT_FOUND 0xc0000135 8/21 suites DETERMINISTIC recurrence (runner-image drift: run 48589215323 green on the same workflow two days prior; phase touched nothing in native/ or .github — the fix options are protected-surface, user decides); hwdec-samples green (ECONNRESET transient confirmed)
 - [Phase 32]: 32-06 ledger two-section form: red-leg section (72 rows, purpose=single-final-dispatch) preserved untouched above; follow-up section appended (# follow-up dispatch … purpose=plan-a-follow-up attempt=1, 73 rows: 11 job + 3 leg-red + 54 verbatim evidence — 6 c5-block-1 all targetUs=200000, 42 c5-probe-1, 6 C5-FINDING incl. macOS F3 same-signature recurrence — + verify=/remote=); totals block=11 probe=84 finding=12 leg-red=8; both reconciliation rows fresh-ls-remote consistent at their own timestamps
 - [Phase 32]: 32-06 achievement ruling (user verbatim 「a」 accept current evidence, 2026-12-12): LIFE-01/LIFE-02 ruled ACHIEVED on 3 of 6 legs (linux ×2 + macos-15-intel full data under targetUs=200000 — block gate 981/30579, 858/29764, 1735/34850µs all PASS; probe 14 rows/leg + C5-FINDING verbatim); Windows ×2 + macOS-15 recorded INFRA-UNMEASURED (runner-image DLL drift + infra-cancellation, precedent signatures WINDOWS #11/#12); completion path = a future dispatch when runners heal (documented, not this phase's scope); `- RULING LIFE-EVIDENCE: achieved-on-3-of-6-legs … | date=2026-12-12` in 32-DECISIONS §C; REQUIREMENTS LIFE-01/02 marked Complete with the honest annotation (checkbox + prose + traceability `Complete (32-06; 3/6 legs …)`); LIFE-01..06 now all Complete — phase ready for /gsd:verify-work
+- [Phase 33]: 33-07 push gate approved (user verbatim 「approved 6080ba7（推荐）」, 2026-12-12): short sha resolved to 40-hex == gate-time HEAD; `- RULING PUSH: approved @6080ba74ec1655bafd2201471540b0d02434fa7b | date=2026-12-12` in 33-DECISIONS §B (commit be649bd); §B carries the whole-phase manifest + protected-surface audit (native//tools/ zero-diff, .github = only 33-04's two stale_handle add-lines, zero evidence paths) + local gate numbers + four risk classes incl. GAP-H2 informed consent (approval = two-shard basis accepted)
+- [Phase 33]: 33-07 single dispatch run 48962727631 (attempt=1, conclusion=failure, headSha==be649bd verified via ls-remote): linux ×2 green (LIFE-07 hosted lease rows obtained — lease-entry-1 ×4 per leg, all four D3 scenarios verbatim, linux-attributed 8); macos-15 SUCCESS for the first time (4 os=macos lease rows + X9 datapoints recorded-not-gated per RULING HOSTED-LEGS pending(GAP-H2) — VALIDATION hosted-line status update is a user ruling); windows ×2 red at the native render_vk smoke step, 8/21 suites 0xc0000135 STATUS_DLL_NOT_FOUND (Dart never reached — WINDOWS #11/#12 deterministic recurrence, phase pushed zero native/ changes, gate-audited); macos-15-intel red at brew link (zero Dart, 32-06 #11 same class); integration-test SKIPPED so BOTH stale-handle shards never ran (hosted rows = 0, pending(hosted) unchanged); X9 FINDING rows: linux-arm playing crash -6 (libmpv.so+0xc67a8), macos-15 idle crash -6 (mp_play_files/core_thread) — F3-family, RULING X9 known-limitation context unchanged (detection-power boundary positively confirmed: the orphan construction CAN produce detectable crashes on some hosted platforms)
+- [Phase 33]: 33-07 red-leg routing: LIFE-07/08/09 stay Pending (shared-ID gate), REQUIREMENTS.md untouched; attainment + protected-surface fix options (windows dependency-DLL staging per 32-06 #12, macos integration shard restoration per GAP-H2) route to the user — any .github change then requires a re-walked push gate + a NEW dispatch (this phase's single-dispatch budget consumed, attempt=1 spent); WINDOWS.md #14 (unrun-verify) records the run; ledger ci-runs.txt local untracked with leg-red ×2 + gaph2-datapoint ×1 + verify=/remote= equal be649bd
 - [Phase 33]: Phase 33 D1 lease 落点定稿:handle_lease.dart 住 mpv_kit(依赖方向 mpv_kit_video→mpv_kit 单向),偏离研究草图并落盘 33-DECISIONS §A;barrel 只增导出 = api_freeze 零变化,观测口 outstanding 在 lease 类上无需扩展缝
 - [Phase 33]: Phase 33 D2/D3 定稿:有类型失败 = create 续延 StateError(零新线格式码);disposeAsync 序言后对租约有界等待(120000µs 同库常量,超时弃置上报续拆),同步 dispose 序言后上报续行
 - [Phase 33]: Phase 33 33-01:Task 2 的 dart format 条目按计划自带条件评估后跳过——video_controller.dart 基线即 format-dirty 且偏差恰在逐字受保护的严格校验区内,执行 format 会改写被禁改行;插入代码手工排版,analyzer 干净
