@@ -1725,6 +1725,150 @@ void main() {
       });
     });
   });
+
+  group('THMB-08 engine-real: four dispose paths + idle reclaim all reach '
+      'aliveWorkerCount == 0', () {
+    // The teardown contract is the Phase 32 `disposeAsync` + `coreDisposed`
+    // bounded wait per core (Analog C, Don't Hand-Roll) — the engine never
+    // writes its own timeout or kill logic. Each path asserts the engine's
+    // internal count port (`aliveWorkerCount`) and prints one evidence row.
+    test('path 1: after a successful fetch, dispose reaches zero', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final result = await engine
+          .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailSuccess>(),
+          reason: 'the success-path round must leave a live worker');
+      expect(engine.aliveWorkerCount, 1,
+          reason: 'the lazy worker is alive after a round');
+      await engine.dispose().timeout(_timeout);
+      expect(engine.aliveWorkerCount, 0, reason: 'THMB-08 path 1: zero');
+      // Evidence: THMB-PROBE {"schema":"thmb-dispose-1",...} (emitted below; key order is the contract)
+      probe('thmb-dispose-1', {
+        'path': 'success-dispose',
+        'aliveAfter': engine.aliveWorkerCount,
+        'verdict': 'zero-survivors',
+      });
+    });
+
+    test('path 2: after a typed round failure, dispose reaches zero',
+        () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      // The failure face: the probe load of a nonexistent path ends with
+      // END_FILE(error) — the round lands typed corruptOrDrm with a live
+      // worker (the core exists, the media failed).
+      final result = await engine
+          .fetch(
+            source:
+                '${Directory.systemTemp.path}${Platform.pathSeparator}'
+                'mpv_kit_thmb08_missing_$pid.mp4',
+            timeMs: 1000,
+            maxWidth: 160,
+          )
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'the failing round must land typed (got: $result)');
+      expect(engine.aliveWorkerCount, 1,
+          reason: 'the worker survives a failed round (a core cannot be '
+              'force-killed mid-round)');
+      await engine.dispose().timeout(_timeout);
+      expect(engine.aliveWorkerCount, 0, reason: 'THMB-08 path 2: zero');
+      // Evidence: THMB-PROBE {"schema":"thmb-dispose-1",...} (emitted below; key order is the contract)
+      probe('thmb-dispose-1', {
+        'path': 'failure-dispose',
+        'aliveAfter': engine.aliveWorkerCount,
+        'verdict': 'zero-survivors',
+      });
+    });
+
+    test('path 3: after a round timeout, dispose reaches zero', () async {
+      // Inject a request timeout shorter than any real round (core creation
+      // alone exceeds it) — the slot is released with a typed timeout while
+      // the underlying round runs out unobserved; dispose then tears the
+      // core down through the Phase 32 contract.
+      final engine = ThumbnailEngine(
+        requestTimeout: const Duration(milliseconds: 5),
+      );
+      addTearDown(engine.dispose);
+      final result = await engine
+          .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'the 5 ms bound must time the round out (got: $result)');
+      expect((result as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.timeout,
+          reason: 'the timeout lands as the D9 timeout face');
+      await engine.dispose().timeout(_timeout);
+      expect(engine.aliveWorkerCount, 0, reason: 'THMB-08 path 3: zero');
+      // Evidence: THMB-PROBE {"schema":"thmb-dispose-1",...} (emitted below; key order is the contract)
+      probe('thmb-dispose-1', {
+        'path': 'timeout-dispose',
+        'aliveAfter': engine.aliveWorkerCount,
+        'verdict': 'zero-survivors',
+      });
+    });
+
+    test('path 4: parent-close face — idempotent dispose, post-dispose '
+        'fetch lands typed disposed', () async {
+      final engine = ThumbnailEngine();
+      // NO addTearDown(engine.dispose): this test IS the dispose face.
+      final result = await engine
+          .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailSuccess>());
+      // First dispose: the parent-close engine face (34-06's facade dispose
+      // delegates here). Idempotency gate first-line convention.
+      await engine.dispose().timeout(_timeout);
+      expect(engine.aliveWorkerCount, 0, reason: 'THMB-08 path 4: zero');
+      // Double dispose: the second call is a no-op (still zero, no throw).
+      await engine.dispose().timeout(_timeout);
+      expect(engine.aliveWorkerCount, 0);
+      // Post-dispose fetch: the typed disposed face (D9 lifecycle), never a
+      // throw.
+      final lateResult = await engine
+          .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(lateResult, isA<MpvThumbnailFailure>());
+      expect((lateResult as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.disposed,
+          reason: 'dispose surfaces as the D9 disposed face');
+      // Evidence: THMB-PROBE {"schema":"thmb-dispose-1",...} (emitted below; key order is the contract)
+      probe('thmb-dispose-1', {
+        'path': 'parent-close',
+        'aliveAfter': engine.aliveWorkerCount,
+        'doubleDispose': 'idempotent',
+        'lateFetch': 'disposed',
+        'verdict': 'zero-survivors',
+      });
+    });
+
+    test('path 5: idle reclaim self-destructs the worker (callback wait)',
+        () async {
+      final workerDisposed = Completer<void>();
+      final engine = ThumbnailEngine(
+        idleTimeout: const Duration(milliseconds: 50),
+        onWorkerDisposed: (slot) => workerDisposed.complete(),
+      );
+      addTearDown(engine.dispose);
+      final result = await engine
+          .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailSuccess>());
+      expect(engine.aliveWorkerCount, 1, reason: 'the worker is alive');
+      // Event-driven wait: the hook fires after the idle reclaim's teardown
+      // completes (disposeAsync + coreDisposed) — no polling, no sleep.
+      await workerDisposed.future.timeout(_timeout);
+      expect(engine.aliveWorkerCount, 0, reason: 'THMB-08 idle path: zero');
+      // Evidence: THMB-PROBE {"schema":"thmb-dispose-1",...} (emitted below; key order is the contract)
+      probe('thmb-dispose-1', {
+        'path': 'idle-reclaim',
+        'aliveAfter': engine.aliveWorkerCount,
+        'verdict': 'zero-survivors',
+      });
+    });
+  });
 }
 
 /// Test-side observation wrapper for the THMB-05 concurrency smoke: counts
