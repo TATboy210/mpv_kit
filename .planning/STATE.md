@@ -4,18 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 33
 current_phase_name: "LIFE C-#6 method channel 陈旧句柄守卫"
-current_plan: 4 of 7
+current_plan: 6 of 7
 status: executing
-stopped_at: Completed 33-03-PLAN.md
-last_updated: "2026-12-12T07:50:30.000Z"
+stopped_at: Completed 33-05-PLAN.md
+last_updated: "2026-12-12T09:50:52.064Z"
 last_activity: 2026-12-12
 last_activity_desc: 33-03 complete — three-platform native guards landed
-state_head: c73aa9f99990a1b8f45ec0dddf4eb04b367880db
+state_head: 9a17f74f0322cb58e2ca28069511ad8c40d16365
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 18
-  completed_plans: 14
+  completed_plans: 16
   percent: 33
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 33 — LIFE C-#6 method channel 陈旧句柄守卫
-Current Plan: 4 of 7
+Current Plan: 6 of 7
 Status: Ready to execute
 Last activity: 2026-12-12 — 33-03 complete（三平台 native 守卫落地：Windows 零句柄 + dispose 豁免 + 契约注释）
 
@@ -201,6 +201,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 33 P01 | 11 min | 3 tasks | 6 files |
 | Phase 33 P02 | 3 sessions | 2 tasks | 3 files |
 | Phase 33 P03 | 15 min (one session) | 2 tasks | 3 files (+17/-1 native lines; RULE 3 anchor fix, WINDOWS #13) |
+| Phase 33 P05 | 17min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -440,6 +441,10 @@ Recent decisions affecting current work:
 - [Phase 33]: 33-03 native half landed (5321793/4217317): Windows zero-handle guard placed after ToInt normalization (:331) and before the first cast (:355), verbatim bad_args "symbols/handle" per 33-DECISIONS D4 (count 2), ToInt untouched; three-platform dispose exemption inside the shared instances_ gate error branch ONLY for dispose (unknown/stale id -> Success clean no-op), setSize/setIccProfile/stats/debugFrameProbe keep no_texture (count 1 on all three), dispose-hit-id bodies and existing Linux/macOS zero checks untouched; header contract comments add-only (one line each, zero deletions); flutter build windows --debug BUILD OK; mpv_api.h zero diff vs 7fcc4ed
 - [Phase 33]: 33-03 Rule 3 deviation — Task 2 verify's windows guard anchor corrected from the plan-literal 7fcc4ed to the Task 1 completion commit 5321793: the literal command is unsatisfiable after Task 1 lands (working tree already carries Task 1's +5/-1), while fails_when and the acceptance criterion state the real intent "zero diff relative to the Task 1 completion state"; recorded WINDOWS.md #13 for planner ratification
 - [Phase 33]: 33-03 honesty layering (plan verbatim): this plan is the structure layer — zero-handle bad_args and dispose no-op BEHAVIOR proof belongs to 33-04 (real-plugin integration, no mock, three-platform legs) and 33-07 (hosted run, which also carries Linux/macOS compilation); golden re-verification of the untouched render surface is 33-06's local gate; LIFE-08 stays Pending under the shared-ID gate (33-04/33-07 also declare it)
+- [Phase 33]: RULING X9: known-limitation (user verbatim 推荐) — orphan-core wakeup face registered as known-limitation (CONCERNS non-defect entry + research SUMMARY annotation), zero defect registration, zero product change
+- [Phase 33]: Orphan mechanism = Isolate.run protocol force-exit (open NativeCallable.listener pins a naturally-returning isolate — f5 lesson); only forced exit makes the isolate genuinely dead while the core survives
+- [Phase 33]: Cell-side wakeup trigger window = never-completed Completer.future + single .timeout (S7 bounded-wait domain, no polling/no sleep); the zero-Timer harvest guards constrain the harness file only
+- [Phase 33]: LIFE-09 stays Pending: shared with 33-07 (shared-ID gate #2388), settled by the last declaring plan
 
 ### CI Deferral
 
@@ -511,8 +516,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T07:50:30.000Z
-Stopped at: Completed 33-03-PLAN.md
+Last session: 2026-12-12T09:50:50.690Z
+Stopped at: Completed 33-05-PLAN.md
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/

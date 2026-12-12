@@ -614,14 +614,14 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 34（软）、35、36。
 
-**Plans**: 3/7 plans executed
+**Plans**: 5/7 plans executed
 
 Plans:
 - [x] 33-01-PLAN.md — Dart lease 原语（handle_lease.dart + barrel 只增导出）+ create 两点 + dispose 两入口检查点 + D1-D5 planner 定稿落盘 33-DECISIONS §A（LIFE-07 实现）
 - [x] 33-02-PLAN.md — 受控回包出口 1-5 覆盖 + mpv 层 dispose × 租约矩阵 + Player 级联合验收固化（LIFE-07 单元故障测试）
 - [x] 33-03-PLAN.md — Windows 零句柄 bad_args 补齐（ToInt 归一后、cast 前）+ 三平台 dispose 豁免 + 契约注释只增（LIFE-08 native） **〔执行记录（2026-12-12）：Task 1（5321793）——Windows 零句柄守卫落 :327 后/:328 前（ToInt@44 < 守卫@331 < cast@355，bad_args "symbols/handle" 逐字同文恰 2 处，D4 行提取核对）+ dispose 豁免（闸门内仅 dispose → Success）+ 文件头契约注释只增 + `flutter build windows --debug` BUILD OK（日志 .planning/tmp 本地）；Task 2（4217317）——Linux/macOS 闸门同形豁免（respond_success=5、isEqualToString:@"dispose"=2、no_texture 三平台保持 1、既有零检查与 dispose 主体零触碰）+ 契约注释只增；mpv_api.h 对 7fcc4ed 零 diff；Rule 3 deviation：Task 2 验证门的 Windows 防护锚点由字面 7fcc4ed 修正为 Task 1 提交 5321793（字面命令在 Task 1 落地后永不满足，fails_when 意图为「相对 Task 1 完成态零 diff」）——WINDOWS.md #13；诚实边界：本计划是结构层，行为与 Linux/macOS 编译证明在 33-04/33-07；LIFE-08 保持 Pending（共享 ID 门：33-04/33-07 同声明）〕**
-- [ ] 33-04-PLAN.md — 真实插件 integration（零句柄 / dispose no-op / 序列模拟）+ native-verify.yml 三平台加行 A2（LIFE-08/09 行为证明）
-- [ ] 33-05-PLAN.md — X9 孤儿核复现仪器（helper isolate 子进程 + 记录契约）+ 定性裁定检查点（checkpoint:decision）
+- [x] 33-04-PLAN.md — 真实插件 integration（零句柄 / dispose no-op / 序列模拟）+ native-verify.yml 三平台加行 A2（LIFE-08/09 行为证明）
+- [x] 33-05-PLAN.md — X9 孤儿核复现仪器（helper isolate 子进程 + 记录契约）+ 定性裁定检查点（checkpoint:decision）
 - [ ] 33-06-PLAN.md — 通道契约文档（CHANGELOG ×2 / README / CONCERNS C-#6 收口 / VALIDATION 回填）+ golden / 全套件 / api_freeze / soak 门禁（LIFE-10）
 - [ ] 33-07-PLAN.md — 推送闸门（checkpoint:human）+ 唯一一次 native-verify 派发 + 三平台与六腿证据台账
 
@@ -738,7 +738,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
 | 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 6/6 | Complete    | 2026-12-12 |
-| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 2/7 | In Progress | - |
+| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 5/7 | In Progress | - |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |
