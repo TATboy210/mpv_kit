@@ -1922,33 +1922,6 @@ void main() {
     // instances (one engine per (format, quality)) to give the encoder an
     // honest comparison instead of a D3 cache hit.
 
-    /// Minimal JPEG SOF scan: (width, height) of the first SOF0/1/2 frame
-    /// header before SOS, or null when the stream carries none. Hand-written
-    /// byte walk — no image package (T-34-SC red line).
-    (int, int)? sofDims(List<int> jpeg) {
-      var i = 2; // past SOI
-      while (i + 8 < jpeg.length) {
-        if (jpeg[i] != 0xFF) return null;
-        final marker = jpeg[i + 1];
-        if (marker == 0xFF || marker == 0x00 || marker == 0x01 ||
-            (marker >= 0xD0 && marker <= 0xD9)) {
-          i += 2; // standalone markers carry no length
-          continue;
-        }
-        if (i + 4 > jpeg.length) return null;
-        final len = (jpeg[i + 2] << 8) | jpeg[i + 3];
-        if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 &&
-            marker != 0xC8 && marker != 0xCC) {
-          if (i + 9 > jpeg.length) return null;
-          final h = (jpeg[i + 5] << 8) | jpeg[i + 6];
-          final w = (jpeg[i + 7] << 8) | jpeg[i + 8];
-          return (w, h);
-        }
-        i += 2 + len;
-      }
-      return null;
-    }
-
     /// The S12-shaped truncated fake mp4 (ftyp box header, no moov).
     File writeCorruptForTest(Directory dir) {
       final f = File('${dir.path}${Platform.pathSeparator}corrupt.mp4');
@@ -1974,7 +1947,7 @@ void main() {
       expect(bytes[1], 0xD8, reason: 'JPEG SOI head byte 1');
       expect(bytes[bytes.length - 2], 0xFF, reason: 'JPEG EOI tail byte -2');
       expect(bytes[bytes.length - 1], 0xD9, reason: 'JPEG EOI tail byte -1');
-      final dims = sofDims(bytes);
+      final dims = _sofDims(bytes);
       expect(dims, isNotNull,
           reason: 'the relay jpeg must carry an SOF frame header');
       expect(dims!.$1, lessThanOrEqualTo(320), reason: 'SOF width <= box');
@@ -2202,6 +2175,289 @@ void main() {
       });
     });
   });
+
+  group('S13 system-thumbnail parity (Windows-local evidence; hosted '
+      'record-only)', () {
+    // The quality acceptance bar (34-RESEARCH §System-thumbnail parity):
+    // the same test clip goes through (1) the engine (the D10 facade, jpeg
+    // <=320 @1000ms q85 — the envelope call) and (2) the Windows Shell's
+    // same handler (IShellItemImageFactory::GetImage, the Explorer
+    // cache-miss extraction path, ~256 tier) -> PNG; the six parity
+    // checklist fields are recorded per clip with a side-by-side montage.
+    // verdicts are acceptance evidence, NOT a gate red/green line (裁决
+    // 边界逐字): mechanism-class engine fails halt (they would contradict
+    // the S1/S6/S7 pinned conclusions), visual/sharpness differences are
+    // recorded for user adjudication.
+    //
+    // Three-segment containment (缺一不可 — the gated windows CI leg is
+    // structurally record-only by construction):
+    //   guard 1 — non-Windows -> pending(hosted) record row, return;
+    //   guard 2 — local media probe (the gitignored route_samples set is
+    //             absent on a fresh checkout; the gated leg has no media
+    //             download step) -> pending(no-local-media) record row,
+    //             return — zero PowerShell calls, zero assertion failures;
+    //   guard 3 — only with media present (this machine): the real
+    //             capture. The PowerShell/artifact surface is strictly
+    //             local-only (evidence/parity-windows/ stays out of git).
+    test('three-guard capture: pending rows on hosted/no-media; fields with '
+        'media', () async {
+      // Guard 1 — hosted legs.
+      if (!Platform.isWindows) {
+        probe('thmb-parity-1', {
+          'guard': '1-non-windows',
+          'verdict': 'pending(hosted)',
+        });
+        return;
+      }
+      // Guard 2 — local media probe (the gitignored route_samples set).
+      final samplesDir = _findRouteSamplesDir();
+      final h264 = samplesDir == null
+          ? null
+          : File('${samplesDir.path}${Platform.pathSeparator}h264-8bit.mp4');
+      if (h264 == null || !h264.existsSync()) {
+        probe('thmb-parity-1', {
+          'guard': '2-local-media',
+          'missing': 'route_samples-h264',
+          'verdict': 'pending(no-local-media)',
+        });
+        return;
+      }
+
+      // Guard 3 — local Windows with media: the real capture. Evidence
+      // directory is the repo-root local dir (not committed, not ignored —
+      // handled as an out-of-git local artifact per the plan prohibition).
+      final repoRoot = samplesDir!.parent.parent.parent;
+      final evidence = Directory(
+        '${repoRoot.path}${Platform.pathSeparator}evidence'
+        '${Platform.pathSeparator}parity-windows',
+      )..createSync(recursive: true);
+      final tmp = Directory.systemTemp.createTempSync('mpv_kit_s13_test');
+      addTearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+
+      // Portrait test clip: engine stills from the transpose lavfi source
+      // (360x640) wrapped into a hand-written MJPG AVI (RIFF header + MJPG
+      // fourcc + idx1 — local temp only, never committed). Frame order:
+      // black / portrait red-right / white / gray at 1 fps, so t=1000ms
+      // lands on the portrait frame while frame 0 (black) exposes any
+      // extractor that takes the first frame (the no-contract face the
+      // research documents for Windows).
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final graphs = <String>[
+        'av://lavfi:color=c=black:size=360x640:rate=1:duration=1',
+        _lavfiPortrait,
+        'av://lavfi:color=c=white:size=360x640:rate=1:duration=1',
+        'av://lavfi:color=c=gray:size=360x640:rate=1:duration=1',
+      ];
+      final stills = <List<int>>[];
+      for (final graph in graphs) {
+        final restarted = core.events
+            .firstWhere((e) => e is PlaybackRestartEvent)
+            .timeout(_timeout);
+        await core.commandAsync(['loadfile', graph, 'replace']).result;
+        await restarted;
+        final still =
+            File('${tmp.path}${Platform.pathSeparator}still_${stills.length}.jpg');
+        await core
+            .commandAsync(['screenshot-to-file', still.path, 'video']).result;
+        stills.add(still.readAsBytesSync());
+      }
+      final fixture = File(
+        '${tmp.path}${Platform.pathSeparator}portrait-mjpg.avi',
+      );
+      fixture.writeAsBytesSync(_mjpgAvi(stills, 360, 640, 1));
+
+      // Engine side — the D10 envelope call per clip (mechanism faces: the
+      // S1/S6-pinned pipeline must produce both jpegs; a null here halts).
+      final compat = MpvThumbnailCompat();
+      addTearDown(compat.dispose);
+      final enginePortrait = await compat
+          .thumbnailData(video: fixture.path, maxWidth: 320, maxHeight: 320)
+          .timeout(_timeout);
+      expect(enginePortrait, isNotNull,
+          reason: 'mechanism face: the engine must produce the portrait '
+              'parity jpeg (S1/S6 pinned the pipeline)');
+      final engineH264 = await compat
+          .thumbnailData(video: h264.path, maxWidth: 320, maxHeight: 320)
+          .timeout(_timeout);
+      expect(engineH264, isNotNull,
+          reason: 'mechanism face: the engine must produce the h264 parity '
+              'jpeg');
+      final enginePortraitPath =
+          '${evidence.path}${Platform.pathSeparator}engine-portrait.jpg';
+      final engineH264Path =
+          '${evidence.path}${Platform.pathSeparator}engine-h264.jpg';
+      File(enginePortraitPath).writeAsBytesSync(enginePortrait!);
+      File(engineH264Path).writeAsBytesSync(engineH264!);
+
+      // Source dims for the aspect field (demux dims, T0 probe pattern).
+      final (srcW1, srcH1) = await _probeDemuxDims(core, fixture.path);
+      final (srcW2, srcH2) = await _probeDemuxDims(core, h264.path);
+
+      // Shell side — one PowerShell call per clip, no retry (S5); a failure
+      // records a fail field and the capture continues (the MJPG AVI may be
+      // rejected by the Shell/MF extractor — the plan pre-authorizes the
+      // covered-by-S6 record for the upright field in that face).
+      final ps1 = _writeParityPs1(tmp);
+      final capturePortrait = await _shellCapture(
+        ps1,
+        fixture.path,
+        enginePortraitPath,
+        '${evidence.path}${Platform.pathSeparator}shell-portrait.png',
+        '${evidence.path}${Platform.pathSeparator}montage-portrait.png',
+      );
+      final captureH264 = await _shellCapture(
+        ps1,
+        h264.path,
+        engineH264Path,
+        '${evidence.path}${Platform.pathSeparator}shell-h264.png',
+        '${evidence.path}${Platform.pathSeparator}montage-h264.png',
+      );
+
+      final md = <String>[
+        '# S13 parity fields — engine (mpv_kit D10 facade) vs Windows Shell',
+        '',
+        'Generated: ${DateTime.now().toUtc().toIso8601String()}; schema '
+            'thmb-parity-1; artifacts local-only (不入库，不进 golden).',
+        '',
+        '| clip | field | engine | shell |',
+        '|---|---|---|---|',
+      ];
+
+      // Records one clip's six parity fields (key order = the parity
+      // checklist (a)-(f)). Mechanism-class engine fails assert red (they
+      // would contradict the S1/S6/S7 pinned conclusions -> 停下汇报);
+      // shell-side differences and extraction failures are recorded only
+      // (system behavior, not ours to fix; the MJPG AVI rejection face
+      // pre-authorizes the covered-by-S6 upright record).
+      void recordClip(
+        String clip,
+        int srcW,
+        int srcH,
+        List<int> engineJpeg,
+        Map<String, Object?> capture,
+      ) {
+        final engineStats = capture['engine']! as Map<String, Object?>;
+        final shellOk = capture['shellOk'] == true;
+        final shellStats =
+            shellOk ? capture['shell']! as Map<String, Object?> : null;
+        final shellError = '${capture['error'] ?? ''}';
+        final eDims = _sofDims(engineJpeg);
+        String row(String field, String engine, String shell) {
+          md.add('| $clip | $field | $engine | $shell |');
+          return '$field: engine=$engine shell=$shell';
+        }
+
+        // (a) not-black — a mechanism check on the portrait clip only (its
+        // frame 0 is black by construction, so luma > threshold at t=1000ms
+        // proves the time-point face S2a/S10 pinned); the h264 clip's
+        // content is not constructed for this, so its value is recorded.
+        final nbE =
+            '${_parityNotBlack(engineStats)}(${_lumaOf(engineStats)})';
+        final nbS = shellOk
+            ? '${_parityNotBlack(shellStats!)}(${_lumaOf(shellStats)})'
+            : 'n/a(shell-extract-fail)';
+        final notBlack = row('notBlack', nbE, nbS);
+        if (clip.contains('portrait')) {
+          expect(_parityNotBlack(engineStats), 'pass',
+              reason: 'mechanism face (a) not-black: the t=1000ms frame must '
+                  'be non-black — S2a/S10 pinned the time-point face '
+                  '($notBlack)');
+        }
+        // (b) aspect fit.
+        final afE = _parityAspectDims(srcW, srcH, eDims);
+        final afS = shellOk
+            ? _parityAspect(srcW, srcH, shellStats!)
+            : 'n/a(shell-extract-fail)';
+        final aspect = row('aspectFit', afE, afS);
+        expect(afE, 'pass',
+            reason: 'mechanism face (b) aspect fit — S1 pinned the fit face '
+                '($aspect)');
+        // (c) upright (portrait clip: red half on the right after transpose;
+        // h264 clip: landscape dims preserved, content visual).
+        final upE = clip.contains('portrait')
+            ? _parityUprightPortrait(engineStats)
+            : 'dims-visual';
+        final upS = !shellOk
+            ? 'covered-by-S6'
+            : clip.contains('portrait')
+                ? _parityUprightPortrait(shellStats!)
+                : 'dims-visual';
+        final upright = row('upright', upE, upS);
+        if (clip.contains('portrait')) {
+          expect(upE, 'pass',
+              reason: 'mechanism face (c) upright — S6 pinned the w/h-swap '
+                  'orientation ($upright)');
+        }
+        // (d) color-range endpoints — pinned on the lavfi range variants by
+        // S7 (setrange limited/full); recorded here, covered-by-S7.
+        row('colorRange', 'covered-by-S7',
+            shellOk ? 'endpoints-recorded' : 'n/a(shell-extract-fail)');
+        // (e) never-upscale / size tier.
+        final nuE = _paritySizeTierDims(srcW, srcH, eDims, 320);
+        final nuS = shellOk
+            ? _paritySizeTier(srcW, srcH, shellStats!, 258)
+            : 'n/a(shell-extract-fail)';
+        final neverUpscale = row('neverUpscale', nuE, nuS);
+        expect(nuE.startsWith('pass'), isTrue,
+            reason: 'mechanism face (e) never-upscale / size tier '
+                '($neverUpscale)');
+        // (f) artifacts / sharpness — recorded-not-asserted (visual field,
+        // user adjudication per the 裁决边界).
+        row('artifacts', 'recorded-not-asserted(q85, ${engineJpeg.length}B)',
+            shellOk
+                ? 'recorded-not-asserted(256-tier png)'
+                : 'fail($shellError)');
+        // Evidence: THMB-PROBE {"schema":"thmb-parity-1",...} (emitted below;
+        // key order is the contract — parity checklist order (a)-(f)).
+        probe('thmb-parity-1', {
+          'clip': clip,
+          'src': '${srcW}x$srcH',
+          'notBlack': shellOk ? _parityNotBlack(shellStats!) : 'shell-extract-fail',
+          'aspectFit': shellOk ? _parityAspect(srcW, srcH, shellStats!) : 'shell-extract-fail',
+          'upright': upS,
+          'colorRange': 'covered-by-S7',
+          'neverUpscale': shellOk ? _paritySizeTier(srcW, srcH, shellStats!, 258) : 'shell-extract-fail',
+          'artifacts': 'recorded-not-asserted',
+          'engineDims': eDims == null ? 'none' : '${eDims.$1}x${eDims.$2}',
+          'shell': shellOk ? 'ok' : 'fail($shellError)',
+          'verdict': 'recorded',
+        });
+      }
+
+      recordClip('portrait-mjpg-avi', srcW1, srcH1, enginePortrait, capturePortrait);
+      recordClip('h264-8bit', srcW2, srcH2, engineH264, captureH264);
+
+      // Shell-pipeline sanity capture: the same handler against an IMAGE
+      // (the engine portrait jpeg). The image thumbnailer face proves the
+      // harness and the shell pipeline work on this machine — if the video
+      // clips above record shell-extract-fail, the failure is isolated to
+      // the video extractor (the fragility class the research documents as
+      // the reason the downstream app moved off Shell extraction to direct
+      // decode). Recorded-not-asserted; full six fields for the row.
+      final (sanW, sanH) = _sofDims(enginePortrait) ?? (0, 0);
+      final captureSanity = await _shellCapture(
+        ps1,
+        enginePortraitPath,
+        enginePortraitPath,
+        '${evidence.path}${Platform.pathSeparator}shell-sanity.png',
+        '${evidence.path}${Platform.pathSeparator}montage-sanity.png',
+      );
+      recordClip('portrait-image-sanity', sanW, sanH, enginePortrait, captureSanity);
+
+      File('${evidence.path}${Platform.pathSeparator}parity-fields.md')
+          .writeAsStringSync('${md.join('\n')}\n');
+      // Evidence: THMB-PROBE {"schema":"thmb-parity-1",...} (emitted below; key order is the contract)
+      probe('thmb-parity-1', {
+        'guard': '3-local-capture',
+        'clips': 2,
+        'evidence': 'evidence/parity-windows',
+        'verdict': 'captured',
+      });
+    });
+  });
 }
 
 /// Test-side observation wrapper for the THMB-05 concurrency smoke: counts
@@ -2226,4 +2482,436 @@ final class _CountingWorker implements ThumbnailWorker {
 
   @override
   Future<void> dispose() => _inner.dispose();
+}
+
+/// ---------------------------------------------------------------------------
+/// S13 parity helpers (Windows-local evidence; the PowerShell/artifact
+/// surface is strictly local-only — 不入库).
+/// ---------------------------------------------------------------------------
+
+/// Minimal JPEG SOF scan: (width, height) of the first SOF0/1/2 frame
+/// header before SOS, or null when the stream carries none. Hand-written
+/// byte walk — no image package (T-34-SC red line).
+(int, int)? _sofDims(List<int> jpeg) {
+  var i = 2; // past SOI
+  while (i + 8 < jpeg.length) {
+    if (jpeg[i] != 0xFF) return null;
+    final marker = jpeg[i + 1];
+    if (marker == 0xFF ||
+        marker == 0x00 ||
+        marker == 0x01 ||
+        (marker >= 0xD0 && marker <= 0xD9)) {
+      i += 2; // standalone markers carry no length
+      continue;
+    }
+    if (i + 4 > jpeg.length) return null;
+    final len = (jpeg[i + 2] << 8) | jpeg[i + 3];
+    if (marker >= 0xC0 &&
+        marker <= 0xCF &&
+        marker != 0xC4 &&
+        marker != 0xC8 &&
+        marker != 0xCC) {
+      if (i + 9 > jpeg.length) return null;
+      final h = (jpeg[i + 5] << 8) | jpeg[i + 6];
+      final w = (jpeg[i + 7] << 8) | jpeg[i + 8];
+      return (w, h);
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+/// Locates the gitignored route_samples media directory by walking up from
+/// the test's working directory (robust to any invocation cwd).
+Directory? _findRouteSamplesDir() {
+  var dir = Directory.current;
+  for (var i = 0; i < 5; i++) {
+    final candidate = Directory(
+      '${dir.path}${Platform.pathSeparator}'
+      'example${Platform.pathSeparator}integration_test'
+      '${Platform.pathSeparator}route_samples',
+    );
+    if (candidate.existsSync()) {
+      return candidate;
+    }
+    final parent = dir.parent;
+    if (parent.path == dir.path) {
+      return null;
+    }
+    dir = parent;
+  }
+  return null;
+}
+
+/// Demux dims of a local media file (T0 probe pattern: FILE_LOADED is the
+/// pre-decode discovery point).
+Future<(int, int)> _probeDemuxDims(Mpv core, String path) async {
+  final loaded = core.events
+      .firstWhere((e) => e is FileLoadedEvent)
+      .timeout(_timeout);
+  await core.commandAsync(['loadfile', path, 'replace']).result;
+  await loaded;
+  final tracks =
+      (core.tryGetProperty('track-list') as List<Object?>?) ?? const [];
+  final video = tracks
+      .whereType<Map<Object?, Object?>>()
+      .where((m) => m['type'] == 'video')
+      .toList();
+  if (video.isEmpty) {
+    return (0, 0);
+  }
+  final w = (video.first['demux-w'] as num?)?.round() ?? 0;
+  final h = (video.first['demux-h'] as num?)?.round() ?? 0;
+  return (w, h);
+}
+
+/// Builds a minimal MJPG AVI (RIFF 'AVI ' / hdrl / movi / idx1) from jpeg
+/// frames — hand-written container bytes, local temp only. Index offsets are
+/// relative to the 'movi' fourcc position (the MS AVI RIFF doc convention;
+/// demuxers validate and fall back to sequential demuxing if an entry is
+/// off). Odd-sized chunks are word-aligned with an excluded pad byte.
+List<int> _mjpgAvi(List<List<int>> frames, int width, int height, int fps) {
+  void u32(List<int> out, int v) => out.addAll(
+      [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF]);
+  void u16(List<int> out, int v) => out.addAll([v & 0xFF, (v >> 8) & 0xFF]);
+  void cc(List<int> out, String s) {
+    assert(s.length == 4, 'fourcc must be 4 ascii chars');
+    out.addAll(s.codeUnits);
+  }
+
+  void chunk(List<int> out, String id, List<int> payload) {
+    cc(out, id);
+    u32(out, payload.length);
+    out.addAll(payload);
+    if (payload.length.isOdd) out.add(0x00); // word-align pad (excluded)
+  }
+
+  void listChunk(List<int> out, String type, List<int> body) {
+    cc(out, 'LIST');
+    u32(out, body.length + 4);
+    cc(out, type);
+    out.addAll(body);
+  }
+
+  final maxFrame = frames.map((f) => f.length).reduce((a, b) => a > b ? a : b);
+  final avih = <int>[];
+  u32(avih, 1000000 ~/ fps); // dwMicroSecPerFrame
+  u32(avih, maxFrame * fps); // dwMaxBytesPerSec
+  u32(avih, 0); // dwPaddingGranularity
+  u32(avih, 0x10); // dwFlags: AVIF_HASINDEX
+  u32(avih, frames.length); // dwTotalFrames
+  u32(avih, 0); // dwInitialFrames
+  u32(avih, 1); // dwStreams
+  u32(avih, maxFrame); // dwSuggestedBufferSize
+  u32(avih, width);
+  u32(avih, height);
+  for (var i = 0; i < 4; i++) {
+    u32(avih, 0); // dwReserved[4]
+  }
+
+  final strh = <int>[];
+  cc(strh, 'vids');
+  cc(strh, 'MJPG');
+  u32(strh, 0); // dwFlags
+  u16(strh, 0); // wPriority
+  u16(strh, 0); // wLanguage
+  u32(strh, 0); // dwInitialFrames
+  u32(strh, 1); // dwScale
+  u32(strh, fps); // dwRate
+  u32(strh, 0); // dwStart
+  u32(strh, frames.length); // dwLength
+  u32(strh, maxFrame); // dwSuggestedBufferSize
+  u32(strh, 0xFFFFFFFF); // dwQuality
+  u32(strh, 0); // dwSampleSize
+  u16(strh, 0); // rcFrame.left
+  u16(strh, 0); // rcFrame.top
+  u16(strh, width); // rcFrame.right
+  u16(strh, height); // rcFrame.bottom
+
+  final strf = <int>[];
+  u32(strf, 40); // biSize (BITMAPINFOHEADER)
+  u32(strf, width); // biWidth
+  u32(strf, height); // biHeight
+  u16(strf, 1); // biPlanes
+  u16(strf, 24); // biBitCount
+  cc(strf, 'MJPG'); // biCompression
+  u32(strf, width * height * 3); // biSizeImage
+  u32(strf, 0); // biXPelsPerMeter
+  u32(strf, 0); // biYPelsPerMeter
+  u32(strf, 0); // biClrUsed
+  u32(strf, 0); // biClrImportant
+
+  final strl = <int>[];
+  chunk(strl, 'strh', strh);
+  chunk(strl, 'strf', strf);
+
+  final hdrl = <int>[];
+  chunk(hdrl, 'avih', avih);
+  listChunk(hdrl, 'strl', strl);
+
+  final movi = <int>[];
+  final idx = <int>[];
+  var rel = 4; // the first chunk's fourcc sits 4 bytes past 'movi'
+  for (final f in frames) {
+    idx.addAll('00dc'.codeUnits);
+    u32(idx, 0x10); // AVIIF_KEYFRAME
+    u32(idx, rel);
+    u32(idx, f.length);
+    rel += 8 + f.length + (f.length.isOdd ? 1 : 0);
+    chunk(movi, '00dc', f);
+  }
+
+  final body = <int>[];
+  cc(body, 'AVI ');
+  listChunk(body, 'hdrl', hdrl);
+  listChunk(body, 'movi', movi);
+  chunk(body, 'idx1', idx);
+
+  final riff = <int>[];
+  cc(riff, 'RIFF');
+  u32(riff, body.length);
+  riff.addAll(body);
+  return riff;
+}
+
+/// Writes the parity PowerShell capture script (local temp only — the
+/// PowerShell surface is 零入库). Single-shot: engine stats are computed
+/// first so the mechanism fields always have data; the shell extraction is
+/// its own try block so an MJPG-AVI rejection becomes a clean shellOk=false
+/// record instead of losing the engine evidence.
+File _writeParityPs1(Directory dir) {
+  final script = r'''
+param(
+  [string]$Media,
+  [string]$OutPng,
+  [string]$EngineJpg,
+  [string]$Montage
+)
+$ErrorActionPreference = 'Stop'
+function Get-ParityStats([System.Drawing.Bitmap]$bmp) {
+  $w = $bmp.Width
+  $h = $bmp.Height
+  $sum = 0.0; $min = 255.0; $max = -1.0; $n = 0
+  $lr = 0.0; $lg = 0.0; $lb = 0.0; $ln = 0
+  $rr = 0.0; $rg = 0.0; $rb = 0.0; $rn = 0
+  for ($y = 0; $y -lt $h; $y += 6) {
+    for ($x = 0; $x -lt $w; $x += 6) {
+      $c = $bmp.GetPixel($x, $y)
+      $luma = 0.299 * $c.R + 0.587 * $c.G + 0.114 * $c.B
+      $sum += $luma
+      $n++
+      if ($luma -lt $min) { $min = $luma }
+      if ($luma -gt $max) { $max = $luma }
+      if ($x -lt [int]($w / 2)) { $lr += $c.R; $lg += $c.G; $lb += $c.B; $ln++ }
+      else { $rr += $c.R; $rg += $c.G; $rb += $c.B; $rn++ }
+    }
+  }
+  if ($max -lt 0) { $max = 0 }
+  if ($n -eq 0) { $n = 1 }
+  if ($ln -eq 0) { $ln = 1 }
+  if ($rn -eq 0) { $rn = 1 }
+  return @{
+    w = $w
+    h = $h
+    meanLuma = [math]::Round($sum / $n, 1)
+    minLuma = [math]::Round($min, 0)
+    maxLuma = [math]::Round($max, 0)
+    leftMean = @([math]::Round($lr / $ln, 0), [math]::Round($lg / $ln, 0), [math]::Round($lb / $ln, 0))
+    rightMean = @([math]::Round($rr / $rn, 0), [math]::Round($rg / $rn, 0), [math]::Round($rb / $rn, 0))
+  }
+}
+$engineBmp = $null
+$shellBmp = $null
+try {
+  Add-Type -AssemblyName System.Drawing
+  $engineBmp = [System.Drawing.Image]::FromFile($EngineJpg)
+  $engineStats = Get-ParityStats $engineBmp
+  $shellStats = $null
+  $shellError = ''
+  try {
+    # The extraction lives inside the C# helper: PowerShell's [ref] binding
+    # to a COM-interface out parameter is unreliable (E_INVALIDARG faces),
+    # while the pure C# marshaling of the same MS-documented pattern works.
+    $interop = @'
+using System;
+using System.Runtime.InteropServices;
+public static class ParityThumb {
+  [StructLayout(LayoutKind.Sequential)]
+  public struct SIZE { public int cx; public int cy; public SIZE(int x, int y) { cx = x; cy = y; } }
+  [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  public interface IShellItemImageFactory {
+    [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr phbm);
+  }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+  private static extern int SHCreateItemFromParsingName(string pszPath, IntPtr pbc, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory ppv);
+  public static IntPtr GetThumbnailHbitmap(string path, int cx, int cy, int flags) {
+    Guid iid = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b");
+    IShellItemImageFactory factory;
+    int hr = SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out factory);
+    if (hr != 0) Marshal.ThrowExceptionForHR(hr);
+    IntPtr hbm;
+    hr = factory.GetImage(new SIZE(cx, cy), flags, out hbm);
+    if (hr != 0) Marshal.ThrowExceptionForHR(hr);
+    Marshal.ReleaseComObject(factory);
+    return hbm;
+  }
+  [DllImport("gdi32.dll")]
+  public static extern bool DeleteObject(IntPtr hObject);
+}
+'@
+    Add-Type -TypeDefinition $interop
+    $hbm = [ParityThumb]::GetThumbnailHbitmap($Media, 256, 256, 8)
+    $shellBmp = [System.Drawing.Image]::FromHbitmap($hbm)
+    [ParityThumb]::DeleteObject($hbm) | Out-Null
+    $hbm = [IntPtr]::Zero
+    $shellBmp.Save($OutPng, [System.Drawing.Imaging.ImageFormat]::Png)
+    $shellStats = Get-ParityStats $shellBmp
+    if ($Montage -ne '') {
+      $gap = 12
+      $labelH = 24
+      $w = $engineBmp.Width + $gap + $shellBmp.Width
+      $h = [math]::Max($engineBmp.Height, $shellBmp.Height) + $labelH
+      $canvas = New-Object System.Drawing.Bitmap -ArgumentList @($w, $h)
+      $g = [System.Drawing.Graphics]::FromImage($canvas)
+      $g.Clear([System.Drawing.Color]::White)
+      $font = New-Object System.Drawing.Font -ArgumentList @('Arial', 10)
+      $g.DrawString('engine (mpv_kit, bundled libjpeg q85)', $font, [System.Drawing.Brushes]::Black, 2, 2)
+      $g.DrawString('shell (IShellItemImageFactory, 256 tier)', $font, [System.Drawing.Brushes]::Black, ($engineBmp.Width + $gap + 2), 2)
+      $g.DrawImage($engineBmp, 0, $labelH, $engineBmp.Width, $engineBmp.Height)
+      $g.DrawImage($shellBmp, ($engineBmp.Width + $gap), $labelH, $shellBmp.Width, $shellBmp.Height)
+      $g.Dispose()
+      $canvas.Save($Montage, [System.Drawing.Imaging.ImageFormat]::Png)
+      $canvas.Dispose()
+    }
+  } catch {
+    $shellError = "$_"
+  }
+  $row = @{ ok = $true; engine = $engineStats; shellOk = ($null -ne $shellStats); shell = $shellStats; error = $shellError }
+  Write-Output ('PARITY-JSON ' + ($row | ConvertTo-Json -Compress -Depth 5))
+} catch {
+  Write-Output ('PARITY-JSON ' + (@{ ok = $false; engine = $null; shellOk = $false; shell = $null; error = "$_" } | ConvertTo-Json -Compress -Depth 5))
+} finally {
+  if ($null -ne $engineBmp) { $engineBmp.Dispose() }
+  if ($null -ne $shellBmp) { $shellBmp.Dispose() }
+}
+''';
+  final f = File('${dir.path}${Platform.pathSeparator}parity_shell.ps1');
+  f.writeAsStringSync(script);
+  return f;
+}
+
+/// One PowerShell capture call per clip — single shot, no retry (S5); any
+/// failure is a recorded face, never a throw. Returns the parsed PARITY-JSON
+/// row (engine stats always present; shellOk flags the shell half).
+Future<Map<String, Object?>> _shellCapture(
+  File ps1,
+  String media,
+  String engineJpgPath,
+  String outPng,
+  String montagePath,
+) async {
+  try {
+    final res = await Process.run(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        ps1.path,
+        media,
+        outPng,
+        engineJpgPath,
+        montagePath,
+      ],
+      // Default (system) encodings: powershell.exe emits the console
+      // codepage (GBK on this machine), not UTF-8 — an explicit utf8 decoder
+      // throws mid-stream and would lose the whole capture row.
+    ).timeout(_timeout);
+    final out = '${res.stdout}';
+    final match = RegExp(r'PARITY-JSON (.*)').firstMatch(out);
+    if (match == null) {
+      return {
+        'ok': false,
+        'engine': const <String, Object?>{},
+        'shellOk': false,
+        'shell': null,
+        'error': 'no PARITY-JSON row (exit ${res.exitCode}): '
+            '${res.stderr.toString().trim()}',
+      };
+    }
+    return jsonDecode(match.group(1)!) as Map<String, Object?>;
+  } on Object catch (e) {
+    return {
+      'ok': false,
+      'engine': const <String, Object?>{},
+      'shellOk': false,
+      'shell': null,
+      'error': 'powershell invocation failed: $e',
+    };
+  }
+}
+
+String _lumaOf(Map<String, Object?> stats) =>
+    '${(stats['meanLuma'] as num?) ?? -1}';
+
+String _parityNotBlack(Map<String, Object?> stats) {
+  final luma = (stats['meanLuma'] as num?)?.toDouble() ?? -1.0;
+  return luma > 10.0 ? 'pass' : 'fail';
+}
+
+String _parityAspectDims(int srcW, int srcH, (int, int)? dims) {
+  if (dims == null) {
+    return 'fail(no-sof)';
+  }
+  return _parityAspect(srcW, srcH,
+      <String, Object?>{'w': dims.$1, 'h': dims.$2});
+}
+
+String _parityAspect(int srcW, int srcH, Map<String, Object?> stats) {
+  final w = (stats['w'] as num?)?.toInt() ?? 0;
+  final h = (stats['h'] as num?)?.toInt() ?? 0;
+  if (w <= 0 || h <= 0 || srcW <= 0 || srcH <= 0) {
+    return 'fail';
+  }
+  final src = srcW / srcH;
+  final out = w / h;
+  return ((out - src).abs() / src <= 0.02) ? 'pass' : 'fail';
+}
+
+/// The S6 orientation face re-measured on the encoded artifact: the red half
+/// sits on the right after the transpose (engine stills are red-top/blue-
+/// bottom pre-transpose).
+String _parityUprightPortrait(Map<String, Object?> stats) {
+  final left = stats['leftMean'] as List?;
+  final right = stats['rightMean'] as List?;
+  if (left == null || right == null || left.length < 3 || right.length < 3) {
+    return 'fail';
+  }
+  double ch(List<Object?> l, int i) => (l[i] as num?)?.toDouble() ?? 0;
+  final rightRedDominant = ch(right, 0) > ch(right, 2) + 30;
+  final leftBlueDominant = ch(left, 2) > ch(left, 0) + 30;
+  return (rightRedDominant && leftBlueDominant) ? 'pass' : 'fail';
+}
+
+String _paritySizeTierDims(int srcW, int srcH, (int, int)? dims, int cap) {
+  if (dims == null) {
+    return 'fail(no-sof)';
+  }
+  return _paritySizeTier(srcW, srcH,
+      <String, Object?>{'w': dims.$1, 'h': dims.$2}, cap);
+}
+
+String _paritySizeTier(int srcW, int srcH, Map<String, Object?> stats, int cap) {
+  final w = (stats['w'] as num?)?.toInt() ?? 0;
+  final h = (stats['h'] as num?)?.toInt() ?? 0;
+  if (w <= 0 || h <= 0) {
+    return 'fail';
+  }
+  final longest = w > h ? w : h;
+  if (longest > cap) {
+    return 'fail(${w}x$h)';
+  }
+  final neverUpscaled = w <= srcW && h <= srcH;
+  return neverUpscaled ? 'pass(${w}x$h)' : 'fail(upscaled-${w}x$h)';
 }
