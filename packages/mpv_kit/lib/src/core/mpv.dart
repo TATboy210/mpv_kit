@@ -18,6 +18,7 @@ import '../ffi/library.dart';
 import '../generated/option_types.dart';
 import 'errors.dart';
 import 'events.dart';
+import 'handle_lease.dart';
 import 'node.dart';
 import 'stream_bridge.dart';
 
@@ -259,9 +260,28 @@ final class Mpv {
   /// Phase 32 async entry [disposeAsync] bounds the blocking segments
   /// instead (same six-step ordering, split verbatim into
   /// `_disposePrologue`/`_disposeEpilogue`).
+  ///
+  /// If a create lease is still outstanding (a video-controller create is
+  /// in flight on this core), this entry reports it and proceeds (LIFE-07;
+  /// 33-DECISIONS §A D3): the synchronous entry cannot wait — no blocking,
+  /// no deferred destroy — so the in-flight create lands typed (StateError)
+  /// when it resumes and rolls its texture back through the channel.
+  /// [disposeAsync] is the guarded path.
   void dispose() {
     if (_disposed) return;
     _disposePrologue();
+    // Phase 33 (C-#6, LIFE-07; 33-DECISIONS §A D3): the synchronous entry
+    // cannot wait (no blocking, no deferred destroy), so an outstanding
+    // create lease is reported and the destroy proceeds — the in-flight
+    // create lands typed (StateError) when it resumes and rolls its texture
+    // back. The async entry (disposeAsync) is the guarded path.
+    if (MpvCreateLease.outstanding(this) > 0) {
+      developer.log(
+        'mpv_kit: dispose() proceeding with an outstanding create lease — '
+        'the synchronous entry cannot wait; discard-and-report',
+        level: 900,
+      );
+    }
     (_owner ? bindings.terminateDestroy : bindings.destroy)(handle);
     _disposeEpilogue();
     // Phase 32 (RULING D2): a [coreDisposed] waiter created before this
@@ -298,12 +318,46 @@ final class Mpv {
   /// blocked in foreign code cannot be interrupted; no `Isolate.kill` and
   /// no native-finalizer fallback, per the Phase 32 ruling). [coreDisposed]
   /// is the explicit wait for the destroy call itself.
+  ///
+  /// A create lease still held by an in-flight video-controller create is
+  /// waited here after the prologue (LIFE-07; 33-DECISIONS §A D3), bounded
+  /// by the same coreDisposed bound (`_coreDisposedBoundUs`, zero new
+  /// constants): on timeout the wait is abandoned and reported, and the
+  /// teardown continues — discard-and-report, never throws. A create
+  /// landing during this wait fails typed at its assembly (the core
+  /// reports disposed) and rolls its texture back while the destroy is
+  /// held off; the joint-acceptance hook barrier in player.dart
+  /// ("hooks stay first") has already completed before this entry runs.
   Future<void> disposeAsync() async {
     if (_disposed) return;
     final coreGone = _coreDisposed ??= Completer<void>();
     final prologueSw = Stopwatch()..start();
     _disposePrologue();
     final prologueUs = prologueSw.elapsedMicroseconds;
+
+    // Phase 33 (C-#6, LIFE-07; 33-DECISIONS §A D3): an in-flight create holds
+    // a lease on this core. The prologue above has already quiesced the pump
+    // and bridges (synchronously — no await happened before it, so concurrent
+    // disposeAsync re-entry stays impossible), and a create landing during
+    // this wait now fails typed at its assembly (the core reports disposed)
+    // and rolls its texture back through the channel while the destroy is
+    // still held off. Bounded like the Phase 32 D2 waits
+    // (_coreDisposedBoundUs, 120000 µs — zero new constants):
+    // discard-and-report, never throws. Joint acceptance: the hook barrier
+    // in player.dart ("hooks stay first") has already completed before this
+    // entry runs, and the destroy below starts only once the lease is clear
+    // (or the bounded wait has been abandoned with a report).
+    await MpvCreateLease.waitIdle(this).timeout(
+      const Duration(microseconds: _coreDisposedBoundUs),
+      onTimeout: () {
+        developer.log(
+          'mpv_kit: disposeAsync saw an outstanding create lease beyond the '
+          'coreDisposed bound; abandoning the wait and continuing the '
+          'teardown — discard-and-report',
+          level: 900,
+        );
+      },
+    );
 
     // --- RULING D1 (v1): libmpv handshake -------------------------------
     // The prologue stopped this client's pump (drain continuation
