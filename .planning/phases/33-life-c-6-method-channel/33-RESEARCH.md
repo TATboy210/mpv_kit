@@ -364,6 +364,8 @@ if (m == "dispose") {
 | 4 | 热重启后新 isolate 对旧纹理 id 的 `dispose` 调用（若 app 逻辑发生） | 现状 no_texture → 本阶段改 no-op | 行为变化写进 CHANGELOG/通道契约注释（LIFE-08 附带语义，需文档化） |
 | 5 | `stats`（Windows）与 `debugFrameProbe`（macOS）这类非公共方法是否也豁免闸门 | 无需求证据 | 默认**不豁免**（它们是诊断面，错误有价值）；计划里明确排除 |
 
+**消费映射（planner 规划时回填，2026-12-12——每个 Open Question 的承接任务）：** Q1 → 33-02（单元层受控回包两种先后交错）与 33-04（integration 序列模拟，outcome 字段记录而非单一化断言）；Q2 → 不阻塞任何任务（33-04 的断言面按 A4 定稿即不依赖回复去向；若执行中需要 engine 源码级证据再定向取证）；Q3 → 33-05（复现仪器 + 定性检查点，RULING X9）；Q4 → 33-03（三平台 dispose no-op 豁免）+ 33-04（dispose-noop 行为断言）+ 33-06（CHANGELOG/契约注释文档化）；Q5 → 33-03（stats/debugFrameProbe 不豁免——豁免仅限 dispose 的结构门）。
+
 ## Assumptions Log
 
 | # | Claim | 标注 | Section | Risk if Wrong |
