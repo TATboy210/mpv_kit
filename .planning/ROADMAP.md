@@ -614,7 +614,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 34（软）、35、36。
 
-**Plans**: 6/7 plans executed
+**Plans**: 7/7 plans executed
 
 Plans:
 - [x] 33-01-PLAN.md — Dart lease 原语（handle_lease.dart + barrel 只增导出）+ create 两点 + dispose 两入口检查点 + D1-D5 planner 定稿落盘 33-DECISIONS §A（LIFE-07 实现）
@@ -623,7 +623,7 @@ Plans:
 - [x] 33-04-PLAN.md — 真实插件 integration（零句柄 / dispose no-op / 序列模拟）+ native-verify.yml 三平台加行 A2（LIFE-08/09 行为证明）
 - [x] 33-05-PLAN.md — X9 孤儿核复现仪器（helper isolate 子进程 + 记录契约）+ 定性裁定检查点（checkpoint:decision）
 - [x] 33-06-PLAN.md — 通道契约文档（CHANGELOG ×2 / README / CONCERNS C-#6 收口 / VALIDATION 回填）+ golden / 全套件 / api_freeze / soak 门禁（LIFE-10） **〔执行记录（2026-12-12）：Task 1（941820e，六文件 +131/-1）——mpv_kit_video CHANGELOG 新建 0.1.10 节三条（三平台零句柄 bad_args "symbols/handle" 统一 / dispose 未知陈旧 id 干净 no-op 且豁免仅限 dispose / 契约注释只增零新线码）+ mpv_kit CHANGELOG 0.1.10 追加生命周期面一条（create lease 跨通道往返、dispose 两入口 D3 语义、在途被拆 create 落回 typed StateError + 纹理回滚）——两包相对 7fcc4ed 删除行计数 0；README 两句小改（mpv_kit 租约语义句 / mpv_kit_video no-op 语义句——「有则一句」分支）；CONCERNS 行 #6 filed → fixed (Phase 33) 双防线定性 + 六修复提交号 18a322b/8136e9e/02d7944/5321793/4217317/6bb69b9（todo sketch 逐字兑现）；VALIDATION 六行回填 + 环境列 two-shard 对齐（RULING HOSTED-LEGS）+ 32-06 LIFE-EVIDENCE 先例行 + Manual-Only 行对齐，LIFE-10 先标 pending(本机门禁)；Task 2（门禁零入库；LIFE-10 回填 bb71a06）——golden run_all.sh 13 套件 ALL rc=0 + sha256 -c 全 15 OK（evidence/golden-2026-12-12/ 本地不提交）+ mpv_kit 全套件 +260 ~2 全绿（api_freeze 零变化在内）+ mpv_kit_video +91 全绿 + lifecycle soak +1 绿；两 verify 门 verbatim 全链通过（DOCS OK / TASK2 VERIFY: ALL GATES GREEN）；Rule 3 deviation ×2：golden 日志两段落盘序与 verify tail 检查互斥按 [sha256][run_all] 序重跑收口（两跑均绿，32-05 WINDOWS #10 同款矛盾的变体解法）+ LIFE-10 落盘后回填以独立小提交落地；Rule 2 deviation：Manual-Only 行「六 Dart 腿」→ two-shard 枚举；LIFE-10 Complete，LIFE-08/09 保持 Pending（共享 ID 门 33-07）〕**
-- [ ] 33-07-PLAN.md — 推送闸门（checkpoint:human）+ 唯一一次 native-verify 派发 + 三平台与六腿证据台账
+- [x] 33-07-PLAN.md — 推送闸门（checkpoint:human）+ 唯一一次 native-verify 派发 + 三平台与六腿证据台账 **〔执行记录（2026-12-12）：推送闸门批准（用户原话「approved 6080ba7（推荐）」，RULING PUSH @6080ba7 落盘 §B + be649bd，TASK1 GATE OK）→ 快进推送 e6c0a39..be649bd（保护面审计全绿：native//tools/ 零改动、.github 恰 33-04 两腿加行）→ 唯一一次派发 run 48962727631（attempt=1，conclusion=failure）：linux ×2 Dart 绿（LIFE-07 租约 8 行 = 2 腿 × 4 scenario）、macos-15 首次绿（4 行红利记录不门禁 pending(GAP-H2)）、windows ×2 原生 render_vk smoke 8/21 套件 0xc0000135 红（WINDOWS #11/#12 复发，Dart 未达）、macos-15-intel brew 红、integration-test 跳过（stale-handle 托管行 = 0）——台账 49 行本地在案（leg-red ×2 + gaph2-datapoint ×1 + 对账相等 be649bd）；零 rerun/重推/workflow 改动；**达成裁定（2026-12-12，用户原话「推荐」）**：RULING LIFE-ATTAIN: a（LIFE-07/08/09 Complete with hosted-pending annotations，32 期 LIFE-01/02「a」先例）+ RULING INFRA: defer（windows 0xc0000135 第三次 + macos GAP-H2 shard 恢复归未来授权变更，WINDOWS #14 在档）；X9 托管对照数据点已注记 CONCERNS 已知限制与 research SUMMARY（f91f64a）〕**
 
 ### Phase 34: THMB 播放列表缩略图
 
@@ -738,7 +738,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
 | 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 6/6 | Complete    | 2026-12-12 |
-| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete    | 2026-12-12 |
+| 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete（达成裁定 LIFE-ATTAIN: a——windows/macOS hosted INFRA-UNMEASURED 注记） | 2026-12-12 |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |
