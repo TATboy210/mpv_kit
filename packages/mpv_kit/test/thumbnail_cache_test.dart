@@ -10,19 +10,22 @@ import 'dart:io';
 
 import 'package:mpv_kit/src/player/models.dart' show MpvScreenshot;
 import 'package:mpv_kit/src/thumbnail/thumbnail_cache.dart';
+import 'package:mpv_kit/src/thumbnail/thumbnail_engine.dart';
 import 'package:mpv_kit/src/thumbnail/thumbnail_models.dart';
 import 'package:test/test.dart';
 
-/// Builds a success result whose pixel payload counts as [bytes] for the LRU
-/// budget accounting.
+/// Builds a pixel payload counting as [bytes] for the LRU budget accounting.
+MpvScreenshot _screenshot(int bytes) => MpvScreenshot(
+  width: 1,
+  height: 1,
+  stride: bytes,
+  format: 'rgba',
+  data: List<int>.filled(bytes, 0),
+);
+
+/// Builds a success result carrying the payload.
 MpvThumbnailSuccess _shot(int bytes) => MpvThumbnailSuccess(
-  screenshot: MpvScreenshot(
-    width: 1,
-    height: 1,
-    stride: bytes,
-    format: 'rgba',
-    data: List<int>.filled(bytes, 0),
-  ),
+  screenshot: _screenshot(bytes),
   cacheKey: '',
   elapsed: Duration.zero,
 );
@@ -474,7 +477,343 @@ void main() {
       expect(evicted.length, 2, reason: 'one eviction per dropped key');
     });
   });
+
+  group('thumbnail engine concurrency', () {
+    test('in-flight fetches never exceed maxConcurrent', () async {
+      final fake = _ControlledFetch();
+      final engine = ThumbnailEngine.forTesting(
+        fetchFn: fake.call,
+        maxConcurrent: 2,
+      );
+      final futures = <Future<MpvThumbnailResult>>[
+        for (final source in <String>['r1', 'r2', 'r3', 'r4', 'r5'])
+          engine.fetch(source: source, timeMs: 1),
+      ];
+      await fake.waitStarted(2);
+      fake.releaseAll();
+      final results = await Future.wait(futures).timeout(
+        const Duration(seconds: 2),
+      );
+      expect(results, everyElement(isA<MpvThumbnailSuccess>()));
+      expect(
+        fake.peak,
+        lessThanOrEqualTo(2),
+        reason: 'the semaphore bounds concurrent worker rounds',
+      );
+      expect(fake.peak, 2, reason: 'both slots stay busy while queued');
+      expect(fake.calls, hasLength(5));
+    });
+
+    test('default maxConcurrent is 1 (X5 ruling pinned on the API face)',
+        () async {
+      final fake = _ControlledFetch();
+      final engine = ThumbnailEngine.forTesting(fetchFn: fake.call);
+      final first = engine.fetch(source: 'a', timeMs: 1);
+      final second = engine.fetch(source: 'b', timeMs: 1);
+      await fake.waitStarted(1);
+      expect(
+        fake.peak,
+        1,
+        reason: 'the second request must wait for the first to finish',
+      );
+      fake.release(0);
+      await fake.waitStarted(2);
+      fake.releaseAll();
+      await Future.wait(<Future<MpvThumbnailResult>>[first, second]).timeout(
+        const Duration(seconds: 2),
+      );
+      expect(fake.peak, 1);
+    });
+
+    test('priority bands: visible jumps the background queue, in-band FIFO',
+        () async {
+      final fake = _ControlledFetch();
+      final engine = ThumbnailEngine.forTesting(fetchFn: fake.call);
+      final bg1 = engine.fetch(source: 'bg1', timeMs: 1);
+      final bg2 = engine.fetch(
+        source: 'bg2',
+        timeMs: 1,
+        priority: ThumbnailPriority.background,
+      );
+      final vis = engine.fetch(
+        source: 'vis1',
+        timeMs: 1,
+        priority: ThumbnailPriority.visible,
+      );
+      await fake.waitStarted(1);
+      fake.release(0); // let the first background round finish
+      await fake.waitStarted(2);
+      expect(
+        fake.calls[1],
+        'vis1',
+        reason: 'the visible band jumps the queued background band',
+      );
+      fake.releaseAll();
+      await Future.wait(<Future<MpvThumbnailResult>>[bg1, bg2, vis]).timeout(
+        const Duration(seconds: 2),
+      );
+      expect(
+        fake.calls,
+        <String>['bg1', 'vis1', 'bg2'],
+        reason: 'background band keeps in-band FIFO order (bg1 before bg2)',
+      );
+    });
+  });
+
+  group('thumbnail engine timeout + cancel', () {
+    test('a request past the timeout lands typed, and the slot is released',
+        () async {
+      final fake = _ControlledFetch(autoCompletes: {'next': true});
+      final engine = ThumbnailEngine.forTesting(
+        fetchFn: fake.call,
+        requestTimeout: const Duration(milliseconds: 40),
+      );
+      final stuck = await engine.fetch(source: 'stuck', timeMs: 1).timeout(
+        const Duration(seconds: 2),
+      );
+      expect(stuck, isA<MpvThumbnailFailure>());
+      expect(
+        (stuck as MpvThumbnailFailure).reason,
+        MpvThumbnailFailureReason.timeout,
+        reason: 'the timeout is a typed D9 failure, never a thrown exception',
+      );
+      // The slot was released: a follow-up request is dispatched and completes.
+      final next = await engine.fetch(source: 'next', timeMs: 1).timeout(
+        const Duration(seconds: 2),
+      );
+      expect(next, isA<MpvThumbnailSuccess>());
+      await engine.dispose();
+    });
+
+    test('cancel(key) lands typed cancelled; cancelled never completes',
+        () async {
+      final fake = _ControlledFetch();
+      final engine = ThumbnailEngine.forTesting(fetchFn: fake.call);
+      final key = cacheKeyFor(source: 'gated', resolvedTimeMs: 1);
+      final future = engine.fetch(source: 'gated', timeMs: 1);
+      await fake.waitStarted(1);
+      engine.cancel(key);
+      final result = await future.timeout(const Duration(seconds: 2));
+      expect(result, isA<MpvThumbnailFailure>());
+      expect(
+        (result as MpvThumbnailFailure).reason,
+        MpvThumbnailFailureReason.cancelled,
+      );
+      fake.releaseAll();
+      await engine.dispose();
+    });
+
+    test('pregenerate: cancelAll accounts cancelled as total-only (Pitfall 8)',
+        () async {
+      final fake = _ControlledFetch();
+      final engine = ThumbnailEngine.forTesting(fetchFn: fake.call);
+      final events = <ThumbnailProgress>[];
+      final done = Completer<void>();
+      final sub = engine
+          .pregenerate(<ThumbnailRequest>[
+            const ThumbnailRequest(source: 'p1', timeMs: 1),
+            const ThumbnailRequest(source: 'p2', timeMs: 1),
+            const ThumbnailRequest(source: 'p3', timeMs: 1),
+          ])
+          .listen(events.add, onDone: done.complete);
+      await fake.waitStarted(1);
+      engine.cancelAll();
+      fake.release(0); // let the in-flight round unwind
+      await done.future.timeout(const Duration(seconds: 2));
+      await sub.cancel();
+      expect(events.first.total, 3, reason: 'initial total is the batch size');
+      // completed 单调 across the whole sequence.
+      var lastCompleted = 0;
+      for (final event in events) {
+        expect(event.completed, greaterThanOrEqualTo(lastCompleted));
+        lastCompleted = event.completed;
+      }
+      final last = events.last;
+      expect(last.completed, 0, reason: 'nothing finished before cancelAll');
+      expect(last.failed, 0);
+      expect(last.total, 0, reason: 'cancelled 只减 total');
+      // Pitfall 8 口径: completed + failed + cancelled == 初始 total.
+      expect(last.completed + last.failed + 3, 3);
+      expect(
+        fake.calls,
+        <String>['p1'],
+        reason: 'nothing new is fetched after cancelAll',
+      );
+      await engine.dispose();
+    });
+  });
+
+  group('thumbnail engine dedup + lifecycle', () {
+    test('concurrent engine fetches of one key call the fetch fn once',
+        () async {
+      final fake = _ControlledFetch();
+      final engine = ThumbnailEngine.forTesting(
+        fetchFn: fake.call,
+        maxConcurrent: 2,
+      );
+      final first = engine.fetch(source: 'same', timeMs: 7);
+      final second = engine.fetch(source: 'same', timeMs: 7);
+      await fake.waitStarted(1);
+      fake.releaseAll();
+      final r1 = await first.timeout(const Duration(seconds: 2));
+      final r2 = await second.timeout(const Duration(seconds: 2));
+      expect(
+        fake.calls,
+        hasLength(1),
+        reason: 'cache in-flight dedup works through the engine path',
+      );
+      expect(identical(r1, r2), isTrue, reason: 'one result object');
+      await engine.dispose();
+    });
+
+    test('dispose is idempotent; the second call is a no-op', () async {
+      final fake = _ControlledFetch(autoCompletes: {'x': true});
+      final engine = ThumbnailEngine.forTesting(fetchFn: fake.call);
+      await engine.fetch(source: 'x', timeMs: 1);
+      await engine.dispose().timeout(const Duration(seconds: 2));
+      await engine.dispose().timeout(const Duration(seconds: 2));
+      expect(engine.aliveWorkerCount, 0);
+    });
+
+    test('idle worker self-destructs after idleTimeout (injected hook)',
+        () async {
+      final workerDisposed = Completer<void>();
+      final fake = _ControlledFetch(autoCompletes: {'x': true});
+      final engine = ThumbnailEngine.forTesting(
+        fetchFn: fake.call,
+        idleTimeout: const Duration(milliseconds: 30),
+        onWorkerDisposed: (slot) => workerDisposed.complete(),
+      );
+      await engine.fetch(source: 'x', timeMs: 1);
+      expect(engine.aliveWorkerCount, 1, reason: 'lazy worker created');
+      await workerDisposed.future.timeout(const Duration(seconds: 2));
+      expect(engine.aliveWorkerCount, 0, reason: 'idle reclaim ran');
+      await engine.dispose();
+    });
+
+    test('idleTimeout zero disables self-destruct entirely', () async {
+      final workerDisposed = Completer<void>();
+      final fake = _ControlledFetch(autoCompletes: {'x': true});
+      final engine = ThumbnailEngine.forTesting(
+        fetchFn: fake.call,
+        onWorkerDisposed: (slot) => workerDisposed.complete(),
+      );
+      await engine.fetch(source: 'x', timeMs: 1);
+      expect(engine.aliveWorkerCount, 1);
+      // Bounded negative observation: no destruction arrives.
+      await expectLater(
+        workerDisposed.future.timeout(const Duration(milliseconds: 150)),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(engine.aliveWorkerCount, 1, reason: 'never destroyed');
+      await engine.dispose();
+    });
+
+    test('pregenerate isolates failures: one bad item does not break the rest',
+        () async {
+      final fake = _ControlledFetch(
+        autoCompletes: <String, bool>{'p1': true, 'p2': true, 'p3': true},
+        failures: <String, MpvThumbnailFailureReason>{
+          'p2': MpvThumbnailFailureReason.corruptOrDrm,
+        },
+      );
+      final engine = ThumbnailEngine.forTesting(fetchFn: fake.call);
+      final events = await engine
+          .pregenerate(<ThumbnailRequest>[
+            const ThumbnailRequest(source: 'p1', timeMs: 1),
+            const ThumbnailRequest(source: 'p2', timeMs: 1),
+            const ThumbnailRequest(source: 'p3', timeMs: 1),
+          ])
+          .toList()
+          .timeout(const Duration(seconds: 2));
+      final last = events.last;
+      expect(last.completed, 2, reason: 'p1 and p3 succeeded');
+      expect(last.failed, 1, reason: 'p2 landed as a typed failure');
+      expect(last.total, 3);
+      expect(fake.calls, <String>['p1', 'p2', 'p3']);
+      await engine.dispose();
+    });
+  });
 }
 
 bool _sameMoment(FileStat a, FileStat b) =>
     a.modified.millisecondsSinceEpoch == b.modified.millisecondsSinceEpoch;
+
+/// Controllable fake fetch fn for the engine groups: records call order,
+/// counts the in-flight peak, and gates every call until the test releases it
+/// (unless the source is marked auto-complete or mapped to a typed failure).
+/// Convergence is event-driven — start signals are pre-created completers
+/// resolved when the nth call begins; no sleeps, no polling, no sinks.
+final class _ControlledFetch {
+  _ControlledFetch({
+    Map<String, bool> autoCompletes = const {},
+    Map<String, MpvThumbnailFailureReason> failures = const {},
+  }) : _autoCompletes = autoCompletes,
+       _failures = failures;
+
+  final Map<String, bool> _autoCompletes;
+  final Map<String, MpvThumbnailFailureReason> _failures;
+  final List<String> calls = <String>[];
+  final List<Completer<void>> gates = <Completer<void>>[];
+  final List<Completer<void>> _starts = <Completer<void>>[];
+  int active = 0;
+  int peak = 0;
+
+  /// Resolves once the [nth] fetch call has begun (already-resolved when the
+  /// call started before this await).
+  Future<void> waitStarted(int nth) {
+    while (_starts.length < nth) {
+      _starts.add(Completer<void>());
+    }
+    return _starts[nth - 1].future.timeout(const Duration(seconds: 2));
+  }
+
+  Future<MpvThumbnailResult> call(ThumbnailRequest request) async {
+    calls.add(request.source);
+    _resolveStarted(calls.length);
+    active++;
+    if (active > peak) peak = active;
+    try {
+      if (_autoCompletes[request.source] ?? false) {
+        return _resultFor(request);
+      }
+      final gate = Completer<void>();
+      gates.add(gate);
+      await gate.future;
+      return _resultFor(request);
+    } finally {
+      active--;
+    }
+  }
+
+  void _resolveStarted(int nth) {
+    while (_starts.length < nth) {
+      _starts.add(Completer<void>());
+    }
+    _starts[nth - 1].complete();
+  }
+
+  MpvThumbnailResult _resultFor(ThumbnailRequest request) {
+    final reason = _failures[request.source];
+    if (reason != null) {
+      return MpvThumbnailFailure(reason: reason, detail: 'fake failure');
+    }
+    return MpvThumbnailSuccess(
+      screenshot: _screenshot(10),
+      cacheKey: '',
+      elapsed: Duration.zero,
+    );
+  }
+
+  void release(int index) {
+    if (index < gates.length && !gates[index].isCompleted) {
+      gates[index].complete();
+    }
+  }
+
+  void releaseAll() {
+    for (final gate in gates) {
+      if (!gate.isCompleted) gate.complete();
+    }
+  }
+}
