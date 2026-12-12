@@ -36,7 +36,6 @@
 library;
 
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mpv_kit_video/mpv_kit_video.dart';
