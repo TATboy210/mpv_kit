@@ -115,14 +115,14 @@
 ### THMB 播放列表缩略图
 
 - [x] **THMB-01**: 三平台真实 bundle spike：`vf=scale` 在 `vo=null` 下是否作用于 `screenshot-raw` 帧、目标帧就绪判据、`rgba` alpha 字节、负 stride、`--access-references=no` 效果、竖拍旋转、HDR 是否偏色；结论固化为测试 — ✅ 34-01（2026-12-13）：spike S1-S12 全矩阵闭环并固化为 `thumbnail_test.dart`（本机 Windows 真实 v0.42.0 bundle 18 测试一次全绿）；S1 主分支（vf=scale 160x90 实测）、S2a 双变体、S2c 记录、S10-S12 兼容包络全落 `34-DECISIONS.md` §B D12-D15；**linux/windows CI 腿由 native-verify 覆盖跑自动携带（A6 目录扫描）、macOS recorded-not-gated——待阶段收口派发取证（同 LIFE-01/02 注记形态）**
-- [x] **THMB-02**: `mpv_kit` 纯 Dart 引擎：输入 URI + 时间点 + 目标尺寸，输出缩放后的 `MpvScreenshot`（`rgba`）；按需单条取图永不抛，失败返回类型化失败态；用独立 headless `Mpv`（`vo=null` / `ao=null` / `hwdec=no`），不经播放中的 `Player` 或其子客户端
-- [ ] **THMB-03**: 保宽高比 fit-in-box 缩放，帧在 mpv 内缩小；整表预生成期间进程峰值增量与主播放丢帧计数不升（数值写入验收）
+- [x] **THMB-02**: `mpv_kit` 纯 Dart 引擎：输入 URI + 时间点 + 目标尺寸，输出缩放后的 `MpvScreenshot`（`rgba`）；按需单条取图永不抛，失败返回类型化失败态；用独立 headless `Mpv`（`vo=null` / `ao=null` / `hwdec=no`），不经播放中的 `Player` 或其子客户端 — ✅ 34-03（编排半边）+ 34-04（2026-12-13）：真实 worker `MpvWorkerFetchAdapter` 接入默认 factory——真实 v0.42.0 bundle 上 mode-A 回合端到端（D9 负路径 audioOnly/noVideoTrack/corruptOrDrm×2/networkStream 预检零 loadfile/seekFailure 兜底 各一条 + D11 钳制 + D1 percent 默认 + fit-in-box 尺寸），37/37 thumbnail 测试
+- [ ] **THMB-03**: 保宽高比 fit-in-box 缩放，帧在 mpv 内缩小；整表预生成期间进程峰值增量与主播放丢帧计数不升（数值写入验收） — ◐ CI 半边完成（34-04 2026-12-13：真实 bundle 上 fitIntoBox 尺寸逐项断言 160x90/160x284/240x180 永不放大）；Windows 真机数值（峰值/丢帧）属 34-07
 - [x] **THMB-04**: 按字节预算的内存 LRU、同键在途去重、文件变化失效；缓存键不含 `MpvPlaylistEntry.id`；不做磁盘缓存
-- [x] **THMB-05**: 并发上限（默认 1、可配）、取消与超时、公平性（可见区按需 > 光标附近预生成 > 其余）
-- [x] **THMB-06**: 整表预生成与进度流 `{completed, total, failed}`；单条失败（audio-only、无视频轨、图片、网络流、不可 seek、损坏 / DRM）不影响其余条目；DRM 只产生失败态，不新增任何解密组件
+- [x] **THMB-05**: 并发上限（默认 1、可配）、取消与超时、公平性（可见区按需 > 光标附近预生成 > 其余） — ✅ 34-03（纯 Dart 半边）+ 34-04（2026-12-13）：真实并发冒烟——maxConcurrent=2 双真实 core 在途峰值 == 2（thmb-conc-1 行）
+- [x] **THMB-06**: 整表预生成与进度流 `{completed, total, failed}`；单条失败（audio-only、无视频轨、图片、网络流、不可 seek、损坏 / DRM）不影响其余条目；DRM 只产生失败态，不新增任何解密组件 — ✅ 34-03（编排半边）+ 34-04（2026-12-13）：真实混表（正常+audio-only+损坏）进度终态 (1,3,2) 单调 + 失败隔离 + cancelled 三态分离（thmb-pregen-1 行）
 - [x] **THMB-07**: `mpv_kit_video` 便捷层：`ui.Image` 转换、`ImageProvider`、现成 widget（跟随 `playlistEvents`，构造零副作用、`start()` 才启动）；只用 Flutter 3.38.0 已证明存在的 `dart:ui` API
-- [ ] **THMB-08**: 成功 / `MpvException` / 超时取消 / 父级 `Player` 关闭四条路径后存活后台实例计数为 0
-- [ ] **THMB-09**: `screenshot-raw`（显式 `video` flag + `rgba`）、`--start`、seek、`--access-references=no` 逐条在真实 v0.42.0 bundle 三平台 CI 实测；example 的 `PlaylistSection` 接入缩略图
+- [x] **THMB-08**: 成功 / `MpvException` / 超时取消 / 父级 `Player` 关闭四条路径后存活后台实例计数为 0 — ✅ 34-04（2026-12-13）：四路径 + 空闲自毁共五条 aliveWorkerCount==0 断言全绿（thmb-dispose-1 行 ×5）；拆除逐 core 走 Phase 32 disposeAsync + coreDisposed 有界等待，零自写超时
+- [ ] **THMB-09**: `screenshot-raw`（显式 `video` flag + `rgba`）、`--start`、seek、`--access-references=no` 逐条在真实 v0.42.0 bundle 三平台 CI 实测；example 的 `PlaylistSection` 接入缩略图 — ◐ 引擎级端到端半边完成（34-04 2026-12-13：真实 bundle 上 screenshot-raw 双参数显式 / --start 文件局部 / access-references=no 钉死 + 读回断言；seek 语义经 mode-A start-form，S2c 记录行在案）；三平台 CI 腿由目录扫描自动携带（待阶段收口派发取证）；example 接入属 34-07
 - [ ] **THMB-10**: `Player.screenshot()` 新增可选 `format` 参数（只增不破）并修正文档（`bgr0` 填充字节未定义，不能直接当预乘 BGRA 使用）
 
 ### PERF 死代码清理与实测效率
@@ -221,14 +221,14 @@
 | LIFE-09 | Phase 33 | Complete (33-04 + 33-07; Windows local typed-StateError / no-texture / process-alive; hosted INFRA-UNMEASURED) |
 | LIFE-10 | Phase 33 | Complete |
 | THMB-01 | Phase 34 | Complete（34-01 spike 固化；CI 腿待收口派发） |
-| THMB-02 | Phase 34 | Complete |
-| THMB-03 | Phase 34 | Pending |
+| THMB-02 | Phase 34 | Complete（34-03 编排 + 34-04 真实引擎端到端） |
+| THMB-03 | Phase 34 | Pending（CI 半边 Complete 34-04；真机数值 34-07） |
 | THMB-04 | Phase 34 | Complete |
-| THMB-05 | Phase 34 | Complete |
-| THMB-06 | Phase 34 | Complete |
+| THMB-05 | Phase 34 | Complete（34-03 编排 + 34-04 真实并发冒烟） |
+| THMB-06 | Phase 34 | Complete（34-03 编排 + 34-04 真实混表） |
 | THMB-07 | Phase 34 | Complete |
-| THMB-08 | Phase 34 | Pending |
-| THMB-09 | Phase 34 | Pending |
+| THMB-08 | Phase 34 | Complete（34-04 四路径+空闲归零） |
+| THMB-09 | Phase 34 | Pending（引擎级端到端半边 Complete 34-04；CI 派发取证 + example 34-07） |
 | THMB-10 | Phase 34 | Pending |
 | PERF-01 | Phase 35 | Pending |
 | PERF-02 | Phase 35 | Pending |
