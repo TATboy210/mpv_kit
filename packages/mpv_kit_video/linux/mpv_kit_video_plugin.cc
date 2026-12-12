@@ -11,6 +11,7 @@
 //   setSize {textureId: int, width: int, height: int}
 //   setIccProfile {textureId: int, profile: Uint8List} (empty: clear)
 //   dispose {textureId: int}
+//   unknown/stale textureId -> Success (clean no-op, LIFE-08)
 // Native -> Dart:
 //   event   {textureId: int, kind: String, message: String}
 #include <epoxy/gl.h>
@@ -252,6 +253,11 @@ class Plugin {
     }
     auto it = instances_.find(IntArg(args, "textureId"));
     if (it == instances_.end()) {
+      if (m == "dispose") {
+        // unknown/stale textureId: clean no-op (LIFE-08) — unknown/stale textureId -> Success
+        fl_method_call_respond_success(call, nullptr, nullptr);
+        return;
+      }
       Error(call, "no_texture", "unknown textureId");
       return;
     }

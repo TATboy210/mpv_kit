@@ -11,6 +11,7 @@
 //   setSize {textureId: int, width: int, height: int}
 //   setIccProfile {textureId: int, profile: Uint8List} (empty: clear)
 //   dispose {textureId: int}
+//   unknown/stale textureId -> Success (clean no-op, LIFE-08)
 //   debugFrameProbe {textureId: int, arm: bool}: macOS-only diagnostic
 //           method, not part of the Dart public API (Phase 13 route probe).
 // Native -> Dart:
@@ -287,6 +288,11 @@ using mpv_kit::VideoRenderer;
   NSNumber* textureId = args[@"textureId"];
   MpvKitTexture* texture = textureId ? _instances[textureId] : nil;
   if (!texture) {
+    if ([call.method isEqualToString:@"dispose"]) {
+      // unknown/stale textureId: clean no-op (LIFE-08) — unknown/stale textureId -> Success
+      result(nil);
+      return;
+    }
     result([FlutterError errorWithCode:@"no_texture" message:@"unknown textureId" details:nil]);
   } else if ([call.method isEqualToString:@"setSize"]) {
     texture.renderer->SetSize([args[@"width"] intValue], [args[@"height"] intValue]);
