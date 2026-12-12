@@ -331,6 +331,7 @@ jobs:
             linux)
               export LD_LIBRARY_PATH="$libdir:${{ github.workspace }}/stage/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
               cd example && xvfb-run -a flutter test integration_test/real_plugin_test.dart -d linux
+              cd example && xvfb-run -a flutter test integration_test/stale_handle_test.dart -d linux
               ;;
             macos)
               # The sandboxed example app cannot read the staged dylib's
@@ -349,6 +350,7 @@ jobs:
             *)
               cd example
               flutter test integration_test/real_plugin_test.dart -d windows
+              flutter test integration_test/stale_handle_test.dart -d windows
               # Native D3D11 backend (Phase 14, D3D-06), forced with no
               # fallback, one after the other (WARP). The first run takes the
               # ID3D11Fence path (the runner has fences: spikes.txt gate
