@@ -4,18 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 34
 current_phase_name: THMB 播放列表缩略图
-current_plan: Not started
-status: planning
-stopped_at: "infra-ci-2026-12 closed: run 48995073537 verdict failure (windows 0xc0000135 recurs despite staged closure; integration skipped 3rd time) — fix-invalidated verdict + next-probe options route to user (WINDOWS #15, DECISIONS dispatch-outcome block)"
-last_updated: "2026-12-12T18:05:26.412Z"
-last_activity: 2026-12-12
-last_activity_desc: "infra-ci-2026-12: three .github defects fixed (1c9df4d), approved tip pushed be649bd..fe8b0c0, single dispatch 48995073537 attempt=1 failure — honest closeout, WINDOWS #15 registered, local gates green"
-state_head: fe8b0c08e688e37189fd2d10183d02c55e588d4a
+current_plan: 1 of 7 executed (34-01 complete 2026-12-13)
+status: executing
+stopped_at: "34-01 complete (THMB-01 spike S1-S12 fixed into thumbnail_test.dart + 34-DECISIONS §A/§B); 34-02 complete concurrently (THMB-10 screenshot format) — wave 2 next: 34-03 engine primitives"
+last_updated: "2026-12-12T20:05:00.000Z"
+last_activity: 2026-12-13
+last_activity_desc: "34-01: THMB-01 spike closed on the real v0.42.0 bundle (S1 main-branch 160x90, S2a dual-variant, S2c recorded, S10-S12 compat envelope) — conclusions fixed into thumbnail_test.dart (18 tests green) + 34-DECISIONS §A D1-D11 + §B D12-D15; lib/ zero-diff; CI legs auto-carry pending phase dispatch"
+state_head: f4b5e77 (34-01 tip at write time)
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 18
-  completed_plans: 18
+  total_plans: 25
+  completed_plans: 19
   percent: 50
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 34 — THMB 播放列表缩略图
-Current Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-12 — Phase 33 complete, transitioned to Phase 34
+Current Plan: 1 of 7 executed (34-01 complete; 34-02 complete concurrently — wave 1 done)
+Status: Executing (wave 2 next: 34-03 engine primitives)
+Last activity: 2026-12-13 — 34-01 spike closed + fixed (S1 main branch, S2a dual-variant, S10-S12 envelope; §A D1-D11 + §B D12-D15)
 
 Progress: [█████░░░░░] 50%
 
@@ -42,7 +42,7 @@ Progress: [█████░░░░░] 50%
 - [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
 - [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：6/6 计划已执行，LIFE-01..06 全部 Complete（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘 + re-target 修正（blockTargetUs=200000us factor=25，d137322）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 完成 2026-12-12——红腿 run 48805988907（attempt=1 failure：Linux ×2 全绿 + macOS datum 108780µs 触发重定 + Windows DLL/brew infra 红）→ 修复回路（T-BLOCK 重定 200000×25 + 常量落地 588e25e）→ 闸门 C 重走批准 @05e3f9e（e6c0a39）→ 授权后续派发 run 48841230651（attempt=1 failure：macos-15-intel 首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿；macos-15 infra 取消、windows ×2 DLL 漂移确定性复现——零 Dart，WINDOWS #11/#12）；两段台账 145 行本地在案；**达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**（RULING LIFE-EVIDENCE 落盘 §C；REQUIREMENTS Complete + 注记；Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）——待 verify-work 验收）**
 - [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07；33-07 完成 2026-12-12——推送闸门批准（用户原话「approved 6080ba7（推荐）」）→ RULING PUSH @6080ba7 落盘 §B + be649bd → 快进推送 e6c0a39..be649bd → 唯一一次派发 run 48962727631（attempt=1 failure）：linux ×2 绿（LIFE-07 租约 8 行）、macos-15 首次绿（4 行红利记录不门禁）、windows ×2 原生 0xc0000135 红（WINDOWS #11/#12 复发）、integration 跳过（stale-handle 托管行 = 0）——达成裁定 2026-12-12（用户原话「推荐」）：RULING LIFE-ATTAIN: a（LIFE-07/08/09 Complete with hosted-pending annotations）+ RULING INFRA: defer（修复归未来授权变更，WINDOWS #14 在案））**
-- [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
+- [ ] 34 — THMB 播放列表缩略图 ← **当前：1/7 计划已执行（34-01 完成 2026-12-13——THMB-01 spike S1-S12 全矩阵在真实 v0.42.0 bundle 闭环并固化为 thumbnail_test.dart：S1 主分支 vf=scale 160x90 实测 + vf-须先于-loadfile 钉死；S2a 双变体收敛 PLAYBACK_RESTART（keep-open 抑制 END_FILE 实测）；S2c 记录行——lavfi 矩阵 seek 不可靠、真实可 seek 文件精确落点，D7 不实现维持；S10-S12 兼容包络（mpv 自落末帧 + clamp 吸收、JPEG 中继运行时可写质量 + 魔数 + 零残留、损坏输入 typed 失败零抛出）；34-DECISIONS.md §A D1-D11 定稿 + §B D12-D15 spike 行；本机 Windows 全绿 18 测试；linux/windows CI 腿待收口派发；34-02 并行完成——THMB-10 screenshot format 参数）——待 verify-work 验收）**
 - [ ] 35 — PERF 死代码清理与实测效率
 - [ ] 36 — REL v0.1.10 自动发布
 
@@ -52,9 +52,9 @@ Progress: [█████░░░░░] 50%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 93
+- Total plans completed: 94
 - Average duration: ~15 min
-- Total execution time: ~6 hours
+- Total execution time: ~7 hours
 
 **By Phase:**
 
@@ -82,9 +82,10 @@ Progress: [█████░░░░░] 50%
 | 31 | 5 | - | - |
 | 32 | 6 | - | - |
 | 33 | 7 | - | - |
+| 34 | 1 of 7 | ~58 min (34-01) | ~58 min |
 
 **Recent Trend:**
-- Last 5 plans: 42 min, 40 min, 95 min, 35 min
+- Last 5 plans: 40 min, 95 min, 35 min, 58 min (34-01)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -204,6 +205,7 @@ Progress: [█████░░░░░] 50%
 | Phase 33 P05 | 17min | 2 tasks | 5 files |
 | Phase 33 P06 | 14 min | 2 tasks | 6 files (+local golden log; 3 auto-fixed deviations) |
 | Phase 33 P07 | 1h54min (incl. 99-min hosted run) | 2 tasks | 1 docs commit (§B ruling be649bd) + local CI ledger; red-leg closeout |
+| Phase 34 P01 | 58 min (one session) | 3 tasks | 2 committed deliverables (thumbnail_test.dart, 34-DECISIONS.md §A+§B) + deferred-items corroboration; 4 commits (dd6b198, a040f0a, a25f11f, f4b5e77); concurrent 34-02 executor interleaved on the same branch (3 more commits since the plan-head ledger) |
 | Phase infra-ci P2026-12 | 10.5h | 3 tasks | 4 files |
 
 ## Accumulated Context

@@ -114,7 +114,7 @@
 
 ### THMB 播放列表缩略图
 
-- [ ] **THMB-01**: 三平台真实 bundle spike：`vf=scale` 在 `vo=null` 下是否作用于 `screenshot-raw` 帧、目标帧就绪判据、`rgba` alpha 字节、负 stride、`--access-references=no` 效果、竖拍旋转、HDR 是否偏色；结论固化为测试
+- [x] **THMB-01**: 三平台真实 bundle spike：`vf=scale` 在 `vo=null` 下是否作用于 `screenshot-raw` 帧、目标帧就绪判据、`rgba` alpha 字节、负 stride、`--access-references=no` 效果、竖拍旋转、HDR 是否偏色；结论固化为测试 — ✅ 34-01（2026-12-13）：spike S1-S12 全矩阵闭环并固化为 `thumbnail_test.dart`（本机 Windows 真实 v0.42.0 bundle 18 测试一次全绿）；S1 主分支（vf=scale 160x90 实测）、S2a 双变体、S2c 记录、S10-S12 兼容包络全落 `34-DECISIONS.md` §B D12-D15；**linux/windows CI 腿由 native-verify 覆盖跑自动携带（A6 目录扫描）、macOS recorded-not-gated——待阶段收口派发取证（同 LIFE-01/02 注记形态）**
 - [ ] **THMB-02**: `mpv_kit` 纯 Dart 引擎：输入 URI + 时间点 + 目标尺寸，输出缩放后的 `MpvScreenshot`（`rgba`）；按需单条取图永不抛，失败返回类型化失败态；用独立 headless `Mpv`（`vo=null` / `ao=null` / `hwdec=no`），不经播放中的 `Player` 或其子客户端
 - [ ] **THMB-03**: 保宽高比 fit-in-box 缩放，帧在 mpv 内缩小；整表预生成期间进程峰值增量与主播放丢帧计数不升（数值写入验收）
 - [ ] **THMB-04**: 按字节预算的内存 LRU、同键在途去重、文件变化失效；缓存键不含 `MpvPlaylistEntry.id`；不做磁盘缓存
@@ -220,7 +220,7 @@
 | LIFE-08 | Phase 33 | Complete (33-03/33-04 + 33-07; Windows local stale-handle segment double-green + linux legs green; hosted integration legs INFRA-UNMEASURED — skipped by upstream leg) |
 | LIFE-09 | Phase 33 | Complete (33-04 + 33-07; Windows local typed-StateError / no-texture / process-alive; hosted INFRA-UNMEASURED) |
 | LIFE-10 | Phase 33 | Complete |
-| THMB-01 | Phase 34 | Pending |
+| THMB-01 | Phase 34 | Complete（34-01 spike 固化；CI 腿待收口派发） |
 | THMB-02 | Phase 34 | Pending |
 | THMB-03 | Phase 34 | Pending |
 | THMB-04 | Phase 34 | Pending |
