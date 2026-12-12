@@ -1,10 +1,12 @@
-/// MpvScreenshot → `ui.Image` conversion for the thumbnail convenience layer
-/// (Phase 34, THMB-07; plan 34-06 Task 1).
+/// MpvScreenshot → `ui.Image`/`ui.Codec` conversion for the thumbnail
+/// convenience layer (Phase 34, THMB-07; plan 34-06 Task 1/2).
 ///
 /// 边界声明（裁定）：本文件与 `thumbnail_provider.dart` 是 `mpv_kit_video` 仅有的
-/// 两个 `import 'dart:ui'` 文件；本目录是该包第一个组件型目录，命名照
-/// `src/anime4k/` 同构。`mpv_kit` 包侧的 `src/thumbnail/` 保持零 dart:ui
-/// （34-03 verify 门持续成立）——跨包边界双侧门。
+/// 两个携带 dart:ui 解码链（ImmutableBuffer/ImageDescriptor/Codec 调用点）的
+/// 文件；`thumbnail_widget.dart` 仅以类型引用加入（Task 3 允许点 = 实际需要
+/// 类型引用者）；本目录是该包第一个组件型目录，命名照 `src/anime4k/` 同构。
+/// `mpv_kit` 包侧的 `src/thumbnail/` 保持零 dart:ui（34-03 verify 门持续成立）
+/// ——跨包边界双侧门。
 ///
 /// 机制链（34-RESEARCH §5 SDK 证据链；A2 下限核对门已逐点执行并落档于
 /// `test/thumbnail_video_test.dart` 头注，pin both halves：本机 3.50.2 签名 +
@@ -14,13 +16,20 @@
 /// `ImageDescriptor.raw(buffer, width:, height:, rowBytes:, pixelFormat:)`
 /// （sky_engine painting.dart:8983；3.38.0 engine painting.dart:7818）→
 /// `instantiateCodec()`（:9030；3.38.0 :7865——下限签名仅 targetWidth/
-/// targetHeight，`TargetPixelFormat` 3.38.0 不存在，弃用面禁用门与下限互证）
-/// → `getNextFrame()` → [ui.Image]。
+/// targetHeight，无 target-format 枚举参数（该枚举 3.38.0 不存在），弃用面
+/// 禁用门与下限互证）→ `getNextFrame()` → [ui.Image]。
 ///
-/// 禁用面（34-RESEARCH State of the Art 表逐字）：`decodeImageFromPixels` /
-/// `decodeImageFromPixelsSync` / TargetPixelFormat 全文零出现；ImageProvider
-/// 侧弃用的 buffer 装载覆写族（3.7 起被 `loadImage` 取代者）同样零出现——
-/// 只用 SUMMARY 已证明的 `ImageDescriptor.raw` 链。
+/// 禁用面（34-RESEARCH State of the Art 表逐字；逐字名单 pin 在测试头注的
+/// A2 记录里，本文件全文零出现）：像素直接解码便捷函数族及其同步变体（其
+/// 文档自述吞异步错误）、3.38.0 下限不存在因此未证明的 target-format 枚举
+/// 参数、以及 ImageProvider 侧 3.7 起被 `loadImage` 取代的弃用 buffer 装载
+/// 覆写族——只用 SUMMARY 已证明的 `ImageDescriptor.raw` 链。
+///
+/// 两个公共入口共享同一条私有链（无第二套拷贝逻辑）：
+/// [thumbnailCodecFrom] 是 codec 面（`MultiFrameImageStreamCompleter` 的
+/// 输入形状，sdk `instantiateImageCodecWithSize` 的 buffer 生命周期先例——
+/// sky_engine painting.dart:2572-2589 在 instantiateCodec 后于 finally 释放
+/// buffer）；[thumbnailImageFrom] 在其上取首帧（Task 1 公共面）。
 library;
 
 import 'dart:typed_data';
@@ -56,6 +65,36 @@ import 'package:mpv_kit/mpv_kit.dart';
 /// [ui.Image] 所有权移交调用方（widget 经 `ImageProvider` 标准生命周期持有，
 /// Pitfall 11）。
 Future<ui.Image> thumbnailImageFrom(
+  MpvScreenshot screenshot, {
+  int? targetWidth,
+  int? targetHeight,
+}) async {
+  final codec = await thumbnailCodecFrom(
+    screenshot,
+    targetWidth: targetWidth,
+    targetHeight: targetHeight,
+  );
+  try {
+    final frame = await codec.getNextFrame();
+    return frame.image;
+  } finally {
+    codec.dispose();
+  }
+}
+
+/// Converts a raw rgba [MpvScreenshot] into a lazily-decoding [ui.Codec].
+///
+/// The codec face of the same raw chain as [thumbnailImageFrom] — the input
+/// shape `MultiFrameImageStreamCompleter` consumes. Buffer lifetime follows
+/// the SDK's own `instantiateImageCodecWithSize` precedent (sky_engine
+/// painting.dart:2572-2589): dispose the buffer in a `finally` right after
+/// `instantiateCodec` returns; the codec owns its own decoding handle.
+/// [ui.Codec] ownership transfers to the caller (dispose after the last
+/// frame is consumed).
+///
+/// Guards and branch semantics are identical to [thumbnailImageFrom] — they
+/// live on this shared chain.
+Future<ui.Codec> thumbnailCodecFrom(
   MpvScreenshot screenshot, {
   int? targetWidth,
   int? targetHeight,
@@ -105,7 +144,6 @@ Future<ui.Image> thumbnailImageFrom(
   }
 
   final buffer = await ui.ImmutableBuffer.fromUint8List(pixels);
-  ui.Codec? codec;
   try {
     final descriptor = ui.ImageDescriptor.raw(
       buffer,
@@ -116,14 +154,11 @@ Future<ui.Image> thumbnailImageFrom(
     );
     // 主分支（target 全 null）不带目标尺寸；回退分支由 codec 缩放
     // （sdk: 只传一边按宽高比缩另一边）。
-    codec = await descriptor.instantiateCodec(
+    return await descriptor.instantiateCodec(
       targetWidth: targetWidth,
       targetHeight: targetHeight,
     );
-    final frame = await codec.getNextFrame();
-    return frame.image;
   } finally {
-    codec?.dispose();
     buffer.dispose();
   }
 }

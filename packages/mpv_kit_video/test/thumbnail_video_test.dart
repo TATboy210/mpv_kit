@@ -174,12 +174,13 @@ void main() {
   });
 
   // 收敛形状照 framework precacheImage（widgets/image.dart:128-135）：
-  // listener + Completer，事件驱动、零轮询零 sleep（S5）。
-  Future<ImageInfo> resolveFirst(
+  // listener + Completer，事件驱动、零轮询零 sleep（S5）。错误经 onError
+  // 回调交付（测试自行断言），helper 以 null 完成而非重抛。
+  Future<ImageInfo?> resolveFirst(
     MpvThumbnailProvider provider, {
     void Function(Object error, StackTrace? stack)? onError,
   }) {
-    final completer = Completer<ImageInfo>();
+    final completer = Completer<ImageInfo?>();
     late final ImageStreamListener listener;
     listener = ImageStreamListener(
       (ImageInfo info, _) {
@@ -190,7 +191,7 @@ void main() {
       onError: (Object error, StackTrace? stack) {
         onError?.call(error, stack);
         if (!completer.isCompleted) {
-          completer.completeError(error, stack);
+          completer.complete(null);
         }
       },
     );
@@ -210,7 +211,7 @@ void main() {
           elapsed: Duration.zero,
         ),
       );
-      final info = await resolveFirst(provider);
+      final info = (await resolveFirst(provider))!;
       addTearDown(info.image.dispose);
       expect(info.image.width, 4, reason: 'provider 解码路径经 Task 1 转换链');
       expect(info.image.height, 2);
@@ -231,7 +232,7 @@ void main() {
         provider,
         onError: (error, stack) => errors.add(error),
       );
-      expect(errors, hasLength(1), reason: 'listener onError 恰一次');
+      expect(errors, hasLength(1), reason: 'listener onError 恰一次，零重抛');
       final error = errors.single;
       expect(
         error,
@@ -260,24 +261,28 @@ void main() {
           );
         },
       );
-      final first = await resolveFirst(provider);
+      final first = (await resolveFirst(provider))!;
       addTearDown(first.image.dispose);
       expect(fetchCalls, 1);
 
       // 引擎 LRU 逐出（engine.evictions 广播的键）→ provider 单点记账清除
       provider.handleEviction('evict-me');
 
-      final second = await resolveFirst(provider);
+      final second = (await resolveFirst(provider))!;
       addTearDown(second.image.dispose);
       expect(fetchCalls, 2, reason: '逐出后重新 resolve 触发重新 fetch');
     });
   });
 
   group('MpvThumbnailView: three fabricated states (zero libmpv)', () {
+    // Directionality 由真实 app 的 MaterialApp 提供——测试树照惯例显式包一层。
+    Widget wrap(Widget child) =>
+        Directionality(textDirection: TextDirection.ltr, child: child);
+
     testWidgets('loading / ready / failure render from immutable snapshots',
         (tester) async {
       await tester.pumpWidget(
-        const MpvThumbnailView(state: ThumbnailViewStateLoading()),
+        wrap(const MpvThumbnailView(state: ThumbnailViewStateLoading())),
       );
       expect(
         find.byKey(const ValueKey('mpv-thumbnail-loading')),
@@ -291,11 +296,13 @@ void main() {
       });
       addTearDown(fakeImage!.dispose);
       await tester.pumpWidget(
-        MpvThumbnailView(
-          state: ThumbnailViewStateReady(
-            image: fakeImage,
-            width: fakeImage.width,
-            height: fakeImage.height,
+        wrap(
+          MpvThumbnailView(
+            state: ThumbnailViewStateReady(
+              image: fakeImage,
+              width: fakeImage.width,
+              height: fakeImage.height,
+            ),
           ),
         ),
       );
@@ -303,9 +310,11 @@ void main() {
       expect(identical(raw.image, fakeImage), isTrue);
 
       await tester.pumpWidget(
-        const MpvThumbnailView(
-          state: ThumbnailViewStateFailure(
-            reason: MpvThumbnailFailureReason.corruptOrDrm,
+        wrap(
+          const MpvThumbnailView(
+            state: ThumbnailViewStateFailure(
+              reason: MpvThumbnailFailureReason.corruptOrDrm,
+            ),
           ),
         ),
       );

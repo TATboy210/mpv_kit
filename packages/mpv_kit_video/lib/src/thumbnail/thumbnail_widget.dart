@@ -81,7 +81,38 @@ final class MpvThumbnailView extends StatelessWidget {
   final double? height;
 
   @override
-  Widget build(BuildContext context) => throw UnimplementedError(
-    '34-06 Task 2 GREEN fills the three-state rendering',
-  );
+  Widget build(BuildContext context) {
+    return switch (state) {
+      ThumbnailViewStateLoading() => SizedBox(
+        width: width,
+        height: height,
+        child: const ColoredBox(
+          key: ValueKey('mpv-thumbnail-loading'),
+          color: Color(0x11000000),
+        ),
+      ),
+      ThumbnailViewStateReady(:final image) => SizedBox(
+        width: width,
+        height: height,
+        child: RawImage(
+          key: const ValueKey('mpv-thumbnail-ready'),
+          image: image,
+          fit: BoxFit.contain,
+        ),
+      ),
+      ThumbnailViewStateFailure(:final reason, :final detail) => SizedBox(
+        width: width,
+        height: height,
+        child: Center(
+          child: Text(
+            key: const ValueKey('mpv-thumbnail-failure'),
+            detail.isEmpty
+                ? 'thumbnail failed: ${reason.name}'
+                : 'thumbnail failed: ${reason.name} ($detail)',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    };
+  }
 }
