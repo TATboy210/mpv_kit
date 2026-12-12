@@ -4,18 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 34
 current_phase_name: THMB 播放列表缩略图
-current_plan: 2 of 7 executed (34-01 complete; 34-02 complete concurrently — wave 1 done)
+current_plan: 3 of 7 executed (34-01 complete; 34-02 complete concurrently — wave 1 done)
 status: executing
-stopped_at: Completed 34-03-PLAN.md
-last_updated: "2026-12-12T20:36:49.226Z"
+stopped_at: Completed 34-06-PLAN.md
+last_updated: "2026-12-12T21:12:58.781Z"
 last_activity: 2026-12-13
 last_activity_desc: "34-01: THMB-01 spike closed on the real v0.42.0 bundle (S1 main-branch 160x90, S2a dual-variant, S2c recorded, S10-S12 compat envelope) — conclusions fixed into thumbnail_test.dart (18 tests green) + 34-DECISIONS §A D1-D11 + §B D12-D15; lib/ zero-diff; CI legs auto-carry pending phase dispatch"
-state_head: 343b7587ace0fde2809fc28f1df4bebd4a386716
+state_head: 72efacf5b6580b4c033efdff192c5fae7a20072b
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 25
-  completed_plans: 21
+  completed_plans: 22
   percent: 50
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 34 — THMB 播放列表缩略图
-Current Plan: 2 of 7 executed (34-01 complete; 34-02 complete concurrently — wave 1 done)
+Current Plan: 3 of 7 executed (34-01 complete; 34-02 complete concurrently — wave 1 done)
 Status: Executing (wave 2 next: 34-03 engine primitives)
 Last activity: 2026-12-13 — 34-01 spike closed + fixed (S1 main branch, S2a dual-variant, S10-S12 envelope; §A D1-D11 + §B D12-D15)
 
@@ -208,6 +208,7 @@ Progress: [█████░░░░░] 50%
 | Phase 34 P01 | 58 min (one session) | 3 tasks | 2 committed deliverables (thumbnail_test.dart, 34-DECISIONS.md §A+§B) + deferred-items corroboration; 4 commits (dd6b198, a040f0a, a25f11f, f4b5e77); concurrent 34-02 executor interleaved on the same branch (3 more commits since the plan-head ledger) |
 | Phase infra-ci P2026-12 | 10.5h | 3 tasks | 4 files |
 | Phase 34 P03 | 27min | 3 tasks | 5 files |
+| Phase 34 P06 | 32min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -457,6 +458,10 @@ Recent decisions affecting current work:
 - [Phase 33]: LIFE-09 stays Pending: shared with 33-07 (shared-ID gate #2388), settled by the last declaring plan
 - [Phase 34]: Engine face frozen: ArgumentError only for parameter-shape misuse; unservable requests (no time point, no worker wired) land typed disposed; per-job fetchFn override routes rounds through slot workers (D6 pool)
 - [Phase 34]: ThumbnailCache invalidation probe is FileStat?-returning (FileStat has no public constructor; fake probes use real statSync snapshots of unrelated paths)
+- [Phase 34]: 34-06: thumbnailCodecFrom codec face added (Rule 2) — MultiFrameImageStreamCompleter needs Future<ui.Codec>; one shared raw chain, image+codec faces, no duplicated copy logic
+- [Phase 34]: 34-06: ThumbnailEngineFace seam (Rule 3) — ThumbnailEngine is final class, so facade consumes a narrow interface + composition adapter; fakes implement the face; forTesting-injected face is facade-owned, public-injected engine is externally owned
+- [Phase 34]: 34-06: provider rejects non-rgba screenshots (Rule 2) — bgr0 4th byte is undefined padding/BGRX order, silent conversion would corrupt colors; ArgumentError class same as stride guard
+- [Phase 34]: 34-06: widget holds dart:ui type-only import (plan Task 3 allowed point); decode chain confined to image/provider files; facade stays zero dart:ui
 
 ### CI Deferral
 
@@ -528,8 +533,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T20:36:47.641Z
-Stopped at: Completed 34-03-PLAN.md
+Last session: 2026-12-12T21:12:30.197Z
+Stopped at: Completed 34-06-PLAN.md
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
