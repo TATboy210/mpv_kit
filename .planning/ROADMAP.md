@@ -491,7 +491,7 @@ Plans:
 
 **Phases:**
 - [x] **Phase 31: FLKE playlist 测试竞态根因加固** - 查清「coalesced property events」用例的竞态根因并在真实 libmpv 上动态复现；用例对两种调度次序都成立，六目标 CI 一次全绿不靠重跑 (completed 2026-12-11)
-- [ ] **Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除** - 三平台分段实测后裁定变体，core 拆除不再长时间占用平台线程；阻塞时间以数值验收，关闭次序保持或重新证明
+- [x] **Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除** - 三平台分段实测后裁定变体，core 拆除不再长时间占用平台线程；阻塞时间以数值验收，关闭次序保持或重新证明 (completed 2026-12-12)
 - [ ] **Phase 33: LIFE C-#6 method channel 陈旧句柄守卫** - 通道句柄地址 + lease 守卫；零句柄三平台统一 `bad_args`；陈旧句柄走有类型拒绝路径且 native 零解引用
 - [ ] **Phase 34: THMB 播放列表缩略图** - `mpv_kit` 纯 Dart 引擎（headless `Mpv`、mpv 内缩放、LRU、并发上限、可取消）+ `mpv_kit_video` 便捷层；按需单条 + 整表预生成
 - [ ] **Phase 35: PERF 死代码清理与实测效率** - 最终代码树上的新基线与分级台账；删除有据、保护面零非许可改动；优化只在基线证实后做并附前后数值
@@ -577,7 +577,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 33（硬）、34（硬）、35、36。
 
-**Plans**: 6/6 plans executed（32-01 complete；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 complete——四条 RULING 落盘（用户逐字委托，2026-12-12）；32-04 complete——按 RULING 行落地 v1+v3 载体实现：mpv.dart 序言/尾声拆分 + `disposeAsync`/`coreDisposed` + F1 泵停转原语 + 阻塞数值门由红转绿 + api_freeze 只增 + LIFE-05/06 文档三处修正，LIFE-05/06 Complete；32-05 complete——dispose 期故障注入组五用例全绿（四场景 + v1 重证分支）+ golden 门禁复验 ALL rc=0 + sha256 全 OK + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 complete（红腿诚实收口）——闸门 C 用户批准「approved 8315091」（e0715fb）→ 快进推送 9c74e55..e0715fb + 唯一一次派发 run 48805988907（attempt=1，conclusion=failure，零 rerun）：Linux ×2 Dart 全绿（阻塞门 idle 1251/796µs、busy 30102/30273µs ≤ 90000µs；探针 14 行/腿 + 各 2 C5-FINDING）、macos-15 慢腿失守（busy Actual 108780µs vs 90000µs——caveat 设计兑现的第一条新裁定数据）、macos-15-intel brew setup 红（零 Dart）、windows ×2 原生 DLL_NOT_FOUND 0xc0000135 红（零 Dart，runner-infra 类）、hwdec-samples ECONNRESET；台账 53 行逐字证据 + 5 leg-red 本地在案；LIFE-01/02 保持 Pending——达成裁定与修复回路交用户；修复回路已执行（T-BLOCK 重定 200000×25 落地 + 闸门 C 重走批准 @05e3f9e + 后续派发 run 48841230651：首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿 + infra 红两类如实记账，台账两段 145 行）→ **用户达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**——RULING LIFE-EVIDENCE 落盘 §C、REQUIREMENTS Complete + 注记（Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）；LIFE-01..06 全部 Complete，阶段就绪进 verify-work）
+**Plans**: 6/6 plans complete（32-01 complete；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 complete——四条 RULING 落盘（用户逐字委托，2026-12-12）；32-04 complete——按 RULING 行落地 v1+v3 载体实现：mpv.dart 序言/尾声拆分 + `disposeAsync`/`coreDisposed` + F1 泵停转原语 + 阻塞数值门由红转绿 + api_freeze 只增 + LIFE-05/06 文档三处修正，LIFE-05/06 Complete；32-05 complete——dispose 期故障注入组五用例全绿（四场景 + v1 重证分支）+ golden 门禁复验 ALL rc=0 + sha256 全 OK + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 complete（红腿诚实收口）——闸门 C 用户批准「approved 8315091」（e0715fb）→ 快进推送 9c74e55..e0715fb + 唯一一次派发 run 48805988907（attempt=1，conclusion=failure，零 rerun）：Linux ×2 Dart 全绿（阻塞门 idle 1251/796µs、busy 30102/30273µs ≤ 90000µs；探针 14 行/腿 + 各 2 C5-FINDING）、macos-15 慢腿失守（busy Actual 108780µs vs 90000µs——caveat 设计兑现的第一条新裁定数据）、macos-15-intel brew setup 红（零 Dart）、windows ×2 原生 DLL_NOT_FOUND 0xc0000135 红（零 Dart，runner-infra 类）、hwdec-samples ECONNRESET；台账 53 行逐字证据 + 5 leg-red 本地在案；LIFE-01/02 保持 Pending——达成裁定与修复回路交用户；修复回路已执行（T-BLOCK 重定 200000×25 落地 + 闸门 C 重走批准 @05e3f9e + 后续派发 run 48841230651：首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿 + infra 红两类如实记账，台账两段 145 行）→ **用户达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**——RULING LIFE-EVIDENCE 落盘 §C、REQUIREMENTS Complete + 注记（Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）；LIFE-01..06 全部 Complete，阶段就绪进 verify-work）
 
 Plans:
 - [x] 32-01-PLAN.md — LIFE-01 七段探针（dispose_probe_test.dart + 双口径 C5-PROBE 行）与本地 Windows 采集（数据先于裁定） **〔执行记录（2026-12-11/12，rescope 后 reproduce-first 版）：Task 1 F2 子进程复现矩阵一次通过（5/5 细胞 exit 0，`evidence/probe-2026-12-11/f2-matrix.log` 本地）；Task 2 分类 `- F2-CLASS: (b) factor=inprocess-bare-residual-terminate-sequencing`（f1–f5 全干净，排除法锁定探针装配因子）；Task 3 (b) 分支落 `- F2-ESCALATE: not-required` 无用户轮次；Task 4 十段探针重构为子进程逐场景 harness + 采集——首次采集在 `I-helper:idle`（exit 3 abort）停下汇报，用户裁定（2026-12-12）授权仪器级重排 + 一次全新采集：14/16 细胞测得数值（≥12 行门过），`I-helper:idle` 同签名复现（可复现）+ `I-helper:busy` 挂死 120 s kill——`- F3: helper-isolate-terminate-abort …` 入 32-DECISIONS §F3，V2 承载在本机被实测否定，D1 菜单数据边界已收窄；提交 0518656 / 5bdd100 / c25a62f；两份采集日志本地不提交〕**
@@ -728,7 +728,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 29. 死代码与潜伏 bug 清理 | v0.1.9 | 5/5 | Complete    | 2026-12-03 |
 | 30. Context7 数据与代码安全性验证 | v0.1.9 | 2/2 | Complete    | 2026-12-04 |
 | 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
-| 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 2/6 | In Progress | - |
+| 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 6/6 | Complete    | 2026-12-12 |
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 0/0 | Not started | - |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 0/0 | Not started | - |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
