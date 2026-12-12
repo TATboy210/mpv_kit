@@ -490,7 +490,7 @@ void main() {
           engine.fetch(source: source, timeMs: 1),
       ];
       await fake.waitStarted(2);
-      fake.releaseAll();
+      fake.autoRelease();
       final results = await Future.wait(futures).timeout(
         const Duration(seconds: 2),
       );
@@ -548,7 +548,7 @@ void main() {
         'vis1',
         reason: 'the visible band jumps the queued background band',
       );
-      fake.releaseAll();
+      fake.autoRelease(); // bg2 dispatches after vis: ungate it too
       await Future.wait(<Future<MpvThumbnailResult>>[bg1, bg2, vis]).timeout(
         const Duration(seconds: 2),
       );
@@ -756,8 +756,16 @@ final class _ControlledFetch {
   final List<String> calls = <String>[];
   final List<Completer<void>> gates = <Completer<void>>[];
   final List<Completer<void>> _starts = <Completer<void>>[];
+  bool _releaseEverything = false;
   int active = 0;
   int peak = 0;
+
+  /// Releases every existing gate now and stops gating future calls, so
+  /// rounds dispatched after this point complete without further test steps.
+  void autoRelease() {
+    _releaseEverything = true;
+    releaseAll();
+  }
 
   /// Resolves once the [nth] fetch call has begun (already-resolved when the
   /// call started before this await).
@@ -774,7 +782,7 @@ final class _ControlledFetch {
     active++;
     if (active > peak) peak = active;
     try {
-      if (_autoCompletes[request.source] ?? false) {
+      if (_releaseEverything || (_autoCompletes[request.source] ?? false)) {
         return _resultFor(request);
       }
       final gate = Completer<void>();
