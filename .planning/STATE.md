@@ -4,17 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 33
 current_phase_name: "LIFE C-#6 method channel 陈旧句柄守卫"
-status: planning
-stopped_at: Phase 32 complete, ready to plan Phase 33
-last_updated: "2026-12-12T05:24:35.054Z"
+current_plan: 2 of 7
+status: executing
+stopped_at: Completed 33-01-PLAN.md
+last_updated: "2026-12-12T07:10:11.646Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 32 complete, transitioned to Phase 33
-state_head: fb0048206742642e41f44f32ff8c2ce6ce22668c
+state_head: 02d7944588daadd8aa6ee97d614e730313773d26
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 11
-  completed_plans: 11
+  total_plans: 18
+  completed_plans: 12
   percent: 33
 ---
 
@@ -30,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 33 — LIFE C-#6 method channel 陈旧句柄守卫
-Plan: Not started
-Status: Ready to plan
+Current Plan: 2 of 7
+Status: Ready to execute
 Last activity: 2026-12-12 — Phase 32 complete, transitioned to Phase 33
 
 Progress: [███░░░░░░░] 33%
@@ -196,6 +197,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 32 P04 | 38 min (one session) | 3 tasks + authorized mitigation interlude | 9 code/docs files (mpv.dart, player.dart, mpv_test.dart, api_freeze_test.dart, CHANGELOG, README, CONCERNS, todo, research SUMMARY) + 2 fixture files in the authorized interlude; evidence run3-amendment.log local-only |
 | Phase 32 P05 | 20 min (one session) | 2 tasks (Task 2 gate-only, zero repo changes) | 1 code file (failure_injection_test.dart, +319/−42 format churn incl. five-case group + mitigation valves) + planning metadata (SUMMARY/ROADMAP/STATE/REQUIREMENTS/WINDOWS); evidence golden-2026-12-11/golden-run1.log local-only |
 | Phase 32 P06 | 4 sessions: gate-C presentation stop + red-leg push/dispatch 14:46:28Z + red-leg close (~2h40m); gate-C re-walk presentation stop + fix-cycle push/dispatch 17:53:27Z + follow-up close + achievement ruling close | 4 tasks + ruling record (Task 1/2 red-leg + Task 1B/2B follow-up, both dispatches attempt=1) | 2 committed rulings (32-DECISIONS §C + §C re-walk: e0715fb, e6c0a39) + RULING LIFE-EVIDENCE line (user 「a」) + fix-cycle planning/constant commits 7 (d137322 re-target, 588e25e constant, 4abc971 VALIDATION, etc.) + local ledger ci-runs.txt 145 rows in TWO sections (red-leg 72 preserved + follow-up 73: 11 job + 3 leg-red + 54 verbatim evidence + 2 reconciliation) + planning metadata (SUMMARY amendment/STATE/ROADMAP/REQUIREMENTS/WINDOWS #11+#12); TWO fast-forward pushes + TWO dispatches (48805988907, 48841230651), both attempt=1 failure, zero rerun; LIFE-01/02 Complete per user ruling 「a」 (3/6 legs, infra-unmeasured remainder) |
+| Phase 33 P01 | 11 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -426,6 +428,10 @@ Recent decisions affecting current work:
 - [Phase 32]: 32-06 follow-up dispatch run 48841230651 (attempt=1, conclusion=failure, headSha==e6c0a39 verified): FIRST macOS block datapoints under the 200000µs target — macos (macos-15-intel) idle 1735µs / busy 34850µs PASS (brew self-healed on a fresh runner); linux ×2 idle 981/858µs busy 30579/29764µs PASS; macOS busy varies an order of magnitude between runs (34850 vs the red-leg 108780) — the T-BLOCK caveat's runner-variance warning is empirically confirmed, both values PASS under 200000; macos (macos-15) CANCELLED with the WINDOWS #4/#5 infra signature (steps=0, runner_name empty, queued 17:53:26Z cancelled 18:08:28Z without starting); windows ×2 DLL_NOT_FOUND 0xc0000135 8/21 suites DETERMINISTIC recurrence (runner-image drift: run 48589215323 green on the same workflow two days prior; phase touched nothing in native/ or .github — the fix options are protected-surface, user decides); hwdec-samples green (ECONNRESET transient confirmed)
 - [Phase 32]: 32-06 ledger two-section form: red-leg section (72 rows, purpose=single-final-dispatch) preserved untouched above; follow-up section appended (# follow-up dispatch … purpose=plan-a-follow-up attempt=1, 73 rows: 11 job + 3 leg-red + 54 verbatim evidence — 6 c5-block-1 all targetUs=200000, 42 c5-probe-1, 6 C5-FINDING incl. macOS F3 same-signature recurrence — + verify=/remote=); totals block=11 probe=84 finding=12 leg-red=8; both reconciliation rows fresh-ls-remote consistent at their own timestamps
 - [Phase 32]: 32-06 achievement ruling (user verbatim 「a」 accept current evidence, 2026-12-12): LIFE-01/LIFE-02 ruled ACHIEVED on 3 of 6 legs (linux ×2 + macos-15-intel full data under targetUs=200000 — block gate 981/30579, 858/29764, 1735/34850µs all PASS; probe 14 rows/leg + C5-FINDING verbatim); Windows ×2 + macOS-15 recorded INFRA-UNMEASURED (runner-image DLL drift + infra-cancellation, precedent signatures WINDOWS #11/#12); completion path = a future dispatch when runners heal (documented, not this phase's scope); `- RULING LIFE-EVIDENCE: achieved-on-3-of-6-legs … | date=2026-12-12` in 32-DECISIONS §C; REQUIREMENTS LIFE-01/02 marked Complete with the honest annotation (checkbox + prose + traceability `Complete (32-06; 3/6 legs …)`); LIFE-01..06 now all Complete — phase ready for /gsd:verify-work
+- [Phase 33]: Phase 33 D1 lease 落点定稿:handle_lease.dart 住 mpv_kit(依赖方向 mpv_kit_video→mpv_kit 单向),偏离研究草图并落盘 33-DECISIONS §A;barrel 只增导出 = api_freeze 零变化,观测口 outstanding 在 lease 类上无需扩展缝
+- [Phase 33]: Phase 33 D2/D3 定稿:有类型失败 = create 续延 StateError(零新线格式码);disposeAsync 序言后对租约有界等待(120000µs 同库常量,超时弃置上报续拆),同步 dispose 序言后上报续行
+- [Phase 33]: Phase 33 33-01:Task 2 的 dart format 条目按计划自带条件评估后跳过——video_controller.dart 基线即 format-dirty 且偏差恰在逐字受保护的严格校验区内,执行 format 会改写被禁改行;插入代码手工排版,analyzer 干净
+- [Phase 33]: Phase 33 RULING HOSTED-LEGS(33-DECISIONS §A):two-shard basis (linux+windows);macos hosted pending(GAP-H2) 记录不门禁,恢复 integration shard = 用户授权的受保护 .github 改动,本阶段绝不自行执行(佐证 run 48841230651)
 
 ### CI Deferral
 
@@ -496,8 +502,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12
-Stopped at: Phase 32 complete, ready to plan Phase 33
+Last session: 2026-12-12T07:09:49.818Z
+Stopped at: Completed 33-01-PLAN.md
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
