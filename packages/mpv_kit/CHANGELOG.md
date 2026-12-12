@@ -17,6 +17,16 @@
   returning does not mean the core has already vanished — `Mpv.coreDisposed`
   is the explicit bounded wait for that window. A teardown wedged in native
   code cannot be interrupted; it is abandoned and reported, never killed.
+- `MpvVideoController.create` now holds a create lease across the method
+  channel round trip: the lease is acquired before the `create` invoke and
+  released on every exit, and the teardown entries check it before
+  dismantling the core. A dispose that starts while a create is in flight
+  waits for the lease within a bounded window — the async entry discards and
+  reports the in-flight create on timeout and continues the teardown, while
+  the synchronous entry reports and proceeds (it cannot wait without
+  blocking the event loop). A create torn down in flight surfaces as a typed
+  `StateError` at the create continuation (no new wire error code) and rolls
+  its texture back.
 
 ## 0.1.9
 

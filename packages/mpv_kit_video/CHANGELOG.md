@@ -1,3 +1,17 @@
+## 0.1.10
+
+- `create` with a zero mpv handle now fails with `bad_args` ("symbols/handle")
+  on all three platforms. Windows previously lacked the check and cast the
+  address straight through; Linux and macOS already rejected it with the same
+  code and message.
+- `dispose` for a texture id the plugin no longer knows (unknown or stale,
+  for example after a hot restart) is now a clean no-op (Success) instead of
+  a `no_texture` error — idempotent teardown semantics moved down into the
+  native side. `setSize`, `setIccProfile`, `stats` and `debugFrameProbe`
+  keep returning `no_texture` for unknown ids; the exemption is dispose-only.
+- Channel contract comments are additive only — the wire vocabulary is
+  unchanged (no new error codes).
+
 ## 0.1.9
 
 - `PickBackBuffer` now returns a sentinel on ring exhaustion instead of handing out a
