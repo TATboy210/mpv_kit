@@ -1144,4 +1144,366 @@ void main() {
       });
     });
   });
+
+  group('THMB-02 engine-real: mode-A worker fetch rounds (default factory)', () {
+    // The 34-04 deliverable: the engine's default-construction wiring is the
+    // real worker — a lazily-created resident headless core (bare
+    // Mpv.create, never a Player and never a createClient sub-client: X3)
+    // running the D12 mode-A round per request and classifying every
+    // negative face per D9. Each test drives the full engine path — queue,
+    // dispatch, worker round, typed result — against the real v0.42.0
+    // bundle; the zero-throw proof is the test body completing (fetch
+    // resolves, it never throws a media error).
+    //
+    // Temp-file discipline (S4): mpv_kit_*_test prefix + explicit teardown.
+    Directory thmbTempDirForTest() {
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_thmb04_test');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      return dir;
+    }
+
+    /// The S12-style truncated fake mp4 (ftyp box header, no moov).
+    File writeCorruptMp4ForTest(Directory dir) {
+      final f = File('${dir.path}${Platform.pathSeparator}corrupt.mp4');
+      f.writeAsBytesSync(<int>[
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, // size + ftyp
+        0x6D, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00, // mp42 brand
+        ...List<int>.filled(256, 0x55),
+      ]);
+      return f;
+    }
+
+    /// A subtitle-only source: demuxes as a sub track with zero video and
+    /// zero audio tracks — mpv ends the load with nothing-to-play, the D9
+    /// noVideoTrack face (measured 2026-12-13: .ass -> END_FILE error -16
+    /// NOTHING_TO_PLAY; anullsrc-family lavfi graphs carry an audio track,
+    /// so they are the audioOnly face instead — plan-text correction).
+    File writeSubOnlyAssForTest(Directory dir) {
+      final f = File('${dir.path}${Platform.pathSeparator}subonly.ass');
+      f.writeAsStringSync(
+        '[Script Info]\nScriptType: v4.00+\n\n'
+        '[V4+ Styles]\n\n'
+        '[Events]\n'
+        'Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,hi\n',
+      );
+      return f;
+    }
+
+    test('success round returns the fit-in-box rgba frame (D14 main branch)',
+        () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final sw = Stopwatch()..start();
+      final result = await engine
+          .fetch(
+            source: _lavfiS1,
+            timeMs: 2000,
+            maxWidth: 160,
+            maxHeight: 160,
+          )
+          .timeout(_timeout);
+      final elapsedMs = sw.elapsedMilliseconds;
+      expect(result, isA<MpvThumbnailSuccess>(),
+          reason: 'a well-formed local source must fetch successfully '
+              '(got: $result)');
+      final success = result as MpvThumbnailSuccess;
+      // fitIntoBox(640x360, box 160x160) == (160, 90): mpv's vf=scale does
+      // the downscale (X4 — the full-resolution frame never crosses FFI).
+      expect(success.screenshot.width, 160, reason: 'fit-in-box width');
+      expect(success.screenshot.height, 90, reason: 'fit-in-box height');
+      expect(success.screenshot.format, 'rgba',
+          reason: 'the round requests rgba explicitly (Pitfall 1)');
+      expect(success.screenshot.stride, greaterThan(0),
+          reason: 'S4: stride must be positive');
+      expect(success.screenshot.stride,
+          greaterThanOrEqualTo(success.screenshot.width * 4),
+          reason: 'S4: stride must cover the full rgba row');
+      expect(success.elapsed, greaterThan(Duration.zero));
+      expect(success.cacheKey,
+          cacheKeyFor(
+            source: _lavfiS1,
+            resolvedTimeMs: 2000,
+            maxWidth: 160,
+            maxHeight: 160,
+          ),
+          reason: 'the success carries the D3 key face for cancel()');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'success',
+        'source': 'lavfi-640x360',
+        'w': success.screenshot.width,
+        'h': success.screenshot.height,
+        'format': success.screenshot.format,
+        'elapsedMs': elapsedMs,
+        'verdict': 'main-branch',
+      });
+    });
+
+    test('portrait source downscales with swapped w/h; never upscales',
+        () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      // Portrait 360x640 into a 160-wide box -> (160, 284).
+      final portrait = await engine
+          .fetch(source: _lavfiPortrait, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(portrait, isA<MpvThumbnailSuccess>(),
+          reason: 'portrait fetch must succeed (got: $portrait)');
+      final pShot = (portrait as MpvThumbnailSuccess).screenshot;
+      expect(pShot.width, 160, reason: 'portrait fit width');
+      expect(pShot.height, 284, reason: 'portrait fit height (swapped face)');
+      expect(pShot.width < pShot.height, isTrue,
+          reason: 'portrait content: width < height');
+      // Never upscale: 240x180 with a 320-wide box keeps the original size.
+      final small = await engine
+          .fetch(
+            source: 'av://lavfi:testsrc2=size=240x180:rate=1:duration=4',
+            timeMs: 1000,
+            maxWidth: 320,
+          )
+          .timeout(_timeout);
+      expect(small, isA<MpvThumbnailSuccess>(),
+          reason: 'small-source fetch must succeed (got: $small)');
+      final sShot = (small as MpvThumbnailSuccess).screenshot;
+      expect(sShot.width, 240, reason: 'never upscale keeps source width');
+      expect(sShot.height, 180, reason: 'never upscale keeps source height');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'portrait',
+        'w': pShot.width,
+        'h': pShot.height,
+        'verdict': 'w-h-swapped',
+      });
+      probe('thmb-fetch-1', {
+        'case': 'never-upscale',
+        'w': sShot.width,
+        'h': sShot.height,
+        'verdict': 'original-size',
+      });
+    });
+
+    test('audio-only source lands typed audioOnly (zero throw)', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final result = await engine
+          .fetch(source: _lavfiAudioOnly, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'audio-only content must land typed, never thrown');
+      expect((result as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.audioOnly,
+          reason: 'D9: no-video-track-plus-audio -> audioOnly '
+              '(got: $result)');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'audio-only',
+        'reason': 'audioOnly',
+        'detail': result.detail.isEmpty
+            ? 'none'
+            : 'present',
+        'verdict': 'typed-zero-throw',
+      });
+    });
+
+    test('subtitle-only source lands typed noVideoTrack (zero throw)', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final dir = thmbTempDirForTest();
+      final subOnly = writeSubOnlyAssForTest(dir);
+      final result = await engine
+          .fetch(source: subOnly.path, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'zero-media-track content must land typed, never thrown');
+      expect((result as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.noVideoTrack,
+          reason: 'D9: no-video-track-no-audio -> noVideoTrack '
+              '(got: $result)');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'no-video-track',
+        'reason': 'noVideoTrack',
+        'detail': result.detail.isEmpty
+            ? 'none'
+            : 'present',
+        'verdict': 'typed-zero-throw',
+      });
+    });
+
+    test('truncated fake mp4 lands typed corruptOrDrm (zero throw)', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final dir = thmbTempDirForTest();
+      final corrupt = writeCorruptMp4ForTest(dir);
+      final result = await engine
+          .fetch(source: corrupt.path, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'corrupt input must land typed, never thrown');
+      expect((result as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.corruptOrDrm,
+          reason: 'D9: unreadable-or-drm -> corruptOrDrm (got: $result)');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'corrupt-truncated',
+        'reason': 'corruptOrDrm',
+        'detail': result.detail.isEmpty
+            ? 'none'
+            : 'present',
+        'verdict': 'typed-zero-throw',
+      });
+    });
+
+    test('nonexistent path lands typed corruptOrDrm (zero throw)', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final missing =
+          '${Directory.systemTemp.path}${Platform.pathSeparator}'
+          'mpv_kit_thmb04_missing_$pid.mp4';
+      final result = await engine
+          .fetch(source: missing, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'a missing file must land typed, never thrown');
+      expect((result as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.corruptOrDrm,
+          reason: 'D9: unreadable path -> corruptOrDrm (got: $result)');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'missing-path',
+        'reason': 'corruptOrDrm',
+        'detail': result.detail.isEmpty
+            ? 'none'
+            : 'present',
+        'verdict': 'typed-zero-throw',
+      });
+    });
+
+    test('network scheme lands typed networkStream with zero loadfile',
+        () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      // The .invalid TLD guarantees no network traffic could ever resolve —
+      // and the engine must reject the scheme BEFORE any loadfile anyway
+      // (T-34-02 / thumbnail Out of Scope: no network streams). The
+      // zero-loadfile half is asserted on the adapter observation port
+      // below once the worker is wired.
+      final result = await engine
+          .fetch(
+            source: 'http://thumbnails.example.invalid/video.mp4',
+            timeMs: 1000,
+            maxWidth: 160,
+          )
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'a network scheme must land typed, never thrown');
+      expect((result as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.networkStream,
+          reason: 'D9: non-file-scheme pre-load reject -> networkStream '
+              '(got: $result)');
+      // The zero-loadfile half on the adapter observation port: a direct
+      // adapter (the same class the engine's default factory builds)
+      // rejects the scheme before any loadfile — T-34-02.
+      final adapter = MpvWorkerFetchAdapter();
+      addTearDown(adapter.dispose);
+      final direct = await adapter
+          .fetch(
+            const ThumbnailRequest(
+              source: 'http://thumbnails.example.invalid/video.mp4',
+              timeMs: 1000,
+              maxWidth: 160,
+            ),
+          )
+          .timeout(_timeout);
+      expect(direct, isA<MpvThumbnailFailure>());
+      expect((direct as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.networkStream);
+      expect(adapter.loadfileCountForTesting, 0,
+          reason: 'the pre-load reject must issue zero loadfile commands');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'network-scheme',
+        'reason': 'networkStream',
+        'loadfileCount': adapter.loadfileCountForTesting,
+        'verdict': 'pre-load-reject',
+      });
+    });
+
+    test('worker core reads back the §4 pinned option set (Pitfall 3)',
+        () async {
+      // The adapter's own read-back port — the worker core is what must
+      // carry the pinned headless shape (a test-built comparison instance
+      // would only prove mpv accepts the options, not that the worker pins
+      // them).
+      final adapter = MpvWorkerFetchAdapter();
+      addTearDown(adapter.dispose);
+      final core = adapter.coreForTesting;
+      expect(_pinnedValue(core, 'vo'), 'null');
+      expect(_pinnedValue(core, 'ao'), 'null');
+      expect(_pinnedValue(core, 'hwdec'), 'no');
+      expect(_pinnedValue(core, 'demuxer-max-bytes'), '33554432');
+      expect(_pinnedValue(core, 'demuxer-max-back-bytes'), '10485760');
+      expect(_pinnedValue(core, 'pause'), 'yes');
+      expect(_pinnedValue(core, 'keep-open'), 'always');
+      expect(_pinnedValue(core, 'access-references'), 'no');
+      expect(_pinnedValue(core, 'idle'), 'yes');
+      expect(_pinnedValue(core, 'terminal'), 'no');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'option-readback',
+        'checked': 10,
+        'verdict': 'pinned-worker-core',
+      });
+    });
+
+    test('D11 clamp: out-of-range time still lands a frame', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      // 60000 ms is far beyond any duration the probe will report; the D11
+      // clamp (min(t, dur - 500ms)) must absorb it and the round must land
+      // a frame with zero failure states.
+      final result = await engine
+          .fetch(source: _lavfiS1, timeMs: 60000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailSuccess>(),
+          reason: 'the clamp must absorb out-of-range times (got: $result)');
+      final shot = (result as MpvThumbnailSuccess).screenshot;
+      expect(shot.width, 160, reason: 'clamped round still fits the box');
+      expect(shot.height, 90, reason: 'clamped round still fits the box');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'd11-clamp',
+        'requestedMs': 60000,
+        'w': shot.width,
+        'h': shot.height,
+        'verdict': 'clamp-absorbed',
+      });
+    });
+
+    test('D1 default time (timeMs omitted) succeeds via the percent path',
+        () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      // The engine default (D1): the worker duration preread resolves the
+      // key face and the round sends the mpv-native percent syntax. The
+      // resolved key is recorded, not asserted to a single value (the
+      // lavfi graph misreports its duration — T0 note).
+      final result = await engine
+          .fetch(source: _lavfiS1, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailSuccess>(),
+          reason: 'the D1 default must fetch successfully (got: $result)');
+      final key = (result as MpvThumbnailSuccess).cacheKey;
+      expect(key, contains('|t='), reason: 'the key carries the resolved t');
+      expect(key, contains('|box=160x*'), reason: 'the key carries the box');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'd1-default',
+        'resolvedKey': key,
+        'verdict': 'percent-path',
+      });
+    });
+  });
 }
