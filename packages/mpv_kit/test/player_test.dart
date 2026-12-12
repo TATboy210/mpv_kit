@@ -208,6 +208,64 @@ void main() {
     expect(shot.data.length, shot.stride * shot.height);
   });
 
+  group('screenshot format (THMB-10)', () {
+    // THMB-10: additive optional `format` parameter. The four format words
+    // are verbatim from the screenshot-raw argument table
+    // (native/mpv/player/command.c, format OPT_CHOICE: bgr0/bgra/rgba/
+    // rgba64, default bgr0).
+    test('rgba round-trip returns the requested format', () async {
+      // Same preamble as the test above: a frame exists once playback
+      // time advances.
+      await player.open(_lavfi);
+      await _until(player.position, (p) => p > Duration.zero);
+      player.pause();
+      final shot = await player.screenshot(format: MpvScreenshotFormat.rgba);
+      expect(shot, isNotNull);
+      expect(shot!.format, 'rgba');
+    });
+
+    test('bgr0/bgra/rgba64 round-trips match the requested format', () async {
+      await player.open(_lavfi);
+      await _until(player.position, (p) => p > Duration.zero);
+      player.pause();
+      for (final format in MpvScreenshotFormat.values) {
+        final shot = await player.screenshot(format: format);
+        expect(shot, isNotNull, reason: '${format.wireName} returned null');
+        expect(shot!.format, format.wireName,
+            reason: '${format.wireName} round-trip mismatch');
+        // The raw buffer is exactly stride * height bytes for every format.
+        expect(shot.data.length, shot.stride * shot.height,
+            reason: '${format.wireName} buffer is not stride * height');
+      }
+    });
+
+    test('rgba64 doubles the sample width (8 bytes per pixel)', () async {
+      await player.open(_lavfi);
+      await _until(player.position, (p) => p > Duration.zero);
+      player.pause();
+      final shot = await player.screenshot(format: MpvScreenshotFormat.rgba64);
+      expect(shot, isNotNull);
+      expect(shot!.format, 'rgba64');
+      // 64-bit RGBA: at least 8 bytes per pixel per row (stride may pad).
+      expect(shot.stride, greaterThanOrEqualTo(shot.width * 8));
+    });
+
+    test('default call keeps bgr0 and includeSubtitles semantics', () async {
+      await player.open(_lavfi);
+      await _until(player.position, (p) => p > Duration.zero);
+      player.pause();
+      // No-argument call pins the pre-existing behavior: bgr0.
+      final shot = await player.screenshot();
+      expect(shot, isNotNull);
+      expect(shot!.format, 'bgr0');
+      // includeSubtitles still selects the subtitles flag; format stays
+      // at its default bgr0.
+      final subtitled = await player.screenshot(includeSubtitles: true);
+      expect(subtitled, isNotNull);
+      expect(subtitled!.format, 'bgr0');
+    });
+  });
+
   test('mediaInfo snapshots codec facts', () async {
     await player.open(_lavfi, play: false);
     await _until(player.videoParams, (v) => v != null);

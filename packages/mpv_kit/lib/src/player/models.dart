@@ -853,6 +853,34 @@ enum MpvVideoAdjustment {
   final String property;
 }
 
+/// Pixel format of a raw screenshot (`screenshot-raw`'s second command
+/// parameter). The four words are verbatim from the mpv argument table
+/// (`native/mpv/player/command.c`, `format` OPT_CHOICE, default `bgr0`).
+enum MpvScreenshotFormat {
+  /// 8-bit BGRX, 4 bytes per pixel. The fourth byte is undefined padding,
+  /// not an alpha channel (see [MpvScreenshot.format]).
+  bgr0,
+
+  /// 8-bit BGRA, 4 bytes per pixel.
+  bgra,
+
+  /// 8-bit RGBA, 4 bytes per pixel.
+  rgba,
+
+  /// 16-bit RGBA (little endian), 8 bytes per pixel.
+  rgba64;
+
+  /// The wire string sent as the `screenshot-raw` format parameter.
+  /// Exhaustive on purpose: a newly added enum value without a mapping
+  /// here is a compile-time error, never a silent free-form string.
+  String get wireName => switch (this) {
+    MpvScreenshotFormat.bgr0 => 'bgr0',
+    MpvScreenshotFormat.bgra => 'bgra',
+    MpvScreenshotFormat.rgba => 'rgba',
+    MpvScreenshotFormat.rgba64 => 'rgba64',
+  };
+}
+
 /// Uncompressed screenshot from `screenshot-raw`.
 final class MpvScreenshot {
   /// Creates a screenshot from raw pixel data.
@@ -888,8 +916,14 @@ final class MpvScreenshot {
   /// Bytes per row (may exceed `width * 4`).
   final int stride;
 
-  /// Pixel format: `bgr0` (8-bit BGRX) or `rgba64` (16-bit RGBA, little
-  /// endian), as requested.
+  /// Pixel format, as requested via [Player.screenshot]'s `format`
+  /// parameter: `bgr0` (8-bit BGRX), `bgra` (8-bit BGRA), `rgba`
+  /// (8-bit RGBA) or `rgba64` (16-bit RGBA, little endian).
+  ///
+  /// The fourth byte of `bgr0` rows is an undefined padding byte — it is
+  /// NOT an alpha channel, and `bgr0` data must not be treated as
+  /// pre-multiplied BGRA. Prefer [MpvScreenshotFormat.rgba] when the bytes
+  /// feed a consumer that interprets the fourth byte.
   final String format;
 
   /// Pixel rows, `stride * height` bytes.

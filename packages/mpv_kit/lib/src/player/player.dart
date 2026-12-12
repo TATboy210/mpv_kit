@@ -1313,10 +1313,22 @@ final class Player {
 
   /// Current frame as raw pixels (`screenshot-raw`). With
   /// [includeSubtitles] the subtitles are drawn in (video resolution).
-  Future<MpvScreenshot?> screenshot({bool includeSubtitles = false}) async {
+  ///
+  /// [format] selects the pixel layout; the default
+  /// [MpvScreenshotFormat.bgr0] matches mpv's own default. Note that the
+  /// fourth byte of `bgr0` rows is undefined padding — see
+  /// [MpvScreenshot.format].
+  Future<MpvScreenshot?> screenshot({
+    bool includeSubtitles = false,
+    MpvScreenshotFormat format = MpvScreenshotFormat.bgr0,
+  }) async {
+    // The format string is screenshot-raw's second command parameter
+    // (after flags); it is sent explicitly even for the default so the
+    // request is fully specified.
     final node = await mpv.commandAsync([
       'screenshot-raw',
       includeSubtitles ? 'subtitles' : 'video',
+      format.wireName,
     ]).result;
     return MpvScreenshot.fromNode(node);
   }
