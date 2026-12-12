@@ -114,8 +114,8 @@
 
 ### THMB 播放列表缩略图
 
-- [x] **THMB-01**: 三平台真实 bundle spike：`vf=scale` 在 `vo=null` 下是否作用于 `screenshot-raw` 帧、目标帧就绪判据、`rgba` alpha 字节、负 stride、`--access-references=no` 效果、竖拍旋转、HDR 是否偏色；结论固化为测试 — ✅ 34-01（2026-12-13）：spike S1-S12 全矩阵闭环并固化为 `thumbnail_test.dart`（本机 Windows 真实 v0.42.0 bundle 18 测试一次全绿）；S1 主分支（vf=scale 160x90 实测）、S2a 双变体、S2c 记录、S10-S12 兼容包络全落 `34-DECISIONS.md` §B D12-D15；**linux/windows CI 腿由 native-verify 覆盖跑自动携带（A6 目录扫描）、macOS recorded-not-gated——待阶段收口派发取证（同 LIFE-01/02 注记形态）**
-- [x] **THMB-02**: `mpv_kit` 纯 Dart 引擎：输入 URI + 时间点 + 目标尺寸，输出缩放后的 `MpvScreenshot`（`rgba`）；按需单条取图永不抛，失败返回类型化失败态；用独立 headless `Mpv`（`vo=null` / `ao=null` / `hwdec=no`），不经播放中的 `Player` 或其子客户端 — ✅ 34-03（编排半边）+ 34-04（2026-12-13）：真实 worker `MpvWorkerFetchAdapter` 接入默认 factory——真实 v0.42.0 bundle 上 mode-A 回合端到端（D9 负路径 audioOnly/noVideoTrack/corruptOrDrm×2/networkStream 预检零 loadfile/seekFailure 兜底 各一条 + D11 钳制 + D1 percent 默认 + fit-in-box 尺寸），37/37 thumbnail 测试
+- [x] **THMB-01**: 三平台真实 bundle spike：`vf=scale` 在 `vo=null` 下是否作用于 `screenshot-raw` 帧、目标帧就绪判据、`rgba` alpha 字节、负 stride、`--access-references=no` 效果、竖拍旋转、HDR 是否偏色；结论固化为测试 — ✅ 34-01（2026-12-13）：spike S1-S12 全矩阵闭环并固化为 `thumbnail_test.dart`（本机 Windows 真实 v0.42.0 bundle 18 测试一次全绿）；S1 主分支（vf=scale 160x90 实测）、S2a 双变体、S2c 记录、S10-S12 兼容包络全落 `34-DECISIONS.md` §B D12-D15；**linux/windows CI 腿由 native-verify 覆盖跑自动携带（A6 目录扫描）、macOS recorded-not-gated——待阶段收口派发取证（同 LIFE-01/02 注记形态）；**S13 parity 取证半边 ✅ 34-05（2026-12-13）：Windows 本机真执行——引擎侧六字段全过（notBlack/aspectFit/upright/neverUpscale 断言绿 + colorRange covered-by-S7 + artifacts recorded-not-asserted；fit 面 180x320/320x180），Shell 侧视频抽取器 0x8004B200 机器面如实记录（图像 sanity 六字段双侧全过 + 拼图证明 harness 与 Shell 管线本身工作，失败隔离到视频抽取器——RESEARCH 记载的下游弃用 Shell 抽取同类脆弱性；upright covered-by-S6 按计划预授权）；三段守卫使托管 gated 腿结构性 record-only（pending(hosted)/pending(no-local-media)）；evidence/parity-windows/ 本地不入库，字段表全文见 34-05-SUMMARY**
+- [x] **THMB-02**: `mpv_kit` 纯 Dart 引擎：输入 URI + 时间点 + 目标尺寸，输出缩放后的 `MpvScreenshot`（`rgba`）；按需单条取图永不抛，失败返回类型化失败态；用独立 headless `Mpv`（`vo=null` / `ao=null` / `hwdec=no`），不经播放中的 `Player` 或其子客户端 — ✅ 34-03（编排半边）+ 34-04（2026-12-13）：真实 worker `MpvWorkerFetchAdapter` 接入默认 factory——真实 v0.42.0 bundle 上 mode-A 回合端到端（D9 负路径 audioOnly/noVideoTrack/corruptOrDrm×2/networkStream 预检零 loadfile/seekFailure 兜底 各一条 + D11 钳制 + D1 percent 默认 + fit-in-box 尺寸），37/37 thumbnail 测试；**兼容出口半边 ✅ 34-05（2026-12-13）：MpvThumbnailCompat D10 签名逐字（thumbnailData({video,maxWidth,maxHeight,timeMs=1000,quality=85,format}) -> Future<Uint8List?> 永不抛、失败 null + lastFailure 观测口）——经公共 workerFactory 缝接入 _CompatRelayWorker（mode-A 出口换 screenshot-to-file 中继，mpv 内建 libjpeg 编码，五出口 try/finally 零残留，魔数+SOF 手写字节校验零新依赖）；flutter_video_thumbnail_plus 机械替换落点就绪（D10 对照表见 34-05-SUMMARY）**
 - [ ] **THMB-03**: 保宽高比 fit-in-box 缩放，帧在 mpv 内缩小；整表预生成期间进程峰值增量与主播放丢帧计数不升（数值写入验收） — ◐ CI 半边完成（34-04 2026-12-13：真实 bundle 上 fitIntoBox 尺寸逐项断言 160x90/160x284/240x180 永不放大）；Windows 真机数值（峰值/丢帧）属 34-07
 - [x] **THMB-04**: 按字节预算的内存 LRU、同键在途去重、文件变化失效；缓存键不含 `MpvPlaylistEntry.id`；不做磁盘缓存
 - [x] **THMB-05**: 并发上限（默认 1、可配）、取消与超时、公平性（可见区按需 > 光标附近预生成 > 其余） — ✅ 34-03（纯 Dart 半边）+ 34-04（2026-12-13）：真实并发冒烟——maxConcurrent=2 双真实 core 在途峰值 == 2（thmb-conc-1 行）
@@ -220,8 +220,8 @@
 | LIFE-08 | Phase 33 | Complete (33-03/33-04 + 33-07; Windows local stale-handle segment double-green + linux legs green; hosted integration legs INFRA-UNMEASURED — skipped by upstream leg) |
 | LIFE-09 | Phase 33 | Complete (33-04 + 33-07; Windows local typed-StateError / no-texture / process-alive; hosted INFRA-UNMEASURED) |
 | LIFE-10 | Phase 33 | Complete |
-| THMB-01 | Phase 34 | Complete（34-01 spike 固化；CI 腿待收口派发） |
-| THMB-02 | Phase 34 | Complete（34-03 编排 + 34-04 真实引擎端到端） |
+| THMB-01 | Phase 34 | Complete（34-01 spike 固化；34-05 S13 parity 本机取证 + 托管 record-only；CI 腿待收口派发） |
+| THMB-02 | Phase 34 | Complete（34-03 编排 + 34-04 真实引擎端到端 + 34-05 D10 兼容出口） |
 | THMB-03 | Phase 34 | Pending（CI 半边 Complete 34-04；真机数值 34-07） |
 | THMB-04 | Phase 34 | Complete |
 | THMB-05 | Phase 34 | Complete（34-03 编排 + 34-04 真实并发冒烟） |

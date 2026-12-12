@@ -4,18 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 34
 current_phase_name: THMB 播放列表缩略图
-current_plan: 5 of 7 executed (34-01/02/03 serial + 34-04 wave 3 complete; 34-06 wave 3 complete in parallel; next: 34-05)
+current_plan: 6 of 7 executed (34-01/02/03 serial + 34-04 wave 3 + 34-06 wave 3 + 34-05 wave 4 complete; next: 34-07)
 status: executing
-stopped_at: Completed 34-04-PLAN.md
-last_updated: "2026-12-12T21:12:58.781Z"
+stopped_at: Completed 34-05-PLAN.md
+last_updated: "2026-12-12T22:27:00.000Z"
 last_activity: 2026-12-13
-last_activity_desc: "34-04: real-libmpv engine wired — MpvWorkerFetchAdapter (resident headless core, D12 mode-A round with vf+start riding loadfile file-local options — measured basis: runtime vf between loads races reinit restart + stale VO frame), D9 negatives ×6 end-to-end, D1 percent default unblocked, THMB-06 mixed-table progress + cancel invariants, THMB-08 five zero-survivor paths (thmb-dispose-1 ×5), THMB-05 real peak==2; 37/37 thumbnail tests + api_freeze zero drift + protected surface zero-diff; 4 commits 9ddde9e/19a8f3c/99658a3/baf9b45"
-state_head: baf9b45
+last_activity_desc: "34-05: D10 compat facade landed — MpvThumbnailCompat thumbnailData verbatim signature (never-throw null conversion, lastFailure port, per-(format,quality) engines via the public workerFactory seam + _CompatRelayWorker: 34-04 mode-A round with the exit swapped to screenshot-to-file relay, five-exit finally delete, hand-written magic+SOF validation, zero deps); 6 compat tests + S13 parity cell (three-guard containment: pending(hosted)/pending(no-local-media); local capture: engine six fields pass 180x320/320x180, shell VIDEO extractor 0x8004B200 machine face recorded with image-class sanity six-field pass + montage, upright covered-by-S6); 44/44 thumbnail tests + api_freeze zero drift + protected surface zero-diff; 2 commits 654fb85/9deef01" — MpvWorkerFetchAdapter (resident headless core, D12 mode-A round with vf+start riding loadfile file-local options — measured basis: runtime vf between loads races reinit restart + stale VO frame), D9 negatives ×6 end-to-end, D1 percent default unblocked, THMB-06 mixed-table progress + cancel invariants, THMB-08 five zero-survivor paths (thmb-dispose-1 ×5), THMB-05 real peak==2; 37/37 thumbnail tests + api_freeze zero drift + protected surface zero-diff; 4 commits 9ddde9e/19a8f3c/99658a3/baf9b45"
+state_head: 9deef01
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 25
-  completed_plans: 23
+  completed_plans: 24
   percent: 50
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 34 — THMB 播放列表缩略图
-Current Plan: 5 of 7 executed (34-01/02/03 serial + 34-04 wave 3 complete; 34-06 wave 3 complete in parallel; next: 34-05)
-Status: Executing (wave 4 next: 34-05 compat facade)
-Last activity: 2026-12-13 — 34-04 real-libmpv engine closed (mode-A worker + pregenerate + 4-path dispose-to-zero)
+Current Plan: 6 of 7 executed (34-01/02/03 serial + 34-04 wave 3 + 34-06 wave 3 + 34-05 wave 4 complete; next: 34-07)
+Status: Executing (wave 5 next: 34-07 example integration + numeric gates)
+Last activity: 2026-12-13 — 34-05 compat facade + S13 parity closed (D10 envelope + screenshot-to-file relay + three-guard parity capture)
 
 Progress: [█████░░░░░] 50%
 
@@ -42,7 +42,7 @@ Progress: [█████░░░░░] 50%
 - [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
 - [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：6/6 计划已执行，LIFE-01..06 全部 Complete（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘 + re-target 修正（blockTargetUs=200000us factor=25，d137322）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 完成 2026-12-12——红腿 run 48805988907（attempt=1 failure：Linux ×2 全绿 + macOS datum 108780µs 触发重定 + Windows DLL/brew infra 红）→ 修复回路（T-BLOCK 重定 200000×25 + 常量落地 588e25e）→ 闸门 C 重走批准 @05e3f9e（e6c0a39）→ 授权后续派发 run 48841230651（attempt=1 failure：macos-15-intel 首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿；macos-15 infra 取消、windows ×2 DLL 漂移确定性复现——零 Dart，WINDOWS #11/#12）；两段台账 145 行本地在案；**达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**（RULING LIFE-EVIDENCE 落盘 §C；REQUIREMENTS Complete + 注记；Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）——待 verify-work 验收）**
 - [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07；33-07 完成 2026-12-12——推送闸门批准（用户原话「approved 6080ba7（推荐）」）→ RULING PUSH @6080ba7 落盘 §B + be649bd → 快进推送 e6c0a39..be649bd → 唯一一次派发 run 48962727631（attempt=1 failure）：linux ×2 绿（LIFE-07 租约 8 行）、macos-15 首次绿（4 行红利记录不门禁）、windows ×2 原生 0xc0000135 红（WINDOWS #11/#12 复发）、integration 跳过（stale-handle 托管行 = 0）——达成裁定 2026-12-12（用户原话「推荐」）：RULING LIFE-ATTAIN: a（LIFE-07/08/09 Complete with hosted-pending annotations）+ RULING INFRA: defer（修复归未来授权变更，WINDOWS #14 在案））**
-- [ ] 34 — THMB 播放列表缩略图 ← **当前：5/7 计划已执行（34-01 完成——spike S1-S12 固化 + 34-DECISIONS §A/§B；34-02 并行完成——THMB-10 screenshot format 参数；34-03 完成——纯 Dart 原语 engine/cache/models 33 测试；34-06 并行完成——便捷层 ui.Image/provider/widget/MpvThumbnails；34-04 完成 2026-12-13——真实 libmpv 引擎：MpvWorkerFetchAdapter 接入默认 factory（vf+start 经 loadfile 文件局部选项——实测基准：运行时 vf 装载间竞态）；D9 负路径六类端到端 + D11 钳制 + D1 percent 默认解除；THMB-06 混表 (1,3,2) + cancelled 三态分离；THMB-08 四路径+空闲五条归零；THMB-05 真实并发峰值==2；37/37 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；WINDOWS #17/18/19 关闭，#16 dispose_probe 基线维持排除）——待 verify-work 验收）**
+- [ ] 34 — THMB 播放列表缩略图 ← **当前：6/7 计划已执行（34-01 完成——spike S1-S12 固化 + 34-DECISIONS §A/§B；34-02 并行完成——THMB-10 screenshot format 参数；34-03 完成——纯 Dart 原语 engine/cache/models 33 测试；34-06 并行完成——便捷层 ui.Image/provider/widget/MpvThumbnails；34-04 完成 2026-12-13——真实 libmpv 引擎：MpvWorkerFetchAdapter 接入默认 factory（vf+start 经 loadfile 文件局部选项——实测基准：运行时 vf 装载间竞态）；D9 负路径六类端到端 + D11 钳制 + D1 percent 默认解除；THMB-06 混表 (1,3,2) + cancelled 三态分离；THMB-08 四路径+空闲五条归零；THMB-05 真实并发峰值==2；37/37 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；WINDOWS #17/18/19 关闭，#16 dispose_probe 基线维持排除；34-05 完成 2026-12-13——D10 兼容门面 MpvThumbnailCompat 签名逐字（永不抛 null 转换 + lastFailure 观测口 + 每 (format,quality) 一引擎经公共 workerFactory 缝 + _CompatRelayWorker：mode-A 出口换 screenshot-to-file 中继、五出口 try/finally 零残留、魔数+SOF 手写校验零新依赖）；S13 parity 三段守卫（托管 gated 腿结构性 record-only）+ Windows 本机取证（引擎六字段全过 180x320/320x180；Shell 视频抽取器 0x8004B200 机器面记录——图像 sanity 六字段双侧全过 + 拼图，失败隔离到视频抽取器；upright covered-by-S6 预授权）；44/44 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；evidence/parity-windows/ 本地不入库）——待 verify-work 验收）**
 - [ ] 35 — PERF 死代码清理与实测效率
 - [ ] 36 — REL v0.1.10 自动发布
 
@@ -82,10 +82,10 @@ Progress: [█████░░░░░] 50%
 | 31 | 5 | - | - |
 | 32 | 6 | - | - |
 | 33 | 7 | - | - |
-| 34 | 5 of 7 | ~58 min (34-01) + 27 min (34-03) + 58 min (34-04); 34-02/34-06 concurrent | ~48 min |
+| 34 | 6 of 7 | ~58 min (34-01) + 27 min (34-03) + 58 min (34-04) + 46 min (34-05); 34-02/34-06 concurrent | ~48 min |
 
 **Recent Trend:**
-- Last 5 plans: 40 min, 95 min, 35 min, 58 min (34-01), 58 min (34-04)
+- Last 5 plans: 95 min, 35 min, 58 min (34-01), 58 min (34-04), 46 min (34-05)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -210,6 +210,7 @@ Progress: [█████░░░░░] 50%
 | Phase infra-ci P2026-12 | 10.5h | 3 tasks | 4 files |
 | Phase 34 P03 | 27min | 3 tasks | 5 files |
 | Phase 34 P06 | 32min | 3 tasks | 6 files |
+| Phase 34 P05 | 46 min (one session) | 2 tasks | 3 files (thumbnail_compat.dart new + barrel + thumbnail_test.dart +7 tests); 2 commits (654fb85, 9deef01); S13 evidence local-only (evidence/parity-windows/) |
 
 ## Accumulated Context
 
@@ -458,6 +459,7 @@ Recent decisions affecting current work:
 - [Phase 33]: Cell-side wakeup trigger window = never-completed Completer.future + single .timeout (S7 bounded-wait domain, no polling/no sleep); the zero-Timer harvest guards constrain the harness file only
 - [Phase 33]: LIFE-09 stays Pending: shared with 33-07 (shared-ID gate #2388), settled by the last declaring plan
 - [Phase 34]: Engine face frozen: ArgumentError only for parameter-shape misuse; unservable requests (no time point, no worker wired) land typed disposed; per-job fetchFn override routes rounds through slot workers (D6 pool)
+- [Phase 34]: Compat facade wiring (34-05): the engine public fetch face returns raw RGBA, so the D10 bytes exit rides the public workerFactory seam — one owned engine per (format, quality) whose _CompatRelayWorker runs the mode-A round with the screenshot-to-file exit (D3 key is frame identity, frozen; encoding identity lives on the engine instance). Facade never-throw: every failure converts to null with the typed reason on the lastFailure port
 - [Phase 34]: ThumbnailCache invalidation probe is FileStat?-returning (FileStat has no public constructor; fake probes use real statSync snapshots of unrelated paths)
 - [Phase 34]: 34-06: thumbnailCodecFrom codec face added (Rule 2) — MultiFrameImageStreamCompleter needs Future<ui.Codec>; one shared raw chain, image+codec faces, no duplicated copy logic
 - [Phase 34]: 34-06: ThumbnailEngineFace seam (Rule 3) — ThumbnailEngine is final class, so facade consumes a narrow interface + composition adapter; fakes implement the face; forTesting-injected face is facade-owned, public-injected engine is externally owned
@@ -534,8 +536,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T21:12:30.197Z
-Stopped at: Completed 34-06-PLAN.md
+Last session: 2026-12-12T22:27:00.000Z
+Stopped at: Completed 34-05-PLAN.md
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
