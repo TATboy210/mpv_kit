@@ -501,6 +501,19 @@ Future<MpvScreenshot> _fetch(String k) =>
 | 5 | Jellyfin / Plex 选帧惯例 | 未取证（裁定清单内，非阻塞） | D1 已有 ffmpegthumbnailer 10% 主源；如需生态对照可在执行期补 |
 | 6 | 竖拍旋转的 S6 合成源注入方式（lavfi transpose vs 容器 rotate 元数据） | 执行期定 | transpose 源验证「转正管线」已够；容器元数据路径若 lavfi 无法注入则记录为已知覆盖缺口 |
 
+### Open Questions — planner resolution dispositions（planner 增补，2026-12-13，计划集 `b853411` 后修订轮）
+
+> 上表为研究员原文（不改写）；本节由 planner 追加每行的处置去向，使审计 trail 与计划结构一一对应。执行结论按各计划落盘（thumbnail_test.dart 固化断言 / 34-DECISIONS.md 追加行 / SUMMARY 记录行），不在本文件回填。
+
+| # | Resolution disposition（planner，2026-12-13） | Resolving plan/task |
+|---|---|---|
+| 1 | **Routed to spike S1**——主命题闭环，主/回退分支结论固化 + §A 分支行（34-01 Task 1 判据、Task 3 收口） | 34-01 T1/T3 |
+| 2 | **Routed to spike S2a**——双变体像素断言 + 耗时记录，更优者固化为引擎默认形态并追加 §A 行；`vo_wait_frame` 兜底语义保持为机制依据 | 34-01 T2（S2a）/ T3（§A 追加） |
+| 3 | **Routed to spike S4**——探针 + 断言二选一固化：可构造 → 引擎拒绝失败态断言；不可构造 → 「stride 恒正 ≥ w*4」断言（verdict 记录行二选一落盘） | 34-01 T2（S4） |
+| 4 | **Routed to S9 条件测量 + Windows 真机数值验收**——S9 仅回退分支峰值记录；整表数值 = THMB-03 验收本体，成对数值入 `34-VALIDATION.md` 数值附录（单次采集纪律，超标停下汇报） | 34-01 T3（S9）/ 34-07 T2 |
+| 5 | **Ruled non-blocking（planner 裁定）**——D1 以 ffmpegthumbnailer 10% 主源定稿（`34-DECISIONS.md` §A D1 行）；生态对照留执行期可选补查，不做计划任务 | 34-DECISIONS.md §A D1 |
+| 6 | **Routed to 34-01 T2 Test 8 覆盖缺口路径**——transpose 源固化 w/h 互换断言为主判据；lavfi 无法注入容器 rotate 元数据时按 Open Q6 原文记录为已知覆盖缺口（记录行，不阻塞主分支） | 34-01 T2 Test 8 |
+
 ## Assumptions Log
 
 | # | Claim | 标注 | Section | Risk if Wrong |
