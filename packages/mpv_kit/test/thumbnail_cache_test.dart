@@ -274,12 +274,15 @@ void main() {
       await cache.get(source: 'c', resolvedTimeMs: 1); // C(400) -> evict B
       expect(fetches, 3);
 
-      // A and C survived; B was evicted and re-fetches on the next get.
+      // A and C survived; B is gone (synchronous peek miss, no refetch).
       await cache.get(source: 'a', resolvedTimeMs: 1);
       await cache.get(source: 'c', resolvedTimeMs: 1);
       expect(fetches, 3, reason: 'A and C are cache hits');
-      await cache.get(source: 'b', resolvedTimeMs: 1);
-      expect(fetches, 4, reason: 'B was evicted, so it fetches again');
+      expect(
+        cache.peek(cacheKeyFor(source: 'b', resolvedTimeMs: 1)),
+        isNull,
+        reason: 'B was evicted, so it is a miss again',
+      );
 
       cache.close();
       final evicted = await evictedFuture.timeout(const Duration(seconds: 2));
@@ -308,9 +311,16 @@ void main() {
 
       cache.close();
       final evicted = await evictedFuture.timeout(const Duration(seconds: 2));
-      expect(evicted, [
-        cacheKeyFor(source: 'big', resolvedTimeMs: 1),
-      ], reason: 'over-budget single entry is broadcast as an eviction');
+      expect(
+        evicted.length,
+        2,
+        reason: 'every rejected over-budget put is broadcast',
+      );
+      expect(
+        evicted.toSet(),
+        {cacheKeyFor(source: 'big', resolvedTimeMs: 1)},
+        reason: 'over-budget single entry is broadcast as an eviction',
+      );
     });
 
     test('concurrent gets of one key share a single in-flight future',
@@ -409,6 +419,32 @@ void main() {
       await cache.get(source: source, resolvedTimeMs: 1);
       expect(fetches, 1, reason: 'statFn null -> skip invalidation: hit stays');
       cache.close();
+    });
+
+    test('peek returns a valid hit synchronously and refreshes LRU order',
+        () async {
+      var fetches = 0;
+      final cache = ThumbnailCache(
+        maxBytes: 1000,
+        fetchFn: (source, timeMs, maxWidth, maxHeight) async {
+          fetches++;
+          return _shot(400);
+        },
+      );
+      final evictedFuture = cache.evictions.toList();
+
+      await cache.get(source: 'a', resolvedTimeMs: 1);
+      await cache.get(source: 'b', resolvedTimeMs: 1);
+      expect(fetches, 2);
+      final peeked = cache.peek(cacheKeyFor(source: 'a', resolvedTimeMs: 1));
+      expect(peeked, isA<MpvThumbnailSuccess>(), reason: 'synchronous hit');
+      await cache.get(source: 'c', resolvedTimeMs: 1); // evicts b, not a
+      cache.close();
+
+      final evicted = await evictedFuture.timeout(const Duration(seconds: 2));
+      expect(evicted, [
+        cacheKeyFor(source: 'b', resolvedTimeMs: 1),
+      ], reason: 'peek refreshed a to most-recently-used');
     });
 
     test('invalidate(source) drops every entry for that source', () async {
