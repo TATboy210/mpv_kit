@@ -173,7 +173,11 @@ None - no external service configuration required.
 
 推导与出处：macOS 实测 108780µs × 1.84 余量 ≈ 200000；本机 v1 族 worst 8172µs 的因子重算 200000/8172 ≈ 24.5 → 25；200000 取呈现区间上沿——1.84× 覆盖 macOS 实测，同时远低于无界挂起。**读取语义 = 最后一条生效**：32-04 测试常量与 32-06 六腿断言读最新一条。
 
-**落点与验证：** 裁定提交 `d137322`（修订版 Task 2 完整验证门 PASS：tolerant re-target 正则、四条 RULING 锚点、v3⇔adopt、令牌零明文、RC==HEAD、产品路径零 diff；tail -1 提取 = 200000）；32-04 Task 6 常量 `_blockTargetUs = 200000` 落地（`588e25e`，本机 GREEN：c5-block-1 idle 1756µs / busy 36370µs 远低于目标；14 C5-PROBE + 2 C5-FINDING；run3-tblock.log 本地）；VALIDATION 回填至 re-target 值（`4abc971`，修订版 Task 3 门 PASS，VALIDATION 内 90000 引用清零）。下一步：重走闸门 C + 新派发（attempt=1 对新 run 重置）。
+**落点与验证：** 裁定提交 `d137322`（修订版 Task 2 完整验证门 PASS：tolerant re-target 正则、四条 RULING 锚点、v3⇔adopt、令牌零明文、RC==HEAD、产品路径零 diff；tail -1 提取 = 200000）；32-04 Task 6 常量 `_blockTargetUs = 200000` 落地（`588e25e`，本机 GREEN：c5-block-1 idle 1756µs / busy 36370µs 远低于目标；14 C5-PROBE + 2 C5-FINDING；run3-tblock.log 本地）；VALIDATION 回填至 re-target 值（`4abc971`，修订版 Task 3 门 PASS，VALIDATION 内 90000 引用清零）。
+
+**后续（闸门 C 重走 + 授权后续派发 + 达成裁定，2026-12-12）：** 闸门 C 重走呈报于 05e3f9e → 用户原文「approved 05e3f9e（批准推送）」落盘 §C（e6c0a39，最后一条生效）→ 快进推送 e0715fb..e6c0a39 一次 → 授权后续派发 run 48841230651（attempt=1，headSha==e6c0a39 核验）：**Linux ×2 + macos-15-intel 在 200000µs 目标下全量 PASS**（阻塞门 idle 981/858/1735µs、busy 30579/29764/34850µs——macos-15-intel 为首批 macOS 阻塞数据点；macOS busy 两 run 差一个量级 34850 vs 108780 = runner 波动实证，两值均在新目标内），Windows ×2（DLL 漂移 0xc0000135 确定性复现）与 macos-15（infra 取消，WINDOWS #4/#5 签名）零 Dart、INFRA-UNMEASURED → 用户达成裁定「a」：`- RULING LIFE-EVIDENCE: achieved-on-3-of-6-legs` 落盘 §C（LIFE-01/02 达成于三腿；补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）。
+
+**Task 3 注记再执行（`0bede66`）：** VALIDATION 的 LIFE-01 达成摘要随 follow-up 事实更新（两次派发 + 三腿 PASS 数据 + INFRA-UNMEASURED 记账 + §C LIFE-EVIDENCE 引用）；目标行不变（`blockTargetUs=200000us factor=25`，tail -1 = re-target 行）、LIFE-01 行保持 green（本机）、Phase gate 表述不变；STATE 未随本注记更新——该文件当时携带 Phase 33 会话的未提交改动（33-02 halt 记录），不得由本计划扫入提交。
 
 ## Self-Check: PASSED
 
