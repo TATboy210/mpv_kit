@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 15
+open_count: 17
 waived_count: 0
 fixed_count: 2
-total_count: 17
-last_updated: 2026-12-12T20:35:27.488Z
+total_count: 19
+last_updated: 2026-12-12T21:12:11.787Z
 ---
 
 # Broken Windows Ledger
@@ -32,6 +32,8 @@ last_updated: 2026-12-12T20:35:27.488Z
 | 15 | 33 | unrun-verify | .planning/phases/infra-ci-2026-12/evidence/ci/ci-runs.txt |  | infra-ci-2026-12 authorized fix dispatch run 48995073537 (attempt=1, conclusion=failure, zero rerun) on pushed tip fe8b0c0 (approved 1c9df4d, RULING PUSH in infra-ci-2026-12 DECISIONS section): FIFTH datapoint for the windows 0xc0000135 class and FIRST fix attempt - WINDOWS #12 staging option (commit 1c9df4d, ntldd -R closure to stage-native/ + PATH prepend) executed and validated mechanically (114 DLLs staged, stage-native wired into the test process PATH per run log) yet the signature is byte-identical (8/21 suites render_vk_smoke* + stream_bridge + render_d3d11_smoke* FAIL 0xc0000135 STATUS_DLL_NOT_FOUND, Ok 10/Fail 8/Skipped 3, Dart tests never reached, both arch legs) - CONCLUSION: the missing DLL is outside the ntldd-resolvable closure (unresolved imports are silently dropped by the staging grep filter), the #12-registered mechanism is INERT for this failure class; closure diff vs green run 48589215323 shows only a benign libcurl/TLS-family shrink (upstream msys2 change); integration-test skipped again (needs windows) so LIFE-08/09 hosted rows, MD-01 linux stale_handle first-run, and the restored macos-15 shard mechanic all remain UNEXERCISED; linux x2 lease rows x8 green (gated), macos-15 Dart green recorded-not-gated (4 lease + 2 X9 rows), macos-15-intel brew link red same infra class; ledger ci-runs.txt local untracked with full verbatim rows + next-probe options; follow-up = user ruling on the diagnostic dispatch option (name the missing DLL via import-table dump step) or alternative fix - never self-executed | open |  | 2026-12-13T00:00:00.000Z |  |
 | 16 | 34 | unrun-verify | packages/mpv_kit/test/dispose_probe_test.dart |  | 34-02 Task 2 full-suite tail gate (dart test -> All tests passed) unobtained on this Windows real machine: dispose_probe ten-segment collection degrades below the 12-row floor (10-11 C5-PROBE rows collected) with five crash cells (P-prologue:bridged-blocked, P-shutdown:blocked-readers, P-shutdown:idle-bridge, H-join:stuck-source Dart exit 1; I-helper:idle/busy exit -1073740791 0xC0000409 STATUS_STACK_BUFFER_OVERRUN) - worsening recurrence of the #6/#8 F3 family, now beyond the two I-helper cells recorded at 32-01 (which collected 14/16 rows on this machine 2026-12-11); proven NOT caused by 34-02: identical failure at pristine plan head 4970fc5 in a throwaway worktree (collected 11 rows, 5 C5-FINDING rows, same crash cells), while 34-02's diff (enum + optional screenshot param + docs) is not in any executed cell path; suite minus dispose_probe_test.dart and 34-01's in-flight thumbnail_spike_test.dart is green +248 ~17 (lifecycle soak skip-by-default); 34-02 file-set discipline forbids touching the 32-01 harness - recorded in .planning/phases/34-thmb/deferred-items.md; owner = 32-01 lifecycle maintainers / Windows real-machine verification leg | open |  | 2026-12-12T19:20:47.000Z |  |
 | 17 | 34 | stub | packages/mpv_kit/lib/src/thumbnail/thumbnail_engine.dart | 437 | Default-construction engine has no wired worker (plan-mandated null delegation): fetch/pregenerate land typed disposed until 34-04 fills MpvWorkerFetchAdapter via ThumbnailWorkerFactory | open |  | 2026-12-12T20:35:27.488Z |  |
+| 18 | 34 | stub | packages/mpv_kit_video/lib/src/thumbnail/mpv_thumbnails.dart |  | facade sends timeMs:null (D1 engine default) — committed engine resolves typed disposed until 34-04 duration preread; same resolution as row 17 | open |  | 2026-12-12T21:12:02.484Z |  |
+| 19 | 34 | stub | packages/mpv_kit_video/lib/src/thumbnail/mpv_thumbnails.dart |  | public-ctor default path lazily creates engine with null factory - fetches land typed disposed until 34-04 wires the default factory | open |  | 2026-12-12T21:12:11.787Z |  |
 
 ````json
 [
@@ -253,6 +255,32 @@ last_updated: 2026-12-12T20:35:27.488Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-12T20:35:27.488Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 18,
+    "kind": "stub",
+    "phase": "34",
+    "file": "packages/mpv_kit_video/lib/src/thumbnail/mpv_thumbnails.dart",
+    "line": null,
+    "description": "facade sends timeMs:null (D1 engine default) — committed engine resolves typed disposed until 34-04 duration preread; same resolution as row 17",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-12T21:12:02.484Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 19,
+    "kind": "stub",
+    "phase": "34",
+    "file": "packages/mpv_kit_video/lib/src/thumbnail/mpv_thumbnails.dart",
+    "line": null,
+    "description": "public-ctor default path lazily creates engine with null factory - fetches land typed disposed until 34-04 wires the default factory",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-12T21:12:11.787Z",
     "resolved_at": null,
     "milestone": "v0.1.10"
   }

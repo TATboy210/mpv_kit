@@ -119,8 +119,8 @@
 - [ ] **THMB-03**: 保宽高比 fit-in-box 缩放，帧在 mpv 内缩小；整表预生成期间进程峰值增量与主播放丢帧计数不升（数值写入验收）
 - [x] **THMB-04**: 按字节预算的内存 LRU、同键在途去重、文件变化失效；缓存键不含 `MpvPlaylistEntry.id`；不做磁盘缓存
 - [x] **THMB-05**: 并发上限（默认 1、可配）、取消与超时、公平性（可见区按需 > 光标附近预生成 > 其余）
-- [ ] **THMB-06**: 整表预生成与进度流 `{completed, total, failed}`；单条失败（audio-only、无视频轨、图片、网络流、不可 seek、损坏 / DRM）不影响其余条目；DRM 只产生失败态，不新增任何解密组件
-- [ ] **THMB-07**: `mpv_kit_video` 便捷层：`ui.Image` 转换、`ImageProvider`、现成 widget（跟随 `playlistEvents`，构造零副作用、`start()` 才启动）；只用 Flutter 3.38.0 已证明存在的 `dart:ui` API
+- [x] **THMB-06**: 整表预生成与进度流 `{completed, total, failed}`；单条失败（audio-only、无视频轨、图片、网络流、不可 seek、损坏 / DRM）不影响其余条目；DRM 只产生失败态，不新增任何解密组件
+- [x] **THMB-07**: `mpv_kit_video` 便捷层：`ui.Image` 转换、`ImageProvider`、现成 widget（跟随 `playlistEvents`，构造零副作用、`start()` 才启动）；只用 Flutter 3.38.0 已证明存在的 `dart:ui` API
 - [ ] **THMB-08**: 成功 / `MpvException` / 超时取消 / 父级 `Player` 关闭四条路径后存活后台实例计数为 0
 - [ ] **THMB-09**: `screenshot-raw`（显式 `video` flag + `rgba`）、`--start`、seek、`--access-references=no` 逐条在真实 v0.42.0 bundle 三平台 CI 实测；example 的 `PlaylistSection` 接入缩略图
 - [ ] **THMB-10**: `Player.screenshot()` 新增可选 `format` 参数（只增不破）并修正文档（`bgr0` 填充字节未定义，不能直接当预乘 BGRA 使用）
@@ -225,8 +225,8 @@
 | THMB-03 | Phase 34 | Pending |
 | THMB-04 | Phase 34 | Complete |
 | THMB-05 | Phase 34 | Complete |
-| THMB-06 | Phase 34 | Pending |
-| THMB-07 | Phase 34 | Pending |
+| THMB-06 | Phase 34 | Complete |
+| THMB-07 | Phase 34 | Complete |
 | THMB-08 | Phase 34 | Pending |
 | THMB-09 | Phase 34 | Pending |
 | THMB-10 | Phase 34 | Pending |
