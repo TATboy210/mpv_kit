@@ -4,18 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 33
 current_phase_name: "LIFE C-#6 method channel 陈旧句柄守卫"
-current_plan: 2 of 7
+current_plan: 3 of 7
 status: executing
-stopped_at: Completed 33-01-PLAN.md
-last_updated: "2026-12-12T07:10:11.646Z"
+stopped_at: Completed 33-02-PLAN.md
+last_updated: "2026-12-12T07:38:48.960Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 32 complete, transitioned to Phase 33
-state_head: 02d7944588daadd8aa6ee97d614e730313773d26
+state_head: c73aa9f99990a1b8f45ec0dddf4eb04b367880db
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 18
-  completed_plans: 12
+  completed_plans: 13
   percent: 33
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 33 — LIFE C-#6 method channel 陈旧句柄守卫
-Current Plan: 2 of 7
+Current Plan: 3 of 7
 Status: Ready to execute
 Last activity: 2026-12-12 — Phase 32 complete, transitioned to Phase 33
 
@@ -198,6 +198,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 32 P05 | 20 min (one session) | 2 tasks (Task 2 gate-only, zero repo changes) | 1 code file (failure_injection_test.dart, +319/−42 format churn incl. five-case group + mitigation valves) + planning metadata (SUMMARY/ROADMAP/STATE/REQUIREMENTS/WINDOWS); evidence golden-2026-12-11/golden-run1.log local-only |
 | Phase 32 P06 | 4 sessions: gate-C presentation stop + red-leg push/dispatch 14:46:28Z + red-leg close (~2h40m); gate-C re-walk presentation stop + fix-cycle push/dispatch 17:53:27Z + follow-up close + achievement ruling close | 4 tasks + ruling record (Task 1/2 red-leg + Task 1B/2B follow-up, both dispatches attempt=1) | 2 committed rulings (32-DECISIONS §C + §C re-walk: e0715fb, e6c0a39) + RULING LIFE-EVIDENCE line (user 「a」) + fix-cycle planning/constant commits 7 (d137322 re-target, 588e25e constant, 4abc971 VALIDATION, etc.) + local ledger ci-runs.txt 145 rows in TWO sections (red-leg 72 preserved + follow-up 73: 11 job + 3 leg-red + 54 verbatim evidence + 2 reconciliation) + planning metadata (SUMMARY amendment/STATE/ROADMAP/REQUIREMENTS/WINDOWS #11+#12); TWO fast-forward pushes + TWO dispatches (48805988907, 48841230651), both attempt=1 failure, zero rerun; LIFE-01/02 Complete per user ruling 「a」 (3/6 legs, infra-unmeasured remainder) |
 | Phase 33 P01 | 11 min | 3 tasks | 6 files |
+| Phase 33 P02 | 3 sessions | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -432,6 +433,8 @@ Recent decisions affecting current work:
 - [Phase 33]: Phase 33 D2/D3 定稿:有类型失败 = create 续延 StateError(零新线格式码);disposeAsync 序言后对租约有界等待(120000µs 同库常量,超时弃置上报续拆),同步 dispose 序言后上报续行
 - [Phase 33]: Phase 33 33-01:Task 2 的 dart format 条目按计划自带条件评估后跳过——video_controller.dart 基线即 format-dirty 且偏差恰在逐字受保护的严格校验区内,执行 format 会改写被禁改行;插入代码手工排版,analyzer 干净
 - [Phase 33]: Phase 33 RULING HOSTED-LEGS(33-DECISIONS §A):two-shard basis (linux+windows);macos hosted pending(GAP-H2) 记录不门禁,恢复 integration shard = 用户授权的受保护 .github 改动,本阶段绝不自行执行(佐证 run 48841230651)
+- [Phase 33]: 33-02 checkpoint ruling (user Option A): the 33-01 waitIdle reified-type trap (Future.wait's Future<List<void>> under the Future<void> signature made disposeAsync's .timeout(onTimeout:) TypeError on every non-empty snapshot) fixed at the primitive with an async carrier; fix + regression fault test + Task 1 controlled-reply group committed together as the red-to-green completion (78e2033); the 33-01 Task 3 channel-suite coverage gap closed by this plan's both-package suite sweep
+- [Phase 33]: 33-02 determinism devices: expectLater attached before the gate release (no unlistened error future across the disposed wait) and pumpEventQueue parks the teardown at the lease wait — both zero-timed-wait devices; reified-type pins compare runtime-type vs runtime-type because the VM never equates a void type literal with a runtimeType (probed)
 
 ### CI Deferral
 
@@ -466,6 +469,7 @@ Recent decisions affecting current work:
 - （已解决）12-10 hosted CI gates eec251c and 598d287, and 12-11 gates c4019dc and c3edb9e: all CI-GATE-ok, run in 12-12 Task 1; RBE-01..08 marked complete at the 12-12 close
 - GAP-H2 (24-01): native-verify macOS integration-test cell cancelled x2 by hosted-runner infra (job 141971256224 runner_name empty, steps=0, 2026-11-30 15:44-15:59Z; attempt-1 same signature) — macOS BACKEND-MATRIX row + W10 first-run v0.1.6-pre consumption cell PENDING infra. 12/13 jobs green on 04392c9 incl. all six verify targets (macOS goldens green). Compensation recorded: flutter-plugin macos-15 consumed pinned v0.1.6-pre dylib strictly (36 tests passed), macos-route head-green (ROUTE-SC2 pixel=proven). Retry escalation rule met — no further retries; disposition = user decision via Phase 24 VERIFICATION.md (D-03)
 - GAP-H2-recurrence (26-04): native-verify run 46702119232 on 352606d had macos (macos-15) build job 142838220726 infra-cancelled (runner_name empty, steps=0), skipping dependent integration-test job 142848972092 (3 Linux A4K steps did not execute); 9/11 jobs green; retries stopped per escalation rule — open for Phase 26 VERIFICATION
+- 33-02 halted at Task 1 verify: 33-01 product defect exposed — mpv.dart:350 disposeAsync calls .timeout(onTimeout:) on MpvCreateLease.waitIdle whose non-empty branch reifies as Future<List<void>> (Future.wait), so the onTimeout reporting closure fails the runtime argument check (TypeError: '() => Null' is not a subtype of '(() => FutureOr<List<void>>)?') whenever a create lease is held; regresses the pre-existing mid-create case (33-01 Task 3 gate ran only the mpv_kit suite, not the mpv_kit_video channel suite) and blocks all Task 2 disposeAsync-with-lease constructions; plan prohibition forbids product edits — stop-and-report per plan; minimal repro .planning/tmp/p33-02-repro.dart, log .planning/tmp/p33-02-t1.log
 
 ### Roadmap Evolution
 
@@ -502,8 +506,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T07:09:49.818Z
-Stopped at: Completed 33-01-PLAN.md
+Last session: 2026-12-12T07:38:37.735Z
+Stopped at: Completed 33-02-PLAN.md
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
