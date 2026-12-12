@@ -12,6 +12,7 @@
 //   setSize {textureId: int, width: int, height: int}
 //   setIccProfile {textureId: int, profile: Uint8List} (empty: clear)
 //   dispose {textureId: int}
+//           unknown/stale textureId -> Success (clean no-op, LIFE-08)
 // Native -> Dart:
 //   event   {textureId: int, kind: String, message: String}
 #include <flutter/method_channel.h>
@@ -251,8 +252,10 @@ class MpvKitVideoPlugin : public flutter::Plugin {
     }
     const EncodableValue* id_v = Arg(*args, "textureId");
     auto it = id_v ? instances_.find(ToInt(*id_v)) : instances_.end();
-    if (it == instances_.end())
+    if (it == instances_.end()) {
+      if (m == "dispose") return result->Success();  // unknown/stale textureId: clean no-op (LIFE-08) — unknown/stale textureId -> Success
       return result->Error("no_texture", "unknown textureId");
+    }
     if (m == "stats") {
       // Test/diagnostic only (no Dart public API): proves that a switch or
       // resize never left the compositor without a frame after one existed.
@@ -325,6 +328,7 @@ class MpvKitVideoPlugin : public flutter::Plugin {
     const auto* list = syms ? std::get_if<EncodableList>(syms) : nullptr;
     const auto* handle = Arg(args, "handle");
     if (!list || !handle) return result->Error("bad_args", "symbols/handle");
+    if (ToInt(*handle) == 0) return result->Error("bad_args", "symbols/handle");  // zero handle (or non-int variant normalized to 0): reject before any renderer work (LIFE-08)
     std::vector<int64_t> addrs;
     for (const auto& v : *list) addrs.push_back(ToInt(v));
     MpvApi api;
