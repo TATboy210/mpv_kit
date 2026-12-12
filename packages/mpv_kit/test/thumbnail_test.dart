@@ -1,8 +1,10 @@
-// Real-libmpv spike tests for the THMB playlist-thumbnail pipeline premises
-// (Phase 34 THMB-01 / plan 34-01; the conclusions these tests fix are
-// recorded in 34-DECISIONS.md §A and consumed read-only by the engine plans
-// 34-03..34-05 — mode-A form, S1 branch verdict and the S2c ruling live
-// there, so this file cites §A rows instead of hard-coding rationale).
+// Real-libmpv tests for the THMB playlist-thumbnail pipeline premises —
+// the THMB-01 spike conclusions, fixed (Phase 34, plan 34-01; the SC1
+// output gate closes here). Each proposition cites its 34-DECISIONS.md §A
+// rows instead of hard-coding rationale — D12 (mode-A form), D13 (S2c
+// ruling), D14 (S1 branch verdict), D15 (SC1 index) — consumed read-only
+// by the engine plans 34-03..34-05. This file is the carrier for the
+// THMB-02/06/08/09 engine test groups to come.
 //
 // Requires libmpv: set MPV_KIT_LIBMPV_PATH or have it on the loader path.
 // Same posture as handle_lease_test.dart — the suite runs against a real
@@ -127,11 +129,11 @@ bool _samePlane(MpvScreenshot a, MpvScreenshot b) {
 /// mode-A load round (the §A mode-A form): set `start`, loadfile replace,
 /// converge on PLAYBACK_RESTART (subscribe-first, never poll), then
 /// screenshot-raw with both params explicit (Pitfall 1).
-Future<MpvScreenshot> _loadAt(Mpv core, String uri, int t) async {
+Future<MpvScreenshot> _loadAt(Mpv core, String uri, String t) async {
   final restarted = core.events
       .firstWhere((e) => e is PlaybackRestartEvent)
       .timeout(_timeout);
-  core.setProperty('start', '$t');
+  core.setProperty('start', t);
   await core.commandAsync(['loadfile', uri, 'replace']).result;
   await restarted;
   final shot = MpvScreenshot.fromNode(
@@ -263,6 +265,7 @@ void main() {
       expect(shot.width, 160, reason: 'vf=scale must size the screenshot');
       expect(shot.height, 90, reason: 'vf=scale must size the screenshot');
       // Evidence: THMB-PROBE {"schema":"thmb-spike-1","prop":"S1","verdict":"main-branch","w":160,"h":90,"format":"rgba","os":"windows"}
+      // Evidence: THMB-PROBE {"schema":"thmb-spike-1",...} (emitted below; key order is the contract)
       probe('thmb-spike-1', {
         'prop': 'S1',
         'verdict': 'main-branch',
@@ -304,6 +307,7 @@ void main() {
         }
         expect(got, want, reason: 'pinned option $name must read back');
       });
+      // Evidence: THMB-PROBE {"schema":"thmb-spike-1",...} (emitted below; key order is the contract)
       probe('thmb-spike-1', {
         'prop': 'S0-pin',
         'verdict': 'pinned',
@@ -321,7 +325,7 @@ void main() {
       final digests = <int>[];
       for (final t in [1, 2, 3]) {
         final sw = Stopwatch()..start();
-        final shot = await _loadAt(core, _lavfiS1, t);
+        final shot = await _loadAt(core, _lavfiS1, '$t');
         final elapsedMs = sw.elapsedMilliseconds;
         // mpv-authoritative position: the restart completes at the seek
         // target ("playback restart complete @ 1.000000", measured).
@@ -337,6 +341,7 @@ void main() {
               reason: 'frame content must differ across seconds');
         }
         digests.add(digest);
+        // Evidence: THMB-PROBE {"schema":"thmb-s2a-1",...} (emitted below; key order is the contract)
         probe('thmb-s2a-1', {
           'variant': 'restart',
           't': t,
@@ -370,7 +375,7 @@ void main() {
       addTearDown(sub.cancel);
       for (final t in [1, 2, 3]) {
         final swRef = Stopwatch()..start();
-        final ref = await _loadAt(refCore, _lavfiS1, t);
+        final ref = await _loadAt(refCore, _lavfiS1, '$t');
         final refMs = swRef.elapsedMilliseconds;
         final swB = Stopwatch()..start();
         // Subscribe first: on this bundle the signal is PLAYBACK_RESTART —
@@ -391,6 +396,7 @@ void main() {
           isTrue,
           reason: 'variant b must land on the same frame as variant a at t=$t',
         );
+        // Evidence: THMB-PROBE {"schema":"thmb-s2a-1",...} (emitted below; key order is the contract)
         probe('thmb-s2a-1', {
           'variant': 'frames1-restart',
           't': t,
@@ -399,6 +405,7 @@ void main() {
           'verdict': 'match',
         });
       }
+      // Evidence: THMB-PROBE {"schema":"thmb-s2a-1",...} (emitted below; key order is the contract)
       probe('thmb-s2a-1', {
         'variant': 'endfile-signal',
         'endFileEvents': endFileEvents,
@@ -433,7 +440,7 @@ void main() {
       addTearDown(core.dispose);
       final refDigest = <int, int>{};
       for (final t in [1, 2, 3]) {
-        final shot = await _loadAt(core, _lavfiS1, t);
+        final shot = await _loadAt(core, _lavfiS1, '$t');
         refDigest[t] = _digest(shot);
       }
       final criteria = ['restart-immediate', 'time-pos-observe', 'double-shot-stable'];
@@ -443,7 +450,7 @@ void main() {
       for (final hrSeek in ['exact', 'keyframes']) {
         // Reset to second 0 so every trial starts BELOW the target — the
         // time-pos criterion must observe the seek, not a stale position.
-        await _loadAt(core, _lavfiS1, 0);
+        await _loadAt(core, _lavfiS1, '0');
         for (final t in [1, 2, 3]) {
           final flag = hrSeek == 'exact' ? 'absolute+exact' : 'absolute+keyframes';
           // Subscribe first — both readiness signals before the seek fires.
@@ -491,6 +498,7 @@ void main() {
           trials['time-pos-observe'] = trials['time-pos-observe']! + 1;
           hits['time-pos-observe'] = hits['time-pos-observe']! + timePosHit;
 
+          // Evidence: THMB-PROBE {"schema":"thmb-s2c-1",...} (emitted below; key order is the contract)
           probe('thmb-s2c-1', {
             'hrSeek': hrSeek,
             't': t,
@@ -502,6 +510,7 @@ void main() {
         }
       }
       for (final hrSeek in ['exact', 'keyframes']) {
+        // Evidence: THMB-PROBE {"schema":"thmb-s2c-1",...} (emitted below; key order is the contract)
         probe('thmb-s2c-1', {
           'hrSeek': hrSeek,
           'restartHits': hits['restart-immediate'],
@@ -526,6 +535,7 @@ void main() {
       core.setProperty('start', '0');
       await core.commandAsync(['loadfile', wav.path, 'replace']).result;
       await wavLoaded;
+      // Evidence: THMB-PROBE {"schema":"thmb-s2c-1",...} (emitted below; key order is the contract)
       probe('thmb-s2c-1', {
         'realFile': 'wav-0.5s',
         'load0Pos': '${core.getProperty('time-pos')}',
@@ -540,12 +550,14 @@ void main() {
         await restarted;
         positions.add('${core.getProperty('time-pos')}');
       }
+      // Evidence: THMB-PROBE {"schema":"thmb-s2c-1",...} (emitted below; key order is the contract)
       probe('thmb-s2c-1', {
         'realFile': 'wav-0.5s',
         'seekTargets': '0.2,0.4,0.2',
         'landedPositions': positions.join(','),
         'verdict': 'real-file-position-accurate',
       });
+      // Evidence: THMB-PROBE {"schema":"thmb-s2c-1",...} (emitted below; key order is the contract)
       probe('thmb-s2c-1', {
         'caveat': 'lavfi-seeks-unreliable(rate1-jumps-to-eof-stale-frame,rate30-off-target);'
             'start0-quirk-lands-second-1-on-lavfi-matrix',
@@ -582,6 +594,7 @@ void main() {
       // artifact, not an mpv defect; real container files report the
       // container duration the D11 preread path relies on. The value is
       // recorded, the readability+positivity is what this test pins.
+      // Evidence: THMB-PROBE {"schema":"thmb-track-1",...} (emitted below; key order is the contract)
       probe('thmb-track-1', {
         'source': 'lavfi-640x360',
         'videoTracks': video.length,
@@ -608,6 +621,7 @@ void main() {
       expect(types.contains('video'), isFalse,
           reason: 'audio-only source must not report a video track (D9 basis)');
       expect(types.contains('audio'), isTrue);
+      // Evidence: THMB-PROBE {"schema":"thmb-track-1",...} (emitted below; key order is the contract)
       probe('thmb-track-1', {
         'source': 'lavfi-audio-only',
         'trackTypes': types.join(','),
@@ -639,6 +653,7 @@ void main() {
       final forcedTwice =
           _forceAlpha(forced, shot.stride, shot.height, shot.width);
       expect(forcedTwice, forced, reason: 'the alpha scan must be idempotent');
+      // Evidence: THMB-PROBE {"schema":"thmb-s3-1",...} (emitted below; key order is the contract)
       probe('thmb-s3-1', {
         'pixels': ff + other,
         'alphaFF': ff,
@@ -693,6 +708,7 @@ void main() {
             );
           }
         }
+        // Evidence: THMB-PROBE {"schema":"thmb-s4-1",...} (emitted below; key order is the contract)
         probe('thmb-s4-1', {
           'shapes': shapes.entries
               .map((e) => '${e.key}:${e.value.join("x")}')
@@ -705,6 +721,7 @@ void main() {
           expect(shape[2], greaterThanOrEqualTo(shape[0] * 4),
               reason: '$name: stride must cover the full rgba row');
         });
+        // Evidence: THMB-PROBE {"schema":"thmb-s4-1",...} (emitted below; key order is the contract)
         probe('thmb-s4-1', {
           'shapes': shapes.entries
               .map((e) => '${e.key}:${e.value.join("x")}')
@@ -745,6 +762,7 @@ void main() {
         reason: 'the referenced file must not appear in the playlist '
             '(got ${filenames.join(",")})',
       );
+      // Evidence: THMB-PROBE {"schema":"thmb-s5-1",...} (emitted below; key order is the contract)
       probe('thmb-s5-1', {
         'accessReferences': 'no',
         'endFileReason': '${endEvent.reason}',
@@ -774,6 +792,7 @@ void main() {
       try {
         await loaded;
       } on TimeoutException {
+        // Evidence: THMB-PROBE {"schema":"thmb-s5-1",...} (emitted below; key order is the contract)
         probe('thmb-s5-1', {
           'accessReferences': 'yes',
           'events': seen.join(','),
@@ -782,6 +801,7 @@ void main() {
         });
         return;
       }
+      // Evidence: THMB-PROBE {"schema":"thmb-s5-1",...} (emitted below; key order is the contract)
       probe('thmb-s5-1', {
         'accessReferences': 'yes',
         'events': seen.join(','),
@@ -821,6 +841,7 @@ void main() {
       // Open Q6 coverage gap, recorded verbatim: lavfi cannot inject the
       // container rotate metadata path — the transpose source proves the
       // re-shaping pipeline; the metadata path stays a recorded gap.
+      // Evidence: THMB-PROBE {"schema":"thmb-s6-1",...} (emitted below; key order is the contract)
       probe('thmb-s6-1', {
         'w': shot.width,
         'h': shot.height,
@@ -866,6 +887,7 @@ void main() {
         final d = (a[i] - b[i]).abs();
         if (d > maxDelta) maxDelta = d;
       }
+      // Evidence: THMB-PROBE {"schema":"thmb-s7-1",...} (emitted below; key order is the contract)
       probe('thmb-s7-1', {
         'bit8Center': a.join(','),
         'bit10Center': b.join(','),
@@ -909,6 +931,7 @@ void main() {
             expect(rgb[1], anyOf(235, 255), reason: 'white endpoint green');
             expect(rgb[2], anyOf(235, 255), reason: 'white endpoint blue');
           }
+          // Evidence: THMB-PROBE {"schema":"thmb-s7-1",...} (emitted below; key order is the contract)
           probe('thmb-s7-1', {
             'source': entry.key,
             'range': range,
@@ -917,6 +940,208 @@ void main() {
           });
         }
       }
+    });
+  });
+
+  group('S9 numeric guardrail (fallback-branch only)', () {
+    test('working-set sampling skipped because S1 took the main branch', () {
+      // S9 runs only when S1 records the fallback branch (full-size frames
+      // + instantiateCodec target sizing would carry the decode load). The
+      // main branch holds (thmb-spike-1 S1 row: 160x90), so the Working
+      // Set sampling is skipped by verdict, not by omission.
+      // Evidence: THMB-PROBE {"schema":"thmb-s9-1",...} (emitted below; key order is the contract)
+      probe('thmb-s9-1', {
+        's1Verdict': 'main-branch',
+        'reason': 'fallback-branch-not-taken',
+        'verdict': 'skipped-by-verdict',
+      });
+    });
+  });
+
+  group('S10 out-of-range start + clamp absorption (compat envelope (d))', () {
+    test('start=60 beyond EOF is recorded and the clamp path grabs a frame',
+        () async {
+      // Out-of-range probe: 15x beyond the 4 s source. The start-seek
+      // skips everything and hits EOF before any frame is displayed —
+      // whether keep-open's last-frame retention still holds decides if
+      // the D11 clamp is only a fast-fail optimization or a hard
+      // requirement.
+      {
+        final core = _createCore({'pause': 'no', 'frames': '1'});
+        addTearDown(core.dispose);
+        // Both terminal shapes are raced: mpv either restarts (it would
+        // have clamped the start itself) or ends the file (skipped to
+        // EOF). Both sides resolve to a value — no unhandled async error.
+        final restartOutcome = core.events
+            .firstWhere((e) => e is PlaybackRestartEvent)
+            .then<Object?>((_) => 'restart')
+            .timeout(_timeout, onTimeout: () => 'restart-timeout');
+        final endedOutcome = core.events
+            .firstWhere((e) => e is EndFileEvent)
+            .then<Object?>((_) => 'endfile')
+            .timeout(_timeout, onTimeout: () => 'endfile-timeout');
+        core.setProperty('start', '60');
+        await core.commandAsync(['loadfile', _lavfiS1, 'replace']).result;
+        final outcome = await Future.any<Object?>([restartOutcome, endedOutcome]);
+        String shotVerdict;
+        try {
+          final shot = MpvScreenshot.fromNode(
+            await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+          );
+          shotVerdict =
+              shot == null ? 'null-node' : 'frame-${shot.width}x${shot.height}';
+        } on MpvException catch (e) {
+          shotVerdict = 'screenshot-fails(${e.error.code})';
+        }
+        // Evidence: THMB-PROBE {"schema":"thmb-s10-1",...} (emitted below; key order is the contract)
+        probe('thmb-s10-1', {
+          'start': '60',
+          'outcome': '$outcome',
+          'screenshotAfter': shotVerdict,
+          'verdict': 'recorded',
+        });
+      }
+      // The clamp path (D11): preread duration on a probe round, clamp
+      // t = min(t, dur - 0.5 s), reload — the load must succeed and yield
+      // a frame. Measured caveat: the lavfi graph misreports duration as
+      // 1.0 (T0 row), so the clamp lands at 0.5 on this synthetic source;
+      // real containers report true durations (S2c WAV probe) and the
+      // engine path targets those.
+      {
+        final core = _createCore();
+        addTearDown(core.dispose);
+        await _loadAt(core, _lavfiS1, '0');
+        final duration = (core.tryGetProperty('duration') as num?) ?? 0.0;
+        final clamped = (60.0).clamp(0.0, (duration - 0.5).clamp(0.0, 60.0));
+        final shot = await _loadAt(core, _lavfiS1, '$clamped');
+        final pos = core.getProperty('time-pos') as num;
+        expect(pos, greaterThanOrEqualTo(clamped),
+            reason: 'the clamped load must land at or past the clamped target');
+        // Evidence: THMB-PROBE {"schema":"thmb-s10-1",...} (emitted below; key order is the contract)
+        probe('thmb-s10-1', {
+          'clampPath': 'duration-preread',
+          'durationReported': '$duration',
+          'clampedTo': '$clamped',
+          'landedPos': '$pos',
+          'frame': '${shot.width}x${shot.height}',
+          'verdict': 'clamp-absorbed',
+        });
+      }
+    });
+  });
+
+  group('S11 JPEG bytes relay (compat envelope (a))', () {
+    test('screenshot-to-file .jpg relay: quality writability, magic, zero residue',
+        () async {
+      Mpv core = _createCore();
+      var qualityPath = 'runtime-setOptionString';
+      try {
+        // A8 writability probe: per-request quality needs the option
+        // writable at runtime; init injection is the recorded fallback.
+        core.setOptionString('screenshot-jpeg-quality', '85');
+      } on MpvException {
+        qualityPath = 'init-injection';
+        core.dispose();
+        core = _createCore({'screenshot-jpeg-quality': '85'});
+      }
+      addTearDown(core.dispose);
+      final restarted = core.events
+          .firstWhere((e) => e is PlaybackRestartEvent)
+          .timeout(_timeout);
+      await core.commandAsync(['loadfile', _lavfiS1, 'replace']).result;
+      await restarted;
+      var seq = 0;
+      for (var round = 0; round < 5; round++) {
+        final f = File('${Directory.systemTemp.path}'
+            '${Platform.pathSeparator}mpv_kit_s11_$pid.${seq++}.jpg');
+        try {
+          await core
+              .commandAsync(['screenshot-to-file', f.path, 'video']).result;
+          final bytes = f.readAsBytesSync();
+          expect(bytes, isNotEmpty,
+              reason: 'round $round: JPEG bytes must be non-empty');
+          expect(bytes[0], 0xFF, reason: 'round $round: JPEG SOI head byte 0');
+          expect(bytes[1], 0xD8, reason: 'round $round: JPEG SOI head byte 1');
+          expect(bytes[bytes.length - 2], 0xFF,
+              reason: 'round $round: JPEG EOI tail byte -2');
+          expect(bytes[bytes.length - 1], 0xD9,
+              reason: 'round $round: JPEG EOI tail byte -1');
+        } finally {
+          // The relay delete covers every exit (success, write fail, read
+          // fail, decode fail, dispose) — zero residue is the assertion
+          // body, not an afterthought.
+          if (f.existsSync()) f.deleteSync();
+        }
+      }
+      final residue = Directory.systemTemp
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.contains('mpv_kit_s11_'))
+          .length;
+      expect(residue, 0, reason: 'the relay must leave zero temporary residue');
+      // Evidence: THMB-PROBE {"schema":"thmb-s11-1",...} (emitted below; key order is the contract)
+      probe('thmb-s11-1', {
+        'qualityPath': qualityPath,
+        'rounds': 5,
+        'residue': residue,
+        'verdict': 'jpeg-magic-zero-residue',
+      });
+    });
+  });
+
+  group('S12 corrupt input -> typed failure (compat envelope (e))', () {
+    test('truncated fake mp4 loadfile surfaces a catchable typed failure',
+        () async {
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_s12_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final f = File('${dir.path}${Platform.pathSeparator}corrupt.mp4');
+      // A plausible ftyp box header followed by nothing — the moov is
+      // missing, the demuxer must fail, and the failure must surface as a
+      // catchable typed shape (the future null conversion in 34-05), never
+      // as an uncaught throw (this test completing is the zero-throw
+      // proof).
+      f.writeAsBytesSync(<int>[
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, // size + ftyp
+        0x6D, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00, // mp42 brand
+        ...List<int>.filled(256, 0x55),
+      ]);
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final seen = <String>[];
+      final sub = core.events.listen((e) => seen.add('${e.runtimeType}'));
+      addTearDown(sub.cancel);
+      Object? caught;
+      EndFileEvent? endEvent;
+      final ended =
+          core.events.firstWhere((e) => e is EndFileEvent).timeout(_timeout);
+      try {
+        core.setProperty('start', '0');
+        await core.commandAsync(['loadfile', f.path, 'replace']).result;
+        endEvent = await ended as EndFileEvent;
+      } on MpvException catch (e) {
+        caught = e;
+      }
+      expect(
+        caught != null || endEvent?.reason == EndFileReason.error,
+        isTrue,
+        reason: 'corrupt input must surface as a typed failure '
+            '(caught=$caught, reason=${endEvent?.reason}, '
+            'events=${seen.join(",")})',
+      );
+      // mpv must not have created sidecar files next to the corrupt input.
+      expect(
+        dir.listSync().where((e) => !e.path.endsWith('corrupt.mp4')).length,
+        0,
+        reason: 'zero temp residue besides the input itself',
+      );
+      // Evidence: THMB-PROBE {"schema":"thmb-s12-1",...} (emitted below; key order is the contract)
+      probe('thmb-s12-1', {
+        'failureShape': caught != null
+            ? 'command-error(${(caught as MpvException).error.code})'
+            : 'endfile-${endEvent?.reason}',
+        'events': seen.join(','),
+        'verdict': 'typed-failure-zero-throw',
+      });
     });
   });
 }
