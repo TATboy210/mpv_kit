@@ -18,8 +18,9 @@
 /// → `getNextFrame()` → [ui.Image]。
 ///
 /// 禁用面（34-RESEARCH State of the Art 表逐字）：`decodeImageFromPixels` /
-/// `decodeImageFromPixelsSync` / `loadBuffer` / `TargetPixelFormat` 全文零
-/// 出现——只用 SUMMARY 已证明的 `ImageDescriptor.raw` 链。
+/// `decodeImageFromPixelsSync` / TargetPixelFormat 全文零出现；ImageProvider
+/// 侧弃用的 buffer 装载覆写族（3.7 起被 `loadImage` 取代者）同样零出现——
+/// 只用 SUMMARY 已证明的 `ImageDescriptor.raw` 链。
 library;
 
 import 'dart:typed_data';

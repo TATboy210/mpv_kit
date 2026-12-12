@@ -35,11 +35,16 @@
 // vf=scale 已在 mpv 内缩放；回退分支 = 全尺寸帧 + instantiateCodec 缩放）。
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mpv_kit_video/mpv_kit_video.dart';
 import 'package:mpv_kit_video/src/thumbnail/thumbnail_image.dart';
+import 'package:mpv_kit_video/src/thumbnail/thumbnail_provider.dart';
+import 'package:mpv_kit_video/src/thumbnail/thumbnail_widget.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -165,6 +170,146 @@ void main() {
         ),
         throwsArgumentError,
       );
+    });
+  });
+
+  // 收敛形状照 framework precacheImage（widgets/image.dart:128-135）：
+  // listener + Completer，事件驱动、零轮询零 sleep（S5）。
+  Future<ImageInfo> resolveFirst(
+    MpvThumbnailProvider provider, {
+    void Function(Object error, StackTrace? stack)? onError,
+  }) {
+    final completer = Completer<ImageInfo>();
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (ImageInfo info, _) {
+        if (!completer.isCompleted) {
+          completer.complete(info);
+        }
+      },
+      onError: (Object error, StackTrace? stack) {
+        onError?.call(error, stack);
+        if (!completer.isCompleted) {
+          completer.completeError(error, stack);
+        }
+      },
+    );
+    final stream = provider.resolve(ImageConfiguration.empty);
+    stream.addListener(listener);
+    return completer.future.whenComplete(() => stream.removeListener(listener));
+  }
+
+  group('MpvThumbnailProvider: loadImage override / reportError / evict', () {
+    test('ready path: fake fetch success → completer delivers the converted '
+        'ui.Image (Task 1 chain)', () async {
+      final provider = MpvThumbnailProvider(
+        key: const MpvThumbnailKey(source: 'vid.mp4', timeMs: 1000),
+        fetch: (_) async => MpvThumbnailSuccess(
+          screenshot: syntheticShot(),
+          cacheKey: 'fake|t=1000|box=*x*',
+          elapsed: Duration.zero,
+        ),
+      );
+      final info = await resolveFirst(provider);
+      addTearDown(info.image.dispose);
+      expect(info.image.width, 4, reason: 'provider 解码路径经 Task 1 转换链');
+      expect(info.image.height, 2);
+    });
+
+    test('failure path: typed MpvThumbnailFailure reaches the completer error '
+        'channel — zero uncaught exceptions (UI errorBuilder consumable)',
+        () async {
+      final errors = <Object>[];
+      final provider = MpvThumbnailProvider(
+        key: const MpvThumbnailKey(source: 'drm.mp4', timeMs: 1000),
+        fetch: (_) async => const MpvThumbnailFailure(
+          reason: MpvThumbnailFailureReason.corruptOrDrm,
+          detail: 'unreadable',
+        ),
+      );
+      await resolveFirst(
+        provider,
+        onError: (error, stack) => errors.add(error),
+      );
+      expect(errors, hasLength(1), reason: 'listener onError 恰一次');
+      final error = errors.single;
+      expect(
+        error,
+        isA<MpvThumbnailFailure>(),
+        reason: '类型化失败对象经 reportError 通道（is 检查）',
+      );
+      expect(
+        (error as MpvThumbnailFailure).reason,
+        MpvThumbnailFailureReason.corruptOrDrm,
+      );
+      // 测试进程零未捕获异常：package:test 对未捕获异步错误会判 fail——
+      // 本测试自然通过即证明零穿透。
+    });
+
+    test('evict linkage: handleEviction clears the ImageCache entry — next '
+        'resolve re-fetches (fake engine counts)', () async {
+      var fetchCalls = 0;
+      final provider = MpvThumbnailProvider(
+        key: const MpvThumbnailKey(source: 'ev.mp4', timeMs: 500),
+        fetch: (_) async {
+          fetchCalls++;
+          return MpvThumbnailSuccess(
+            screenshot: syntheticShot(),
+            cacheKey: 'evict-me',
+            elapsed: Duration.zero,
+          );
+        },
+      );
+      final first = await resolveFirst(provider);
+      addTearDown(first.image.dispose);
+      expect(fetchCalls, 1);
+
+      // 引擎 LRU 逐出（engine.evictions 广播的键）→ provider 单点记账清除
+      provider.handleEviction('evict-me');
+
+      final second = await resolveFirst(provider);
+      addTearDown(second.image.dispose);
+      expect(fetchCalls, 2, reason: '逐出后重新 resolve 触发重新 fetch');
+    });
+  });
+
+  group('MpvThumbnailView: three fabricated states (zero libmpv)', () {
+    testWidgets('loading / ready / failure render from immutable snapshots',
+        (tester) async {
+      await tester.pumpWidget(
+        const MpvThumbnailView(state: ThumbnailViewStateLoading()),
+      );
+      expect(
+        find.byKey(const ValueKey('mpv-thumbnail-loading')),
+        findsOneWidget,
+      );
+
+      // fabricated ui.Image：真转换链（runAsync 包真异步），零 libmpv
+      final ui.Image? fakeImage = await tester.runAsync(() async {
+        final image = await thumbnailImageFrom(syntheticShot());
+        return image;
+      });
+      addTearDown(fakeImage!.dispose);
+      await tester.pumpWidget(
+        MpvThumbnailView(
+          state: ThumbnailViewStateReady(
+            image: fakeImage,
+            width: fakeImage.width,
+            height: fakeImage.height,
+          ),
+        ),
+      );
+      final raw = tester.widget<RawImage>(find.byType(RawImage));
+      expect(identical(raw.image, fakeImage), isTrue);
+
+      await tester.pumpWidget(
+        const MpvThumbnailView(
+          state: ThumbnailViewStateFailure(
+            reason: MpvThumbnailFailureReason.corruptOrDrm,
+          ),
+        ),
+      );
+      expect(find.textContaining('corruptOrDrm'), findsOneWidget);
     });
   });
 }
