@@ -1903,6 +1903,305 @@ void main() {
       });
     });
   });
+
+  group('compat facade: thumbnailData (D10 envelope, 34-05)', () {
+    // The P0 acceptance bar (34-RESEARCH 兼容包络): the downstream single
+    // call site FlutterVideoThumbnailPlus.thumbnailData(video:,
+    // imageFormat: jpeg, maxWidth: 320, maxHeight: 320, timeMs: 1000,
+    // quality: 85) is mechanically replaceable by
+    // MpvThumbnailCompat.thumbnailData(video:, maxWidth:, maxHeight:) —
+    // jpeg/timeMs/quality are the D10 defaults. Semantics verbatim: a
+    // Future<Uint8List?> that never throws, null on every failure (the
+    // typed D9 reason stays observable via lastFailure); the JPEG is
+    // written by mpv's bundled libjpeg through the screenshot-to-file
+    // relay, so the Dart side only does temp-file IO and hand-written
+    // byte validation (zero encoding/image dependencies — T-34-SC).
+    //
+    // The D3 cache key is frame identity (source|t|box — frozen ruling),
+    // so the quality-passthrough evidence below runs on two facade
+    // instances (one engine per (format, quality)) to give the encoder an
+    // honest comparison instead of a D3 cache hit.
+
+    /// Minimal JPEG SOF scan: (width, height) of the first SOF0/1/2 frame
+    /// header before SOS, or null when the stream carries none. Hand-written
+    /// byte walk — no image package (T-34-SC red line).
+    (int, int)? sofDims(List<int> jpeg) {
+      var i = 2; // past SOI
+      while (i + 8 < jpeg.length) {
+        if (jpeg[i] != 0xFF) return null;
+        final marker = jpeg[i + 1];
+        if (marker == 0xFF || marker == 0x00 || marker == 0x01 ||
+            (marker >= 0xD0 && marker <= 0xD9)) {
+          i += 2; // standalone markers carry no length
+          continue;
+        }
+        if (i + 4 > jpeg.length) return null;
+        final len = (jpeg[i + 2] << 8) | jpeg[i + 3];
+        if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 &&
+            marker != 0xC8 && marker != 0xCC) {
+          if (i + 9 > jpeg.length) return null;
+          final h = (jpeg[i + 5] << 8) | jpeg[i + 6];
+          final w = (jpeg[i + 7] << 8) | jpeg[i + 8];
+          return (w, h);
+        }
+        i += 2 + len;
+      }
+      return null;
+    }
+
+    /// The S12-shaped truncated fake mp4 (ftyp box header, no moov).
+    File writeCorruptForTest(Directory dir) {
+      final f = File('${dir.path}${Platform.pathSeparator}corrupt.mp4');
+      f.writeAsBytesSync(<int>[
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, // size + ftyp
+        0x6D, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00, // mp42 brand
+        ...List<int>.filled(256, 0x55),
+      ]);
+      return f;
+    }
+
+    test('D10 shape: 320 box returns jpeg bytes, SOF fit, never-upscale',
+        () async {
+      final compat = MpvThumbnailCompat();
+      addTearDown(compat.dispose);
+      final bytes = await compat
+          .thumbnailData(video: _lavfiS1, maxWidth: 320, maxHeight: 320)
+          .timeout(_timeout);
+      expect(bytes, isNotNull,
+          reason: 'the D10 envelope call must succeed on a well-formed '
+              'local source');
+      expect(bytes![0], 0xFF, reason: 'JPEG SOI head byte 0');
+      expect(bytes[1], 0xD8, reason: 'JPEG SOI head byte 1');
+      expect(bytes[bytes.length - 2], 0xFF, reason: 'JPEG EOI tail byte -2');
+      expect(bytes[bytes.length - 1], 0xD9, reason: 'JPEG EOI tail byte -1');
+      final dims = sofDims(bytes);
+      expect(dims, isNotNull,
+          reason: 'the relay jpeg must carry an SOF frame header');
+      expect(dims!.$1, lessThanOrEqualTo(320), reason: 'SOF width <= box');
+      expect(dims.$2, lessThanOrEqualTo(320), reason: 'SOF height <= box');
+      expect(compat.lastFailure, isNull,
+          reason: 'a success must leave the diagnostic port empty');
+      // Evidence: THMB-PROBE {"schema":"thmb-compat-1",...} (emitted below; key order is the contract)
+      probe('thmb-compat-1', {
+        'case': 'd10-shape',
+        'bytes': bytes.length,
+        'sof': '${dims.$1}x${dims.$2}',
+        'magic': 'ffd8-ffd9',
+        'verdict': 'jpeg-magic-fit',
+      });
+    });
+
+    test('defaults: video-only call succeeds via timeMs=1000/format=jpeg',
+        () async {
+      final compat = MpvThumbnailCompat();
+      addTearDown(compat.dispose);
+      // The downstream call face with only the required argument: the
+      // defaults must reproduce the envelope shape (jpeg bytes at t=1000 —
+      // the black-first-frame avoidance default, verbatim with the plugin).
+      final bytes =
+          await compat.thumbnailData(video: _lavfiS1).timeout(_timeout);
+      expect(bytes, isNotNull,
+          reason: 'the default call face must succeed (timeMs=1000 and '
+              'format=jpeg are the D10 defaults)');
+      expect(bytes![0] == 0xFF && bytes[1] == 0xD8, isTrue,
+          reason: 'the default format is jpeg (SOI magic)');
+      // Evidence: THMB-PROBE {"schema":"thmb-compat-1",...} (emitted below; key order is the contract)
+      probe('thmb-compat-1', {
+        'case': 'defaults',
+        'bytes': bytes.length,
+        'verdict': 'default-params',
+      });
+    });
+
+    test('failures convert to null with typed lastFailure (zero throw)',
+        () async {
+      final compat = MpvThumbnailCompat();
+      addTearDown(compat.dispose);
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_compat_test');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final corrupt = writeCorruptForTest(dir);
+      // Corrupt truncated input: the D9 corruptOrDrm face through the facade.
+      final corruptBytes = await compat
+          .thumbnailData(video: corrupt.path, maxWidth: 320, maxHeight: 320)
+          .timeout(_timeout);
+      expect(corruptBytes, isNull, reason: 'corrupt input -> null');
+      expect(compat.lastFailure?.reason, MpvThumbnailFailureReason.corruptOrDrm,
+          reason: 'D9: unreadable-or-drm -> corruptOrDrm '
+              '(got: ${compat.lastFailure})');
+      // Missing path: same unreadable face.
+      final missing = '${dir.path}${Platform.pathSeparator}missing_$pid.mp4';
+      final missingBytes =
+          await compat.thumbnailData(video: missing).timeout(_timeout);
+      expect(missingBytes, isNull, reason: 'missing path -> null');
+      expect(compat.lastFailure?.reason, MpvThumbnailFailureReason.corruptOrDrm,
+          reason: 'D9: unreadable path -> corruptOrDrm '
+              '(got: ${compat.lastFailure})');
+      // Network scheme: pre-load reject before any round runs (T-34-02).
+      final netBytes = await compat
+          .thumbnailData(video: 'http://thumbnails.example.invalid/v.mp4')
+          .timeout(_timeout);
+      expect(netBytes, isNull, reason: 'network scheme -> null');
+      expect(compat.lastFailure?.reason,
+          MpvThumbnailFailureReason.networkStream,
+          reason: 'D9: non-file-scheme pre-load reject -> networkStream '
+              '(got: ${compat.lastFailure})');
+      // Evidence: THMB-PROBE {"schema":"thmb-compat-1",...} (emitted below; key order is the contract)
+      probe('thmb-compat-1', {
+        'case': 'failures',
+        'reasons': 'corruptOrDrm,corruptOrDrm,networkStream',
+        'verdict': 'null-never-throw',
+      });
+    });
+
+    test('five-exit zero residue + quality passthrough record', () async {
+      int residueCount() => Directory.systemTemp
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.contains('mpv_kit_thumb_'))
+          .length;
+      // Exit 1 — success.
+      final compat = MpvThumbnailCompat();
+      addTearDown(compat.dispose);
+      final ok = await compat
+          .thumbnailData(video: _lavfiS1, maxWidth: 320, maxHeight: 320)
+          .timeout(_timeout);
+      expect(ok, isNotNull, reason: 'the success exit must produce bytes');
+      expect(residueCount(), 0, reason: 'success exit: zero relay residue');
+      // Exit 2 — failure (corrupt input; the relay never wrote or cleaned).
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_compat_test');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final bad = await compat
+          .thumbnailData(video: writeCorruptForTest(dir).path)
+          .timeout(_timeout);
+      expect(bad, isNull, reason: 'the failure exit lands null');
+      expect(residueCount(), 0, reason: 'failure exit: zero relay residue');
+      // Exit 3 — dispose race: an in-flight round torn down mid-flight.
+      final racer = MpvThumbnailCompat();
+      final pending = racer.thumbnailData(
+        video: _lavfiS1,
+        maxWidth: 320,
+        maxHeight: 320,
+      );
+      await racer.dispose();
+      final raced = await pending.timeout(_timeout);
+      expect(raced, isNull,
+          reason: 'a round raced by dispose converts to null');
+      expect(residueCount(), 0,
+          reason: 'dispose-race exit: zero relay residue');
+      // Quality passthrough (recorded-not-asserted — encoder behavior, per
+      // plan): two facade instances so the D3 frame-identity cache cannot
+      // serve the first encoding to the second request.
+      final q50 = MpvThumbnailCompat();
+      final q85 = MpvThumbnailCompat();
+      addTearDown(q50.dispose);
+      addTearDown(q85.dispose);
+      final b50 = await q50
+          .thumbnailData(
+            video: _lavfiS1,
+            maxWidth: 320,
+            maxHeight: 320,
+            quality: 50,
+          )
+          .timeout(_timeout);
+      final b85 = await q85
+          .thumbnailData(
+            video: _lavfiS1,
+            maxWidth: 320,
+            maxHeight: 320,
+            quality: 85,
+          )
+          .timeout(_timeout);
+      expect(b50, isNotNull, reason: 'q50 round must succeed');
+      expect(b85, isNotNull, reason: 'q85 round must succeed');
+      // Evidence: THMB-PROBE {"schema":"thmb-compat-1",...} (emitted below; key order is the contract)
+      probe('thmb-compat-1', {
+        'case': 'quality-passthrough',
+        'q50Bytes': b50!.length,
+        'q85Bytes': b85!.length,
+        'verdict': 'recorded-not-asserted',
+      });
+      probe('thmb-compat-1', {
+        'case': 'residue',
+        'exits': 'success,failure,dispose-race',
+        'residue': residueCount(),
+        'verdict': 'zero-residue',
+      });
+    });
+
+    test('lifecycle: double dispose idempotent; post-dispose call -> null',
+        () async {
+      final compat = MpvThumbnailCompat();
+      final bytes = await compat
+          .thumbnailData(video: _lavfiS1, maxWidth: 160)
+          .timeout(_timeout);
+      expect(bytes, isNotNull, reason: 'the pre-dispose call succeeds');
+      await compat.dispose();
+      await compat.dispose(); // second dispose is a no-op
+      final after = await compat
+          .thumbnailData(video: _lavfiS1, maxWidth: 160)
+          .timeout(_timeout);
+      expect(after, isNull, reason: 'post-dispose call lands null');
+      expect(compat.lastFailure?.reason, MpvThumbnailFailureReason.disposed,
+          reason: 'the disposed face is typed on the diagnostic port '
+              '(got: ${compat.lastFailure})');
+      // Evidence: THMB-PROBE {"schema":"thmb-compat-1",...} (emitted below; key order is the contract)
+      probe('thmb-compat-1', {
+        'case': 'lifecycle',
+        'verdict': 'dispose-idempotent-null',
+      });
+    });
+
+    test('injected engine seam: fake failure -> null, fake jpeg -> bytes',
+        () async {
+      // The constructor seam (forTesting engines — the tests' own ownership;
+      // the facade must NOT dispose an injected engine): proves the facade's
+      // null conversion and byte validation independent of libmpv.
+      final fakeEngine = ThumbnailEngine.forTesting(
+        fetchFn: (request) async => const MpvThumbnailFailure(
+          reason: MpvThumbnailFailureReason.timeout,
+          detail: 'injected fake failure',
+        ),
+      );
+      addTearDown(fakeEngine.dispose);
+      final failing = MpvThumbnailCompat(engine: fakeEngine);
+      addTearDown(failing.dispose);
+      final f =
+          await failing.thumbnailData(video: _lavfiS1).timeout(_timeout);
+      expect(f, isNull, reason: 'a typed failure converts to null');
+      expect(failing.lastFailure?.reason, MpvThumbnailFailureReason.timeout,
+          reason: 'the injected reason reaches the diagnostic port');
+      final okEngine = ThumbnailEngine.forTesting(
+        fetchFn: (request) async => MpvThumbnailSuccess(
+          screenshot: const MpvScreenshot(
+            width: 16,
+            height: 16,
+            stride: 64,
+            format: 'jpeg',
+            data: <int>[0xFF, 0xD8, 0x00, 0x01, 0xFF, 0xD9],
+          ),
+          cacheKey: 'fake',
+          elapsed: Duration.zero,
+        ),
+      );
+      addTearDown(okEngine.dispose);
+      final succeeding = MpvThumbnailCompat(engine: okEngine);
+      addTearDown(succeeding.dispose);
+      final s =
+          await succeeding.thumbnailData(video: _lavfiS1).timeout(_timeout);
+      expect(s, isNotNull,
+          reason: 'a jpeg-marked success delivers its bytes');
+      expect(s![0], 0xFF, reason: 'the relay bytes pass through unchanged');
+      // Evidence: THMB-PROBE {"schema":"thmb-compat-1",...} (emitted below; key order is the contract)
+      probe('thmb-compat-1', {
+        'case': 'injected-seam',
+        'verdict': 'null-and-bytes',
+      });
+    });
+  });
 }
 
 /// Test-side observation wrapper for the THMB-05 concurrency smoke: counts

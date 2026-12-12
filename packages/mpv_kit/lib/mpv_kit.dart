@@ -20,6 +20,11 @@
 ///   taxonomy and the fit-in-box math.
 /// * [ThumbnailCache] — byte-budgeted LRU with in-flight dedup and local
 ///   file (size, mtime) invalidation; the engine's single cache truth.
+/// * [MpvThumbnailCompat], [ThumbnailFormat] — compat facade (Phase 34,
+///   plan 34-05, D10): the flutter_video_thumbnail_plus replacement face —
+///   `thumbnailData` returns encoded jpeg/png/webp bytes written by mpv's
+///   bundled libjpeg through the screenshot-to-file relay; never throws,
+///   null on failure (typed reasons on the lastFailure port).
 library;
 
 export 'src/core/handle_lease.dart';
@@ -42,5 +47,6 @@ export 'src/player/models.dart' hide secondsToDuration, nodeInt;
 export 'src/player/player.dart';
 export 'src/player/resume_options.dart';
 export 'src/thumbnail/thumbnail_cache.dart';
+export 'src/thumbnail/thumbnail_compat.dart';
 export 'src/thumbnail/thumbnail_engine.dart';
 export 'src/thumbnail/thumbnail_models.dart';
