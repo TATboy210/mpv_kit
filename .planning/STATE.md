@@ -4,18 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 33
 current_phase_name: "LIFE C-#6 method channel 陈旧句柄守卫"
-current_plan: 6 of 7
+current_plan: 7 of 7
 status: executing
-stopped_at: Completed 33-05-PLAN.md
-last_updated: "2026-12-12T09:50:52.064Z"
+stopped_at: Completed 33-06-PLAN.md
+last_updated: "2026-12-12T10:12:00.000Z"
 last_activity: 2026-12-12
-last_activity_desc: 33-03 complete — three-platform native guards landed
-state_head: 9a17f74f0322cb58e2ca28069511ad8c40d16365
+last_activity_desc: 33-06 complete — contract docs + local gates landed (LIFE-10)
+state_head: bb71a06822eee88aac8e08f2ee339bcb15d67652
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 18
-  completed_plans: 16
+  completed_plans: 17
   percent: 33
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 33 — LIFE C-#6 method channel 陈旧句柄守卫
-Current Plan: 6 of 7
+Current Plan: 7 of 7
 Status: Ready to execute
-Last activity: 2026-12-12 — 33-03 complete（三平台 native 守卫落地：Windows 零句柄 + dispose 豁免 + 契约注释）
+Last activity: 2026-12-12 — 33-06 complete（LIFE-10 本地半边收口：两包 CHANGELOG 0.1.10 只增条目、CONCERNS C-#6 fixed、VALIDATION 回填 two-shard 对齐、golden ALL rc=0 + sha256 全 OK + 两包全套件（含 api_freeze）+ lifecycle soak 全绿；LIFE-08/09 pending 33-07）
 
 Progress: [███░░░░░░░] 33%
 
@@ -41,7 +41,7 @@ Progress: [███░░░░░░░] 33%
 
 - [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
 - [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：6/6 计划已执行，LIFE-01..06 全部 Complete（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘 + re-target 修正（blockTargetUs=200000us factor=25，d137322）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 完成 2026-12-12——红腿 run 48805988907（attempt=1 failure：Linux ×2 全绿 + macOS datum 108780µs 触发重定 + Windows DLL/brew infra 红）→ 修复回路（T-BLOCK 重定 200000×25 + 常量落地 588e25e）→ 闸门 C 重走批准 @05e3f9e（e6c0a39）→ 授权后续派发 run 48841230651（attempt=1 failure：macos-15-intel 首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿；macos-15 infra 取消、windows ×2 DLL 漂移确定性复现——零 Dart，WINDOWS #11/#12）；两段台账 145 行本地在案；**达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**（RULING LIFE-EVIDENCE 落盘 §C；REQUIREMENTS Complete + 注记；Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）——待 verify-work 验收）**
-- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：3/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；行为与 Linux/macOS 编译证明分层归属 33-04/33-07；LIFE-08 保持 Pending 共享 ID 门）**
+- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07）**
 - [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
 - [ ] 35 — PERF 死代码清理与实测效率
 - [ ] 36 — REL v0.1.10 自动发布
@@ -52,7 +52,7 @@ Progress: [███░░░░░░░] 33%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 86
+- Total plans completed: 87
 - Average duration: ~15 min
 - Total execution time: ~6 hours
 
@@ -516,8 +516,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T09:50:50.690Z
-Stopped at: Completed 33-05-PLAN.md
+Last session: 2026-12-12T10:12:00.000Z
+Stopped at: Completed 33-06-PLAN.md
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/

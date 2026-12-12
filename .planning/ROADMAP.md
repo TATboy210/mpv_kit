@@ -614,7 +614,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 34（软）、35、36。
 
-**Plans**: 5/7 plans executed
+**Plans**: 6/7 plans executed
 
 Plans:
 - [x] 33-01-PLAN.md — Dart lease 原语（handle_lease.dart + barrel 只增导出）+ create 两点 + dispose 两入口检查点 + D1-D5 planner 定稿落盘 33-DECISIONS §A（LIFE-07 实现）
@@ -622,7 +622,7 @@ Plans:
 - [x] 33-03-PLAN.md — Windows 零句柄 bad_args 补齐（ToInt 归一后、cast 前）+ 三平台 dispose 豁免 + 契约注释只增（LIFE-08 native） **〔执行记录（2026-12-12）：Task 1（5321793）——Windows 零句柄守卫落 :327 后/:328 前（ToInt@44 < 守卫@331 < cast@355，bad_args "symbols/handle" 逐字同文恰 2 处，D4 行提取核对）+ dispose 豁免（闸门内仅 dispose → Success）+ 文件头契约注释只增 + `flutter build windows --debug` BUILD OK（日志 .planning/tmp 本地）；Task 2（4217317）——Linux/macOS 闸门同形豁免（respond_success=5、isEqualToString:@"dispose"=2、no_texture 三平台保持 1、既有零检查与 dispose 主体零触碰）+ 契约注释只增；mpv_api.h 对 7fcc4ed 零 diff；Rule 3 deviation：Task 2 验证门的 Windows 防护锚点由字面 7fcc4ed 修正为 Task 1 提交 5321793（字面命令在 Task 1 落地后永不满足，fails_when 意图为「相对 Task 1 完成态零 diff」）——WINDOWS.md #13；诚实边界：本计划是结构层，行为与 Linux/macOS 编译证明在 33-04/33-07；LIFE-08 保持 Pending（共享 ID 门：33-04/33-07 同声明）〕**
 - [x] 33-04-PLAN.md — 真实插件 integration（零句柄 / dispose no-op / 序列模拟）+ native-verify.yml 三平台加行 A2（LIFE-08/09 行为证明）
 - [x] 33-05-PLAN.md — X9 孤儿核复现仪器（helper isolate 子进程 + 记录契约）+ 定性裁定检查点（checkpoint:decision）
-- [ ] 33-06-PLAN.md — 通道契约文档（CHANGELOG ×2 / README / CONCERNS C-#6 收口 / VALIDATION 回填）+ golden / 全套件 / api_freeze / soak 门禁（LIFE-10）
+- [x] 33-06-PLAN.md — 通道契约文档（CHANGELOG ×2 / README / CONCERNS C-#6 收口 / VALIDATION 回填）+ golden / 全套件 / api_freeze / soak 门禁（LIFE-10） **〔执行记录（2026-12-12）：Task 1（941820e，六文件 +131/-1）——mpv_kit_video CHANGELOG 新建 0.1.10 节三条（三平台零句柄 bad_args "symbols/handle" 统一 / dispose 未知陈旧 id 干净 no-op 且豁免仅限 dispose / 契约注释只增零新线码）+ mpv_kit CHANGELOG 0.1.10 追加生命周期面一条（create lease 跨通道往返、dispose 两入口 D3 语义、在途被拆 create 落回 typed StateError + 纹理回滚）——两包相对 7fcc4ed 删除行计数 0；README 两句小改（mpv_kit 租约语义句 / mpv_kit_video no-op 语义句——「有则一句」分支）；CONCERNS 行 #6 filed → fixed (Phase 33) 双防线定性 + 六修复提交号 18a322b/8136e9e/02d7944/5321793/4217317/6bb69b9（todo sketch 逐字兑现）；VALIDATION 六行回填 + 环境列 two-shard 对齐（RULING HOSTED-LEGS）+ 32-06 LIFE-EVIDENCE 先例行 + Manual-Only 行对齐，LIFE-10 先标 pending(本机门禁)；Task 2（门禁零入库；LIFE-10 回填 bb71a06）——golden run_all.sh 13 套件 ALL rc=0 + sha256 -c 全 15 OK（evidence/golden-2026-12-12/ 本地不提交）+ mpv_kit 全套件 +260 ~2 全绿（api_freeze 零变化在内）+ mpv_kit_video +91 全绿 + lifecycle soak +1 绿；两 verify 门 verbatim 全链通过（DOCS OK / TASK2 VERIFY: ALL GATES GREEN）；Rule 3 deviation ×2：golden 日志两段落盘序与 verify tail 检查互斥按 [sha256][run_all] 序重跑收口（两跑均绿，32-05 WINDOWS #10 同款矛盾的变体解法）+ LIFE-10 落盘后回填以独立小提交落地；Rule 2 deviation：Manual-Only 行「六 Dart 腿」→ two-shard 枚举；LIFE-10 Complete，LIFE-08/09 保持 Pending（共享 ID 门 33-07）〕**
 - [ ] 33-07-PLAN.md — 推送闸门（checkpoint:human）+ 唯一一次 native-verify 派发 + 三平台与六腿证据台账
 
 ### Phase 34: THMB 播放列表缩略图

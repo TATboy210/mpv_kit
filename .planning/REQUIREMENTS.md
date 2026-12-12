@@ -110,7 +110,7 @@
 - [x] **LIFE-07**: `MpvVideoController.create` 继续经通道传句柄地址，但在途期间持有 lease（发出前 acquire、回包或回滚后 release）；`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理，「create 在途期间 dispose」成为有类型的失败且 native 侧零解引用
 - [ ] **LIFE-08**: 三平台插件统一拒绝零句柄（`bad_args`），补上 Windows 当前缺失的检查；对未知 / 陈旧 id 的 `dispose` 是干净的 no-op
 - [ ] **LIFE-09**: 模拟热重启后，旧 isolate 发出的在途 `create` 被有类型地拒绝（不产生纹理、零解引用）
-- [ ] **LIFE-10**: 每项触及保护面的改动均配故障测试 + golden 重新验证；架构与状态机不变；通道契约只增
+- [x] **LIFE-10**: 每项触及保护面的改动均配故障测试 + golden 重新验证；架构与状态机不变；通道契约只增（33-06 本地门禁面收口——golden ALL rc=0 + sha256 全 OK + api_freeze 零变化 + 全套件/soak 绿；golden 为本地门禁，托管腿不承载本条）
 
 ### THMB 播放列表缩略图
 
@@ -219,7 +219,7 @@
 | LIFE-07 | Phase 33 | Complete |
 | LIFE-08 | Phase 33 | Pending |
 | LIFE-09 | Phase 33 | Pending |
-| LIFE-10 | Phase 33 | Pending |
+| LIFE-10 | Phase 33 | Complete |
 | THMB-01 | Phase 34 | Pending |
 | THMB-02 | Phase 34 | Pending |
 | THMB-03 | Phase 34 | Pending |
