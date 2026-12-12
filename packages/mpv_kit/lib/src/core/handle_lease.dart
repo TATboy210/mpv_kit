@@ -35,6 +35,7 @@ library;
 
 import 'dart:async';
 
+import '../player/player.dart';
 import 'mpv.dart';
 
 /// A single in-flight `create` lease on one [Mpv] core (Phase 33, LIFE-07).
@@ -118,4 +119,53 @@ final class MpvCreateLease {
   /// check. Lives on this class, not on `Mpv`/`Player`, so the frozen
   /// reflection surface stays untouched.
   static int outstanding(Mpv mpv) => _leases[mpv]?.length ?? 0;
+}
+
+/// Dispose-hook drain window marker for the owner teardown (Phase 33 review
+/// MD-02).
+///
+/// `MpvVideoController.create` must land typed (StateError + rollback) when
+/// the owner is tearing down — unconditionally, on every backend and with a
+/// determinable-or-not refresh rate. Before this marker the landing was
+/// only conditional: both assembly touches that reach the core are skipped
+/// in exactly the states the review named (the initial refresh-rate sync
+/// early-returns when no rate is determinable — the flutter #158721 state —
+/// and the hwdec prune runs on d3d11 only), so a create landing in the
+/// stretch where the hook table was already drained but the core still
+/// reported alive assembled a zombie controller: registered live, its
+/// dispose hook appended into the drained table where it can never run,
+/// the native render context leaked until process exit.
+///
+/// `Player._dispose` marks the window itself (it reads its own privates):
+/// [begin] at the copy+clear of the hook table (the drain start), [end]
+/// once `disposeAsync` has returned. The controller's assembly consults
+/// [isDraining] next to `player.mpv.isDisposed`, which together make the
+/// typed landing unconditional — the marker covers the pre-prologue
+/// stretch, the disposed gate everything after it.
+///
+/// Freeze-safe by the [MpvCreateLease] precedent (33-DECISIONS §A D1):
+/// Expando-keyed, adds zero members to `Mpv` or `Player`, and lives in
+/// this already-barrel-exported library so mpv_kit_video reaches it — the
+/// api-freeze reflection test only reflects the two frozen classes and
+/// stays byte-identical.
+final class MpvDisposeHookDrain {
+  MpvDisposeHookDrain._();
+
+  /// Drain-window flags by player instance. Instance-keyed so two players
+  /// in one process (double-instance tests, helper isolates) never share
+  /// the fact.
+  static final Expando<bool> _draining = Expando<bool>();
+
+  /// Marks [player]'s teardown as inside its dispose-hook drain window.
+  static void begin(Player player) => _draining[player] = true;
+
+  /// Clears [player]'s drain window. The teardown body runs exactly once
+  /// per player, so the begin/end pairing is guaranteed; removing the
+  /// Expando entry (instead of leaving a stale flag behind) keeps the
+  /// observation honest after the teardown is done.
+  static void end(Player player) => _draining[player] = null;
+
+  /// Whether [player]'s teardown is inside the drain window: the hook
+  /// table is already drained and the core still reports alive.
+  static bool isDraining(Player player) => _draining[player] ?? false;
 }

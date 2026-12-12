@@ -13,6 +13,7 @@ import 'package:meta/meta.dart';
 
 import '../core/errors.dart';
 import '../core/events.dart';
+import '../core/handle_lease.dart';
 import '../core/mpv.dart';
 import 'hwdec_defaults.dart';
 import 'models.dart';
@@ -1408,21 +1409,33 @@ final class Player {
       // Copy: hooks may remove themselves while running.
       final hooks = List.of(_disposeHooks);
       _disposeHooks.clear();
-      for (final hook in hooks) {
-        // A render context hook must still free the context before the core,
-        // so hooks stay first even though they are individually isolated.
-        await stage(hook);
+      // Phase 33 review (MD-02): from here until disposeAsync returns the
+      // hook table is drained while the core still reports alive — a video
+      // controller create landing in this stretch cannot fail through the
+      // core gate, so MpvDisposeHookDrain marks the window and the landing
+      // is refused typed instead of losing its hook into the drained table
+      // (zombie controller, leaked render context). Cleared in the finally
+      // once disposeAsync has returned.
+      MpvDisposeHookDrain.begin(this);
+      try {
+        for (final hook in hooks) {
+          // A render context hook must still free the context before the core,
+          // so hooks stay first even though they are individually isolated.
+          await stage(hook);
+        }
+        for (final s in _subs) {
+          await stage(s.cancel);
+        }
+        await stage(() async {
+          // Phase 32 (C-#5): the destroy step goes through the bounded async
+          // teardown entry (see Mpv.disposeAsync for the completion window —
+          // returning does not mean the core has vanished; Mpv.coreDisposed
+          // is the explicit wait, which the Phase 33 lease builds on).
+          await mpv.disposeAsync();
+        });
+      } finally {
+        MpvDisposeHookDrain.end(this);
       }
-      for (final s in _subs) {
-        await stage(s.cancel);
-      }
-      await stage(() async {
-        // Phase 32 (C-#5): the destroy step goes through the bounded async
-        // teardown entry (see Mpv.disposeAsync for the completion window —
-        // returning does not mean the core has vanished; Mpv.coreDisposed
-        // is the explicit wait, which the Phase 33 lease builds on).
-        await mpv.disposeAsync();
-      });
       await stage(_errors.close);
       await stage(_logs.close);
       await stage(_overflows.close);

@@ -239,6 +239,24 @@ final class MpvVideoController {
         reason is String ? reason : '',
       );
       try {
+        // Phase 33 review (MD-02): the typed landing must be unconditional.
+        // Both assembly touches that reach the core are conditional — the
+        // initial refresh-rate sync early-returns when no rate is
+        // determinable (flutter #158721) and the hwdec prune below runs on
+        // d3d11 only — so a create landing after the teardown started could
+        // otherwise assemble a zombie: registered live, its dispose hook
+        // dropped into the already-drained hook table (never run), the
+        // native render context leaked. Refuse here, before anything is
+        // registered; the catch below rolls the texture back through the
+        // channel while the teardown still holds the destroy off this
+        // create's lease. The drain marker covers the pre-prologue stretch
+        // (hook table drained, core still alive); the disposed gate covers
+        // everything after it.
+        if (player.mpv.isDisposed || MpvDisposeHookDrain.isDraining(player)) {
+          throw StateError(
+            'Player teardown started while create was in flight',
+          );
+        }
         _live[textureId] = controller;
         player.addDisposeHook(controller.dispose);
         await controller._syncInitialRefreshRate();

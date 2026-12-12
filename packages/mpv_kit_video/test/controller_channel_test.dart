@@ -693,10 +693,12 @@ void main() {
 
   // Phase 33 (C-#6, LIFE-07): the five create exits each hold and clear a
   // create lease (33-DECISIONS §A D1/D2), Nyquist style — one deterministic
-  // zero-outstanding boolean per exit — plus the two dispose interleavings
-  // that pin the D3 checkpoints on both teardown entries. The controlled
-  // reply (the gate Completer in the mock messenger) is the only convergence
-  // device here: no timed waits, no timers, no polling of our own.
+  // zero-outstanding boolean per exit — plus the three dispose
+  // interleavings: the two D3 checkpoints on both teardown entries, and the
+  // phase-33 review MD-02 drain-window landing (the typed-landing guard
+  // refuses it before anything is registered). The controlled reply (the
+  // gate Completer in the mock messenger) is the only convergence device
+  // here: no timed waits, no timers, no polling of our own.
   group('create lease lifecycle (controlled reply)', () {
     // Prints one exit evidence row (house format; key order is the contract,
     // and the compact token in this source is what the CI gates grep):
@@ -918,5 +920,74 @@ void main() {
       },
       skip: skip,
     );
+
+    test('a create landing inside the dispose-hook drain window fails typed and '
+        'rolls back (review MD-02)', () async {
+      final replyGate = Completer<void>();
+      final hookGate = Completer<void>();
+      messenger.setMockMethodCallHandler(_channel, (call) async {
+        calls.add(call);
+        switch (call.method) {
+          case 'create':
+            await replyGate.future;
+            return {
+              'textureId': 7,
+              'backend': 'vulkan',
+              'reason': 'vulkan (x)',
+            };
+          case 'getDisplayRefreshRate':
+            // The MD-02 trigger shape: no determinable rate — the initial
+            // refresh-rate sync then early-returns without ever touching
+            // the core (flutter #158721), and the vulkan backend skips the
+            // d3d11-only hwdec prune, so no assembly step reaches
+            // _ensureAlive on its own.
+            return 0.0;
+          default:
+            return null;
+        }
+      });
+      final createFuture = MpvVideoController.create(player);
+      // A blocking hook parks the teardown inside the drain window: the
+      // hook table is already drained (copy+clear in Player._dispose)
+      // while the mpv core still reports alive (isDisposed only turns
+      // true in disposeAsync's prologue). A create landing here is the
+      // hook-loss window the D3 rationale named — its dispose hook would
+      // be appended into the drained table and can never run.
+      player.addDisposeHook(() async {
+        await hookGate.future;
+      });
+      addTearDown(() {
+        if (!hookGate.isCompleted) hookGate.complete();
+      });
+      // Attach before the reply is released: the landing errors during the
+      // parked teardown's event turns, and an unlistened error future
+      // would surface as an unhandled zone error (the 33-02 lesson).
+      final createFailure = expectLater(
+        createFuture,
+        throwsA(isA<StateError>()),
+      );
+      final disposed = player.dispose();
+      await pumpEventQueue();
+      replyGate.complete();
+      await pumpEventQueue();
+      // The typed landing happened while the teardown is still parked in
+      // the drain window — the mpv core is still alive here, so the
+      // isDisposed gate alone could not have caught it: only the drain
+      // marker (handle_lease.dart, review MD-02) can. (A zombie assembly —
+      // the pre-fix hole — would have completed this future with a live
+      // controller instead, its hook lost in the drained table.)
+      expect(player.mpv.isDisposed, isFalse);
+      await createFailure;
+      // The rollback freed the texture through the channel exactly once,
+      // while the teardown was still parked in the window; the throw
+      // precedes the live entry and the dispose hook, so nothing was ever
+      // registered.
+      expect(calls.where((m) => m.method == 'dispose'), hasLength(1));
+      hookGate.complete();
+      await disposed.timeout(const Duration(seconds: 30));
+      expect(MpvCreateLease.outstanding(player.mpv), 0);
+      // Evidence: LEASE-PROBE {"schema":"lease-exit-1","exit":"drain-window","outstanding":0}
+      exitProbe('drain-window');
+    }, skip: skip);
   });
 }
