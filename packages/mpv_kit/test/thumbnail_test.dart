@@ -1506,4 +1506,247 @@ void main() {
       });
     });
   });
+
+  group('THMB-06 engine-real: pregenerate progress stream + failure isolation',
+      () {
+    Directory thmbTempDir() {
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_thmb06_test');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      return dir;
+    }
+
+    File writeCorruptMp4(Directory dir) {
+      final f = File('${dir.path}${Platform.pathSeparator}corrupt.mp4');
+      f.writeAsBytesSync(<int>[
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, // size + ftyp
+        0x6D, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00, // mp42 brand
+        ...List<int>.filled(256, 0x55),
+      ]);
+      return f;
+    }
+
+    test('mixed table: progress events settle with the truthful triple and '
+        'one failure never breaks the rest', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final dir = thmbTempDir();
+      final corrupt = writeCorruptMp4(dir);
+      // The plan's mixed source table: normal + audio-only + truncated
+      // corrupt. Truthful accounting for this table: 1 success + 2 typed
+      // failures of DIFFERENT reasons (the plan text's completed==1 /
+      // failed==1 / total==2 arithmetic drops one of the two negative
+      // sources — corrected here, recorded in the 34-04 SUMMARY).
+      final requests = <ThumbnailRequest>[
+        const ThumbnailRequest(
+          source: _lavfiS1,
+          timeMs: 2000,
+          maxWidth: 160,
+          maxHeight: 160,
+        ),
+        const ThumbnailRequest(
+          source: _lavfiAudioOnly,
+          timeMs: 1000,
+          maxWidth: 160,
+        ),
+        ThumbnailRequest(
+          source: corrupt.path,
+          timeMs: 1000,
+          maxWidth: 160,
+        ),
+      ];
+      final events = await engine
+          .pregenerate(requests)
+          .toList()
+          .timeout(_timeout);
+      // Initial zero-progress event first.
+      expect(events.first.total, 3, reason: 'initial total is the batch size');
+      expect(events.first.completed, 0);
+      expect(events.first.failed, 0);
+      // completed 单调 across the whole sequence (Pitfall 8 口径).
+      var lastCompleted = 0;
+      for (final event in events) {
+        expect(event.completed, greaterThanOrEqualTo(lastCompleted));
+        lastCompleted = event.completed;
+      }
+      final last = events.last;
+      expect(last.completed, 1, reason: 'the normal source succeeded');
+      expect(last.failed, 2, reason: 'audio-only + corrupt landed typed');
+      expect(last.total, 3, reason: 'no cancellations: total stays the batch size');
+      expect(last.completed + last.failed, last.total,
+          reason: 'the accounting invariant: every item resolved exactly once');
+      // Failure isolation (THMB-06): the corrupt item was still processed
+      // after the audio-only item failed — its typed face is observable by
+      // the batch continuing to the end.
+      expect(events.length, greaterThanOrEqualTo(4),
+          reason: 'initial zero-progress + one event per resolved item');
+      // THMB-03 CI half closeout: the normal item's frame is exactly the
+      // fit-in-box result (mpv-internal scale, never upscaled).
+      final success = await engine
+          .fetch(
+            source: _lavfiS1,
+            timeMs: 2000,
+            maxWidth: 160,
+            maxHeight: 160,
+          )
+          .timeout(_timeout);
+      expect(success, isA<MpvThumbnailSuccess>());
+      expect((success as MpvThumbnailSuccess).screenshot.width, 160);
+      expect(success.screenshot.height, 90);
+      // Evidence: THMB-PROBE {"schema":"thmb-pregen-1",...} (emitted below; key order is the contract)
+      probe('thmb-pregen-1', {
+        'table': 'normal+audio-only+corrupt',
+        'completed': last.completed,
+        'total': last.total,
+        'failed': last.failed,
+        'events': events.length,
+        'verdict': 'mixed-table-isolated',
+      });
+    });
+
+    test('cancelled items are removed from total and never counted as '
+        'completed or failed', () async {
+      final engine = ThumbnailEngine();
+      addTearDown(engine.dispose);
+      final requests = <ThumbnailRequest>[
+        const ThumbnailRequest(source: _lavfiS1, timeMs: 2000, maxWidth: 160),
+        const ThumbnailRequest(
+          source: _lavfiAudioOnly,
+          timeMs: 1000,
+          maxWidth: 160,
+        ),
+        const ThumbnailRequest(
+          source: _lavfiPortrait,
+          timeMs: 1000,
+          maxWidth: 160,
+        ),
+      ];
+      final events = <ThumbnailProgress>[];
+      final done = Completer<void>();
+      final firstEvent = Completer<void>();
+      final sub = engine.pregenerate(requests).listen(
+        (event) {
+          events.add(event);
+          if (events.length == 1) {
+            firstEvent.complete();
+          }
+        },
+        onDone: done.complete,
+      );
+      // The zero-progress event proves the batch body started (its
+      // cancellation epoch baseline is fixed) and the first round is in
+      // flight — cancel BEFORE any fetch completes (real rounds take
+      // hundreds of ms; this gap is microtasks).
+      await firstEvent.future.timeout(_timeout);
+      engine.cancelAll();
+      await done.future.timeout(_timeout);
+      await sub.cancel();
+      final initialTotal = 3;
+      final last = events.last;
+      // The Pitfall-8 口径 invariants: cancelled 只减 total; completed only
+      // counts successes; failed only counts typed failures.
+      final cancelledCount = initialTotal - last.total;
+      expect(cancelledCount, greaterThanOrEqualTo(1),
+          reason: 'immediate cancelAll cancels at least the in-flight item');
+      expect(last.completed + last.failed, last.total,
+          reason: 'completed + failed == live total (no cancelled item '
+              'counted in either)');
+      expect(initialTotal, last.total + cancelledCount,
+          reason: 'completed + failed + cancelled == initial batch size');
+      var lastCompleted = 0;
+      for (final event in events) {
+        expect(event.completed, greaterThanOrEqualTo(lastCompleted));
+        lastCompleted = event.completed;
+      }
+      // Evidence: THMB-PROBE {"schema":"thmb-pregen-1",...} (emitted below; key order is the contract)
+      probe('thmb-pregen-1', {
+        'table': 'cancel-face',
+        'completed': last.completed,
+        'total': last.total,
+        'failed': last.failed,
+        'cancelled': cancelledCount,
+        'verdict': 'cancelled-never-completed',
+      });
+    });
+  });
+
+  group('THMB-05 engine-real: maxConcurrent=2 smoke with two real cores', () {
+    test('two concurrent fetches run on two real cores, in-flight peak <= 2',
+        () async {
+      // The test-built factory registers every adapter (the same class the
+      // default factory builds) behind a counting wrapper — the in-flight
+      // peak observation needs no polling: the counter moves synchronously
+      // at round start/end.
+      final adapters = <MpvWorkerFetchAdapter>[];
+      var inFlight = 0;
+      var peak = 0;
+      final engine = ThumbnailEngine(
+        maxConcurrent: 2,
+        workerFactory: (slot) {
+          final adapter = MpvWorkerFetchAdapter(slot: slot);
+          adapters.add(adapter);
+          return _CountingWorker(adapter, () {
+            inFlight++;
+            if (inFlight > peak) peak = inFlight;
+          }, () {
+            inFlight--;
+          });
+        },
+      );
+      addTearDown(engine.dispose);
+      final results = await Future.wait(<Future<MpvThumbnailResult>>[
+        engine
+            .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+            .timeout(_timeout),
+        engine
+            .fetch(
+              source: 'av://lavfi:testsrc2=size=240x180:rate=1:duration=4',
+              timeMs: 1000,
+              maxWidth: 160,
+            )
+            .timeout(_timeout),
+      ]);
+      expect(results, everyElement(isA<MpvThumbnailSuccess>()),
+          reason: 'both sources fetched successfully (got: $results)');
+      expect(adapters.length, 2,
+          reason: 'the D6 pool condition: two slots -> two lazy workers');
+      expect(peak, lessThanOrEqualTo(2),
+          reason: 'THMB-05: the real in-flight peak never exceeds '
+              'maxConcurrent');
+      expect(peak, 2, reason: 'two real cores ran concurrently');
+      expect(inFlight, 0, reason: 'both rounds completed');
+      // Evidence: THMB-PROBE {"schema":"thmb-conc-1",...} (emitted below; key order is the contract)
+      probe('thmb-conc-1', {
+        'maxConcurrent': 2,
+        'peak': peak,
+        'workers': adapters.length,
+        'verdict': 'real-cores-bounded',
+      });
+    });
+  });
+}
+
+/// Test-side observation wrapper for the THMB-05 concurrency smoke: counts
+/// worker-round starts/ends synchronously so the in-flight peak is exact
+/// without any polling (the S5 discipline).
+final class _CountingWorker implements ThumbnailWorker {
+  _CountingWorker(this._inner, this._onStart, this._onEnd);
+
+  final MpvWorkerFetchAdapter _inner;
+  final void Function() _onStart;
+  final void Function() _onEnd;
+
+  @override
+  Future<MpvThumbnailResult> fetch(ThumbnailRequest request) {
+    _onStart();
+    return _inner.fetch(request).whenComplete(_onEnd);
+  }
+
+  @override
+  Future<(int?, MpvThumbnailFailure?)> probeDurationMs(String source) =>
+      _inner.probeDurationMs(source);
+
+  @override
+  Future<void> dispose() => _inner.dispose();
 }
