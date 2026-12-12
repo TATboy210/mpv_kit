@@ -230,11 +230,14 @@ jobs:
   # continue-on-error.
   integration-test:
     timeout-minutes: 90
-    # macos temporarily decoupled (GAP-H2 recurrence 2026-12-01: hosted
-    # macos-15 runner pool cancelled the build job zero-steps three times,
-    # which skip-gated this whole job incl. the Linux A4K legs). Restore
-    # macos here + the macos matrix shard below when the runner pool
-    # recovers. Linux/Windows shards run independently meanwhile.
+    # GAP-H2: macos stays OUT of needs (infra-ci 2026-12 keeps 3d127e5's
+    # decoupling — a zero-step infra cancel of the hosted macos-15 pool used
+    # to skip-gate this whole job incl. the Linux A4K legs). The macos matrix
+    # shard below is restored but RECORDED-not-gated via matrix-entry
+    # continue-on-error: its rows are data points pending(GAP-H2)
+    # (RULING HOSTED-LEGS two-shard basis), and a missing/lagging macos
+    # artifact records a red leg without failing the workflow. Re-gate macos
+    # (needs + shard) on runner-pool recovery, user-authorized.
     needs: [linux, windows, hwdec-samples]
     strategy:
       fail-fast: false
@@ -250,9 +253,15 @@ jobs:
             target: windows
             artifact: libmpv-verify-CLANG64
             libname: libmpv-2.dll
-          # GAP-H2: macos shard (runner macos-15, artifact
-          # libmpv-verify-macos-macos-15, libname libmpv.2.dylib)
-          # temporarily removed — restore together with the needs entry.
+          # GAP-H2: macos shard restored (infra-ci 2026-12), RECORDED-not-gated:
+          # continue-on-error=true keeps the workflow green when the hosted
+          # macos build is cancelled or its artifact lags (needs is decoupled);
+          # rows are data points pending(GAP-H2) per RULING HOSTED-LEGS.
+          - runner: macos-15
+            target: macos
+            artifact: libmpv-verify-macos-macos-15
+            libname: libmpv.2.dylib
+            continue-on-error: true
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
@@ -331,7 +340,7 @@ jobs:
             linux)
               export LD_LIBRARY_PATH="$libdir:${{ github.workspace }}/stage/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
               cd example && xvfb-run -a flutter test integration_test/real_plugin_test.dart -d linux
-              cd example && xvfb-run -a flutter test integration_test/stale_handle_test.dart -d linux
+              xvfb-run -a flutter test integration_test/stale_handle_test.dart -d linux
               ;;
             macos)
               # The sandboxed example app cannot read the staged dylib's
@@ -831,6 +840,22 @@ jobs:
         run: |
           export PKG_CONFIG_PATH="$PWD/prefix/lib/pkgconfig" PATH="$PWD/prefix/bin:$PATH"
           meson setup tests-out native/tests
+          # WINDOWS #12/#14 (infra-ci 2026-12): the libmpv-loading suites
+          # (render_vk_smoke*, stream_bridge, render_d3d11_smoke*) resolve
+          # libmpv-2.dll and its transitive msys2 closure at process start;
+          # since run 48805988907 part of that closure no longer resolves from
+          # PATH (0xc0000135 STATUS_DLL_NOT_FOUND, 8/21 suites, deterministic
+          # across 48841230651/48962727631 while 48589215323 was green on the
+          # same workflow — runner-image drift). Stage the full closure the
+          # same way the Dart-test step below does and put it ahead of the
+          # system PATH, so suite startup stops depending on image drift.
+          mkdir -p stage-native
+          ntldd -R prefix/bin/libmpv-2.dll | tr -d '\r' \
+            | grep -iE '[\/](clang64|clangarm64)[\/]bin[\/]' \
+            | sed -E 's/.*=> (.*) \(0x[0-9a-fA-F]+\)$/\1/' \
+            | while read -r dll; do cp "$(cygpath -u "$dll")" stage-native/; done
+          ls stage-native
+          export PATH="$PWD/stage-native:$PWD/prefix/bin:$PATH"
           meson test -C tests-out --print-errorlogs --verbose || { cat tests-out/meson-logs/testlog.txt; exit 1; }
       - name: Stage DLL closure for Dart tests
         run: |
