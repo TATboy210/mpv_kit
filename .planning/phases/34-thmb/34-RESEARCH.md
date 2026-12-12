@@ -285,6 +285,7 @@ stale-frame 窗口真实存在：seek 回复/`PLAYBACK_RESTART` 到达时 VO 可
 | S10 | **越界时间点收敛（兼容包络 (d)，P0）** | 4s lavfi 源，请求 `--start=60 --frames=1 --keep-open=always`（越界 15 倍）：记录 END_FILE 原因、截图是否返回（null？末帧？）；对照 `duration` 属性预读（loadfile 后 FILE_LOADED 时点）+ 钳制 `min(t, dur−0.5s)` 路径 | 记录 mpv 真实行为；**引擎无论 S10 结果如何都吸收钳制（D11）**——app 零越界分支；若 keep-open 末帧保底成立则钳制仅作快速失败优化 |
 | S11 | **JPEG 字节中继（兼容包络 (a)，P0）** | `setOptionString('screenshot-jpeg-quality','85')`（运行时选项名可写性验证）→ `screenshot-to-file <systemTemp>/x.jpg` → 读字节 → 删除 → 重复 5 次零残留 | JPEG 字节非空、JPEG 魔数（FF D8）+ 尾标（FF D9）校验、尺寸 ≤ 包络断言；选项名若运行时不可写则改 init 时注入（记录）；临时文件零残留断言 |
 | S12 | **损坏文件 null（兼容包络 (e)，P0）** | 截断的假 mp4 字节文件 → mode-A loadfile → 失败态 | `MpvThumbnailFailure`（corrupt 类）→ 门面 null；零抛出、零临时文件残留 |
+| S13 | **系统缩略图 parity（Windows 真执行；Linux/macOS designed-for-hosted pending）** | 同一测试片经本引擎 vs Windows Shell 同一 handler（PowerShell `IShellItemImageFactory::GetThumbnail` 256 档 → PNG）；逐 parity 字段（非黑/转正/宽高比/伪影/range 端点）记录 + side-by-side artifact 存 `evidence/parity-windows/`（本地不入库） | 逐字段 pass/fail 表 + 拼图；字段级 fail → 缺陷处置进计划，观感差异记录后交用户裁定（详见 §System-thumbnail parity） |
 
 **spike 产出门（SC1）：** 上表每行一条结论 + 固化测试；`vf=scale` 证伪 ≠ 阶段失败（回退分支是路线图钦定路径）；「非 isolate 不可」= 停下汇报（用户裁定，里程碑 Showstoppers）。
 
@@ -589,6 +590,39 @@ Future<MpvScreenshot> _fetch(String k) =>
 
 **Deprecated/outdated:** `decodeImageFromPixels`（文档自述吞异步错误）；`loadBuffer`/`DecoderBufferCallback`（弃用）；bgr0 当预乘 BGRA 用（填充字节未定义——THMB-10 修正文档本体）；磁盘缓存（THMB-F5 与零依赖冲突，v2+）；两段式 seek（AF-09 不做）。
 
+## System-thumbnail parity（系统缩略图对齐——质量验收基线）
+
+**定位（steering 2026-12-13）：** 缩略图输出的质量栏 = OS 系统缩略图同档（Windows Explorer 为基线；Linux/macOS 在其具备能力处对齐）。**对齐的是输出质量，不是系统缓存的使用**——下游 app 曾刻意放弃 Windows Shell 缓存缩略图（`fc_native_video_thumbnail` 因缓存未命中/特殊容器上的 `WTS_E_FAILEDEXTRACTION` 被否决）转向 Media Foundation 直接解码；本引擎（libmpv 直接解码、不进 shell 缓存）与该架构选择同构——直接解码类做的是「自己产出与系统同档质量的帧」，不是「读系统的缓存」。
+
+### 三系统行为枚举（2026-12-13 经代理抓取；标注即置信）
+
+| 系统 | 行为 | 来源与标注 |
+|---|---|---|
+| Windows Shell 视频缩略图（Media Foundation 基） | 缓存优先：先查 thumbcache，未命中或 mtime 更新才调 extractor（VERIFIED 逐字「When a thumbnail is needed, Windows first checks the thumbnail cache for the image. The thumbnail extractor is called if the image is not found in the cache. It is also called when the last modified time…is later」）；离散尺寸档 **32/96/256/1024 px**（VERIFIED 逐字清单 + 「These values are subject to change」）；**不 pad 非方图**（VERIFIED 逐字「If an image is not square, you should not pad it yourself」）→ 保宽高比、随视图尺寸档输出；帧位置：**MS 该文档未规定视频帧选择**——实际行为为起始附近早期帧（跳过劣质首帧不保证），**CLAIMED**（社区一致观察，官方无帧位契约） | learn.microsoft.com `win32/shell/thumbnail-providers`（IThumbnailProvider/Thumbnail Cache and Sizing 节，抓取 2026-12-13 存本地 sweep） |
+| Linux（freedesktop 规范 + tumbler/KDE 生成器） | **存储规范**（VERIFIED 主源直读）：缓存 `$XDG_CACHE_HOME/thumbnails/{normal,large,x-large,xx-large,fail}`；尺寸档逐字「Normal: …must not exceed 128x128 pixel」/ large=256 / x-large=512 / xx-large=1024；创建侧逐字「four suggested sizes…128x128, 256x256, 512x512, 1024x1024 pixel…if a program uses another size…loads one of the two versions and scales them down」，且小于建议尺寸的图「use the smaller one found in the cache」（**不放大**）；失败写入 `fail/`（失败也缓存）。**帧选择规范不管**——由生成器定：ffmpegthumbnailer 默认 **10%**（本报告已 VERIFIED 主源）；KDE ffmpegthumbs 的帧位策略 **CLAIMED**（实现为可配置百分比类取帧；GitHub API 抓取被 rate limit 拒，2026-12-13） | specifications.freedesktop.org `thumbnail-spec/latest/{directory,creation}.html`（抓取 2026-12-13 存本地 sweep）；KDE 项 flagged CLAIMED |
+| macOS Finder QuickLook | **CLAIMED**（Apple 文档 JSON 端点未直读成功，API 名为准）：`QLThumbnailGenerator` 产出「representative」时间点的缩略图；底层 `AVAssetImageGenerator` 默认请求 `kCMTimeZero`（首帧）并带 requestedTimeToleranceBefore/After——即默认靠首帧/早帧 + 容差；poster-frame（`AVAsset.posterFrame`）是资产级元数据，QuickLook 并不依赖它。尺寸随请求 maxDimension（质量档随 macOS 版本），保宽高比 | developer.apple.com `quicklookthumbnailing/QLThumbnailGenerator`、`avfoundation/AVAssetImageGenerator`（API 形状为训练知识级，**未本会话直读**——CLAIMED flagged） |
+
+**三系统共性（对齐基线的提炼）：** 离散尺寸档（≥128px 起，最高 1024px）+ 保宽高比不 pad + 失败进 fail 缓存（不抛）+ 帧位取「非黑代表帧」（百分比-in 或早帧，无系统契约，各生成器自定）。我们的 320px 包络落在 normal/large 档之间，属所有系统的常规档位。
+
+### Parity checklist（每项必须在 spike 可检）
+
+| # | 项 | 系统行为 | 我们的机制 | spike 检查点 |
+|---|---|---|---|---|
+| (a) | **代表帧非黑**（系统避开空白首帧） | Windows 早帧 / ffmpegthumbnailer 10%-in / QuickLook 首帧+容差 | 兼容门面默认 `timeMs=1000`（避黑首帧，与下游现状一致）；引擎自身默认 = 时间点比例（D1，10% 惯例）。**是否改用 %-policy 更优 = D11 follow-up flag（本节只登记，不改裁定）**——三系统里 Linux 系用 %-in、Windows/macOS 用早帧，两派并存说明无唯一正确解 | S2a/S2c 的逐帧异色源断言 + S13 对比图目检（非黑） |
+| (b) | **保宽高比最长边 fit**（不 pad） | Windows 逐字不 pad；freedesktop 尺寸档内缩放 | fit-in-box 数学在 Dart（§2.1），两分支共用；输出尺寸 ≤ 包络盒 | S1 尺寸断言（w/h 恰为 fit 结果）+ S13 对比图目检 |
+| (c) | **竖拍转正** | 系统缩略图一律显示转正后画面 | lavfi 自动链 pre-VO 插入 rotate 滤镜（§2.2，`f_auto_filters.c:285` "Inserting rotation filter."）——**这就是 parity 机制本身**：帧在 mpv 内已转正，截图即系统同向 | S6 w/h 互换 + 内容转正断言 |
+| (d) | **color-range 正确**（TV vs PC range 不洗白/不压黑） | 系统解码器按容器/流标志转换 | mpv 软件链按 `mp_image_params_guess_csp`（screenshot.c:441 调用）+ sws 按 `--sws-*` 选项族转换；`yuvj`/full-range 标志由 ffmpeg demuxer/decoder 传播到 imgfmt 描述 | S7 扩展一格：同一 lavfi 源加 `setrange` 变体（limited vs full）→ 截图端点像素值对照（纯黑应为 16/0 或 0/0，纯白 235/255）——固化为测试 |
+| (e) | **不放大**（320 档低于典型源） | freedesktop 逐字「use the smaller one」；系统档内只缩不放 | fit-in-box 数学天然 `min(scale, 1)`（Dart 侧保证，永不 upscale） | 断言：小于 320 的合成源输出 = 源尺寸（一条测试即可） |
+| (f) | **该尺寸档的锐度/编码质量**（JPEG q85 档位） | 系统 JPEG/QL 质量与 Explorer 档视觉同档 | mpv 内建 libjpeg q85（兼容门面）+ mpv 内缩放（sws，非最近邻糊化）；sws-scaler 档位可调（§4 候选） | S13 对比图目检 + S11 魔数/尺寸断言；锐度评价记录在案（主观字段如实标注） |
+
+### Spike delta（S13，并入 THMB-01 矩阵）
+
+**Windows（本机真 runner，执行）：** 同一测试片（含竖拍 + 暗首帧 + 常规段落的合成源组合）分别经 (1) 本引擎（兼容门面，jpeg ≤320 @1000ms）与 (2) **Windows Shell 同一 handler**（PowerShell + `IShellItemImageFactory::GetThumbnail`（SIIGBF_THUMBNAILMEDIUM≈256 档）→ HBITMAP 存 PNG——这是 Explorer 缓存未命中时走 MF extractor 的同一代码路径）取证 → 双图存 `evidence/parity-windows/`（本地不入库）→ 逐 parity 字段记录（非黑/转正/宽高比/无块状伪影/端点 range 值）+ side-by-side 拼图 artifact。**产出 = 逐字段 pass/fail 记录 + 拼图；不入 golden、不入库。**
+
+**Linux/macOS（designed-for-hosted，无本地 runner 则 pending）：** 设计同形——Linux 取 tumbler/ffmpegthumbnailer 产物（或 ffmpegthumbnailer CLI 直接对比）+ freedesktop 档尺寸对照；macOS 取 `qlmanage -t -s 320`（QuickLook CLI，同 handler）对比。两格仅在存在对应本地 runner 时执行；否则标记 `pending(hosted)` 记录不门禁（与本阶段 hosted 缺口收口形态一致）。
+
+**裁决边界：** parity 检查是**验收取证**不是门禁红绿线——字段级 fail（如 range 洗白、竖拍未转正）按缺陷处置进计划；锐度/观感差异记录后由用户裁定，不自动返工。
+
 ## Estimated Costs（计划参考，非承诺）
 
 | 项 | 估量 | 依据 |
@@ -614,6 +648,7 @@ Future<MpvScreenshot> _fetch(String k) =>
 - GitHub API 经代理 127.0.0.1:7897（token 未打印、未上命令行）：thumbfast #154/#163（全文）、mpv-player/mpv #17518（全文）、mpv #11857（标题）、mpv #11640（**rate limit 拒抓，仅标题级**）、mpv thumbnail/时间轴缩略图检索结果集（#6919/#3940 标题级）
 - ffmpegthumbnailer README master（raw.githubusercontent 直读）：`-t` 默认 10% 逐字
 - thumbfast `thumbfast.lua` master（raw 直读，958 行，MPL-2.0；approach 级阅读）：子进程选项形状 `:462-475`（`--no-config --msg-level=all=no --idle --pause --keep-open=always --no-terminal … --start --hr-seek --demuxer-max-bytes=128KiB --vd-lavc-* --hwdec --vf --sws-scaler --video-rotate --ovc=rawvideo --of=image2 --o=`）、vf 构造 `:323-371`（`scale=w:h,pad,format=bgra` + HDR `zscale…tonemap`）、subprocess 封装 `:66-81`
+- OS 系统缩略图基线（2026-12-13 抓取，存本地 sweep）：learn.microsoft.com `win32/shell/thumbnail-providers`（缓存优先/mtime 失效/32-96-256-1024 档/不 pad 逐字——primary 直读）；specifications.freedesktop.org `thumbnail-spec/latest/{directory,creation}.html`（128/256/512/1024 档 + `fail/` 目录 + 不放大逐字——primary 直读）；Apple `QLThumbnailGenerator`/`AVAssetImageGenerator` 与 KDE `ffmpegthumbs` 帧位策略（**CLAIMED**：Apple 文档 JSON 端点未直读成功、KDE API rate limit 拒——均已 flagged）
 - 下游兼容面：`D:\simple_player_flutter\lib\kernel\services\windows_thumbnail_provider.dart`（steering 提供的完整调用面，逐字参数表见「兼容包络」节）
 - `flutter_video_thumbnail_plus`：approach 级 standing input（MIT 已确认；零代码入库）
 
