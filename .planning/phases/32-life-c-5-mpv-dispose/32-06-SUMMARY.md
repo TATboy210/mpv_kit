@@ -55,7 +55,7 @@ key-decisions:
 patterns-established:
   - "Ledger header carries conclusion=failure honestly (plan format conclusion=<c>), with leg-red rows paired 1:1 against the per-cell data still extracted from the same leg's log"
 
-requirements-completed: []   # frontmatter declares LIFE-01, LIFE-02 — red legs mean three-platform achievement is NOT self-declared; both stay Pending and the achievement ruling routes to the user
+requirements-completed: [LIFE-01, LIFE-02]   # 用户裁定「a」（accept current evidence, 2026-12-12）：三腿达成（Linux ×2 + macos-15-intel, targetUs=200000 全 PASS）；Windows ×2 / macOS-15 记为 infra-unmeasured（WINDOWS #11/#12），补齐路径 = runners 恢复后的后续派发——RULING LIFE-EVIDENCE 行在 32-DECISIONS §C
 
 coverage:
   - id: D1
@@ -246,6 +246,16 @@ None — no external service configuration required（GitHub 经既有 keyring �
 - **F3 三平台对照数据（D1 菜单消费）**：V2 承载在本机与 macOS 两侧均崩溃（Windows crash/hang 波动签名；macOS 两次 run 同签名 crash -6/1）——helper-isolate 承载路线的跨平台否定证据链成型
 - **Phase 33 衔接**：不受红腿影响——LIFE-03/04 已 Complete，注入组与 hook 屏障的回归在案；lease 挂点不变
 - **Blockers/Concerns**：LIFE-01/LIFE-02 保持 Pending（REQUIREMENTS.md 未勾选）；三平台证据未闭环前阶段不进 verify-work 的 SC 判定
+
+## Achievement Ruling（2026-12-12 用户裁定「a」）
+
+**LIFE-01/LIFE-02 裁定达成（achieved-on-3-of-6-legs）。** 用户原文「a」（accept current evidence）：
+- **达成腿**：Linux ×2 + macos-15-intel——全量数据在 `targetUs=200000` 下（阻塞门 linux 981/30579µs、858/29764µs；macos-15-intel 1735/34850µs 首批 macOS 数据点；探针 14 行/腿 + C5-FINDING 逐字）
+- **INFRA-UNMEASURED**：Windows ×2（runner 镜像 DLL 漂移，0xc0000135 两次确定性复现）+ macOS-15（infra 取消，#4/#5 签名复现）——先例签名在案（WINDOWS #11/#12），非本阶段产物
+- **补齐路径**：runners 恢复后的后续派发（未来动作，不属本阶段范围）
+- **落盘**：`- RULING LIFE-EVIDENCE: achieved-on-3-of-6-legs … | date=2026-12-12`（32-DECISIONS §C，用户原文「a」逐字在案）；REQUIREMENTS.md 两行 `- [x]` + 注记 + traceability 表 `Complete (32-06; 3/6 legs …)`
+
+本 SUMMARY 的 D4/D5 coverage 条目保持 `status: fail`（两次 run 的 conclusion=failure 是客观事实）与 `human_judgment: true`——它们路由到的正是本裁定：人（用户）已按记录数据裁决三腿达成、其余三腿 infra 未取证。verify-work 消费时以本节 + RULING LIFE-EVIDENCE 行为准。
 
 ## Self-Check: PASSED
 
