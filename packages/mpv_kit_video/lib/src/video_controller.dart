@@ -168,6 +168,13 @@ final class MpvVideoController {
   /// [renderer] selects the renderer; `MPV_KIT_VIDEO_RENDERER` in the
   /// environment takes precedence. Throws [PlatformException] when no
   /// backend can be initialised.
+  ///
+  /// The round trip holds a create lease on `player.mpv` (LIFE-07,
+  /// 33-DECISIONS §A D1): while it is in flight the dispose entries follow
+  /// §A D2/D3 — the async teardown waits for the lease (bounded, discarding
+  /// the wait with a report on timeout) and the synchronous one reports and
+  /// proceeds — so a create landing on a torn-down core fails typed
+  /// (StateError) instead of handing a stale address to the plugin.
   static Future<MpvVideoController> create(
     Player player, {
     MpvVideoRenderer renderer = MpvVideoRenderer.auto,
@@ -183,80 +190,94 @@ final class MpvVideoController {
     // Read by the render context at creation, so it must come first.
     _applyShaderCacheDir(player);
     final lib = player.mpv.bindings.library;
-    final result = await _channel.invokeMapMethod<String, Object?>('create', {
-      'handle': player.mpv.handle.address,
-      'symbols': [for (final s in _symbols) lib.lookup<Void>(s).address],
-      'renderer': requested.wireName,
-    });
-    final textureId = result?['textureId'];
-    final backendName = result?['backend'];
-    final reason = result?['reason'];
-    // Validate before trusting the response: a malformed or newer plugin
-    // response must surface as PlatformException (STAB-04), never as a
-    // TypeError — and a garbage `backend` is a protocol break, not a reason
-    // to silently downgrade to software.
-    if (textureId is! int ||
-        backendName is! String ||
-        (!_gpuWireNames.contains(backendName) &&
-            backendName != 'software') ||
-        (reason != null && reason is! String)) {
-      // The native context already exists. Release it when the response
-      // named a texture; without a usable textureId there is no handle to
-      // free it with, so it lives until process exit (protocol break).
-      if (textureId is int) await _release(textureId);
-      throw PlatformException(
-        code: 'render_init',
-        message: 'malformed create result',
-        details: 'textureId: ${textureId.runtimeType}, '
-            'backend: ${backendName.runtimeType}, '
-            'reason: ${reason.runtimeType}',
-      );
-    }
-    final controller = MpvVideoController._(
-      player,
-      textureId,
-      backendName == 'software'
-          ? MpvVideoBackend.software
-          : MpvVideoBackend.vulkan,
-      reason is String ? reason : '',
-    );
+    // LIFE-07 (33-DECISIONS §A D1): hold a create lease across the channel
+    // round trip. Acquired after the first property touch (a stale create
+    // is rejected typed there, before anything reaches the channel) and
+    // released in the outermost finally below, so every exit of this method
+    // — success, assembly failure with rollback, protocol-validation
+    // failure, native error response, channel-level failure — clears it.
+    // The release is bookkeeping only: independent of the native dispose
+    // semantics, never waiting, never polling, and never swallowing an
+    // error (a rethrown exception still propagates).
+    final lease = MpvCreateLease.acquire(player.mpv);
     try {
-      _live[textureId] = controller;
-      player.addDisposeHook(controller.dispose);
-      await controller._syncInitialRefreshRate();
-      // The enum reports d3d11/opengl as `vulkan`; print the real API.
-      final api = backendApiName(controller.reason, controller.backend.name);
-      debugPrint('mpv_kit_video: $api (${controller.reason})');
-      // dev.9 c-lite: on the native D3D11 backend the `vulkan` hwdec entry has
-      // no interop on that ra, so its probe can only fail; prune it before any
-      // file loads. Only while the core is idle (a loaded file would pay a
-      // decoder reinit) and only when the user did not override `hwdec`.
-      if (api == 'd3d11' &&
-          player.idle.value &&
-          player.mpv.getPropertyString('hwdec') ==
-              defaultHwdecFor(Platform.operatingSystem)) {
-        player.mpv.setPropertyString(
-          'hwdec',
-          defaultHwdecForBackend(Platform.operatingSystem, 'd3d11'),
+      final result = await _channel.invokeMapMethod<String, Object?>('create', {
+        'handle': player.mpv.handle.address,
+        'symbols': [for (final s in _symbols) lib.lookup<Void>(s).address],
+        'renderer': requested.wireName,
+      });
+      final textureId = result?['textureId'];
+      final backendName = result?['backend'];
+      final reason = result?['reason'];
+      // Validate before trusting the response: a malformed or newer plugin
+      // response must surface as PlatformException (STAB-04), never as a
+      // TypeError — and a garbage `backend` is a protocol break, not a reason
+      // to silently downgrade to software.
+      if (textureId is! int ||
+          backendName is! String ||
+          (!_gpuWireNames.contains(backendName) &&
+              backendName != 'software') ||
+          (reason != null && reason is! String)) {
+        // The native context already exists. Release it when the response
+        // named a texture; without a usable textureId there is no handle to
+        // free it with, so it lives until process exit (protocol break).
+        if (textureId is int) await _release(textureId);
+        throw PlatformException(
+          code: 'render_init',
+          message: 'malformed create result',
+          details: 'textureId: ${textureId.runtimeType}, '
+              'backend: ${backendName.runtimeType}, '
+              'reason: ${reason.runtimeType}',
         );
       }
-      // 4K 下 software 回退是灾难性的（每帧 CPU 全量渲染 + 缓冲三重拷贝
-      // ≈6GB/s 内存流量），release 构建连 debugPrint 都看不到——把它变成
-      // 显式事件，让应用层有机会提示用户或拒绝大分辨率。
-      if (controller.backend == MpvVideoBackend.software) {
-        // Held for the first `events` listener: no listener can exist before
-        // create returns (see [_events]).
-        controller._pendingFallback = MpvVideoEvent(
-          MpvVideoEventKind.softwareFallback,
-          controller.reason.isEmpty
-              ? 'rendering in software'
-              : 'rendering in software: ${controller.reason}',
-        );
+      final controller = MpvVideoController._(
+        player,
+        textureId,
+        backendName == 'software'
+            ? MpvVideoBackend.software
+            : MpvVideoBackend.vulkan,
+        reason is String ? reason : '',
+      );
+      try {
+        _live[textureId] = controller;
+        player.addDisposeHook(controller.dispose);
+        await controller._syncInitialRefreshRate();
+        // The enum reports d3d11/opengl as `vulkan`; print the real API.
+        final api = backendApiName(controller.reason, controller.backend.name);
+        debugPrint('mpv_kit_video: $api (${controller.reason})');
+        // dev.9 c-lite: on the native D3D11 backend the `vulkan` hwdec entry has
+        // no interop on that ra, so its probe can only fail; prune it before any
+        // file loads. Only while the core is idle (a loaded file would pay a
+        // decoder reinit) and only when the user did not override `hwdec`.
+        if (api == 'd3d11' &&
+            player.idle.value &&
+            player.mpv.getPropertyString('hwdec') ==
+                defaultHwdecFor(Platform.operatingSystem)) {
+          player.mpv.setPropertyString(
+            'hwdec',
+            defaultHwdecForBackend(Platform.operatingSystem, 'd3d11'),
+          );
+        }
+        // 4K 下 software 回退是灾难性的（每帧 CPU 全量渲染 + 缓冲三重拷贝
+        // ≈6GB/s 内存流量），release 构建连 debugPrint 都看不到——把它变成
+        // 显式事件，让应用层有机会提示用户或拒绝大分辨率。
+        if (controller.backend == MpvVideoBackend.software) {
+          // Held for the first `events` listener: no listener can exist before
+          // create returns (see [_events]).
+          controller._pendingFallback = MpvVideoEvent(
+            MpvVideoEventKind.softwareFallback,
+            controller.reason.isEmpty
+                ? 'rendering in software'
+                : 'rendering in software: ${controller.reason}',
+          );
+        }
+        return controller;
+      } on Object {
+        await controller._rollback();
+        rethrow;
       }
-      return controller;
-    } on Object {
-      await controller._rollback();
-      rethrow;
+    } finally {
+      lease.release();
     }
   }
 
