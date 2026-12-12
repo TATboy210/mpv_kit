@@ -1,15 +1,19 @@
 ---
 phase: 33-life-c-6-method-channel
 verified: 2026-12-12T15:32:20Z
-status: human_needed
+status: passed
 score: 8/8 must-haves verified
 behavior_unverified: 0
-overrides_applied: 1
+overrides_applied: 2
 overrides:
   - must_have: "LIFE-07/08/09 的托管（hosted）取证维庘：windows hosted 租约证据、integration 两腿 stale-handle 托管行、macOS hosted 行为对照——按 two-shard basis 与 LIFE-ATTAIN 裁定收口，INFRA-UNMEASURED 注记如实保留"
     reason: "本阶段唯一派发 run 48962727631（attempt=1，零 rerun）：windows ×2 红腿于 native render_vk smoke 0xc0000135 STATUS_DLL_NOT_FOUND（runner-image 类第三次确定性复发，WINDOWS #14 在档，阶段零 native/ 触碰且经闸门审计）、integration-test job 因上游 windows 构建失败 skipped（stale-handle 托管行 = 0）、macOS shard 已按 RULING HOSTED-LEGS 解耦（GAP-H2）；本机 Windows 真实插件段（5 证据行）+ linux ×2 hosted lease-entry ×8 是现有全部行为证据。用户已以「LIFE-ATTAIN: a」（原文「推荐」，2026-12-12 逐字落盘 33-DECISIONS §B）裁定 LIFE-07/08/09 Complete with hosted-pending annotations（32 期 LIFE-01/02「a」先例），infra 修复归 RULING INFRA: defer（用户授权的 .github 改动 + 重走推送闸门 + 新派发）"
     accepted_by: "user（RULING LIFE-ATTAIN: a + RULING HOSTED-LEGS + RULING INFRA: defer，裁定原文「推荐」逐字在 33-DECISIONS.md §B/§X9）"
     accepted_at: "2026-12-12T12:06:00Z"
+  - must_have: "判定级禁令的阶段性人审——六个计划 must_haves.prohibitions（judgment-tier，19 条）的收尾确认"
+    reason: "终验抽样证据面全部实测成立（零定时等待/零 retry 计数 0、33-02 零产品改动且 waitIdle 载体修复系 Rule 2 用户授权、受控回包不出单元层（integration mock 计数 0）、豁免仅限 dispose、ToInt 归一与 MpvApi::Load/bad_symbols 零触碰、X9 确认前未登记缺陷、golden 只运行不修改、VALIDATION hosted 行未标 green、push 闸门 held + 单次派发零 rerun、CHANGELOG 只增不删）；其余禁令按 ADR-550 D4 路由由用户收尾确认——用户以「选项 1：确认收官（推荐）」确认"
+    accepted_by: "user（确认原文「选项 1：确认收官（推荐）」，2026-12-12 逐字）"
+    accepted_at: "2026-12-12T15:35:16Z"
 covered_files:
   - ".github/workflows/native-verify.yml"
   - ".planning/phases/33-life-c-6-method-channel/33-01-PLAN.md"
@@ -47,18 +51,14 @@ covered_files:
   - "packages/mpv_kit_video/test/controller_channel_test.dart"
   - "packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp"
 covered_digest: "v4:sha256:92ee9e32006b7d93790a807623a6dca799d69c90d3f9e234fd4f5887ad273dbf"
-human_verification:
-  - test: "判定级禁令的阶段性人审——六个计划 must_haves.prohibitions（33-02/33-03/33-04/33-05/33-06/33-07 共 19 条 judgment-tier 禁令）的收尾确认"
-    expected: "逐条确认禁令未被本阶段违反：零定时等待/零 retry（实测计数 0）、33-02 零产品改动（Rule 2 的 waitIdle 载体修复经用户授权并有 dartdoc 记录）、受控回包不出单元层（integration setMockMethodCallHandler 计数 0）、豁免仅限 dispose、ToInt 归一与 MpvApi::Load/bad_symbols 零触碰、X9 未在确认前登记缺陷、golden 只运行不修改、VALIDATION hosted 行未标 green、push 闸门 held + 单次派发零 rerun、CHANGELOG 只增不删——抽样证据面全部实测成立"
-    why_human: "ADR-550 D4：judgment-tier 禁令的收尾确认属阶段末人审检查点；自动验证只能给出非权威的抽样判定，不能替代用户对禁令块的正式确认（32 期同项经用户裁定「选项 1」关闭的同一形制）"
 ---
 
 # Phase 33: LIFE C-#6 method channel 陈旧句柄守卫 — Verification Report
 
 **Phase Goal:** 经 method channel 传递的 mpv 句柄地址与 9 个符号地址在被解引用那一刻可证明有效：`MpvVideoController.create` 在途期间持有 lease，「create 在途期间 dispose」成为有类型的失败且 native 侧零解引用，三平台插件统一拒绝零句柄，dispose / hot restart 后的陈旧句柄走有类型的拒绝路径——架构与状态机不变，通道契约只增。
 **Verified:** 2026-12-12T15:32:20Z
-**Status:** human_needed（8/8 must-haves 全部 VERIFIED，1 项用户已裁定的 override 计入；唯一待决项 = 判定级禁令块的阶段性人审——按 ADR-550 D4 属阶段末用户检查点；无 gap）
-**Re-verification:** No — initial verification
+**Status:** passed（8/8 must-haves 全部 VERIFIED；两项人审维度经用户裁定转为 PASSED (override)——Override 1 = 托管取证维度（RULING LIFE-ATTAIN: a / HOSTED-LEGS / INFRA defer），Override 2 = 判定级禁令块人审（用户确认原文「选项 1：确认收官（推荐）」）；无 gap）
+**Re-verification:** Yes — after user confirmation 「选项 1：确认收官（推荐）」 (2026-12-12)
 
 ## Goal Achievement
 
@@ -75,9 +75,9 @@ human_verification:
 | 7 | SC3（LIFE-09）：模拟热重启后，旧 isolate 发出的在途 `create` 被有类型地拒绝：不产生纹理、零解引用——故障测试证明 | ✓ VERIFIED | 本机 Windows 行为实测（真实插件）：`stale-address` 行 `StateError/rejected-typed-before-channel`（陈旧地址在首个属性触达 StateError、先于通道发送——零解引用的构造性证明）+ `in-flight-dispose` 行 StateError + 零新纹理 + 进程存活；X9 孤儿核单次采集（`evidence/x9-run1.log`，RULING X9: known-limitation）两细胞 exit 0 存活 + hosted 对照数据点如实入账（linux-arm playing crash -6 / macos idle crash -6——known-limitation 定性数据，检出力边界已在 33-DECISIONS §X9 写明）；hosted integration 行为 INFRA-UNMEASURED（同 Overrides #1 口径） |
 | 8 | SC4（LIFE-10）：每项触及保护面的改动配故障测试 + golden 复验；架构与状态机不变；通道契约只增；API-freeze 反射对既有签名零变化 | ✓ VERIFIED | golden 本机门禁：`sha256sum -c golden-freeze-29.sha256` 本验证运行全 15 行 OK（EXIT=0）+ `evidence/golden-2026-12-12/golden-run1.log` 末行 `ALL rc=0`（13 套件）；api_freeze：`api_freeze_test.dart` 相对 7fcc4ed 零 diff（本验证运行 `git diff 7fcc4ed HEAD --stat` 18 文件清单中不含该文件）且本验证运行单跑绿；Mpv/Player 零新成员（MpvDisposeHookDrain 沿 lease 先例 Expando 于 barrel 已导出库内）；两包 CHANGELOG 相对 7fcc4ed 删除行 = 0（实测）；`video_controller.dart` 严格协议校验（`textureId is! int \|\| backendName is! String` → render_init，:216-231）原样、D2 零新线格式码；player.dart 的 MD-02 修复（+41 行含 drain 标记与注释）不触冻结面（api_freeze 全套件内绿）；故障测试面 = handle_lease_test（D3 矩阵 + 载体回归）+ controller_channel lease group（7+1 用例）+ stale_handle_test（三防线）+ x9 仪器对 |
 
-**Score:** 8/8 truths verified（0 条 PRESENT_BEHAVIOR_UNVERIFIED——每条 truth 的行为面至少有一处真实行为证据；hosted 维度缺口经用户裁定收口为 Overrides #1）
+**Score:** 8/8 truths verified（全部 VERIFIED；两项 override 均非 scored-truth 级失败——Override 1 = 托管取证维度（LIFE truths 的行为面已由本机 Windows + linux ×2 hosted 证据承载），Override 2 = 判定级禁令人审项（非 scored truth，不影响分数），见 Overrides 节）
 
-### Overrides (2026-12-12，用户裁定「LIFE-ATTAIN: a」)
+### Overrides (2026-12-12，用户裁定「LIFE-ATTAIN: a」+ 用户确认「选项 1：确认收官（推荐）」)
 
 1. **Override 1 — LIFE-07/08/09 的托管取证维度**
    - **must_have:** windows hosted 租约证据、integration 两腿 stale-handle 托管行、macOS hosted 行为对照
@@ -85,6 +85,12 @@ human_verification:
    - **裁定面:** `- RULING LIFE-ATTAIN: a`（用户原文「推荐」，33-DECISIONS.md §B）——LIFE-07/08/09 Complete with hosted-pending annotations，32 期 LIFE-EVIDENCE「achieved-on-3-of-6-legs」同一收口形态；`- RULING HOSTED-LEGS`（two-shard basis，macOS pending(GAP-H2) 记录不门禁）；`- RULING INFRA: defer`（WINDOWS #14 在档——补齐 = 用户授权 .github 改动 + 重走推送闸门 + 新派发）。
    - **accepted_by:** user（裁定原文逐字落盘）；**accepted_at:** 2026-12-12（落盘提交 eea7c8a 链内）
    - **效果:** hosted 维度缺口不构成 gap（用户已裁定达成）；LIFE-08/09 truths 按「本机 Windows 行为 + 三平台逐字同码」计 VERIFIED，hosted 注记如实保留于 REQUIREMENTS/VALIDATION/本报告。
+
+2. **Override 2 — 判定级禁令的阶段性人审**（原 Human Verification Required 第 1 项）
+   - **must_have:** 判定级禁令的阶段性人审——六个计划 must_haves.prohibitions（judgment-tier，19 条）的收尾确认
+   - **reason:** 终验抽样证据面全部实测成立（零定时等待/零 retry 计数 0、33-02 零产品改动且 waitIdle 载体修复系 Rule 2 用户授权并有 dartdoc 记录、受控回包不出单元层（integration `setMockMethodCallHandler` 计数 0）、豁免仅限 dispose 三平台一致、ToInt 归一与 `MpvApi::Load`/`bad_symbols` 零触碰、X9 确认前未登记缺陷、golden 只运行不修改（sha256 全 OK）、VALIDATION hosted 行未标 green（pending(hosted) 诚实注记）、push 闸门 held + 单次派发零 rerun（台账 attempt=1）、CHANGELOG 只增不删（删除行 0））；其余禁令按 ADR-550 D4 路由由用户收尾确认——用户以「选项 1：确认收官（推荐）」确认（32 期同项「选项 1」先例）。
+   - **accepted_by:** user（确认原文「选项 1：确认收官（推荐）」，2026-12-12 逐字）；**accepted_at:** 2026-12-12T15:35:16Z
+   - **效果:** 人审项关闭；本项非 scored truth，不影响 8/8 分数。
 
 ### Deferred Items
 
@@ -213,19 +219,19 @@ CLI 汇总：7 个含 `must_haves.artifacts` 的计划 17/17 工件 `exists=true
 
 ### Human Verification Required
 
-### 1. 判定级禁令的阶段性人审（judgment-tier，19 条 / 6 计划）
+（原第 1 项「判定级禁令的阶段性人审」已经用户确认「选项 1：确认收官（推荐）」（2026-12-12 逐字）转为 PASSED (override)——Override 2，见 Overrides 节；原项文本留档如下。无 ⚠️ PRESENT_BEHAVIOR_UNVERIFIED truth——`behavior_unverified: 0`，每条 truth 的行为面均有第一手运行证据。）
+
+### 1. 判定级禁令的阶段性人审（judgment-tier，19 条 / 6 计划）— CLOSED by Override 2
 
 **Test:** 逐条确认六个计划 `must_haves.prohibitions`（33-02 ×3、33-03 ×3、33-04 ×3、33-05 ×3、33-06 ×3、33-07 ×2，加上述各条的子句）未被本阶段违反——重点：零定时等待/零 retry、33-02 零产品改动（waitIdle 载体修复系 Rule 2 用户授权）、mock 不出单元层、豁免仅限 dispose、ToInt/MpvApi::Load 零触碰、X9 确认前不登记缺陷、golden 只运行不修改、VALIDATION hosted 行未标 green、push 闸门 + 单次派发零 rerun、CHANGELOG 只增。
 **Expected:** 用户确认（或指出违例）——自动验证的抽样证据面全部实测成立（每条对应证据已在上文各节给出），按 ADR-550 D4 该确认属阶段末人审检查点，不能由自动验证替代。
-**Why human:** judgment-tier 禁令的收尾确认是判定性的（「是否构成违例」含解释空间），32 期同项即经用户裁定「选项 1」关闭——同一形制的阶段末检查点。
-
-（无 ⚠️ PRESENT_BEHAVIOR_UNVERIFIED truth——`behavior_unverified: 0`，每条 truth 的行为面均有第一手运行证据。）
+**Why human:** judgment-tier 禁令的收尾确认是判定性的（「是否构成违例」含解释空间），32 期同项即经用户裁定「选项 1」关闭——同一形制的阶段末检查点。**结局：用户确认「选项 1：确认收官（推荐）」（2026-12-12），项关闭。**
 
 ## Gaps Summary
 
-无 gap。8/8 must-haves VERIFIED，全部关键接线第一手复核，五项行为 spot-check 全绿（含真实插件 integration 于真实 vulkan GPU），golden 冻结清单复验全 OK，api_freeze 零变化，CHANGELOG/协议面只增。唯一状态驱动项是判定级禁令块的阶段末人审（human_needed 的诚实停止——按 31/32 惯例经用户确认后可转 overrides 收口为 passed）。托管取证维度的缺口已由用户三条裁定（LIFE-ATTAIN: a / HOSTED-LEGS / INFRA: defer）显式收口为 override #1，REQUIREMENTS 注记与 WINDOWS #14 台账如实保留。
+无 gap。8/8 must-haves VERIFIED，全部关键接线第一手复核，五项行为 spot-check 全绿（含真实插件 integration 于真实 vulkan GPU），golden 冻结清单复验全 OK，api_freeze 零变化，CHANGELOG/协议面只增。两项人审维度经用户裁定关闭为 PASSED (override)：Override 1 = 托管取证维度（RULING LIFE-ATTAIN: a / HOSTED-LEGS / INFRA defer，2026-12-12 落盘）；Override 2 = 判定级禁令块人审（用户确认原文「选项 1：确认收官（推荐）」，2026-12-12）——32 期收口先例的同一形制。REQUIREMENTS LIFE-07..10 全部 Complete（hosted 维度 INFRA-UNMEASURED 注记如实保留），WINDOWS #14 与三条登记型残留（MD-01 / MD-03 / 同步入口）去向在案，阶段通过。
 
 ---
 
-_Verified: 2026-12-12T15:32:20Z_
+_Verified: 2026-12-12T15:32:20Z（初验）；Override 2 确认落盘 2026-12-12T15:35:16Z_
 _Verifier: Claude (gsd-verifier)_
