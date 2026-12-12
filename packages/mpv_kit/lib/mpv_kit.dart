@@ -8,8 +8,12 @@
 /// * [MpvOptions] — every option of the bundled libmpv as a typed
 ///   [MpvOption], for [Mpv.getOptionValue] / [Mpv.setOptionValue].
 /// * [MpvBindings] — raw symbol table for anything not wrapped.
+/// * [MpvCreateLease] — create-in-flight lease accounting (Phase 33): the
+///   window in which the video controller's method-channel create round
+///   trip holds the core's address; the teardown entries consult it.
 library;
 
+export 'src/core/handle_lease.dart';
 export 'src/core/errors.dart';
 export 'src/core/events.dart';
 export 'src/core/mpv.dart';
