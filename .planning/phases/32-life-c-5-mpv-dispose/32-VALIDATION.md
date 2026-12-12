@@ -59,7 +59,7 @@ export PATH="/d/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9
 | LIFE-05 | 同步契约不变 + 新增异步入口三件套（barrel 导出 + `///` 文档 + CHANGELOG） | 反射冻结测试 + 静态检查 | `dart test test/api_freeze_test.dart`；`grep -c "disposeAsync" packages/mpv_kit/CHANGELOG.md`（≥ 1；入口名随阶段内 D-命名裁定） | api_freeze 绿（既有成员零变化、新成员已登记）；CHANGELOG ≥ 1 处；barrel 导出可见 | 本地 | ✅（api_freeze 现成）+ ❌（新入口 Wave 0） | ⬜ pending |
 | LIFE-06 | 「30 s」定性修正落地 CONCERNS/todo/SUMMARY | 文档检查 | `grep -c "mpv_wait_async_requests" .planning/codebase/CONCERNS.md`（修正后 ≥ 1） | CONCERNS #5、todo `2026-12-03-…md`、SUMMARY X7 的表述与 32-RESEARCH §2.3 一致 | 案头 | ❌ Wave 0 | ⬜ pending |
 
-*LIFE-01 达成摘要（green=本机，2026-12-12）：本机 `run1.log` / `run2-amendment.log` 的 `C5-PROBE`/`C5-FINDING` 数值在案（14/16 细胞测得，逐行可追溯——见 32-DECISIONS.md §B1 数据表；I-helper 两细胞为 F3 记录性发现数据点）；三平台对照由 32-06 的单次派发落地（Plan A）。*
+*LIFE-01 达成摘要（green=本机，2026-12-12；三平台对照经 32-06 两次授权派发落地——Plan A）：本机 `run1.log` / `run2-amendment.log` 的 `C5-PROBE`/`C5-FINDING` 数值在案（14/16 细胞测得，逐行可追溯——见 32-DECISIONS.md §B1 数据表；I-helper 两细胞为 F3 记录性发现数据点）。首派发 run 48805988907：Linux ×2 全绿、macos-15 busy 108780µs 越行 90000µs（触发 re-target）；授权后续派发 run 48841230651：**Linux ×2 + macos-15-intel 在 200000µs 目标下全量 PASS**（阻塞门 idle 981/858/1735µs、busy 30579/29764/34850µs——macos-15-intel 为首批 macOS 阻塞数据点），Windows ×2（DLL 漂移 0xc0000135 确定性复现）与 macos-15（infra 取消，WINDOWS #4/#5 签名）零 Dart、INFRA-UNMEASURED；`- RULING LIFE-EVIDENCE: achieved-on-3-of-6-legs`（用户「a」，2026-12-12）落盘 §C——补齐路径 = runners 恢复后的后续派发。*
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
