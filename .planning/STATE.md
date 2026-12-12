@@ -4,18 +4,18 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 33
 current_phase_name: "LIFE C-#6 method channel 陈旧句柄守卫"
-current_plan: 3 of 7
+current_plan: 4 of 7
 status: executing
-stopped_at: Completed 33-02-PLAN.md
-last_updated: "2026-12-12T07:38:48.960Z"
+stopped_at: Completed 33-03-PLAN.md
+last_updated: "2026-12-12T07:50:30.000Z"
 last_activity: 2026-12-12
-last_activity_desc: Phase 32 complete, transitioned to Phase 33
+last_activity_desc: 33-03 complete — three-platform native guards landed
 state_head: c73aa9f99990a1b8f45ec0dddf4eb04b367880db
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 18
-  completed_plans: 13
+  completed_plans: 14
   percent: 33
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 33 — LIFE C-#6 method channel 陈旧句柄守卫
-Current Plan: 3 of 7
+Current Plan: 4 of 7
 Status: Ready to execute
-Last activity: 2026-12-12 — Phase 32 complete, transitioned to Phase 33
+Last activity: 2026-12-12 — 33-03 complete（三平台 native 守卫落地：Windows 零句柄 + dispose 豁免 + 契约注释）
 
 Progress: [███░░░░░░░] 33%
 
@@ -41,7 +41,7 @@ Progress: [███░░░░░░░] 33%
 
 - [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
 - [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：6/6 计划已执行，LIFE-01..06 全部 Complete（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘 + re-target 修正（blockTargetUs=200000us factor=25，d137322）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 完成 2026-12-12——红腿 run 48805988907（attempt=1 failure：Linux ×2 全绿 + macOS datum 108780µs 触发重定 + Windows DLL/brew infra 红）→ 修复回路（T-BLOCK 重定 200000×25 + 常量落地 588e25e）→ 闸门 C 重走批准 @05e3f9e（e6c0a39）→ 授权后续派发 run 48841230651（attempt=1 failure：macos-15-intel 首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿；macos-15 infra 取消、windows ×2 DLL 漂移确定性复现——零 Dart，WINDOWS #11/#12）；两段台账 145 行本地在案；**达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**（RULING LIFE-EVIDENCE 落盘 §C；REQUIREMENTS Complete + 注记；Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）——待 verify-work 验收）**
-- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）
+- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：3/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；行为与 Linux/macOS 编译证明分层归属 33-04/33-07；LIFE-08 保持 Pending 共享 ID 门）**
 - [ ] 34 — THMB 播放列表缩略图（规划时需要 `--research-phase`；UI hint）
 - [ ] 35 — PERF 死代码清理与实测效率
 - [ ] 36 — REL v0.1.10 自动发布
@@ -81,6 +81,7 @@ Progress: [███░░░░░░░] 33%
 | 30 | 2 | - | - |
 | 31 | 5 | - | - |
 | 32 | 6 | - | - |
+| 33 | 7 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -199,6 +200,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 32 P06 | 4 sessions: gate-C presentation stop + red-leg push/dispatch 14:46:28Z + red-leg close (~2h40m); gate-C re-walk presentation stop + fix-cycle push/dispatch 17:53:27Z + follow-up close + achievement ruling close | 4 tasks + ruling record (Task 1/2 red-leg + Task 1B/2B follow-up, both dispatches attempt=1) | 2 committed rulings (32-DECISIONS §C + §C re-walk: e0715fb, e6c0a39) + RULING LIFE-EVIDENCE line (user 「a」) + fix-cycle planning/constant commits 7 (d137322 re-target, 588e25e constant, 4abc971 VALIDATION, etc.) + local ledger ci-runs.txt 145 rows in TWO sections (red-leg 72 preserved + follow-up 73: 11 job + 3 leg-red + 54 verbatim evidence + 2 reconciliation) + planning metadata (SUMMARY amendment/STATE/ROADMAP/REQUIREMENTS/WINDOWS #11+#12); TWO fast-forward pushes + TWO dispatches (48805988907, 48841230651), both attempt=1 failure, zero rerun; LIFE-01/02 Complete per user ruling 「a」 (3/6 legs, infra-unmeasured remainder) |
 | Phase 33 P01 | 11 min | 3 tasks | 6 files |
 | Phase 33 P02 | 3 sessions | 2 tasks | 3 files |
+| Phase 33 P03 | 15 min (one session) | 2 tasks | 3 files (+17/-1 native lines; RULE 3 anchor fix, WINDOWS #13) |
 
 ## Accumulated Context
 
@@ -435,6 +437,9 @@ Recent decisions affecting current work:
 - [Phase 33]: Phase 33 RULING HOSTED-LEGS(33-DECISIONS §A):two-shard basis (linux+windows);macos hosted pending(GAP-H2) 记录不门禁,恢复 integration shard = 用户授权的受保护 .github 改动,本阶段绝不自行执行(佐证 run 48841230651)
 - [Phase 33]: 33-02 checkpoint ruling (user Option A): the 33-01 waitIdle reified-type trap (Future.wait's Future<List<void>> under the Future<void> signature made disposeAsync's .timeout(onTimeout:) TypeError on every non-empty snapshot) fixed at the primitive with an async carrier; fix + regression fault test + Task 1 controlled-reply group committed together as the red-to-green completion (78e2033); the 33-01 Task 3 channel-suite coverage gap closed by this plan's both-package suite sweep
 - [Phase 33]: 33-02 determinism devices: expectLater attached before the gate release (no unlistened error future across the disposed wait) and pumpEventQueue parks the teardown at the lease wait — both zero-timed-wait devices; reified-type pins compare runtime-type vs runtime-type because the VM never equates a void type literal with a runtimeType (probed)
+- [Phase 33]: 33-03 native half landed (5321793/4217317): Windows zero-handle guard placed after ToInt normalization (:331) and before the first cast (:355), verbatim bad_args "symbols/handle" per 33-DECISIONS D4 (count 2), ToInt untouched; three-platform dispose exemption inside the shared instances_ gate error branch ONLY for dispose (unknown/stale id -> Success clean no-op), setSize/setIccProfile/stats/debugFrameProbe keep no_texture (count 1 on all three), dispose-hit-id bodies and existing Linux/macOS zero checks untouched; header contract comments add-only (one line each, zero deletions); flutter build windows --debug BUILD OK; mpv_api.h zero diff vs 7fcc4ed
+- [Phase 33]: 33-03 Rule 3 deviation — Task 2 verify's windows guard anchor corrected from the plan-literal 7fcc4ed to the Task 1 completion commit 5321793: the literal command is unsatisfiable after Task 1 lands (working tree already carries Task 1's +5/-1), while fails_when and the acceptance criterion state the real intent "zero diff relative to the Task 1 completion state"; recorded WINDOWS.md #13 for planner ratification
+- [Phase 33]: 33-03 honesty layering (plan verbatim): this plan is the structure layer — zero-handle bad_args and dispose no-op BEHAVIOR proof belongs to 33-04 (real-plugin integration, no mock, three-platform legs) and 33-07 (hosted run, which also carries Linux/macOS compilation); golden re-verification of the untouched render surface is 33-06's local gate; LIFE-08 stays Pending under the shared-ID gate (33-04/33-07 also declare it)
 
 ### CI Deferral
 
@@ -506,8 +511,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T07:38:37.735Z
-Stopped at: Completed 33-02-PLAN.md
+Last session: 2026-12-12T07:50:30.000Z
+Stopped at: Completed 33-03-PLAN.md
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
