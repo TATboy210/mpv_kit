@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 9
+open_count: 11
 waived_count: 0
-fixed_count: 1
-total_count: 10
-last_updated: 2026-12-11T18:16:36.000Z
+fixed_count: 2
+total_count: 13
+last_updated: 2026-12-12T07:52:00.000Z
 ---
 
 # Broken Windows Ledger
@@ -179,6 +179,19 @@ last_updated: 2026-12-11T18:16:36.000Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-11T18:16:36.000Z",
+    "resolved_at": null,
+    "milestone": "v0.1.10"
+  },
+  {
+    "id": 13,
+    "kind": "deviation",
+    "phase": "33",
+    "file": ".planning/phases/33-life-c-6-method-channel/33-03-PLAN.md",
+    "line": 148,
+    "description": "33-03 Task 2 verify's windows-guard anchor (git diff --quiet 7fcc4ed -- packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp) is unsatisfiable once Task 1 lands - the working tree already carries Task 1's +5/-1, so the literal gate can never pass; executor corrected the anchor to the Task 1 completion commit 5321793 per the fails_when/acceptance-criterion intent (zero diff relative to the Task 1 completion state, i.e. Task 2 must not touch Task 1's landed guard); every other clause ran verbatim and passed; product code zero deviation (three-platform diff verbatim per plan); open for planner ratification next revision",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-12T07:52:00.000Z",
     "resolved_at": null,
     "milestone": "v0.1.10"
   }
