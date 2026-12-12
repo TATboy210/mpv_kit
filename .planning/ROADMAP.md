@@ -614,7 +614,16 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 34（软）、35、36。
 
-**Plans**: TBD
+**Plans**: 7 plans
+
+Plans:
+- [ ] 33-01-PLAN.md — Dart lease 原语（handle_lease.dart + barrel 只增导出）+ create 两点 + dispose 两入口检查点 + D1-D5 planner 定稿落盘 33-DECISIONS §A（LIFE-07 实现）
+- [ ] 33-02-PLAN.md — 受控回包出口 1-5 覆盖 + mpv 层 dispose × 租约矩阵 + Player 级联合验收固化（LIFE-07 单元故障测试）
+- [ ] 33-03-PLAN.md — Windows 零句柄 bad_args 补齐（ToInt 归一后、cast 前）+ 三平台 dispose 豁免 + 契约注释只增（LIFE-08 native）
+- [ ] 33-04-PLAN.md — 真实插件 integration（零句柄 / dispose no-op / 序列模拟）+ native-verify.yml 三平台加行 A2（LIFE-08/09 行为证明）
+- [ ] 33-05-PLAN.md — X9 孤儿核复现仪器（helper isolate 子进程 + 记录契约）+ 定性裁定检查点（checkpoint:decision）
+- [ ] 33-06-PLAN.md — 通道契约文档（CHANGELOG ×2 / README / CONCERNS C-#6 收口 / VALIDATION 回填）+ golden / 全套件 / api_freeze / soak 门禁（LIFE-10）
+- [ ] 33-07-PLAN.md — 推送闸门（checkpoint:human）+ 唯一一次 native-verify 派发 + 三平台与六腿证据台账
 
 ### Phase 34: THMB 播放列表缩略图
 
