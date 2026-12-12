@@ -68,6 +68,12 @@ await mpv.coreDisposed;
 one unbounded native destroy; `coreDisposed` is the bounded wait for the
 core handle.
 
+Since 0.1.10 the teardown entries also honour the create lease: a dispose
+that starts while a `MpvVideoController.create` round trip is in flight
+waits for it within a bounded window (an in-flight create that loses the
+race is discarded-and-reported and fails with a typed `StateError` — see
+the 0.1.10 CHANGELOG entries).
+
 Serving a stream from memory:
 
 ```dart

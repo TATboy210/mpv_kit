@@ -39,6 +39,10 @@ MpvVideo(controller: video, fit: BoxFit.contain);
 await player.dispose();
 ```
 
+Since 0.1.10, a `dispose` for a texture id the plugin no longer knows (for
+example after a hot restart) is a clean no-op on the native side instead of
+a `no_texture` error — see the 0.1.10 CHANGELOG.
+
 `MpvVideo` renders at the exact physical pixel size of the visible video
 rectangle (honouring rotation and pixel aspect), so scaling uses mpv's
 scalers rather than texture filtering. Resizes are debounced
