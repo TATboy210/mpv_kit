@@ -11,6 +11,15 @@
 /// * [MpvCreateLease] — create-in-flight lease accounting (Phase 33): the
 ///   window in which the video controller's method-channel create round
 ///   trip holds the core's address; the teardown entries consult it.
+/// * [ThumbnailEngine] — playlist thumbnail engine (Phase 34): priority-band
+///   queue, concurrency semaphore, request timeout, cancellation and the
+///   byte-budgeted LRU cache; app-owned (no static singleton). Adds zero
+///   members to `Mpv`/`Player` (api-freeze), like [MpvCreateLease].
+/// * [ThumbnailRequest], [MpvThumbnailResult], [MpvThumbnailFailureReason],
+///   [ThumbnailProgress] — thumbnail models with the D9 nine-reason failure
+///   taxonomy and the fit-in-box math.
+/// * [ThumbnailCache] — byte-budgeted LRU with in-flight dedup and local
+///   file (size, mtime) invalidation; the engine's single cache truth.
 library;
 
 export 'src/core/handle_lease.dart';
@@ -32,3 +41,6 @@ export 'src/player/hwdec_defaults.dart'
 export 'src/player/models.dart' hide secondsToDuration, nodeInt;
 export 'src/player/player.dart';
 export 'src/player/resume_options.dart';
+export 'src/thumbnail/thumbnail_cache.dart';
+export 'src/thumbnail/thumbnail_engine.dart';
+export 'src/thumbnail/thumbnail_models.dart';

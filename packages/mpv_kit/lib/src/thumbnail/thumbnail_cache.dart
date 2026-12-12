@@ -136,6 +136,12 @@ class ThumbnailCache {
 
   /// Returns the cached value, joins the in-flight fetch, or triggers one.
   ///
+  /// [fetchFn] overrides the constructor seam for this call — the engine
+  /// routes each job's round through its slot worker this way (D6 pool
+  /// condition); concurrent same-key callers dedup onto whichever closure
+  /// started first (one key is one piece of content, so the worker choice
+  /// is not observable in the result).
+  ///
   /// Success results are cached (budgeted); failures are returned and never
   /// stored — the next get retries (失败可重试性由调用方决定).
   Future<MpvThumbnailResult> get({
@@ -143,6 +149,13 @@ class ThumbnailCache {
     required int resolvedTimeMs,
     int? maxWidth,
     int? maxHeight,
+    Future<MpvThumbnailResult> Function(
+      String source,
+      int timeMs,
+      int? maxWidth,
+      int? maxHeight,
+    )?
+    fetchFn,
   }) {
     final key = cacheKeyFor(
       source: source,
@@ -156,7 +169,7 @@ class ThumbnailCache {
     }
     return _inFlight.putIfAbsent(
       key,
-      () => _load(key, source, resolvedTimeMs, maxWidth, maxHeight),
+      () => _load(key, source, resolvedTimeMs, maxWidth, maxHeight, fetchFn),
     );
   }
 
@@ -204,9 +217,16 @@ class ThumbnailCache {
     int resolvedTimeMs,
     int? maxWidth,
     int? maxHeight,
+    Future<MpvThumbnailResult> Function(
+      String source,
+      int timeMs,
+      int? maxWidth,
+      int? maxHeight,
+    )?
+    fetchFnOverride,
   ) async {
     try {
-      final fetch = _fetchFn;
+      final fetch = fetchFnOverride ?? _fetchFn;
       MpvThumbnailResult result;
       if (fetch == null) {
         result = const MpvThumbnailFailure(
