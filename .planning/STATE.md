@@ -2,19 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
-current_phase: 32
-status: executing
-stopped_at: 32-06 complete (follow-up close + achievement ruling) — fix cycle executed end-to-end: gate C re-walk approved @05e3f9e (ruling line in 32-DECISIONS §C re-walk subsection, commit e6c0a39; historical approved @8315091 preserved, last-line-governs), fast-forward push e0715fb..e6c0a39, authorized follow-up dispatch run 48841230651 attempt=1 conclusion=failure — macos-15-intel SUCCESS with the FIRST macOS block datapoints under the 200000µs target (idle 1735µs / busy 34850µs PASS; busy vs the red-leg datum 108780µs = an order-of-magnitude runner variance now inside target), linux ×2 SUCCESS (idle 981/858µs busy 30579/29764µs PASS), macos-15 CANCELLED (steps=0 runner_name empty — WINDOWS #4/#5 infra-cancellation signature recurred, no rerun), windows ×2 FAILURE (DLL_NOT_FOUND 0xc0000135 8/21 suites — deterministic runner-image drift recurrence; same workflow green on run 48589215323 two days prior), hwdec-samples SUCCESS (ECONNRESET did not recur); ledger 145 rows in two sections (red-leg preserved untouched + follow-up purpose=plan-a-follow-up); USER RULING LIFE-01/02 (verbatim 「a」 accept current evidence): ACHIEVED on 3 of 6 legs — Windows ×2 / macOS-15 recorded INFRA-UNMEASURED (WINDOWS #11/#12 precedents), completion path = a future dispatch when runners heal; RULING LIFE-EVIDENCE in 32-DECISIONS §C; REQUIREMENTS LIFE-01/02 Complete with honest annotation; the .github fix options are protected-surface and route to the user, never self-executed
-last_updated: "2026-12-12T00:00:00.000Z"
+current_phase: 33
+current_phase_name: "LIFE C-#6 method channel 陈旧句柄守卫"
+status: planning
+stopped_at: Phase 32 complete, ready to plan Phase 33
+last_updated: "2026-12-12T05:24:35.054Z"
 last_activity: 2026-12-12
-last_activity_desc: 32-06 follow-up executed + achievement ruling recorded: gate C re-walk approved (user verbatim 「approved 05e3f9e（批准推送）」, commit e6c0a39); ONE fast-forward push e0715fb..e6c0a39; ONE authorized follow-up dispatch (run 48841230651, headSha==T verified, attempt=1, zero rerun); honest close — first macOS block datapoints under 200000µs (macos-15-intel idle 1735µs / busy 34850µs PASS) + linux ×2 green; macos-15 infra-cancel signature and windows DLL drift recurrence recorded verbatim with leg-red rows; ledger second section appended above the preserved red-leg section; USER RULING on LIFE-01/02 (verbatim 「a」 accept current evidence): ACHIEVED on 3 of 6 legs (linux ×2 + macos-15-intel full data under targetUs=200000), Windows ×2 / macOS-15 recorded INFRA-UNMEASURED (runner-image DLL drift + infra-cancellation, WINDOWS #11/#12 precedents), completion path = a future dispatch when runners heal; RULING LIFE-EVIDENCE line in 32-DECISIONS §C; REQUIREMENTS LIFE-01/02 marked Complete with the honest annotation
-state_head: e6c0a39ad02f7c2c320f53211b3add7f48f0485f
+last_activity_desc: Phase 32 complete, transitioned to Phase 33
+state_head: fb0048206742642e41f44f32ff8c2ce6ce22668c
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 11
-  completed_plans: 10
-  percent: 30
+  completed_plans: 11
+  percent: 33
 ---
 
 # Project State
@@ -28,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 32 — EXECUTING (plans exhausted; achievement ruled)
-Plan: 6 of 6 executed（32-06 完成——修复回路全程执行 + 用户达成裁定「a」：闸门 C 重走批准 @05e3f9e（e6c0a39）+ 授权后续派发 run 48841230651（attempt=1，conclusion=failure）：首批 macOS 阻塞数据点落地（macos-15-intel idle 1735µs / busy 34850µs ≤ 200000µs PASS）+ linux ×2 全绿；macos-15 infra 取消签名复现（零 Dart）、windows ×2 DLL_NOT_FOUND 确定性复现（零 Dart）、hwdec-samples 自愈——LIFE-01/02 经用户裁定「a」达成于三腿（Linux ×2 + macos-15-intel），Windows ×2 / macOS-15 记为 infra 未取证（WINDOWS #11/#12），补齐路径 = runners 恢复后的后续派发）
-Status: Phase 32 execution complete — LIFE-01..06 all Complete (LIFE-01/02 Complete-with-caveat per user ruling 「a」); ready for /gsd:verify-work; the two protected-surface .github fix options (windows DLL staging, macos runner cancel) remain user-decided follow-ups
-Last activity: 2026-12-12 — 32-06 follow-up executed + achievement ruling recorded: run 48841230651 facts closed honestly (ledger two sections, 145 rows); user ruled LIFE-01/02 achieved-on-3-of-6-legs (「a」); RULING LIFE-EVIDENCE in 32-DECISIONS §C; REQUIREMENTS LIFE-01/02 Complete with annotation
+Phase: 33 — LIFE C-#6 method channel 陈旧句柄守卫
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-12 — Phase 32 complete, transitioned to Phase 33
 
-Progress: [██░░░░░░░░] 27%
+Progress: [███░░░░░░░] 33%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
@@ -50,7 +51,7 @@ Progress: [██░░░░░░░░] 27%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 80
+- Total plans completed: 86
 - Average duration: ~15 min
 - Total execution time: ~6 hours
 
@@ -78,6 +79,7 @@ Progress: [██░░░░░░░░] 27%
 | 29 | 5 | - | - |
 | 30 | 2 | - | - |
 | 31 | 5 | - | - |
+| 32 | 6 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 42 min, 40 min, 95 min, 35 min
@@ -495,7 +497,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-12
-Stopped at: Completed 32-06-PLAN.md (final close) — follow-up dispatch run 48841230651 facts closed honestly + user achievement ruling 「a」 recorded: LIFE-01/02 achieved-on-3-of-6-legs (RULING LIFE-EVIDENCE in §C; REQUIREMENTS Complete with annotation); LIFE-01..06 all Complete — Phase 32 ready for /gsd:verify-work; open follow-ups (protected-surface .github fix options + runners-heal dispatch) documented, not this phase's scope
+Stopped at: Phase 32 complete, ready to plan Phase 33
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
