@@ -74,6 +74,12 @@
 
 - RULING PUSH: approved @1c9df4dc712045e83c7a922c51dbb7cd7e05af69（用户原话「approved 1c9df4d（推荐）」；短 sha 解析 40 位与闸门时 HEAD 相等——闸门时审阅尖端 = 1c9df4dc712045e83c7a922c51dbb7cd7e05af69，逐字相等；批准语义 = 接受该尖端快进推送 + 唯一一次 workflow_dispatch attempt=1） | date=2026-12-13
 
+**派发结果（Task 3 续行落盘，2026-12-13，只读一次结论）：**
+
+- run 48995073537 attempt=1 conclusion=**failure**（headSha fe8b0c08 = 批准尖端 + 裁定文档提交，快进 be649bd..fe8b0c0）——门禁腿集未满足：**windows ×2 红于与 48805988907/48841230651/48962727631 逐字节相同的 0xc0000135 8/21 套件签名**（Ok 10/Fail 8/Skipped 3，Dart 未达），integration-test 再次 skip——LIFE-08/09 hosted 行、**MD-01 linux stale_handle 首跑、恢复的 macos shard continue-on-error 机制全部未被行使**；linux ×2 绿（lease-entry-1 ×8 gated）、flutter-video-coverage/sanitizers/patch-drift/hwdec-samples 绿、macos-15 Dart 绿（4 lease + 2 X9 行 recorded-not-gated）、macos-15-intel brew link 红同 infra 类。
+- **WINDOWS #14 修复判定的诚实结论：#12 在档 staging 机制机械生效但对本失败类无效**——ntldd -R 闭包 114 DLL 入 stage-native/ 且测试进程 PATH 已接通（run 日志 PATH 行为证），签名不变 ⇒ 缺失 DLL 在 ntldd 可解析闭包之外（未解析导入被 staging 管道的 grep 过滤静默丢弃——没有路径的 "not found" 行不可能被 cp）；对 48589215323 绿 run 同机制闭包的 diff 仅见良性 libcurl/TLS 家族缩减（上游 msys2 变更，非失败因），真实缺失 DLL 在两份日志中都不可见。WINDOWS 台账新增 **#15**（第五个同类数据点 + 修复无效判定）；#14 保持 open。
+- REQUIREMENTS 的 LIFE-07/08/09 INFRA-UNMEASURED 注记**不变**（仍未测量）；本地门禁全部仍成立；EXP=6 口径不变。下一探针（命名缺失 DLL 的诊断步——import 表含 delay-import 目录 dump、或替代修复）= 受保护面裁定项呈报用户；本周期零 rerun、零 workflow 追改、派发预算恰好消耗一次。
+
 **验证注记（闸门时如实记录的三条偏差，供 Summary 引用）：**
 
 1. 计划 Task 1 断言 3 的「文件级 `cd example && xvfb-run` 计数不变」表述有误：13 → 12 才是修复的正确结果（被移除的那行就是重复行本身）；有效不变式 = integration 步内恰 1 个 `cd example`（已验证）+ 其余 11 步各自单 cd（未触碰）。
