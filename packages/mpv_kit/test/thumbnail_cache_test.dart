@@ -132,9 +132,11 @@ void main() {
       // Pitfall 8 口径: a cancelled item leaves the expected set (total - 1);
       // completed stays monotonic and is never incremented for it.
       final three = two.cancelOne();
-      expect(three.total, 1);
+      expect(three.total, 2);
       expect(three.completed, 1);
       expect(three.failed, 1);
+      // completed + failed == total after the cancellation.
+      expect(three.completed + three.failed, three.total);
       expect(three.copyWith(total: 99).total, 99);
     });
   });
