@@ -1431,6 +1431,40 @@ void main() {
       });
     });
 
+    test('dispatch-net face: a worker factory that faults lands typed '
+        'seekFailure, never a throw', () async {
+      // The D9 兜底 face: dispatch internals must not leak — a broken
+      // worker factory (or any dispatch fault) lands as the engine's typed
+      // seekFailure classification through the public fetch face.
+      final engine = ThumbnailEngine(
+        workerFactory: (slot) => throw StateError('broken worker factory'),
+      );
+      addTearDown(engine.dispose);
+      final result = await engine
+          .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(result, isA<MpvThumbnailFailure>(),
+          reason: 'a dispatch fault must land typed, never thrown');
+      expect((result as MpvThumbnailFailure).reason,
+          MpvThumbnailFailureReason.seekFailure,
+          reason: 'D9 兜底: loadfile/seek/dispatch-family faults -> '
+              'seekFailure (got: $result)');
+      // The engine stays usable: a healthy follow-up engine still fetches.
+      final healthy = ThumbnailEngine();
+      addTearDown(healthy.dispose);
+      final followUp = await healthy
+          .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
+          .timeout(_timeout);
+      expect(followUp, isA<MpvThumbnailSuccess>(),
+          reason: 'the fault face is per-request, not engine-poisoning');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'dispatch-net',
+        'reason': 'seekFailure',
+        'verdict': 'typed-zero-throw',
+      });
+    });
+
     test('worker core reads back the §4 pinned option set (Pitfall 3)',
         () async {
       // The adapter's own read-back port — the worker core is what must
