@@ -25,6 +25,7 @@
 ### 已知限制（known-limitation，非缺陷行）
 
 - **X9 已知限制 — 孤儿核的 wakeup 回调面（RULING X9: known-limitation，2026-12-12）：** 热重启孤儿核（isolate 亡而 core 存活，泄漏已记 wontfix）的 wakeup 回调打进已死 isolate 的消息端口在本机构造中未触发可检出 native 失败——33-05 复现仪器单次采集两细胞（idle 阴性对照 / playing 阳性探针，EOF 在 isolate 亡后到达）均存活 exit 0（证据 `.planning/phases/33-life-c-6-method-channel/evidence/x9-run1.log`，本地不提交；仪器 `packages/mpv_kit/test/x9_orphan_core_test.dart`）。检出力边界如实：单平台（Windows x64）单次采集，仅支持「该构造未触发可检出崩溃」，**不支持「安全」**——静默忽略与未触发在本采集内不可区分；跨平台对照行由 CI Dart 腿附带产出。裁定记录 `.planning/phases/33-life-c-6-method-channel/33-DECISIONS.md` §X9。
+  - **托管对照数据点注记（2026-12-12，33-07 本阶段唯一一次派发 run 48962727631，attempt=1，headSha `be649bd`）：** linux (ubuntu-24.04) X9-PROBE ×4 全部 `exitCode:0`（套件两遍采集）；**ubuntu-24.04-arm `X9-FINDING: playing crash -6`**（libmpv.so+0xc67a8）；**macos-15 `X9-FINDING: idle crash -6`**（mp_play_files/core_thread）——两行 FINDING 均为 F3 家族签名（32-06 I-helper 同族）。这些托管数据点**证实**本条目已记录的检出力边界：该孤儿构造在部分托管平台**能**产生可检出崩溃——「无可检出崩溃 ≠ 安全」由纯阴性转为有阳性对照；裁定语义不变（known-limitation、非缺陷行、孤儿泄漏 wontfix——崩溃发生在人造孤儿构造内，非产品路径）。逐字行见台账 `.planning/phases/33-life-c-6-method-channel/evidence/ci/ci-runs.txt`（本地不提交）。
 
 ## Tech Debt
 
