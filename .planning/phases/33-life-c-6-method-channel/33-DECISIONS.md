@@ -31,3 +31,28 @@
 | D3 | dispose 契约组合（倾向 (c)） | 采纳混合 (c) 并按入口拆分：异步有界等待、同步上报续行；落点 A5 两等价点中取 mpv.dart 序言后 |
 | D4 | bad_args message 文本（倾向同文） | 采纳逐字同文 `"symbols/handle"` |
 | D5 | X9 复现落盘与定性流程 | dart test + helper isolate 子进程；定性交用户检查点 |
+
+---
+
+## X9. 孤儿核复现（33-05 采集，2026-12-12）
+
+**采集仪器：** `packages/mpv_kit/test/x9_orphan_core_test.dart` + `test/fixtures/x9_cell.dart`（子进程逐细胞隔离——f2_repro harness 先例）：每个细胞在独立 dart 子进程内的一次性 helper isolate 中创建真实 Mpv（wakeup 回调随构造注册——`NativeCallable.listener`，`Isolate.run` 协议退出强杀 helper、isolate 亡而 core 存活=孤儿），按场景装载媒体、**不 dispose 即退出**；主测试进程 `.timeout` 有界收割（上限 90 s/细胞，挂死 kill 记 kind=timeout）。单次采集不重跑（F3 先例）；本地证据 `.planning/phases/33-life-c-6-method-channel/evidence/x9-run1.log`（有意不提交、不加忽略规则）。
+
+**机制假设原文（research SUMMARY X9 行，呈报对象）：** 「孤儿 core 的 `wakeup_cb` 指向已死 isolate」——UNVERIFIED 假设；每热重启泄漏一整套 core 已记录为 wontfix，本裁定只关联回调面。
+
+**本机结局表（2026-12-12，逐行可追 x9-run1.log 证据行）：**
+
+| 细胞 | 语义 | 结局 | 证据行（原样） |
+|---|---|---|---|
+| x9-idle | 阴性对照——idle core 无事件源，wakeup 不应触发 | 存活（exit 0，窗口内无可检出 native 失败） | `X9-PROBE {"schema":"x9-cell-1","cell":"idle","exitCode":0,"orphanLeaked":true,"os":"windows"}` |
+| x9-playing | 阳性探针——loadfile 2 s lavfi 播放中泄漏退出，EOF/事件在 isolate 亡后到达（8 s 触发窗口 > 2 s 媒体时长） | 存活（exit 0，EOF 后窗口内无可检出 native 失败） | `X9-PROBE {"schema":"x9-cell-1","cell":"playing","exitCode":0,"orphanLeaked":true,"os":"windows"}` |
+
+套件绿（`All tests passed!`，记录契约：细胞崩溃是数据点不是套件失败——本机两细胞均未崩溃）；stderrTail 空（无断言文本可摘录）。
+
+**缓解降级注记（诚实，32-DECISIONS §F2 降级记录先例）：** 两细胞 `crt=unavailable`（release `ucrtbase.dll` 不含 `_CrtSetReportMode`/`_CrtSetReportFile` 调试 CRT 导出——断言文本不可重定向进 stderr，本机崩溃时无文本可摘录）；`errmode=ok`（kernel32 `SetErrorMode` GP-fault 对话框抑制生效）+ `seterrmode=ok`（release 断言阀 `_set_error_mode(_OUT_TO_STDERR)` 安装成功，但断言文本的有无仍取决于 CRT 是否发出）。缓解降级未伪造 ok，也未让任何细胞失败。
+
+**检出力边界（must_haves FLAGGED，呈报必须讲明）：** 子进程隔离下「进程存活」是崩溃的强信号，但「wakeup 打进已死 isolate 的消息端口被静默忽略」的阴性结局不能证明 X9 假设为假——本机一次采集支持「该构造未触发可检出崩溃」，**不支持「安全」**。
+
+**平台边界：** 本机 Windows x64 单平台；macOS/Linux 的孤儿核行为未采集（X9 细胞只由 dart test 全套件承载——integration 腿不跑 X9；native-verify.yml 的 Dart 测试腿会执行本测试并产出逐腿 X9-PROBE/FINDING 行，作为定性呈报的跨平台对照输入——RULING HOSTED-LEGS 的 two-shard 现状即 linux ×2 + windows ×2 四条腿；macOS hosted 腿 pending(GAP-H2)）。
+
+**呈报待用户裁定：** 本节由 33-05 Task 1 落盘采集面；裁定行（`- RULING X9:`）由 33-05 Task 2 在用户答复后追加——本任务不写裁定行（D5：确认缺陷前不登记缺陷）。
