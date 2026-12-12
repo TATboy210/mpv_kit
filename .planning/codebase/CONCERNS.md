@@ -22,6 +22,10 @@
 | 12 | LOW | Native leak (corner) | `PostMessageW` hands ownership of `new PendingEvent` to the window procedure; if the window is destroyed with the message still queued, the event leaks | `packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp:380-390` | **fixed (29-03)** — commit `17908a1` (plugin-lifetime `posting_enabled_` flag + destructor queued-message drain; delegate ownership-transfer block byte-untouched; golden gate green; accepted bounded residual documented at the drain site) |
 | 13 | LOW | Repo hygiene | `bt/` holds 38 MB of loose DLLs (untracked, gitignored) — dev convenience only, but easy to confuse with shipped artifacts | `bt/`, `.gitignore:17` | **fixed-at-HEAD** — explanatory comment already present at `.gitignore:15-17` ("Stale local libmpv DLLs (Oct 15, pre-rebase): superseded by the mpv_kit_libs hook bundle"); ledger annotation only (29-TRIAGE §1 C-#13) |
 
+### 已知限制（known-limitation，非缺陷行）
+
+- **X9 已知限制 — 孤儿核的 wakeup 回调面（RULING X9: known-limitation，2026-12-12）：** 热重启孤儿核（isolate 亡而 core 存活，泄漏已记 wontfix）的 wakeup 回调打进已死 isolate 的消息端口在本机构造中未触发可检出 native 失败——33-05 复现仪器单次采集两细胞（idle 阴性对照 / playing 阳性探针，EOF 在 isolate 亡后到达）均存活 exit 0（证据 `.planning/phases/33-life-c-6-method-channel/evidence/x9-run1.log`，本地不提交；仪器 `packages/mpv_kit/test/x9_orphan_core_test.dart`）。检出力边界如实：单平台（Windows x64）单次采集，仅支持「该构造未触发可检出崩溃」，**不支持「安全」**——静默忽略与未触发在本采集内不可区分；跨平台对照行由 CI Dart 腿附带产出。裁定记录 `.planning/phases/33-life-c-6-method-channel/33-DECISIONS.md` §X9。
+
 ## Tech Debt
 
 **Vendored upstream mpv tracked in git:**
