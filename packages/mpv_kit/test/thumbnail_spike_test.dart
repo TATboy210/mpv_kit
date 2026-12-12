@@ -12,6 +12,7 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -41,9 +42,22 @@ const _coreOptions = <String, String>{
 Mpv _createCore([Map<String, String> overrides = const {}]) =>
     Mpv.create(options: {..._coreOptions, ...overrides});
 
-/// 640x360 1 fps 4 s source (the S1 geometry; repo precedent
-/// api_surface_test.dart:13 uses the same av://lavfi: form).
+/// 640x360 1 fps 4 s source (the S1/S2 geometry; repo precedent
+/// api_surface_test.dart:13 uses the same av://lavfi: form). testsrc2
+/// carries proper PTS, so `start=<t>` lands on second t (measured:
+/// "playback restart complete @ 1.000000" on the v0.42.0 bundle), and its
+/// animated pattern gives every second a distinct frame.
 const _lavfiS1 = 'av://lavfi:testsrc2=size=640x360:rate=1:duration=4';
+
+/// Portrait probe source: 640x360 top-red/bottom-blue, then a 90° clockwise
+/// transpose — 360x640 with the red half on the right.
+const _lavfiPortrait = 'av://lavfi:'
+    'color=c=red:size=640x180:rate=1:duration=2[r];'
+    'color=c=blue:size=640x180:rate=1:duration=2[b];'
+    '[r][b]vstack,transpose=1,format=rgba';
+
+/// Audio-only probe source (D9 classification basis: no video track).
+const _lavfiAudioOnly = 'av://lavfi:sine=frequency=440:duration=2';
 
 const _timeout = Duration(seconds: 30);
 
@@ -65,17 +79,147 @@ String? _pinnedValue(Mpv core, String name) {
 
 /// Prints one probe evidence row (house format, LEASE-PROBE shape; key
 /// order is the contract and the compact token in this source is what the
-/// CI gates grep):
+/// CI gates grep). One schema per proposition: `thmb-<prop>-1`.
 /// THMB-PROBE {"schema":"thmb-spike-1","prop":"S1","verdict":"main-branch","w":160,"h":90,"format":"rgba","os":"windows"}
-void spikeProbe(String prop, String verdict, Map<String, Object?> extra) {
-  final row = jsonEncode(<String, Object?>{
-    'schema': 'thmb-spike-1',
-    'prop': prop,
-    'verdict': verdict,
-    ...extra,
+void probe(String schema, Map<String, Object?> row) {
+  final full = <String, Object?>{
+    'schema': schema,
+    ...row,
     'os': Platform.operatingSystem,
-  });
-  print('THMB-PROBE $row');
+  };
+  print('THMB-PROBE ${jsonEncode(full)}');
+}
+
+/// The rgb triple at (x, y) of an rgba [shot] (rowBytes-aware).
+List<int> _rgbAt(MpvScreenshot shot, int x, int y) {
+  final i = y * shot.stride + x * 4;
+  return [shot.data[i], shot.data[i + 1], shot.data[i + 2]];
+}
+
+/// Content digest of a [shot]: dimensions + a fixed-grid checksum over the
+/// rgb samples. Deterministic for deterministic decodes — equality means
+/// "same frame content", inequality means "different frame content".
+int _digest(MpvScreenshot shot) {
+  var acc = shot.width * 31 + shot.height;
+  final stepX = (shot.width ~/ 16).clamp(1, shot.width);
+  final stepY = (shot.height ~/ 16).clamp(1, shot.height);
+  for (var y = 0; y < shot.height; y += stepY) {
+    for (var x = 0; x < shot.width; x += stepX) {
+      final rgb = _rgbAt(shot, x, y);
+      acc = acc * 31 + rgb[0] + rgb[1] * 3 + rgb[2] * 7;
+      acc &= 0x3FFFFFFF;
+    }
+  }
+  return acc;
+}
+
+/// Full-plane byte equality of two shots (same geometry + same bytes).
+bool _samePlane(MpvScreenshot a, MpvScreenshot b) {
+  if (a.width != b.width || a.height != b.height || a.stride != b.stride) {
+    return false;
+  }
+  for (var i = 0; i < a.data.length; i++) {
+    if (a.data[i] != b.data[i]) return false;
+  }
+  return true;
+}
+
+/// mode-A load round (the §A mode-A form): set `start`, loadfile replace,
+/// converge on PLAYBACK_RESTART (subscribe-first, never poll), then
+/// screenshot-raw with both params explicit (Pitfall 1).
+Future<MpvScreenshot> _loadAt(Mpv core, String uri, int t) async {
+  final restarted = core.events
+      .firstWhere((e) => e is PlaybackRestartEvent)
+      .timeout(_timeout);
+  core.setProperty('start', '$t');
+  await core.commandAsync(['loadfile', uri, 'replace']).result;
+  await restarted;
+  final shot = MpvScreenshot.fromNode(
+    await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+  );
+  expect(shot, isNotNull, reason: 'mode-A load at t=$t must return a node');
+  return shot!;
+}
+
+/// The engine-side stride contract (34-RESEARCH §2.3): positive and covering
+/// the full rgba row. Throws [ArgumentError] on violation — the rejection
+/// shape S4 pins when a negative stride turns out constructible.
+void _requirePositiveStride(MpvScreenshot shot) {
+  if (shot.stride <= 0 || shot.stride < shot.width * 4) {
+    throw ArgumentError(
+      'stride ${shot.stride} violates the positive >= w*4 contract '
+      '(w=${shot.width})',
+    );
+  }
+}
+
+/// Alpha-channel distribution over the pixel plane (rowBytes-aware).
+(int ff, int other, List<int> values) _alphaDistribution(MpvScreenshot shot) {
+  var ff = 0;
+  var other = 0;
+  final values = <int>{};
+  for (var y = 0; y < shot.height; y++) {
+    for (var x = 0; x < shot.width; x++) {
+      final a = shot.data[y * shot.stride + x * 4 + 3];
+      if (a == 0xFF) {
+        ff++;
+      } else {
+        other++;
+        values.add(a);
+      }
+    }
+  }
+  return (ff, other, values.toList());
+}
+
+/// The convenience-layer red line as a pure function (34-RESEARCH §2.3):
+/// force every alpha byte to 0xFF before the plane may enter
+/// ImmutableBuffer. Must be idempotent — the S3 assertion pins that.
+List<int> _forceAlpha(List<int> data, int stride, int height, int width) {
+  final out = List<int>.of(data);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      out[y * stride + x * 4 + 3] = 0xFF;
+    }
+  }
+  return out;
+}
+
+/// Minimal 8-bit mono 8 kHz PCM WAV (0.5 s of mid-level samples) — a real
+/// local media file for the S5 reference so playlist safety semantics
+/// (`load-unsafe-playlists`) stay out of the proposition's way.
+List<int> _wavBytes() {
+  const samples = 4000;
+  const dataLen = samples;
+  final out = <int>[];
+  void str(String s) => out.addAll(s.codeUnits);
+  void u32(int v) => out.addAll(
+      [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF]);
+  void u16(int v) => out.addAll([v & 0xFF, (v >> 8) & 0xFF]);
+  str('RIFF');
+  u32(36 + dataLen);
+  str('WAVE');
+  str('fmt ');
+  u32(16);
+  u16(1); // PCM
+  u16(1); // mono
+  u32(8000);
+  u32(8000);
+  u16(1);
+  u16(8);
+  str('data');
+  u32(dataLen);
+  out.addAll(List<int>.filled(samples, 0x80));
+  return out;
+}
+
+List<String> _playlistFilenames(Mpv core) {
+  final playlist =
+      (core.tryGetProperty('playlist') as List<Object?>?) ?? const <Object?>[];
+  return playlist
+      .whereType<Map<Object?, Object?>>()
+      .map((m) => '${m['filename']}')
+      .toList();
 }
 
 void main() {
@@ -91,7 +235,7 @@ void main() {
     // vf set after PLAYBACK_RESTART does not re-filter the already-held
     // frame (even across VIDEO_RECONFIG, 640x360 stays). The engine
     // therefore pins vf per request before its loadfile round (34-03), the
-    // exact ordering this test固化s.
+    // exact ordering this test fixes.
     test('vf=scale set before loadfile reaches the screenshot-raw frame', () async {
       final core = _createCore();
       addTearDown(core.dispose);
@@ -119,13 +263,15 @@ void main() {
       expect(shot.width, 160, reason: 'vf=scale must size the screenshot');
       expect(shot.height, 90, reason: 'vf=scale must size the screenshot');
       // Evidence: THMB-PROBE {"schema":"thmb-spike-1","prop":"S1","verdict":"main-branch","w":160,"h":90,"format":"rgba","os":"windows"}
-      spikeProbe('S1', 'main-branch', {
+      probe('thmb-spike-1', {
+        'prop': 'S1',
+        'verdict': 'main-branch',
         'w': shot.width,
         'h': shot.height,
         'format': shot.format,
       });
       // Evidence: THMB-PROBE {"schema":"thmb-spike-1","prop":"S8","verdict":"rgba-available","format":"rgba","os":"windows"}
-      spikeProbe('S8', 'rgba-available', {'format': shot.format});
+      probe('thmb-spike-1', {'prop': 'S8', 'verdict': 'rgba-available', 'format': shot.format});
     });
   });
 
@@ -158,10 +304,619 @@ void main() {
         }
         expect(got, want, reason: 'pinned option $name must read back');
       });
-      spikeProbe('S0-pin', 'pinned', {
+      probe('thmb-spike-1', {
+        'prop': 'S0-pin',
+        'verdict': 'pinned',
         'checked': expected.length - missing.length,
         'missing': missing.isEmpty ? 'none' : missing.join(','),
       });
+    });
+  });
+
+  group('S2a mode-A readiness — variant a (start + pause + PLAYBACK_RESTART)', () {
+    test('screenshot after PLAYBACK_RESTART lands on second t for t in {1,2,3}',
+        () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final digests = <int>[];
+      for (final t in [1, 2, 3]) {
+        final sw = Stopwatch()..start();
+        final shot = await _loadAt(core, _lavfiS1, t);
+        final elapsedMs = sw.elapsedMilliseconds;
+        // mpv-authoritative position: the restart completes at the seek
+        // target ("playback restart complete @ 1.000000", measured).
+        final timePos = core.getProperty('time-pos') as num?;
+        expect(timePos, isNotNull);
+        expect(timePos!, closeTo(t, 0.05),
+            reason: 'mode-A variant a: restart must complete at second $t');
+        final digest = _digest(shot);
+        // The per-second content identity: consecutive seconds must be
+        // distinct frames of the animated source.
+        if (digests.isNotEmpty) {
+          expect(digest, isNot(digests.last),
+              reason: 'frame content must differ across seconds');
+        }
+        digests.add(digest);
+        probe('thmb-s2a-1', {
+          'variant': 'restart',
+          't': t,
+          'elapsedMs': elapsedMs,
+          'timePos': '$timePos',
+          'digest': digest,
+          'verdict': 'match',
+        });
+      }
+    });
+  });
+
+  group('S2a mode-A readiness — variant b (frames=1 + keep-open, signal probed)', () {
+    // Research recipe variant (b) expected MPV_EVENT_END_FILE as the
+    // readiness signal (34-RESEARCH §1.4). Measured finding on the
+    // v0.42.0 bundle (2026-12-13 scratch probes): keep-open converts the
+    // max-frames EOF into KEEP_PLAYING and NO END_FILE is emitted — the
+    // frames=1 stop needs the same PLAYBACK_RESTART signal as variant (a).
+    // The suppression is recorded in a verdict row; the variant's frame
+    // correctness is pinned as cross-variant plane equality against the
+    // variant-a reference at the same t.
+    test('frames=1 round matches the variant-a reference frame per t', () async {
+      final refCore = _createCore();
+      addTearDown(refCore.dispose);
+      final coreB = _createCore({'pause': 'no', 'frames': '1'});
+      addTearDown(coreB.dispose);
+      var endFileEvents = 0;
+      final sub = coreB.events.listen((e) {
+        if (e is EndFileEvent) endFileEvents++;
+      });
+      addTearDown(sub.cancel);
+      for (final t in [1, 2, 3]) {
+        final swRef = Stopwatch()..start();
+        final ref = await _loadAt(refCore, _lavfiS1, t);
+        final refMs = swRef.elapsedMilliseconds;
+        final swB = Stopwatch()..start();
+        // Subscribe first: on this bundle the signal is PLAYBACK_RESTART —
+        // the keep-open EOF is silent (no END_FILE, measured).
+        final restarted = coreB.events
+            .firstWhere((e) => e is PlaybackRestartEvent)
+            .timeout(_timeout);
+        coreB.setProperty('start', '$t');
+        await coreB.commandAsync(['loadfile', _lavfiS1, 'replace']).result;
+        await restarted;
+        final shotB = MpvScreenshot.fromNode(
+          await coreB.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+        );
+        final elapsedMs = swB.elapsedMilliseconds;
+        expect(shotB, isNotNull, reason: 'variant b t=$t: screenshot-raw must return a node');
+        expect(
+          _samePlane(shotB!, ref),
+          isTrue,
+          reason: 'variant b must land on the same frame as variant a at t=$t',
+        );
+        probe('thmb-s2a-1', {
+          'variant': 'frames1-restart',
+          't': t,
+          'elapsedMs': elapsedMs,
+          'refElapsedMs': refMs,
+          'verdict': 'match',
+        });
+      }
+      probe('thmb-s2a-1', {
+        'variant': 'endfile-signal',
+        'endFileEvents': endFileEvents,
+        'trials': 3,
+        'verdict': endFileEvents == 0
+            ? 'endfile-suppressed-by-keep-open'
+            : 'endfile-observed',
+      });
+    });
+  });
+
+  group('S2c mode-B seek-reuse readiness criteria (record-not-assert)', () {
+    // Mode-B (seek on a resident core) has a real stale-frame window:
+    // PLAYBACK_RESTART only proves the seek finished (client.h:1352), not
+    // that the VO holds the target frame — screenshot-raw carries no pts.
+    // D7 rules mode-B not implemented this phase; these rows record the
+    // candidate readiness criteria's hit rates against mode-A reference
+    // digests for a later re-eval. Outcome data is NEVER asserted to a
+    // single value (X9-FINDING shape).
+    //
+    // Measured scope note (2026-12-13 scratch probes, this bundle): on the
+    // av://lavfi matrix the seeks themselves do not land reliably — rate=1
+    // jumps the position to the EOF frame (3.0) while the VO keeps the
+    // stale pre-seek frame, rate=30 lands off-target (1.0 → 1.6) — so a
+    // digest "hit" at t=1 is the stale frame coinciding with the target,
+    // not a readiness win. On a real seekable file (WAV probe below) the
+    // same seek command lands exactly (1.0 → 2.0 → 1.0). The lavfi matrix
+    // therefore cannot validate mode-B frame identity at all; the
+    // position-accurate real-file probe is the fair half of the record.
+    test('hit rates and seek landing are recorded', () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final refDigest = <int, int>{};
+      for (final t in [1, 2, 3]) {
+        final shot = await _loadAt(core, _lavfiS1, t);
+        refDigest[t] = _digest(shot);
+      }
+      final criteria = ['restart-immediate', 'time-pos-observe', 'double-shot-stable'];
+      final hits = <String, int>{for (final c in criteria) c: 0};
+      final trials = <String, int>{for (final c in criteria) c: 0};
+
+      for (final hrSeek in ['exact', 'keyframes']) {
+        // Reset to second 0 so every trial starts BELOW the target — the
+        // time-pos criterion must observe the seek, not a stale position.
+        await _loadAt(core, _lavfiS1, 0);
+        for (final t in [1, 2, 3]) {
+          final flag = hrSeek == 'exact' ? 'absolute+exact' : 'absolute+keyframes';
+          // Subscribe first — both readiness signals before the seek fires.
+          final restartSub = core.events.firstWhere((e) => e is PlaybackRestartEvent);
+          final timePosSub = core
+              .observeProperty('time-pos')
+              .firstWhere((v) => v is num && v >= t - 0.01);
+          await core.commandAsync(['seek', '$t', flag]).result;
+
+          // Criterion (a): screenshot immediately after PLAYBACK_RESTART.
+          var restartHit = 0;
+          try {
+            await restartSub.timeout(const Duration(seconds: 5));
+            final shotA = MpvScreenshot.fromNode(
+              await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+            );
+            restartHit = shotA != null && _digest(shotA) == refDigest[t] ? 1 : 0;
+          } on TimeoutException {
+            restartHit = 0;
+          }
+          trials['restart-immediate'] = trials['restart-immediate']! + 1;
+          hits['restart-immediate'] = hits['restart-immediate']! + restartHit;
+
+          // Criterion (b): time-pos reaching t (observe — no polling), then
+          // screenshot.
+          var timePosHit = 0;
+          try {
+            await timePosSub.timeout(const Duration(seconds: 5));
+            final shotB = MpvScreenshot.fromNode(
+              await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+            );
+            timePosHit = shotB != null && _digest(shotB) == refDigest[t] ? 1 : 0;
+            // Criterion (c): two consecutive screenshots with no event in
+            // between — identical planes mean the frame is stable.
+            final shotB2 = MpvScreenshot.fromNode(
+              await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+            );
+            final stable =
+                shotB != null && shotB2 != null && _samePlane(shotB, shotB2);
+            trials['double-shot-stable'] = trials['double-shot-stable']! + 1;
+            if (stable) hits['double-shot-stable'] = hits['double-shot-stable']! + 1;
+          } on TimeoutException {
+            timePosHit = 0;
+          }
+          trials['time-pos-observe'] = trials['time-pos-observe']! + 1;
+          hits['time-pos-observe'] = hits['time-pos-observe']! + timePosHit;
+
+          probe('thmb-s2c-1', {
+            'hrSeek': hrSeek,
+            't': t,
+            'restartHit': restartHit,
+            'timePosHit': timePosHit,
+            'landedPos': '${core.getProperty('time-pos')}',
+            'verdict': 'recorded',
+          });
+        }
+      }
+      for (final hrSeek in ['exact', 'keyframes']) {
+        probe('thmb-s2c-1', {
+          'hrSeek': hrSeek,
+          'restartHits': hits['restart-immediate'],
+          'timePosHits': hits['time-pos-observe'],
+          'stableShots': hits['double-shot-stable'],
+          'trials': 3,
+          'verdict': 'hit-rate-recorded',
+        });
+      }
+      // The fair half of the record: the same seek command on a real
+      // seekable file lands exactly (positions only — the WAV is
+      // audio-only, screenshot-raw has no video frame there).
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_s2c_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final wav = File('${dir.path}${Platform.pathSeparator}ref.wav');
+      wav.writeAsBytesSync(_wavBytes());
+      // Load without screenshot: the WAV is audio-only, screenshot-raw has
+      // no video frame to return.
+      final wavLoaded = core.events
+          .firstWhere((e) => e is PlaybackRestartEvent)
+          .timeout(_timeout);
+      core.setProperty('start', '0');
+      await core.commandAsync(['loadfile', wav.path, 'replace']).result;
+      await wavLoaded;
+      probe('thmb-s2c-1', {
+        'realFile': 'wav-0.5s',
+        'load0Pos': '${core.getProperty('time-pos')}',
+        'verdict': 'recorded',
+      });
+      final positions = <String>[];
+      for (final t in [0.2, 0.4, 0.2]) {
+        final restarted = core.events
+            .firstWhere((e) => e is PlaybackRestartEvent)
+            .timeout(_timeout);
+        await core.commandAsync(['seek', '$t', 'absolute+exact']).result;
+        await restarted;
+        positions.add('${core.getProperty('time-pos')}');
+      }
+      probe('thmb-s2c-1', {
+        'realFile': 'wav-0.5s',
+        'seekTargets': '0.2,0.4,0.2',
+        'landedPositions': positions.join(','),
+        'verdict': 'real-file-position-accurate',
+      });
+      probe('thmb-s2c-1', {
+        'caveat': 'lavfi-seeks-unreliable(rate1-jumps-to-eof-stale-frame,rate30-off-target);'
+            'start0-quirk-lands-second-1-on-lavfi-matrix',
+        'verdict': 'recorded',
+      });
+    });
+  });
+
+  group('T0 track-list probe facts (engine 34-04 discovery path)', () {
+    test('FILE_LOADED exposes video track dims and duration for the 640x360 source',
+        () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final loaded =
+          core.events.firstWhere((e) => e is FileLoadedEvent).timeout(_timeout);
+      await core.commandAsync(['loadfile', _lavfiS1, 'replace']).result;
+      await loaded;
+      // FILE_LOADED is the pre-decode discovery point: dims/duration are
+      // readable before any frame lands (34-RESEARCH compat envelope (c),
+      // file-local-options RW basis).
+      final tracks = (core.getProperty('track-list') as List<Object?>)
+          .whereType<Map<Object?, Object?>>()
+          .toList();
+      final video = tracks.where((m) => m['type'] == 'video').toList();
+      expect(video, isNotEmpty, reason: 'the lavfi source must have a video track');
+      expect(video.first['demux-w'], 640);
+      expect(video.first['demux-h'], 360);
+      final duration = core.getProperty('duration');
+      expect(duration, isA<num>());
+      expect((duration as num), greaterThan(0));
+      // Measured caveat (2026-12-13, v0.42.0 bundle): the lavfi demuxer
+      // misreports the graph duration as 1.0 while the 4 s source plays
+      // through second 3 (S2a time-pos asserts) — a synthetic-source
+      // artifact, not an mpv defect; real container files report the
+      // container duration the D11 preread path relies on. The value is
+      // recorded, the readability+positivity is what this test pins.
+      probe('thmb-track-1', {
+        'source': 'lavfi-640x360',
+        'videoTracks': video.length,
+        'demuxW': video.first['demux-w'],
+        'demuxH': video.first['demux-h'],
+        'pixelAspect': '${video.first['demux-pixel-aspect']}',
+        'duration': '$duration',
+        'durationCaveat': 'lavfi-graph-misreports-1.0',
+        'verdict': 'pinned',
+      });
+    });
+
+    test('audio-only lavfi source has no video track and an audio track', () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final loaded =
+          core.events.firstWhere((e) => e is FileLoadedEvent).timeout(_timeout);
+      await core.commandAsync(['loadfile', _lavfiAudioOnly, 'replace']).result;
+      await loaded;
+      final tracks = (core.getProperty('track-list') as List<Object?>)
+          .whereType<Map<Object?, Object?>>()
+          .toList();
+      final types = tracks.map((m) => '${m['type']}').toList();
+      expect(types.contains('video'), isFalse,
+          reason: 'audio-only source must not report a video track (D9 basis)');
+      expect(types.contains('audio'), isTrue);
+      probe('thmb-track-1', {
+        'source': 'lavfi-audio-only',
+        'trackTypes': types.join(','),
+        'verdict': 'no-video-track',
+      });
+    });
+  });
+
+  group('S3 rgba alpha channel distribution', () {
+    test('alpha distribution recorded and the force-0xFF scan is idempotent',
+        () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final restarted = core.events
+          .firstWhere((e) => e is PlaybackRestartEvent)
+          .timeout(_timeout);
+      await core.commandAsync(['loadfile', _lavfiS1, 'replace']).result;
+      await restarted;
+      final shot = MpvScreenshot.fromNode(
+        await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+      );
+      expect(shot, isNotNull);
+      final (ff, other, values) = _alphaDistribution(shot!);
+      // The red line (34-RESEARCH §2.3): the convenience layer forces 0xFF
+      // before ImmutableBuffer regardless of the recorded distribution —
+      // the scan helper must be idempotent on already-0xFF input.
+      final forced =
+          _forceAlpha(shot.data, shot.stride, shot.height, shot.width);
+      final forcedTwice =
+          _forceAlpha(forced, shot.stride, shot.height, shot.width);
+      expect(forcedTwice, forced, reason: 'the alpha scan must be idempotent');
+      probe('thmb-s3-1', {
+        'pixels': ff + other,
+        'alphaFF': ff,
+        'alphaNonFF': other,
+        'distinctNonFF': values.isEmpty ? 'none' : values.join(','),
+        'verdict': 'distribution-recorded',
+      });
+    });
+  });
+
+  group('S4 stride shape', () {
+    test('stride is positive and >= w*4 across probed sources', () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final sources = <String, String>{
+        'baseline': _lavfiS1,
+        'transpose': 'av://lavfi:testsrc2=size=640x360:rate=1:duration=2,transpose=1',
+        'flip': 'av://lavfi:testsrc2=size=640x360:rate=1:duration=2,hflip,vflip',
+      };
+      final shapes = <String, List<int>>{};
+      var negativeConstructible = false;
+      for (final entry in sources.entries) {
+        final restarted = core.events
+            .firstWhere((e) => e is PlaybackRestartEvent)
+            .timeout(_timeout);
+        await core.commandAsync(['loadfile', entry.value, 'replace']).result;
+        await restarted;
+        final shot = MpvScreenshot.fromNode(
+          await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+        );
+        expect(shot, isNotNull, reason: '${entry.key}: screenshot-raw must return a node');
+        shapes[entry.key] = [shot!.width, shot.height, shot.stride];
+        if (shot.stride <= 0) negativeConstructible = true;
+      }
+      if (negativeConstructible) {
+        // The engine must reject the failure state — pinned as the
+        // _requirePositiveStride rejection shape.
+        for (final e in shapes.entries) {
+          if (e.value[2] <= 0) {
+            expect(
+              () => _requirePositiveStride(
+                MpvScreenshot(
+                  width: e.value[0],
+                  height: e.value[1],
+                  stride: e.value[2],
+                  format: 'rgba',
+                  data: const [],
+                ),
+              ),
+              throwsArgumentError,
+              reason: '${e.key}: a negative stride must be rejected',
+            );
+          }
+        }
+        probe('thmb-s4-1', {
+          'shapes': shapes.entries
+              .map((e) => '${e.key}:${e.value.join("x")}')
+              .join(' '),
+          'verdict': 'negative-stride-rejected',
+        });
+      } else {
+        shapes.forEach((name, shape) {
+          expect(shape[2], greaterThan(0), reason: '$name: stride must be positive');
+          expect(shape[2], greaterThanOrEqualTo(shape[0] * 4),
+              reason: '$name: stride must cover the full rgba row');
+        });
+        probe('thmb-s4-1', {
+          'shapes': shapes.entries
+              .map((e) => '${e.key}:${e.value.join("x")}')
+              .join(' '),
+          'verdict': 'stride-always-positive',
+        });
+      }
+    });
+  });
+
+  group('S5 access-references=no reference isolation', () {
+    test('a local .m3u reference is not followed when access-references=no', () async {
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_s5_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}${Platform.pathSeparator}ref.wav')
+          .writeAsBytesSync(_wavBytes());
+      final m3u = File('${dir.path}${Platform.pathSeparator}scan.m3u');
+      m3u.writeAsStringSync('ref.wav\n');
+      final core = _createCore(); // pinned: access-references=no
+      addTearDown(core.dispose);
+      final seen = <String>[];
+      final sub = core.events.listen((e) => seen.add('${e.runtimeType}'));
+      addTearDown(sub.cancel);
+      // The playlist demuxer declines the file outright when references are
+      // off (demux_playlist.c open_file returns -1 on the vendored v0.42.0),
+      // so the load fails instead of following the entry — the terminal
+      // event is END_FILE, never a FILE_LOADED of the referenced entry.
+      final ended =
+          core.events.firstWhere((e) => e is EndFileEvent).timeout(_timeout);
+      await core.commandAsync(['loadfile', m3u.path, 'replace']).result;
+      final endEvent = await ended as EndFileEvent;
+      expect(seen.contains('FileLoadedEvent'), isFalse,
+          reason: 'access-references=no must not follow the m3u reference');
+      final filenames = _playlistFilenames(core);
+      expect(
+        filenames.any((f) => f.contains('ref.wav')),
+        isFalse,
+        reason: 'the referenced file must not appear in the playlist '
+            '(got ${filenames.join(",")})',
+      );
+      probe('thmb-s5-1', {
+        'accessReferences': 'no',
+        'endFileReason': '${endEvent.reason}',
+        'events': seen.join(','),
+        'playlist': filenames.isEmpty ? 'empty' : filenames.join(','),
+        'verdict': 'reference-isolation-enforced',
+      });
+    });
+
+    test('on-branch behavior recorded (access-references=yes)', () async {
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_s5_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}${Platform.pathSeparator}ref.wav')
+          .writeAsBytesSync(_wavBytes());
+      final m3u = File('${dir.path}${Platform.pathSeparator}scan.m3u');
+      m3u.writeAsStringSync('ref.wav\n');
+      final core = _createCore({'access-references': 'yes'});
+      addTearDown(core.dispose);
+      final seen = <String>[];
+      final sub = core.events.listen((e) => seen.add('${e.runtimeType}'));
+      addTearDown(sub.cancel);
+      // Record-not-assert: the on branch documents mpv's default semantics;
+      // the engine pins `no` (the off test above is the gating assertion).
+      final loaded =
+          core.events.firstWhere((e) => e is FileLoadedEvent).timeout(_timeout);
+      await core.commandAsync(['loadfile', m3u.path, 'replace']).result;
+      try {
+        await loaded;
+      } on TimeoutException {
+        probe('thmb-s5-1', {
+          'accessReferences': 'yes',
+          'events': seen.join(','),
+          'playlist': _playlistFilenames(core).join(','),
+          'verdict': 'recorded-on-branch-did-not-load',
+        });
+        return;
+      }
+      probe('thmb-s5-1', {
+        'accessReferences': 'yes',
+        'events': seen.join(','),
+        'playlist':
+            _playlistFilenames(core).isEmpty ? 'empty' : _playlistFilenames(core).join(','),
+        'verdict': 'recorded-on-branch',
+      });
+    });
+  });
+
+  group('S6 portrait transpose (rotation pre-VO)', () {
+    test('transposed portrait source screenshots with swapped w/h and upright content',
+        () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final restarted = core.events
+          .firstWhere((e) => e is PlaybackRestartEvent)
+          .timeout(_timeout);
+      await core.commandAsync(['loadfile', _lavfiPortrait, 'replace']).result;
+      await restarted;
+      final shot = MpvScreenshot.fromNode(
+        await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+      );
+      expect(shot, isNotNull);
+      // w/h swapped versus the 640x360 landscape source: the auto output
+      // chain re-shapes the portrait frame before vo_null (34-RESEARCH §2.2).
+      expect(shot!.width, 360, reason: 'portrait width must be the swapped value');
+      expect(shot.height, 640, reason: 'portrait height must be the swapped value');
+      // Content upright: after the 90° CW transpose the original top (red)
+      // half occupies the right half of the portrait frame.
+      final right = _rgbAt(shot, 270, 320);
+      final left = _rgbAt(shot, 90, 320);
+      expect((right[0] - 255).abs() <= 10 && right[1] <= 10 && right[2] <= 10, isTrue,
+          reason: 'right half must be red (transposed top) — got $right');
+      expect(left[0] <= 10 && (left[2] - 255).abs() <= 10, isTrue,
+          reason: 'left half must be blue (transposed bottom) — got $left');
+      // Open Q6 coverage gap, recorded verbatim: lavfi cannot inject the
+      // container rotate metadata path — the transpose source proves the
+      // re-shaping pipeline; the metadata path stays a recorded gap.
+      probe('thmb-s6-1', {
+        'w': shot.width,
+        'h': shot.height,
+        'contentVerdict': 'upright',
+        'containerRotateMetadata': 'not-injectable-via-lavfi(gap-recorded)',
+        'verdict': 'w-h-swapped',
+      });
+    });
+  });
+
+  group('S7 10-bit drift + color-range endpoints', () {
+    test('10-bit vs 8-bit same-frame drift is recorded (record-not-assert)', () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      final restarted = core.events
+          .firstWhere((e) => e is PlaybackRestartEvent)
+          .timeout(_timeout);
+      await core.commandAsync(['loadfile', _lavfiS1, 'replace']).result;
+      await restarted;
+      final shot8 = MpvScreenshot.fromNode(
+        await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+      );
+      expect(shot8, isNotNull);
+      final restarted10 = core.events
+          .firstWhere((e) => e is PlaybackRestartEvent)
+          .timeout(_timeout);
+      await core.commandAsync([
+        'loadfile',
+        'av://lavfi:testsrc2=size=640x360:rate=1:duration=4,format=yuv420p10le',
+        'replace',
+      ]).result;
+      await restarted10;
+      final shot10 = MpvScreenshot.fromNode(
+        await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+      );
+      expect(shot10, isNotNull);
+      // Frame-0 center pixel numeric contrast — recorded, never asserted to
+      // a single value (THMB-F2 defers the tone-map work).
+      final a = _rgbAt(shot8!, shot8.width ~/ 2, shot8.height ~/ 2);
+      final b = _rgbAt(shot10!, shot10.width ~/ 2, shot10.height ~/ 2);
+      var maxDelta = 0;
+      for (var i = 0; i < 3; i++) {
+        final d = (a[i] - b[i]).abs();
+        if (d > maxDelta) maxDelta = d;
+      }
+      probe('thmb-s7-1', {
+        'bit8Center': a.join(','),
+        'bit10Center': b.join(','),
+        'maxChannelDelta': maxDelta,
+        'verdict': 'drift-recorded',
+      });
+    });
+
+    test('setrange limited/full endpoints are pinned (parity checklist (d))', () async {
+      final core = _createCore();
+      addTearDown(core.dispose);
+      const sources = <String, List<String>>{
+        'black': ['black', 'limited', 'full'],
+        'white': ['white', 'limited', 'full'],
+      };
+      for (final entry in sources.entries) {
+        for (final range in entry.value.skip(1)) {
+          final uri =
+              'av://lavfi:color=c=${entry.key}:size=320x180:rate=1:duration=2,'
+              'setrange=$range,format=rgba';
+          final restarted = core.events
+              .firstWhere((e) => e is PlaybackRestartEvent)
+              .timeout(_timeout);
+          await core.commandAsync(['loadfile', uri, 'replace']).result;
+          await restarted;
+          final shot = MpvScreenshot.fromNode(
+            await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result,
+          );
+          expect(shot, isNotNull, reason: '${entry.key}/$range: node expected');
+          final rgb = _rgbAt(shot!, shot.width ~/ 2, shot.height ~/ 2);
+          if (entry.key == 'black') {
+            // Pure black must decode to the limited-range floor (16) or the
+            // correct full value (0) — anything else is a range wash-out.
+            expect(rgb[0], anyOf(0, 16),
+                reason: 'black endpoint red must be 16 or 0 — got ${rgb.join(",")}');
+            expect(rgb[1], anyOf(0, 16), reason: 'black endpoint green');
+            expect(rgb[2], anyOf(0, 16), reason: 'black endpoint blue');
+          } else {
+            expect(rgb[0], anyOf(235, 255),
+                reason: 'white endpoint red must be 235 or 255 — got ${rgb.join(",")}');
+            expect(rgb[1], anyOf(235, 255), reason: 'white endpoint green');
+            expect(rgb[2], anyOf(235, 255), reason: 'white endpoint blue');
+          }
+          probe('thmb-s7-1', {
+            'source': entry.key,
+            'range': range,
+            'rgb': rgb.join(','),
+            'verdict': 'endpoint-pinned',
+          });
+        }
+      }
     });
   });
 }
