@@ -492,7 +492,7 @@ Plans:
 **Phases:**
 - [x] **Phase 31: FLKE playlist 测试竞态根因加固** - 查清「coalesced property events」用例的竞态根因并在真实 libmpv 上动态复现；用例对两种调度次序都成立，六目标 CI 一次全绿不靠重跑 (completed 2026-12-11)
 - [x] **Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除** - 三平台分段实测后裁定变体，core 拆除不再长时间占用平台线程；阻塞时间以数值验收，关闭次序保持或重新证明 (completed 2026-12-12)
-- [ ] **Phase 33: LIFE C-#6 method channel 陈旧句柄守卫** - 通道句柄地址 + lease 守卫；零句柄三平台统一 `bad_args`；陈旧句柄走有类型拒绝路径且 native 零解引用
+- [x] **Phase 33: LIFE C-#6 method channel 陈旧句柄守卫** - 通道句柄地址 + lease 守卫；零句柄三平台统一 `bad_args`；陈旧句柄走有类型拒绝路径且 native 零解引用 (completed 2026-12-12)
 - [ ] **Phase 34: THMB 播放列表缩略图** - `mpv_kit` 纯 Dart 引擎（headless `Mpv`、mpv 内缩放、LRU、并发上限、可取消）+ `mpv_kit_video` 便捷层；按需单条 + 整表预生成
 - [ ] **Phase 35: PERF 死代码清理与实测效率** - 最终代码树上的新基线与分级台账；删除有据、保护面零非许可改动；优化只在基线证实后做并附前后数值
 - [ ] **Phase 36: REL v0.1.10 自动发布** - 门禁全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；失败即停、绝不推红
@@ -614,7 +614,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 34（软）、35、36。
 
-**Plans**: 7/7 plans executed
+**Plans**: 7/7 plans complete
 
 Plans:
 - [x] 33-01-PLAN.md — Dart lease 原语（handle_lease.dart + barrel 只增导出）+ create 两点 + dispose 两入口检查点 + D1-D5 planner 定稿落盘 33-DECISIONS §A（LIFE-07 实现）
