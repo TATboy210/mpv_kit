@@ -46,22 +46,22 @@
     {
       "number": "31",
       "name": "FLKE playlist 测试竞态根因加固",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "32",
       "name": "LIFE C-#5 `Mpv.dispose()` 异步拆除",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "33",
       "name": "LIFE C-#6 method channel 陈旧句柄守卫",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "34",
       "name": "THMB 播放列表缩略图",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "35",
@@ -79,5 +79,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-05T07:31:37.493Z"
+  "updated_at": "2026-12-12T20:36:31.803Z"
 }
