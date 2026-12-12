@@ -101,8 +101,8 @@
 
 ### LIFE 生命周期缺陷（外科修复许可）
 
-- [ ] **LIFE-01**: 三平台真实 libmpv 上分段实测 `Mpv.dispose()` 各段耗时（`quit` → `MPV_EVENT_SHUTDOWN` → `mpv_terminate_destroy`、流桥 `shutdown()`、各 join）并落盘，据此在「libmpv 握手 / 一次性 helper isolate / 有界等待」之间裁定变体
-- [ ] **LIFE-02**: 不定长度的 core 拆除不再长时间占用创建它的 isolate（UI）线程；验收指标是「dispose 期间平台线程最长连续阻塞时间」数值（目标值由 LIFE-01 实测后确定）
+- [x] **LIFE-01**: 三平台真实 libmpv 上分段实测 `Mpv.dispose()` 各段耗时（`quit` → `MPV_EVENT_SHUTDOWN` → `mpv_terminate_destroy`、流桥 `shutdown()`、各 join）并落盘，据此在「libmpv 握手 / 一次性 helper isolate / 有界等待」之间裁定变体 — ✅ 32-06（2026-12-12，用户裁定「a」accept current evidence）：三腿达成——Linux ×2 + macos-15-intel 全量探针（14 行 C5-PROBE/腿 + C5-FINDING 逐字；两 run 台账 `evidence/ci/ci-runs.txt` 本地）；Windows ×2 / macOS-15 **infra 未取证**——runner 镜像 DLL 漂移（0xc0000135 确定性复现）与 infra 取消（#4/#5 签名），先例在案 WINDOWS #11/#12；补齐路径 = runners 恢复后的后续派发
+- [x] **LIFE-02**: 不定长度的 core 拆除不再长时间占用创建它的 isolate（UI）线程；验收指标是「dispose 期间平台线程最长连续阻塞时间」数值（目标值由 LIFE-01 实测后确定） — ✅ 32-06（2026-12-12，用户裁定「a」）：三腿在 re-target 目标 `blockTargetUs=200000us factor=25`（RULING T-BLOCK re-target，d137322；macOS 红腿 datum 108780µs 触发重定）下全 PASS——linux idle 981µs / busy 30579µs、linux-arm idle 858µs / busy 29764µs、macos-15-intel（首批 macOS 数据点）idle 1735µs / busy 34850µs；本机 idle 1756µs / busy 36370µs（run3-tblock.log）；Windows ×2 / macOS-15 infra 未取证（同 LIFE-01 注记）
 - [x] **LIFE-03**: 关闭次序（`_disposed` → 子客户端 → null wakeup → 每座流桥 `shutdown()` → `terminate_destroy` → 关闭 `NativeCallable`）保持，或用故障注入逐步重新证明；golden 复验无非预期变动 — ✅ 32-05（2026-12-11）：重证分支（RULING D1=v1+v3）——quit 提前窗口 wakeup 惰性 + SHUTDOWN 经 watch 客户端 + 残余 terminate（既有 C5 数值门），五条注入用例全绿；golden 门禁复验 ALL rc=0 + sha256 全 15 行 OK（32-04 序言/尾声逐字拆分 + 32-05 重证共同承载）
 - [x] **LIFE-04**: 迟到 wakeup、卡住的 demuxer、Dart 流协议源、延迟的 dispose hook 四类场景在拆除期不崩溃、不卡死、有界返回 — ✅ 32-05（2026-12-11）：`failure_injection_test.dart` group `dispose-period teardown faults (real libmpv)` 五用例全绿（四场景 + v1 重证），不崩溃（zoneErrors 空）、有界（.timeout 封顶未触）、屏障断言成立；真实 libmpv 上 `dart test` 三次全绿
 - [ ] **LIFE-05**: 既有同步 `dispose()` 契约不变，新增返回 `Future` 的异步拆除入口（名称阶段内定稿）；若采用有界等待，另提供显式等待 core 完全释放的入口并写入文档 — ✅ 32-04（2026-12-12）：`disposeAsync` + `coreDisposed`（RULING D2/D3 裁定名），api_freeze 只增、同步契约零变化、barrel/dartdoc/CHANGELOG/README 齐
@@ -210,8 +210,8 @@
 | FLKE-03 | Phase 31 | Complete |
 | FLKE-04 | Phase 31 | Complete |
 | FLKE-05 | Phase 31 | Complete |
-| LIFE-01 | Phase 32 | Pending |
-| LIFE-02 | Phase 32 | Pending |
+| LIFE-01 | Phase 32 | Complete (32-06; 3/6 legs — Windows ×2 / macOS-15 infra-unmeasured, WINDOWS #11/#12) |
+| LIFE-02 | Phase 32 | Complete (32-06; 3/6 legs under targetUs=200000 — Windows ×2 / macOS-15 infra-unmeasured) |
 | LIFE-03 | Phase 32 | Complete (32-04 + 32-05) |
 | LIFE-04 | Phase 32 | Complete (32-05) |
 | LIFE-05 | Phase 32 | Complete (32-04) |

@@ -347,4 +347,6 @@ T-BLOCK 上界 = 本机最忙态 worst-case × **显式安全因子**（默认�
 
   用户原文（闸门 C 重走，2026-12-12）：「approved 05e3f9e（批准推送）」——回显短 sha 与本节重走呈报的闸门时尖端一致（解析 = `05e3f9ea892b2e2fb7fb5b2f5cb581243a72bd6f`，即批准时 HEAD 本身）；上方历史行 `approved @8315091…` 原样保留（红腿 run 的批准），本行最后生效；Task 2B 按本行执行修复回路的唯一后续推送与派发。
 
+- RULING LIFE-EVIDENCE: achieved-on-3-of-6-legs 用户裁定原文「a」（accept current evidence——LIFE-01/LIFE-02 按现有证据裁定达成：Linux ×2 + macos-15-intel 三腿全量数据在 targetUs=200000µs 下 PASS——阻塞门 linux 981/30579µs 与 858/29764µs、macos-15-intel 1735/34850µs（首批 macOS 数据点）；探针 14 行/腿 + C5-FINDING 逐字。Windows ×2 与 macOS-15 记为 INFRA-UNMEASURED——runner 镜像 DLL 漂移（0xc0000135 确定性复现）与 infra 取消（#4/#5 签名复现），先例签名在案 WINDOWS #11/#12；补齐路径 = runners 恢复后的后续派发，不属本阶段范围） | date=2026-12-12
+
 
