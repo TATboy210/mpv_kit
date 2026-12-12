@@ -178,8 +178,9 @@ void main() {
         addTearDown(mpv.dispose);
         final lease = MpvCreateLease.acquire(mpv); // never released in flight
         // The one timed wait this matrix runs against the bound itself: the
-        // 120000 µs snapshot wait abandons with a report (discard-and-report)
-        // and the teardown finishes — bounded, never throwing.
+        // 10 s create-lease bound (_createLeaseBoundUs) abandons with a
+        // report (discard-and-report) and the teardown finishes — bounded,
+        // never throwing.
         await mpv.disposeAsync().timeout(const Duration(seconds: 30));
         expect(mpv.isDisposed, isTrue);
         // The destroy has returned: the D2 explicit wait completes.
