@@ -109,3 +109,5 @@ known-limitation 分支的登记动作（本裁定随附执行）：CONCERNS.md 
 **批准之后：** 执行流程只追加触及 `.planning/` 的文档提交（本节裁定行落盘提交）；Task 2 推送前断言自批准 sha 起只有这类提交、当前分支为 feat/mpv-master-upgrade、产品路径无未提交改动，然后快进推送并派发唯一一次 run。
 
 - RULING PUSH: approved @6080ba74ec1655bafd2201471540b0d02434fa7b（用户原话「approved 6080ba7（推荐）」；短 sha 解析 40 位与闸门时 HEAD 相等） | date=2026-12-12
+- RULING LIFE-ATTAIN: a（用户原话「推荐」，采纳执行器推荐项：LIFE-07/08/09 Complete with hosted-pending annotations，32 期 LIFE-01/02「a」先例） | date=2026-12-12
+- RULING INFRA: defer（用户原话「推荐」：windows 0xc0000135 第三次 + macos GAP-H2 shard 恢复归未来授权变更，WINDOWS #14 在档） | date=2026-12-12

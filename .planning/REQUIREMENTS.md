@@ -107,9 +107,9 @@
 - [x] **LIFE-04**: 迟到 wakeup、卡住的 demuxer、Dart 流协议源、延迟的 dispose hook 四类场景在拆除期不崩溃、不卡死、有界返回 — ✅ 32-05（2026-12-11）：`failure_injection_test.dart` group `dispose-period teardown faults (real libmpv)` 五用例全绿（四场景 + v1 重证），不崩溃（zoneErrors 空）、有界（.timeout 封顶未触）、屏障断言成立；真实 libmpv 上 `dart test` 三次全绿
 - [ ] **LIFE-05**: 既有同步 `dispose()` 契约不变，新增返回 `Future` 的异步拆除入口（名称阶段内定稿）；若采用有界等待，另提供显式等待 core 完全释放的入口并写入文档 — ✅ 32-04（2026-12-12）：`disposeAsync` + `coreDisposed`（RULING D2/D3 裁定名），api_freeze 只增、同步契约零变化、barrel/dartdoc/CHANGELOG/README 齐
 - [ ] **LIFE-06**: CONCERNS #5 与 pending todo 中「最坏 30 s」的定性修正为与源码一致（30 s 是「stop 到 idle」及跳过流桥 shutdown 的拆除上界；无上界点为 `mpv_wait_async_requests` / join / `cancel_open`）— ✅ 32-04（2026-12-12）：CONCERNS #5 + §Synchronous dispose + 流桥次序节、todo Problem/kMaxBackoff、SUMMARY X7 三处与源码一致并注记修复处置
-- [x] **LIFE-07**: `MpvVideoController.create` 继续经通道传句柄地址，但在途期间持有 lease（发出前 acquire、回包或回滚后 release）；`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理，「create 在途期间 dispose」成为有类型的失败且 native 侧零解引用
-- [ ] **LIFE-08**: 三平台插件统一拒绝零句柄（`bad_args`），补上 Windows 当前缺失的检查；对未知 / 陈旧 id 的 `dispose` 是干净的 no-op
-- [ ] **LIFE-09**: 模拟热重启后，旧 isolate 发出的在途 `create` 被有类型地拒绝（不产生纹理、零解引用）
+- [x] **LIFE-07**: `MpvVideoController.create` 继续经通道传句柄地址，但在途期间持有 lease（发出前 acquire、回包或回滚后 release）；`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理，「create 在途期间 dispose」成为有类型的失败且 native 侧零解引用 — ✅ 33-07 托管收口（2026-12-12，RULING LIFE-ATTAIN: a）：linux hosted `lease-entry-1` ×8（2 腿 × 4 D3 scenario 逐字，run 48962727631 attempt=1 headSha `be649bd`）+ Windows 本机 killer-sequence 双绿（5 证据行，33-04）；windows hosted = INFRA-UNMEASURED（0xc0000135 第三次复发，WINDOWS #14，范围零 native 改动已闸门审计）
+- [x] **LIFE-08**: 三平台插件统一拒绝零句柄（`bad_args`），补上 Windows 当前缺失的检查；对未知 / 陈旧 id 的 `dispose` 是干净的 no-op — ✅ 33-03/33-04/33-07（2026-12-12，RULING LIFE-ATTAIN: a）：Windows 本机 stale-handle 段双绿（零句柄 `bad_args` "symbols/handle" + dispose-noop + setSize 仍 `no_texture` 行齐）+ linux 托管腿绿；hosted integration 两腿 = INFRA-UNMEASURED（上游腿红跳过，windows hosted 未取）
+- [x] **LIFE-09**: 模拟热重启后，旧 isolate 发出的在途 `create` 被有类型地拒绝（不产生纹理、零解引用） — ✅ 33-04/33-07（2026-12-12，RULING LIFE-ATTAIN: a）：Windows 本机（typed StateError 落回 + 无纹理 + 进程存活）；hosted = INFRA-UNMEASURED（integration 两腿跳过）
 - [x] **LIFE-10**: 每项触及保护面的改动均配故障测试 + golden 重新验证；架构与状态机不变；通道契约只增（33-06 本地门禁面收口——golden ALL rc=0 + sha256 全 OK + api_freeze 零变化 + 全套件/soak 绿；golden 为本地门禁，托管腿不承载本条）
 
 ### THMB 播放列表缩略图
@@ -216,9 +216,9 @@
 | LIFE-04 | Phase 32 | Complete (32-05) |
 | LIFE-05 | Phase 32 | Complete (32-04) |
 | LIFE-06 | Phase 32 | Complete (32-04) |
-| LIFE-07 | Phase 33 | Complete |
-| LIFE-08 | Phase 33 | Pending |
-| LIFE-09 | Phase 33 | Pending |
+| LIFE-07 | Phase 33 | Complete (33-07; linux ×2 hosted lease-entry ×8 + Windows local double-green; windows hosted INFRA-UNMEASURED — 0xc0000135 third recurrence, WINDOWS #14) |
+| LIFE-08 | Phase 33 | Complete (33-03/33-04 + 33-07; Windows local stale-handle segment double-green + linux legs green; hosted integration legs INFRA-UNMEASURED — skipped by upstream leg) |
+| LIFE-09 | Phase 33 | Complete (33-04 + 33-07; Windows local typed-StateError / no-texture / process-alive; hosted INFRA-UNMEASURED) |
 | LIFE-10 | Phase 33 | Complete |
 | THMB-01 | Phase 34 | Pending |
 | THMB-02 | Phase 34 | Pending |
