@@ -97,10 +97,18 @@ final class MpvCreateLease {
   /// returned future completes immediately. Like the Phase 32 teardown
   /// waits this never throws on its own; callers bound it (discard and
   /// report on timeout, then continue the teardown).
-  static Future<void> waitIdle(Mpv mpv) {
+  ///
+  /// Implemented as an `async` function on purpose: the non-empty branch
+  /// awaits [Future.wait], whose reified type would otherwise be
+  /// `Future<List<void>>` beneath this `Future<void>` signature — and a
+  /// caller's `.timeout(onTimeout: …)` (the D3 bound in `Mpv.disposeAsync`)
+  /// fails the runtime argument check against that reified type. Found by
+  /// the 33-02 proof layer; the fault test in `handle_lease_test.dart` pins
+  /// the reified type and the bound shape.
+  static Future<void> waitIdle(Mpv mpv) async {
     final snapshot = List.of(_leases[mpv] ?? const <MpvCreateLease>[]);
-    if (snapshot.isEmpty) return Future<void>.value();
-    return Future.wait(<Future<void>>[
+    if (snapshot.isEmpty) return;
+    await Future.wait(<Future<void>>[
       for (final lease in snapshot) lease._done.future,
     ]);
   }

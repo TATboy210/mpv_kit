@@ -16,6 +16,14 @@ Mpv _create() => Mpv.create(
   options: const {'vo': 'null', 'ao': 'null', 'idle': 'yes', 'terminal': 'no'},
 );
 
+/// The reference async carrier: its future's reified runtime type is a true
+/// `Future<void>`. The pin below compares runtime-type against runtime-type
+/// because the VM does not equate a `void` type literal with a runtimeType
+/// (probed: `(async fn)().runtimeType == Future<void>` is false even for a
+/// plain async function, while two runtime types of the same instantiation
+/// compare equal).
+Future<void> _asyncVoidCarrier() async {}
+
 void main() {
   test('acquire/release bookkeeping counts leases per Mpv instance', () {
     final mpv = _create();
@@ -75,4 +83,34 @@ void main() {
     bLease.release();
     expect(MpvCreateLease.outstanding(b), 0);
   });
+
+  test(
+    'waitIdle reifies as Future<void> — the D3 bound cannot TypeError',
+    () async {
+      final mpv = _create();
+      addTearDown(mpv.dispose);
+      final lease = MpvCreateLease.acquire(mpv);
+      // 33-02 proof-layer finding (Rule 2 fix, authorized 2026-12-12): the
+      // old carrier returned Future.wait's reified Future<List<void>> beneath
+      // this Future<void> signature, so disposeAsync's `.timeout(onTimeout: …)`
+      // failed the runtime argument check on every non-empty snapshot — and
+      // the pre-existing mid-create channel case regressed with it. Pin both
+      // halves: the reified runtime type, and the exact bound shape
+      // mpv.dart's disposeAsync uses, registered while the snapshot is still
+      // non-empty (the trap fired at registration, never at timeout firing).
+      final runtimeType = MpvCreateLease.waitIdle(mpv).runtimeType;
+      expect(runtimeType, _asyncVoidCarrier().runtimeType);
+      expect(
+        runtimeType,
+        isNot(Future.wait(<Future<void>>[]).runtimeType),
+        reason: 'the Future.wait carrier is the exact shape that trapped',
+      );
+      final bounded = MpvCreateLease.waitIdle(
+        mpv,
+      ).timeout(const Duration(milliseconds: 5), onTimeout: () {});
+      lease.release();
+      await bounded;
+      expect(MpvCreateLease.outstanding(mpv), 0);
+    },
+  );
 }
