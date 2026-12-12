@@ -56,3 +56,9 @@
 **平台边界：** 本机 Windows x64 单平台；macOS/Linux 的孤儿核行为未采集（X9 细胞只由 dart test 全套件承载——integration 腿不跑 X9；native-verify.yml 的 Dart 测试腿会执行本测试并产出逐腿 X9-PROBE/FINDING 行，作为定性呈报的跨平台对照输入——RULING HOSTED-LEGS 的 two-shard 现状即 linux ×2 + windows ×2 四条腿；macOS hosted 腿 pending(GAP-H2)）。
 
 **呈报待用户裁定：** 本节由 33-05 Task 1 落盘采集面；裁定行（`- RULING X9:`）由 33-05 Task 2 在用户答复后追加——本任务不写裁定行（D5：确认缺陷前不登记缺陷）。
+
+### 裁定（Task 2 落盘，2026-12-12）
+
+- RULING X9: known-limitation 推荐（用户原话「推荐」，采纳执行器推荐项） | date=2026-12-12
+
+known-limitation 分支的登记动作（本裁定随附执行）：CONCERNS.md 已在 C-#6 相邻处置区追加「已知限制」条目（一句机制 + 证据路径 + 检出力边界——**非缺陷行语义**，Summary Risk Table 零新行）；research SUMMARY.md X9 行末尾已追加复现结论标注。零缺陷登记（Summary Risk Table 不动）、零产品改动（修复通道关闭——无授权修复，登记即定性收口）。
