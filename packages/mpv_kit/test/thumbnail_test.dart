@@ -2112,6 +2112,38 @@ void main() {
       });
     });
 
+    test('compat relay worker core reads back the pinned option set incl. '
+        'vd-lavc-threads (H2/D2-R1)', () async {
+      // The relay worker's own read-back port — the compat face must carry
+      // the same headless shape as the real adapter (H2: 34-08's D2-R1 pin
+      // landed only on MpvWorkerFetchAdapter; the hand-copied relay set
+      // lacked `vd-lavc-threads`, leaving the 4K software-decode row at
+      // mpv's auto ≈ +711–745 MB on a 16-logical-core machine).
+      final compat = MpvThumbnailCompat();
+      addTearDown(compat.dispose);
+      final core = compat.relayWorkerCoreForTesting();
+      addTearDown(core.dispose);
+      expect(_pinnedValue(core, 'vo'), 'null');
+      expect(_pinnedValue(core, 'ao'), 'null');
+      expect(_pinnedValue(core, 'hwdec'), 'no');
+      expect(_pinnedValue(core, 'vd-lavc-threads'), '2',
+          reason: 'H2/D2-R1: the compat relay core must pin the decoder '
+              'thread count exactly like the adapter core');
+      expect(_pinnedValue(core, 'demuxer-max-bytes'), '33554432');
+      expect(_pinnedValue(core, 'demuxer-max-back-bytes'), '10485760');
+      expect(_pinnedValue(core, 'pause'), 'yes');
+      expect(_pinnedValue(core, 'keep-open'), 'always');
+      expect(_pinnedValue(core, 'access-references'), 'no');
+      expect(_pinnedValue(core, 'idle'), 'yes');
+      expect(_pinnedValue(core, 'terminal'), 'no');
+      // Evidence: THMB-PROBE {"schema":"thmb-compat-1",...} (emitted below; key order is the contract)
+      probe('thmb-compat-1', {
+        'case': 'relay-worker-option-readback',
+        'checked': 11,
+        'verdict': 'pinned-relay-core',
+      });
+    });
+
     test('lifecycle: double dispose idempotent; post-dispose call -> null',
         () async {
       final compat = MpvThumbnailCompat();

@@ -75,6 +75,7 @@ import '../core/mpv.dart';
 import '../player/models.dart';
 import 'thumbnail_cache.dart' show ThumbnailCache, cacheKeyFor;
 import 'thumbnail_models.dart';
+import 'worker_options.dart' show mpvPinnedWorkerOptions;
 
 /// The real frame-fetch function a worker provides; [MpvWorkerFetchAdapter]
 /// is the 34-04 implementation behind this interface. The pure-Dart tests
@@ -791,35 +792,11 @@ final class MpvWorkerFetchAdapter implements ThumbnailWorker {
     : _libraryPath = libraryPath,
       _slot = slot;
 
-  /// §4 pinned worker option set (34-RESEARCH §4; D2 budgets; the
-  /// spike-fixed headless shape from 34-01) plus the D2-R1 thread pin.
-  /// `vd-lavc-threads=2` (34-08, D2-R1 revision): without it mpv's default
-  /// is auto = av_cpu_count()+1 capped at 16, and software-decoding one 4K
-  /// HEVC Main10 row costs ≈ +711–745 MB Working Set on a 16-logical-core
-  /// machine (34-07 numeric acceptance FAIL, ladder-attributed); pinned at
-  /// 2 the same row is ≈ +219–233 MB — the only value that fits the 250 MB
-  /// per-core gate intent — at +~17% on 4K rounds and no penalty on SD.
-  /// The pin also makes the decoder term machine-independent (it no longer
-  /// scales with core count). The remaining thumbfast recipe speed
-  /// candidates (`vd-lavc-fast` / `skiploopfilter` / `sws-scaler` /
-  /// `msg-level`) are still NOT adopted: the ladder showed threads is the
-  /// single memory driver, so the other knobs stay out (single-variable
-  /// discipline). This pin is memory-first engine policy, deliberately
-  /// distinct from the Player's playback-first size tiers
-  /// (`Player.decoderThreadsForTesting`).
-  static const _workerOptions = <String, String>{
-    'vo': 'null',
-    'ao': 'null',
-    'hwdec': 'no',
-    'vd-lavc-threads': '2',
-    'demuxer-max-bytes': '33554432',
-    'demuxer-max-back-bytes': '10485760',
-    'pause': 'yes',
-    'keep-open': 'always',
-    'access-references': 'no',
-    'idle': 'yes',
-    'terminal': 'no',
-  };
+  /// §4 pinned worker option set — the single shared constant
+  /// `mpvPinnedWorkerOptions` (worker_options.dart; 34-09 H2 structural
+  /// anti-drift: one constant instead of two hand-copied maps). The full
+  /// D2-R1 `vd-lavc-threads` rationale lives on the shared constant.
+  static const _workerOptions = mpvPinnedWorkerOptions;
 
   final String? _libraryPath;
   final int _slot;

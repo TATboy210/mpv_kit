@@ -69,6 +69,7 @@ import '../player/models.dart';
 import 'thumbnail_cache.dart' show cacheKeyFor;
 import 'thumbnail_engine.dart';
 import 'thumbnail_models.dart';
+import 'worker_options.dart' show mpvPinnedWorkerOptions;
 
 /// Screenshot-to-file output format（后缀即格式选择——`screenshot-to-file`
 /// 的扩展名覆盖 `screenshot-format`，`screenshot.c:488-492` 逐字：`int
@@ -105,6 +106,17 @@ final class MpvThumbnailCompat {
   /// diagnosis（null 不吞诊断）.
   @visibleForTesting
   MpvThumbnailFailure? get lastFailure => _lastFailure;
+
+  /// @visibleForTesting observation port (Pitfall 3, adapter
+  /// `coreForTesting` precedent): a throwaway relay worker's live core,
+  /// born with the pinned option set — the compat-side pinned-option
+  /// read-back asserts against it (34-09 H2: the D2-R1 pin must hold on the
+  /// relay face, not only on the adapter). The caller owns the returned
+  /// core and tears it down via the Phase 32 dispose contract.
+  @visibleForTesting
+  Mpv relayWorkerCoreForTesting() =>
+      _CompatRelayWorker(format: ThumbnailFormat.jpeg, quality: 85)
+          .coreForTesting;
 
   /// D10 envelope call（签名逐字 = flutter_video_thumbnail_plus 的下游调用
   /// 面；失败全出口 null，永不抛）.
@@ -387,21 +399,15 @@ final class _CompatRelayWorker implements ThumbnailWorker {
        _quality = quality,
        _libraryPath = libraryPath;
 
-  /// §4 pinned worker option set (34-RESEARCH §4; D2 budgets) — the same
-  /// headless shape the real adapter pins (X3: never a Player, never a
-  /// createClient sub-client).
-  static const _workerOptions = <String, String>{
-    'vo': 'null',
-    'ao': 'null',
-    'hwdec': 'no',
-    'demuxer-max-bytes': '33554432',
-    'demuxer-max-back-bytes': '10485760',
-    'pause': 'yes',
-    'keep-open': 'always',
-    'access-references': 'no',
-    'idle': 'yes',
-    'terminal': 'no',
-  };
+  /// §4 pinned worker option set — the single shared constant
+  /// `mpvPinnedWorkerOptions` (worker_options.dart), byte-identical with the
+  /// real adapter's set (X3: never a Player, never a createClient
+  /// sub-client). 34-09 H2: the pre-fix hand-copied map here lacked
+  /// `vd-lavc-threads` — the D2-R1 decoder-thread pin landed only on
+  /// `MpvWorkerFetchAdapter` (34-08), leaving the compat P0 relay face at
+  /// mpv's auto (16-core 4K row ≈ +711–745 MB). The shared constant is the
+  /// structural fix: one source, both workers, no drift.
+  static const _workerOptions = mpvPinnedWorkerOptions;
 
   static int _tempSeq = 0;
 
@@ -535,6 +541,11 @@ final class _CompatRelayWorker implements ThumbnailWorker {
         secureDefaults: true,
         options: _workerOptions,
       );
+
+  /// @visibleForTesting observation port (Pitfall 3): the live worker core,
+  /// created on demand — the pinned-option read-back asserts against it
+  /// (34-09 H2; the adapter's `coreForTesting` shape).
+  Mpv get coreForTesting => _ensureCore();
 
   /// The main load + relay round (D12 S2a variant a with the encoded exit):
   /// loadfile replace carrying the per-file options, converge on
