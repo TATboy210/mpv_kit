@@ -716,6 +716,64 @@ void main() {
       await engine.dispose();
     });
 
+    test('engine cache invalidates a real-file frame on (size, mtime) change '
+        '(H3 production wiring)', () async {
+      // H3 asserts the PRODUCTION construction point: the engine's cache
+      // must be born with the real D3 (size, mtime) probe (forTesting
+      // redirects into the same constructor body, so this face pins the
+      // wiring the shipped engine uses — the pre-34-09 cache tests proved
+      // the mechanism only via an injected statFn that the engine never
+      // passed).
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_h3_test');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final clip = File('${dir.path}${Platform.pathSeparator}clip.bin');
+      clip.writeAsBytesSync(List<int>.filled(64, 1));
+      var fetchCalls = 0;
+      final evicted = <String>[];
+      final engine = ThumbnailEngine.forTesting(
+        fetchFn: (request) async {
+          fetchCalls++;
+          return MpvThumbnailSuccess(
+            screenshot: const MpvScreenshot(
+              width: 4,
+              height: 1,
+              stride: 16,
+              format: 'rgba',
+              data: <int>[
+                0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255,
+              ],
+            ),
+            cacheKey: 'h3-$fetchCalls',
+            elapsed: Duration.zero,
+          );
+        },
+      );
+      final evictionsSub = engine.evictions.listen(evicted.add);
+      addTearDown(evictionsSub.cancel);
+      final r1 = await engine
+          .fetch(source: clip.path, timeMs: 1000)
+          .timeout(const Duration(seconds: 2));
+      expect(r1, isA<MpvThumbnailSuccess>());
+      expect(fetchCalls, 1);
+      // Rewrite on disk: size 64 -> 128 bytes (and a fresh mtime).
+      clip.writeAsBytesSync(List<int>.filled(128, 2));
+      final r2 = await engine
+          .fetch(source: clip.path, timeMs: 1000)
+          .timeout(const Duration(seconds: 2));
+      expect(r2, isA<MpvThumbnailSuccess>());
+      expect(fetchCalls, 2, reason: 'H3: the (size, mtime) invalidation '
+          'must be live in the engine cache — a stale hit would skip the '
+          'fetch');
+      expect(evicted,
+          [cacheKeyFor(source: clip.path, resolvedTimeMs: 1000)],
+          reason: 'the stat invalidation broadcasts (the documented 三源统一 '
+              'eviction face) so convenience layers evict their ImageCache '
+              'entries');
+      await engine.dispose();
+    });
+
     test('concurrent engine fetches of one key call the fetch fn once',
         () async {
       final fake = _ControlledFetch();

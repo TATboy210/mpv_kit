@@ -39,6 +39,23 @@ import 'dart:io';
 
 import 'thumbnail_models.dart';
 
+/// The production (size, mtime) stat probe (D3) — what the engine's cache
+/// construction injects (34-09 H3: the D3 invalidation is a cache-key
+/// contract, so the production constructor wires it; the pre-34-09 engine
+/// constructed its cache without a probe and the whole invalidation path
+/// sat dead). Any read failure (missing file, odd scheme, permission face)
+/// lands null → the invalidation check is skipped for that source, exactly
+/// the documented non-file behavior. Lives here because this file is the
+/// only thumbnail-layer dart:io import point (the engine file stays
+/// dart:io-free and cannot name `FileStat`).
+FileStat? thumbnailStatProbe(String path) {
+  try {
+    return File(path).statSync();
+  } on Object {
+    return null;
+  }
+}
+
 /// D3 缓存键组成：`规范化 source|t=<解析后时间点>|box=<maxW>x<maxH>`。
 ///
 /// 规范化 = 反斜杠统一为正斜杠 + 去掉前导 `./`；盒两边可为 null（`*`）。
@@ -196,7 +213,19 @@ class ThumbnailCache {
   MpvThumbnailResult? _lookup(String key) {
     final entry = _lru.remove(key);
     if (entry == null) return null;
-    if (_statChanged(entry)) return null;
+    if (_statChanged(entry)) {
+      // (size, mtime) invalidation (D3): the entry leaves the cache here.
+      // 34-09 H3 completion: settle the byte accounting (the pre-fix face
+      // dropped the map entry but never paid back `_bytes` — a permanent
+      // overcount driving premature evictions) and broadcast the eviction —
+      // the documented 三源统一 face ("LRU 预算逐出、(size, mtime) 失效、
+      // 超预算单条目自弃") names the stat face as a broadcast source, and
+      // the convenience layers must see the invalidation to evict their
+      // ImageCache entries.
+      _bytes -= entry.bytes;
+      _broadcast(key);
+      return null;
+    }
     _lru[key] = entry; // refresh to most-recently-used
     return entry.value;
   }

@@ -73,7 +73,8 @@ import '../core/errors.dart';
 import '../core/events.dart';
 import '../core/mpv.dart';
 import '../player/models.dart';
-import 'thumbnail_cache.dart' show ThumbnailCache, cacheKeyFor;
+import 'thumbnail_cache.dart'
+    show ThumbnailCache, cacheKeyFor, thumbnailStatProbe;
 import 'thumbnail_models.dart';
 import 'worker_options.dart' show mpvPinnedWorkerOptions;
 
@@ -103,6 +104,13 @@ abstract interface class ThumbnailWorker {
   /// Tears the worker down (real core disposal uses the Phase 32
   /// `disposeAsync` + `coreDisposed` bounded-wait contract).
   Future<void> dispose();
+
+  /// Drops this worker's per-source probe memo entry for [source] (34-09
+  /// H3 联动裁定: the D3 invalidation and the probe memo move together —
+  /// a source whose on-disk (size, mtime) face changed must not keep
+  /// serving stale dims/duration from the memo). Implementations without a
+  /// memo may no-op.
+  void invalidateProbeMemo(String source);
 }
 
 /// Creates the worker for dispatch [slot]; the engine's default factory
@@ -163,7 +171,13 @@ final class ThumbnailEngine {
        _workerFactory =
            workerFactory ??
            ((slot) => MpvWorkerFetchAdapter(libraryPath: libraryPath, slot: slot)) {
-    _cache = ThumbnailCache(maxBytes: cacheMaxBytes);
+    // H3 (34-09): the production cache carries the real D3 (size, mtime)
+    // probe — the D3 invalidation is a cache-key contract (34-DECISIONS
+    // D3), and the pre-34-09 wiring left `_statChanged` permanently false
+    // (a dead invalidation path while 34-04-SUMMARY claimed the memo face
+    // "protected by D3"). The forTesting constructor lands here too, so
+    // the production construction point is asserted by the same tests.
+    _cache = ThumbnailCache(maxBytes: cacheMaxBytes, statFn: thumbnailStatProbe);
   }
 
   /// Test seam (Anime4k.forTesting precedent): injects the worker's fetch
@@ -199,6 +213,18 @@ final class ThumbnailEngine {
   final void Function(MpvThumbnailResult result)? _onPregenerateItemResult;
 
   late final ThumbnailCache _cache;
+
+  /// Per-source on-disk (size, mtime) fingerprints seen by THIS engine —
+  /// the memo-staleness sensor (34-09 H3). The cache keeps its own
+  /// per-entry fingerprints (its invalidation domain is the cached frame);
+  /// this one covers the workers' probe memos, whose staleness domain is
+  /// the worker: when a source's (size, mtime) face changes between
+  /// fetches, every live worker's memo entry for it is dropped so the next
+  /// round re-probes the NEW file instead of sizing/clamping against the
+  /// old one (联动裁定 34-REVIEW H3). Entries are tiny (int + DateTime per
+  /// source, playlist scale).
+  final Map<String, (int, DateTime)> _statFingerprints =
+      <String, (int, DateTime)>{};
 
   /// Priority-band queue: band order `visible(0) < nearCursor(1) <
   /// background(2)`, in-band FIFO by a monotonic seq — the map's first key
@@ -264,6 +290,10 @@ final class ThumbnailEngine {
         ),
       );
     }
+    // H3 (34-09): the passive (size, mtime) sensor runs before any
+    // queue/peek face so a changed source can never reach a round with a
+    // memoized stale dims/duration face.
+    _invalidateMemoIfSourceChanged(source);
     final isDefaultTime = timeMs == null;
     // D3 key face for resolved requests; a distinct provisional key for the
     // default-time face (never collides with `cacheKeyFor` output, never
@@ -387,6 +417,39 @@ final class ThumbnailEngine {
         total: total,
         failed: failed,
       );
+    }
+  }
+
+  /// Invalidates every cached frame of [source] (cache face) and drops the
+  /// workers' probe memo entries for it (memo face — 34-09 H3 联动裁定:
+  /// the two staleness domains move together). The explicit entry point for
+  /// convenience layers / file-change events; the passive (size, mtime)
+  /// sensor runs on [fetch] and covers the faces a watcher cannot wait for.
+  void invalidate(String source) {
+    _cache.invalidate(source);
+    for (final worker in _workers.values) {
+      worker.invalidateProbeMemo(source);
+    }
+  }
+
+  /// The passive (size, mtime) sensor (34-09 H3): records the source's
+  /// current on-disk fingerprint and, when it differs from the previous
+  /// fetch's fingerprint, drops every live worker's probe memo entry for
+  /// the source. Non-file/unreadable faces stat null → skip (the D3
+  /// documented face).
+  void _invalidateMemoIfSourceChanged(String source) {
+    final stat = thumbnailStatProbe(source);
+    if (stat == null) {
+      return;
+    }
+    final fingerprint = (stat.size, stat.modified);
+    final seen = _statFingerprints[source];
+    _statFingerprints[source] = fingerprint;
+    if (seen != null &&
+        (seen.$1 != fingerprint.$1 || seen.$2 != fingerprint.$2)) {
+      for (final worker in _workers.values) {
+        worker.invalidateProbeMemo(source);
+      }
     }
   }
 
@@ -1016,6 +1079,11 @@ final class MpvWorkerFetchAdapter implements ThumbnailWorker {
   }
 
   @override
+  void invalidateProbeMemo(String source) {
+    _probeMemo.remove(source);
+  }
+
+  @override
   Future<void> dispose() async {
     if (_disposed) {
       return;
@@ -1355,6 +1423,11 @@ final class _FnWorker implements ThumbnailWorker {
       detail: 'the fake worker cannot resolve the D1 default time',
     ),
   );
+
+  @override
+  void invalidateProbeMemo(String source) {
+    // No memo behind the fake fetch fn — nothing to drop.
+  }
 
   @override
   Future<void> dispose() async {}
