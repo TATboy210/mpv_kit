@@ -850,23 +850,42 @@ jobs:
           # same way the Dart-test step below does and put it ahead of the
           # system PATH, so suite startup stops depending on image drift.
           mkdir -p stage-native
-          ntldd -R prefix/bin/libmpv-2.dll | tr -d '\r' \
-            | grep -iE '[\/](clang64|clangarm64)[\/]bin[\/]' \
-            | sed -E 's/.*=> (.*) \(0x[0-9a-fA-F]+\)$/\1/' \
-            | while read -r dll; do cp "$(cygpath -u "$dll")" stage-native/; done
-          ls stage-native
+          # WINDOWS #15 (infra-ci 2026-12; full-dir probe authorized by the
+          # user's 「A」 bundle ruling and folded into the 34-gate push):
+          # closure-by-import-scan is incomplete by construction — the grep
+          # filter silently drops delay-loads and data deps ntldd cannot
+          # resolve, and the suite executables' own imports are never
+          # scanned. That is why 0xc0000135 persisted through
+          # 48841230651/48962727631/48995073537 while the scan staging
+          # itself "worked" (114 DLLs copied, PATH wired). Stage the whole
+          # MSYS2 runtime DLL directory plus every DLL the build produced:
+          # a superset of any resolvable closure. $MSYSTEM_PREFIX is
+          # /clang64 or /clangarm64 per matrix leg.
+          cp -f "$MSYSTEM_PREFIX"/bin/*.dll stage-native/
+          cp -f prefix/bin/*.dll stage-native/
+          ls stage-native | wc -l
+          # One-dispatch diagnostic: dump the import tables INCLUDING the
+          # delay-import sections of libmpv and every suite executable, so
+          # a residual 0xc0000135 names its missing DLL in this log instead
+          # of costing a second dispatch.
+          { objdump -p prefix/bin/libmpv-2.dll; \
+            find tests-out -maxdepth 1 -name '*.exe' -print0 \
+              | xargs -0 -r -n1 objdump -p ; } \
+            | grep -iaE 'DLL Name|delay' | sort -u > native-imports.txt || true
+          cat native-imports.txt
           export PATH="$PWD/stage-native:$PWD/prefix/bin:$PATH"
           meson test -C tests-out --print-errorlogs --verbose || { cat tests-out/meson-logs/testlog.txt; exit 1; }
-      - name: Stage DLL closure for Dart tests
+      - name: Stage full DLL directory for Dart tests
         run: |
           mkdir -p stage
-          cp prefix/bin/libmpv-2.dll stage/
-          # ntldd reads PE imports natively (msys2's ldd is unreliable on arm64).
-          ntldd -R prefix/bin/libmpv-2.dll | tr -d '\r' \
-            | grep -iE '[\/](clang64|clangarm64)[\/]bin[\/]' \
-            | sed -E 's/.*=> (.*) \(0x[0-9a-fA-F]+\)$/\1/' \
-            | while read -r dll; do cp "$(cygpath -u "$dll")" stage/; done
-          ls stage
+          # WINDOWS #15 (see the native-suite staging above): stage the
+          # whole MSYS2 runtime DLL directory instead of the ntldd closure
+          # scan — the verify-tier windows job bundles stage/*.dll into the
+          # app's executable directory, so the same superset rule applies
+          # there.
+          cp -f prefix/bin/*.dll stage/
+          cp -f "$MSYSTEM_PREFIX"/bin/*.dll stage/
+          ls stage | wc -l
           cp -r prefix/include stage/
       - uses: actions/upload-artifact@v4
         with:
