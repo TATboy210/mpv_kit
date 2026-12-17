@@ -215,6 +215,12 @@ final class ThumbnailEngine {
   @visibleForTesting
   int get aliveWorkerCount => _workers.length;
 
+  /// The cache keys currently registered in the engine's pending-job map —
+  /// the M1 (34-09) leak-assertion port: a cancelled queued job must leave
+  /// this set immediately (it can never settle through `_settle`).
+  @visibleForTesting
+  Set<String> get pendingKeysForTesting => _jobsByKey.keys.toSet();
+
   /// Cache evictions passthrough (LRU 逐出键广播，供便捷层 provider evict
   /// 联动 — RESEARCH Pitfall 11).
   Stream<String> get evictions => _cache.evictions;
@@ -600,6 +606,20 @@ final class ThumbnailEngine {
     }
     if (!job.dispatched) {
       _queue.remove(job.bandSeq);
+    }
+    // M1 (34-09): the cancel path bypasses `_settle`, so the key
+    // registration must be removed here. A queued job never runs `_run`
+    // (its completer resolves cancelled right here), so without this
+    // removal the job (completer + request) stays registered in
+    // `_jobsByKey` until the engine is GC'd — an unbounded leak across
+    // repeated pregenerate + cancelAll cycles. Mirrors the `_settle`
+    // removal exactly (same single-owner bookkeeping).
+    final byKey = _jobsByKey[job.key];
+    if (byKey != null) {
+      byKey.remove(job);
+      if (byKey.isEmpty) {
+        _jobsByKey.remove(job.key);
+      }
     }
     job.resolved = true;
     job.completer.complete(
