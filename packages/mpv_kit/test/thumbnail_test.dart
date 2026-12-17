@@ -1484,10 +1484,17 @@ void main() {
       expect(_pinnedValue(core, 'access-references'), 'no');
       expect(_pinnedValue(core, 'idle'), 'yes');
       expect(_pinnedValue(core, 'terminal'), 'no');
+      // D2-R1 (34-08): the worker must never leave the decoder thread count
+      // at mpv's auto (av_cpu_count()+1 capped at 16 — a 4K HEVC Main10
+      // software-decode row measured ≈ +711–745 MB Working Set at the
+      // default, +219–233 MB pinned at 2; 34-VALIDATION Numeric Acceptance
+      // appendix). The pin is engine policy, distinct from the Player's
+      // playback-first size tiers (decoderThreadsForTesting).
+      expect(_pinnedValue(core, 'vd-lavc-threads'), '2');
       // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
       probe('thmb-fetch-1', {
         'case': 'option-readback',
-        'checked': 10,
+        'checked': 11,
         'verdict': 'pinned-worker-core',
       });
     });
