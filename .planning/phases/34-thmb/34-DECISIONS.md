@@ -33,3 +33,7 @@
 - DECISION D15: SC1-closure=S1:main-branch-160x90 S2a:dual-variant-match S2c:recorded-mode-B-not-enabled S3:alpha-230400/230400-at-0xFF S4:stride-always-positive(2560/1472/2560>=w*4) S5:reference-isolation-enforced S6:w-h-swapped-360x640-upright S7:drift-0+range-endpoints-pinned(black-0/16,white-235/255) S8:rgba-available S9:skipped-by-verdict S10:out-of-range-mpv-lands-last-frame-restart+clamp-absorbed(2.5-lands-3.0) S11:runtime-quality-writable+jpeg-magic+zero-residue S12:typed-endfile-error-zero-throw | 依据：thumbnail_test.dart 一次全绿 2026-12-13（S13 parity 属 34-05，本计划不含） | date=2026-12-13
 
 **实测注记（附录，非裁定行）：** lavfi 合成矩阵的 duration 属性在 FILE_LOADED 读 1.0、RESTART 后读 3.0（真实容器读真值——WAV 4.0，S2c 行）；D11 的 duration 预读路径在真实文件上可靠，lavfi 数值仅作合成源注记。
+
+### C. 收口裁定（34-gates，2026-12-17→18 过夜窗口）
+
+- RULING (delegated, push-gate tip): 推送 `feat/mpv-master-upgrade` 至 origin（fast-forward，fe8b0c0..HEAD；含 34-01..09 全部工件 + WINDOWS #15 workflow 修复 bfdb72a + 三门禁/verifier 工件）——单次派发，推送后 CI attempt 1 判定不重跑 | 依据：用户过夜委托逐字「自动推进任务，我睡觉去了」（2026-12-17→18 窗口，同 12-13 窗口条款：编排器可代批推送门 tip，红线不变——禁 force-push、禁 pub.dev、本地红即停） | date=2026-12-18
