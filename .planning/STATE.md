@@ -4,13 +4,13 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 34
 current_phase_name: THMB 播放列表缩略图
-current_plan: 6 of 7 executed (34-01/02/03 serial + 34-04 wave 3 + 34-06 wave 3 + 34-05 wave 4 complete; next: 34-07)
-status: executing
-stopped_at: Completed 34-05-PLAN.md
-last_updated: "2026-12-12T22:27:00.000Z"
-last_activity: 2026-12-13
-last_activity_desc: "34-05: D10 compat facade landed — MpvThumbnailCompat thumbnailData verbatim signature (never-throw null conversion, lastFailure port, per-(format,quality) engines via the public workerFactory seam + _CompatRelayWorker: 34-04 mode-A round with the exit swapped to screenshot-to-file relay, five-exit finally delete, hand-written magic+SOF validation, zero deps); 6 compat tests + S13 parity cell (three-guard containment: pending(hosted)/pending(no-local-media); local capture: engine six fields pass 180x320/320x180, shell VIDEO extractor 0x8004B200 machine face recorded with image-class sanity six-field pass + montage, upright covered-by-S6); 44/44 thumbnail tests + api_freeze zero drift + protected surface zero-diff; 2 commits 654fb85/9deef01" — MpvWorkerFetchAdapter (resident headless core, D12 mode-A round with vf+start riding loadfile file-local options — measured basis: runtime vf between loads races reinit restart + stale VO frame), D9 negatives ×6 end-to-end, D1 percent default unblocked, THMB-06 mixed-table progress + cancel invariants, THMB-08 five zero-survivor paths (thmb-dispose-1 ×5), THMB-05 real peak==2; 37/37 thumbnail tests + api_freeze zero drift + protected surface zero-diff; 4 commits 9ddde9e/19a8f3c/99658a3/baf9b45"
-state_head: 9deef01
+current_plan: 9 of 9 executed (34-01..34-09; 34-07 example+numeric, 34-08 D2-R1 fix, 34-09 review fix cycle)
+status: closing-out
+stopped_at: Phase 34 gates done — Nyquist VALIDATED (f153502), security SECURED (8c0bcaf), review 0C/3H/5M/12L → fix cycle 34-09 complete (5bb6cef); WINDOWS #15 workflow fix bfdb72a; next: protection sweep → verifier → push gate (one dispatch: P34 legs + #15 fix) → CI attempt 1 → verify-work → phase complete
+last_updated: "2026-12-18T00:00:00.000Z"
+last_activity: 2026-12-18
+last_activity_desc: "34-08 D2-R1 numeric fix + re-collection PASS (increment 324,915,200 B < 413,138,944 B budget; worker pins vd-lavc-threads=2); independent gates: Nyquist compliant=true (f153502), security SECURED 7/7 (8c0bcaf), code review 0C/3H/5M/12L (b1ce830) → 34-09 fix cycle fixed H1 (superseded-round guards + memo cross-source pollution) / H2 (compat relay worker pin + shared worker_options.dart, api_freeze untouched) / H3 (D3 statFn wired, memo invalidation linkage) / M1/M2/M5 (14 deferred: M3/M4/L1-L12); WINDOWS #15 ci fix bfdb72a (full-dir DLL staging + delay-import dump, one-dispatch diagnostic)"
+state_head: bfdb72a
 progress:
   total_phases: 6
   completed_phases: 3
@@ -26,7 +26,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** Phase 32
+**Current focus:** Phase 34（closing-out：本地面全绿 + 三门禁过 + 修复周期完成，待 sweep→verifier→推送门）
 
 ## Current Position
 
