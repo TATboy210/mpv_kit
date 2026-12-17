@@ -55,9 +55,12 @@
 ///   the underlying worker round keeps running (a worker cannot be force-
 ///   killed) and a late success still lands in the cache — it is a valid
 ///   frame for that key, and progress accounting never counts it twice. A
-///   superseded round re-checks its identity before issuing any further
-///   command, so a timed-out round cannot corrupt the next round's playback
-///   with a late `stop`.
+///   superseded round re-checks its identity after every await and before
+///   issuing any further command — the screenshot and the trailing `stop`
+///   included — and it never memoizes a probe face captured after it was
+///   superseded (34-09 H1: the pre-34-09 guard covered only the
+///   screenshot; the late `stop` could kill the next round's playback and
+///   a raced probe could memoize the other source's dims/duration).
 /// - THMB-08 teardown: every disposal path (explicit [dispose], idle
 ///   reclaim) routes through one helper — the Phase 32 `disposeAsync` +
 ///   `coreDisposed` bounded-wait contract per core, never hand-rolled
@@ -827,9 +830,12 @@ String _secondsValue(int ms) => (ms / 1000).toStringAsFixed(3);
 ///   with the mpv-native mechanism.
 /// - Rounds never throw: every outcome lands typed (D9). An engine-side
 ///   timeout releases the dispatch slot while this round keeps running
-///   unobserved; a superseded round re-checks its identity before issuing
-///   any further command, so a timed-out round cannot corrupt the next
-///   round with a late `stop`.
+///   unobserved; a superseded round re-checks its identity after every
+///   await and before issuing any further command — the screenshot and the
+///   trailing `stop` included — so a timed-out round can neither corrupt
+///   the next round with a late command nor memoize a probe face it raced
+///   (34-09 H1: the identity is bumped by every `fetch` AND every
+///   `probeDurationMs`, so both engine paths guard the same way).
 /// - END_FILE(reason: stop) faces are ignored by every race — they are the
 ///   replace face (the previous file unloading because THIS loadfile
 ///   replaced it), never a genuine failure of the new load.
@@ -839,10 +845,11 @@ String _secondsValue(int ms) => (ms / 1000).toStringAsFixed(3);
 ///   path.
 /// - The probe outcome (dims + duration) is memoized per source (bounded,
 ///   cleared wholesale on overflow): repeat rounds of one source run ONE
-///   loadfile instead of two. A stale memo after an on-disk file change
-///   yields a wrong-size frame for that source until the memo clears — the
-///   D3 (size, mtime) invalidation covers cached results, not this memo;
-///   documented as a known edge (34-07 numeric gates may revisit).
+///   loadfile instead of two. A probe captured after the round was
+///   superseded is never memoized (34-09 H1 — the face may describe the
+///   other source). A stale memo after an on-disk file change is dropped
+///   by the engine's (size, mtime) sensor (34-09 H3 — the D3 invalidation
+///   and the memo move together).
 /// - No timers/sleep/polling anywhere in the round: waits are event futures
 ///   on the core's event stream (S5); the engine's requestTimeout is the
 ///   only bound. The A7 percent-fallback is a decision-mandated single
@@ -902,6 +909,12 @@ final class MpvWorkerFetchAdapter implements ThumbnailWorker {
   /// @visibleForTesting: the dispatch slot this adapter serves.
   int get slot => _slot;
 
+  /// @visibleForTesting: an unmodifiable view of the probe memo — the H1
+  /// (34-09) cross-source pollution assertions read the per-source probe
+  /// faces here (the memo must only ever describe its own source).
+  Map<String, (int, int, int)> get probeMemoForTesting =>
+      Map.unmodifiable(_probeMemo);
+
   @override
   Future<MpvThumbnailResult> fetch(ThumbnailRequest request) async {
     if (_disposed) {
@@ -931,6 +944,18 @@ final class MpvWorkerFetchAdapter implements ThumbnailWorker {
         probeData = memo;
       } else {
         final probe = await _probeFile(core, request.source);
+        // H1 (34-09): superseded while probing — a newer round owns the
+        // core, so this face may describe the OTHER source's file. Never
+        // memoize it and never issue the main load on top of the newer
+        // round's file. The engine has already settled this round
+        // (cancelled/timeout); the result is discarded there.
+        if (round != _roundSeq) {
+          return MpvThumbnailFailure(
+            reason: MpvThumbnailFailureReason.seekFailure,
+            detail: 'superseded while probing (identity $round != '
+                '$_roundSeq, source: ${request.source})',
+          );
+        }
         if (probe.failure != null) {
           return probe.failure!;
         }
@@ -1055,8 +1080,22 @@ final class MpvWorkerFetchAdapter implements ThumbnailWorker {
         ),
       );
     }
+    final round = ++_roundSeq;
     try {
       final probe = await _probeFile(_ensureCore(), source);
+      // H1 (34-09): superseded while probing — a newer operation owns the
+      // core; the raced face (possibly the other source's) is dropped,
+      // never memoized.
+      if (round != _roundSeq) {
+        return (
+          null,
+          MpvThumbnailFailure(
+            reason: MpvThumbnailFailureReason.seekFailure,
+            detail: 'superseded while probing (identity $round != '
+                '$_roundSeq, source: $source)',
+          ),
+        );
+      }
       if (probe.failure != null) {
         return (null, probe.failure);
       }
@@ -1356,7 +1395,12 @@ final class MpvWorkerFetchAdapter implements ThumbnailWorker {
       }
       final node =
           await core.commandAsync(['screenshot-raw', 'video', 'rgba']).result;
-      await core.commandAsync(['stop']).result;
+      // H1 (34-09): the stop is a further command too — the screenshot
+      // await is a real window (a large node transfer), and a late stop
+      // would kill the next round's playback. Re-check before issuing it.
+      if (round == _roundSeq) {
+        await core.commandAsync(['stop']).result;
+      }
       return node;
     } finally {
       for (final sub in subs) {
