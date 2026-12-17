@@ -677,6 +677,45 @@ void main() {
   });
 
   group('thumbnail engine dedup + lifecycle', () {
+    test('pregenerate maps a malformed item to seekFailure with a '
+        'parameter-shape detail (M5)', () async {
+      final items = <MpvThumbnailResult>[];
+      final engine = ThumbnailEngine.forTesting(
+        fetchFn: (_) async => throw StateError('must never be reached'),
+        onPregenerateItemResultForTesting: items.add,
+      );
+      final events = await engine
+          .pregenerate(const [
+            ThumbnailRequest(source: '', timeMs: 1), // empty source
+            ThumbnailRequest(source: 'ok', timeMs: -5), // negative time
+          ])
+          .toList()
+          .timeout(const Duration(seconds: 2));
+      expect(
+        events.last.failed,
+        2,
+        reason: 'both malformed items land typed and count as failed',
+      );
+      expect(items, hasLength(2), reason: 'the per-item result port fired');
+      for (final item in items) {
+        expect(item, isA<MpvThumbnailFailure>());
+        final failure = item as MpvThumbnailFailure;
+        expect(
+          failure.reason,
+          MpvThumbnailFailureReason.seekFailure,
+          reason: 'M5: a parameter-shape reject is a load/seek-family face '
+              '(D9 坏索引 row — the round cannot even begin), not the '
+              'disposed engine-lifecycle state (got: $failure)',
+        );
+        expect(
+          failure.detail,
+          startsWith('parameter-shape:'),
+          reason: 'the detail names the real error family, not engine state',
+        );
+      }
+      await engine.dispose();
+    });
+
     test('concurrent engine fetches of one key call the fetch fn once',
         () async {
       final fake = _ControlledFetch();
