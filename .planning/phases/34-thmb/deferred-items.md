@@ -31,3 +31,41 @@
   "[1-9]"` cannot match a two-digit count; the file carries 28 verdict key occurrences — intent
   (≥1) satisfied, recorded here instead of distorting the test file.
 
+
+## 34-09 fix cycle deferrals (logged 2026-12-17; each entry = 34-REVIEW.md finding, registered not fixed)
+
+Scope ruling (orchestrator, 34-09): fix H1/H2/H3/M1/M2/M5 this cycle; the following 14 findings are
+registered out-of-scope. Each line points at its 34-REVIEW.md section (file/issue detail lives there).
+
+- **M3** (34-REVIEW M3 — thumbnail_compat.dart:192-205): compat facade still lazily builds one
+  owned engine per `(format, quality)` — unbounded worker-core population via caller-driven
+  quality values. Not fixed this cycle.
+- **M4** (34-REVIEW M4 — thumbnail_compat.dart:685-693): relay temp file names remain predictable
+  (`mpv_kit_thumb_$pid.<seq>.$ext`, CWE-377 face; security gate's SECURED posture unchanged).
+  Not fixed this cycle.
+- **L1** (34-REVIEW L1 — thumbnail_compat.dart:619-624): compat magic-failure detail interpolates
+  `"$_format.name"` literally. Not fixed this cycle.
+- **L2** (34-REVIEW L2 — thumbnail_widget.dart:12): stale "RED stub" header comment. Not fixed.
+- **L3** (34-REVIEW L3 — thumbnail_models.dart:207-223): `ThumbnailProgress.advance/cancelOne/
+  copyWith` are production-unused convenience members. Not fixed.
+- **L4** (34-REVIEW L4 — thumbnail_provider.dart:112-117 + mpv_thumbnails.dart:373-380):
+  eviction broadcast can precede key registration (8K+ over-budget self-evict window). Not fixed.
+- **L5** (34-REVIEW L5 — thumbnail_cache.dart vs thumbnail_engine.dart:420): engine dispose still
+  accepts late `_put` writes into the closed cache's private map. Not fixed. (Note: the 34-09 H3
+  work fixed the `_lookup` stat-change accounting face, not this late-write face.)
+- **L6** (34-REVIEW L6 — thumbnail_compat.dart:100-107, 167): `lastFailure` is a shared mutable
+  diagnostic port across concurrent calls. Not fixed.
+- **L7** (34-REVIEW L7 — thumbnail_cache.dart:47-64): `cacheKeyFor` does not fold Windows
+  drive-letter case. Not fixed (as-documented per D3 scope).
+- **L8** (34-REVIEW L8 — thumbnail_engine.dart + thumbnail_compat.dart): dispose race maps the
+  `'closed'` main-load face to `seekFailure` instead of `disposed`. Not fixed.
+- **L9** (34-REVIEW L9 — mpv_thumbnails.dart:163-166, 219-234): facade `_providers`/
+  `_providersByEngineKey` grow unbounded over long sessions. Not fixed.
+- **L10** (34-REVIEW L10 — thumbnail_engine.dart): different out-of-range explicit times share a
+  clamped frame but cache under distinct keys. Not fixed.
+- **L11** (34-REVIEW L11 — example/lib/debug_playback_sections.dart:638, 696-699): example block
+  reads `playlist.value` without listening; `didChangeDependencies` rebuilds providers per
+  dependency change (aggravates L9). Not fixed (THMB-09 human-verify carrier).
+- **L12** (34-REVIEW L12 — mpv_thumbnails.dart:181-213): parent-close leaves the facade
+  permanently deaf with no restart face and no owned-engine drain. Not fixed. (Note: 34-09 M2
+  made parent-close stop the facade's own batches; the restart/ownership question itself remains.)
