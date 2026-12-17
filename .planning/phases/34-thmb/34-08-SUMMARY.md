@@ -46,7 +46,7 @@ actuals:
   tasks: 4
   commits: 4           # af06265 ruling, 4136a06 RED, 8595eff fix, docs closeout
 plan_head_before: 371a902a7ee80100da45b2c7bfb252a5f41e9e4a
-plan_head_after: TBD-DOCS-COMMIT-FILLED-BELOW
+plan_head_after: 02fa125815a170b5d80140ac086644191194f849
 requirements-completed: [THMB-03]
 coverage:
   - id: D1
