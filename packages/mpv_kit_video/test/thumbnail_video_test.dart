@@ -91,6 +91,7 @@ MpvPlaylistEntry entry(String filename) =>
 final class _FakeEngine implements ThumbnailEngineFace {
   int evictionsListenCount = 0;
   int disposeCalls = 0;
+  int cancelAllCalls = 0;
   final List<(String, ThumbnailPriority)> fetchLog =
       <(String, ThumbnailPriority)>[];
   final List<(List<String>, ThumbnailPriority)> pregenerateLog =
@@ -132,6 +133,11 @@ final class _FakeEngine implements ThumbnailEngineFace {
   }
 
   @override
+  void cancelAll() {
+    cancelAllCalls++;
+  }
+
+  @override
   Future<void> dispose() async {
     disposeCalls++;
   }
@@ -144,6 +150,94 @@ final class _FakeEngine implements ThumbnailEngineFace {
       await controller.close();
     }
   }
+}
+
+/// 假引擎（M2 形态）：pregenerate 是真 async* 生成器（引擎语义镜像——每项
+/// 先 gate 后「取帧」再 yield 进度；订阅取消在下一个 yield 处终止生成器，
+/// 与真实引擎的「在途一回合自然收尾、后续不再取」语义一致）。`fetchCalls`
+/// 是解码轮次的确定性观测口（零轮询零定时器——S5）。
+final class _GatedBatchEngine implements ThumbnailEngineFace {
+  _GatedBatchEngine();
+
+  /// 16 个预置 gate 覆盖任意测试批；测试按序放开。
+  final gates = <Completer<void>>[
+    for (var i = 0; i < 16; i++) Completer<void>(),
+  ];
+
+  /// 已发起的解码轮次数（在 gate 放行、生成器前进后递增）。
+  int fetchCalls = 0;
+
+  /// 批内解码轮次（pregenerate 生成器推进数——与可见区 warm fetch 的
+  /// `fetchCalls` 区分开，M2 断言只看批轮次）。
+  int batchRounds = 0;
+
+  /// 引擎级 cancelAll 的受理计数（M2 owning 语义的观测口；pre-fix 门面
+  /// 从不调用——计数恒 0，即 RED 面）。
+  int cancelAllCalls = 0;
+
+  final batchDone = Completer<void>();
+
+  void release(int index) {
+    if (!gates[index].isCompleted) gates[index].complete();
+  }
+
+  void releaseAll() {
+    for (final gate in gates) {
+      if (!gate.isCompleted) gate.complete();
+    }
+  }
+
+  @override
+  Future<MpvThumbnailResult> fetch({
+    required String source,
+    int? timeMs,
+    int? maxWidth,
+    int? maxHeight,
+    ThumbnailPriority priority = ThumbnailPriority.background,
+  }) async {
+    fetchCalls++;
+    return MpvThumbnailSuccess(
+      screenshot: syntheticShot(),
+      cacheKey: 'key-$source',
+      elapsed: Duration.zero,
+    );
+  }
+
+  @override
+  Stream<ThumbnailProgress> pregenerate(
+    List<ThumbnailRequest> requests, {
+    ThumbnailPriority priority = ThumbnailPriority.background,
+  }) async* {
+    assert(requests.length <= gates.length);
+    // finally = 正常收尾与订阅取消两条路都完成 batchDone（取消在 yield 处
+    // 解栈，finally 必运行——与真实引擎批的收尾面一致）。
+    try {
+      yield ThumbnailProgress(completed: 0, total: requests.length, failed: 0);
+      for (var i = 0; i < requests.length; i++) {
+        await gates[i].future;
+        fetchCalls++; // the decode round
+        batchRounds++;
+        yield ThumbnailProgress(
+          completed: i + 1,
+          total: requests.length,
+          failed: 0,
+        );
+      }
+    } finally {
+      batchDone.complete();
+    }
+  }
+
+  @override
+  Stream<String> get evictions => const Stream<String>.empty();
+
+  @override
+  void cancelAll() {
+    cancelAllCalls++;
+  }
+
+  @override
+  Future<void> dispose() async {}
 }
 
 void main() {
@@ -544,6 +638,84 @@ void main() {
       expect(engine.disposeCalls, 1, reason: '双 dispose 不重复');
       await progressDone.future;
       expect(progressEvents, hasLength(1), reason: 'dispose 后进度流收到 done');
+    });
+
+    test('parent-close stops the facade-owned batch: no further decode '
+        'rounds (M2)', () async {
+      // M2 的 RED 面：`_opSeq` 作废只丢进度事件、不停批本体——player 关闭后
+      // 整表预生成继续把剩余条目解码完（门面 listener 维持生成器前进）。
+      // 修复面：parent-close 取消本门面自己发起的批次订阅，生成器在下一
+      // 个 yield 处终止——最多一回合在途自然收尾（引擎的既定不可强杀语义）。
+      final events = StreamController<MpvPlaylistEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final engine = _GatedBatchEngine();
+      final facade = MpvThumbnails.forTesting(
+        playlistEvents: events.stream,
+        engine: engine,
+      );
+      addTearDown(facade.dispose);
+      facade.start();
+      events.add(
+        MpvPlaylistEntriesAdded(
+          entries: [entry('a.mp4')],
+          snapshot: [
+            entry('a.mp4'),
+            entry('b.mp4'),
+            entry('c.mp4'),
+            entry('d.mp4'),
+          ],
+        ),
+      );
+      // 微任务泵：async* 批体启动、首进度事件交付（S5——非定时器等待）。
+      await Future<void>.value();
+      await Future<void>.value();
+      expect(engine.batchRounds, 0,
+          reason: 'item 0 的回合停在 gate 上（在途未取帧；warm fetch 不计批轮次）');
+      // 父级关闭模拟：player 的 playlistEvents 流关闭（onDone）。
+      await events.close();
+      await Future<void>.value();
+      await Future<void>.value();
+      // 放行所有剩余 gate——修复后不再有任何新取帧。
+      engine.releaseAll();
+      await engine.batchDone.future.timeout(const Duration(seconds: 2));
+      expect(engine.batchRounds, 1, reason: 'M2: parent-close must stop the '
+          'batch — the remaining items must not decode (pre-fix the facade '
+          'listener kept the generator alive: 3 rounds)');
+    });
+
+    test('dispose stops the owned batch and settles the engine with '
+        'cancelAll exactly once (M2)', () async {
+      final events = StreamController<MpvPlaylistEvent>.broadcast(sync: true);
+      addTearDown(events.close);
+      final engine = _GatedBatchEngine();
+      final facade = MpvThumbnails.forTesting(
+        playlistEvents: events.stream,
+        engine: engine,
+      );
+      facade.start();
+      events.add(
+        MpvPlaylistEntriesAdded(
+          entries: [entry('a.mp4')],
+          snapshot: [
+            entry('a.mp4'),
+            entry('b.mp4'),
+            entry('c.mp4'),
+            entry('d.mp4'),
+          ],
+        ),
+      );
+      await Future<void>.value();
+      await Future<void>.value();
+      expect(engine.batchRounds, 0,
+          reason: '批首回合停在 gate 上（warm fetch 不计批轮次）');
+      await facade.dispose();
+      expect(engine.cancelAllCalls, 1, reason: 'M2 owning semantics: the '
+          'facade-owned engine settles its outstanding rounds typed '
+          'cancelled on dispose (pre-fix the face had no cancelAll at all)');
+      engine.releaseAll();
+      await engine.batchDone.future.timeout(const Duration(seconds: 2));
+      expect(engine.batchRounds, 1, reason: 'the remaining batch items must '
+          'not decode after dispose (batch subscriptions cancelled)');
     });
 
     test('evict linkage end-to-end: engine.evictions → provider eviction → '
