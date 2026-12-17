@@ -603,6 +603,39 @@ void main() {
       await engine.dispose();
     });
 
+    test('cancel of a queued job removes its key from the pending map (M1)',
+        () async {
+      final fake = _ControlledFetch();
+      final engine = ThumbnailEngine.forTesting(fetchFn: fake.call);
+      // The in-flight job holds the only slot; the second job stays queued
+      // (never dispatched: no `_run`, so `_settle` can never settle it).
+      final inFlight = engine.fetch(source: 'in-flight', timeMs: 1);
+      await fake.waitStarted(1);
+      final queuedKey = cacheKeyFor(source: 'queued', resolvedTimeMs: 1);
+      final queued = engine.fetch(source: 'queued', timeMs: 1);
+      expect(
+        engine.pendingKeysForTesting,
+        contains(queuedKey),
+        reason: 'the queued job is registered under its key while it waits',
+      );
+      engine.cancel(queuedKey);
+      final result = await queued.timeout(const Duration(seconds: 2));
+      expect(
+        (result as MpvThumbnailFailure).reason,
+        MpvThumbnailFailureReason.cancelled,
+      );
+      expect(
+        engine.pendingKeysForTesting,
+        isNot(contains(queuedKey)),
+        reason: 'M1: a cancelled queued job must leave the key map — the '
+            'cancel path bypasses _settle, so without the removal the job '
+            '(completer + request) stays registered until engine GC',
+      );
+      fake.releaseAll();
+      await inFlight.timeout(const Duration(seconds: 2));
+      await engine.dispose();
+    });
+
     test('pregenerate: cancelAll accounts cancelled as total-only (Pitfall 8)',
         () async {
       final fake = _ControlledFetch();
