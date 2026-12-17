@@ -4,7 +4,7 @@ slug: "thmb-playlist-thumbnails"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: "2026-12-13"
 ---
@@ -95,12 +95,14 @@ created: "2026-12-13"
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s（quick）
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s（quick）
+- [x] `nyquist_compliant: true` set in frontmatter
+
+> 勾选由 Nyquist 审计（2026-12-17，34-NYQUIST.md）按实质核验执行——六项逐项核对结论见下方「Nyquist Audit Record」；`status:` 仍为 `draft`（validate-phase 专用，审计不触碰）。
 
 **Approval:** pending —— Phase 34 本地面：**10/10 green**（THMB-03 经 34-08/D2-R1 修复后单次重采 PASS，2026-12-17）；`status` 保持 `draft`，`nyquist_compliant` 由 validate-phase 判定，本回填不改写。
 
@@ -211,4 +213,60 @@ created: "2026-12-13"
 **example 真机复跑（run5，同仪器一次运行，EXIT=0 五行全过）：** 按需出图窗口 Working Set 增量 **+296,079,360 B（+282 MiB）**，对比修复前 run4 的 +791,519,232 B（**−63%**）；fetch 窗口 9,946 → 4,625 ms（threads=2 对 360p 无惩罚甚至更快，符合阶梯）；预生成 16/16（sweep 3,836 ms，采样行 7→16，sweep_finished true）；liveness 全窗口零停滞、零丢帧；teardown 干净。证据：`t1-run5-postfix.log`（`00:46 +1: All tests passed!`，sha256 `c3f7c7fc…da7fd`）、`human-verify-run5-postfix.log`（sha256 `a551bf82…1b6f`——注意仪器为追加写，前 12 行是 run4 批次，run5 批次为后 12 行）、截图 `shots/t1-*-run5.png`；冻结清单 `evidence-freeze.sha256`。
 
 **单次采集声明：** 本小节数值为修复后的一次性采集（驱动门限注释引用 D2-R1 行），无重跑择优；收集后驱动副本已移出 `packages/mpv_kit/tool/`。
+
+---
+
+## Nyquist Audit Record (Phase 34)
+
+> 审计执行：Nyquist auditor（独立门禁代理），2026-12-17，仓库 HEAD `ec61176`，分支 `feat/mpv-master-upgrade`。审计报告全文 = `34-NYQUIST.md`（同目录）。
+
+**日期：** 2026-12-17
+**结论：** Per-Task Map THMB-01..10 逐行核对通过，frontmatter `nyquist_compliant` 翻转为 `true`（本审计裁定），`status:` 保持 `draft`。
+
+### 范围限定声明（必读）
+
+**本判定全部为本机 Windows 单机证据。** Phase 34 提交（42 commits）尚未推送——`origin/feat/mpv-master-upgrade` 仍在 `fe8b0c0`，**hosted CI 腿对 Phase 34 零运行**。表中/本节的 green 均指本机；hosted 腿（THMB-01/09 的 CI linux/windows 跑法、S13 Linux/macOS parity）与用户亲验（THMB-09 example 面）维持 **pending**，不因本判定消除。审计未重跑完整门禁（2026-12-17 23:13–23:22 单跑证据 `gates-3408/` 在场且只读引用）；未改任何产品文件、golden 产物、`.github`。
+
+### 逐行核对结论（十行各一）
+
+| Req | 判据形态 | 核对结论 |
+|-----|---------|---------|
+| THMB-01 | 尺寸/哈希/stride/alpha/魔数/零残留/parity 六字段——全离散，无时序概率 | **过**——S1-S13 各命题一个离散判据，`thumbnail_test.dart` 组名与 34-01-SUMMARY 逐条对应（160x90、alpha 230400/230400@0xFF、stride 2560/1472/2560、S11 FF D8/D9+零残留、S12 typed→null）；S13 shell 视频面 `0x8004B200` 机面待用户裁定的诚实标注保留 |
+| THMB-02 | 每失败类一个 typed reason + 零抛出断言 | **过**——engine-real 组六负路径（audioOnly/noVideoTrack/corruptOrDrm×2/networkStream/dispatch-net）+ 门面 null 转换，34-04 SUMMARY 门禁行在场 |
+| THMB-03 | fit-in-box 尺寸断言 + 成对 Working Set 整数（峰值/增量/丢帧计数） | **过**——Post-fix 附录数值与原始日志 `numeric-run2-postfix-d2r1.log`（sha256 复算一致 `5794ae8d…d8add`）逐值吻合：增量 324,915,200 < 413,138,944（D2-R1）、丢帧 0/0、EXIT=0；2026-12-13 FAIL 历史保留 |
+| THMB-04 | LRU 逐出序/去重单 Future/mtime 失效——纯 Dart | **过**——审计现场复跑 `dart test test/thumbnail_cache_test.dart`：**33/33 All tests passed**（约 1 s） |
+| THMB-05 | 在途计数 ≤ 上限 / 取消失败态 / 优先级带——整数计数 | **过**——cache 原语 + 真实 maxConcurrent=2 冒烟（in-flight peak ≤ 2）双腿在场 |
+| THMB-06 | 进度三元组单调性（completed/total/failed）整数断言 | **过**——真实 triple（1,3,2）+ cancelled 不计 completed 两组断言在场（34-04 Task 2，31/31 green 门禁行） |
+| THMB-07 | 像素→ui.Image 尺寸 / provider 三态 / 构造零副作用 | **过**——审计现场复跑 `flutter test test/thumbnail_video_test.dart`：**13/13 All tests passed**；包级 105 由 34-08 G3b rc=0 单跑覆盖 |
+| THMB-08 | 每路径存活 core 计数 == 0（整数） | **过**——五条 dispose 路径测试（成功/typed 失败/超时/父级关闭/idle 回收）全部断言 zero-survivor，34-04 Task 3 36/36 门禁行在场 |
+| THMB-09 | CI 腿绿 + example 五行仪器化记录（整数计数+文本判据） | **过（带两项 pending）**——run5 THMB-VERIFY 行逐值核对（ready 16/16、failure-row typed 文本、pregen 16/16、liveness paired pass、teardown 干净、verdict rows true×5、ws_delta +296,079,360）；**用户亲验待办 + hosted CI 零运行两项标注均保留** |
+| THMB-10 | `format=='rgba'` 往返 + api_freeze 零 diff | **过**——`player_test.dart` `screenshot format (THMB-10)` 组在场；api_freeze G4 rc=0（零漂移） |
+
+**抽查落点（五行到 SUMMARY 原文）：** THMB-01→34-01-SUMMARY「Gate results + Spike conclusions」（数值逐条在场）；THMB-03→34-08-SUMMARY「Verification + 门禁节」+ VALIDATION Post-fix 附录（原始日志 sha256 复算一致）；THMB-06→34-04-SUMMARY「Task 2 + 偏差 #4（1/3/2 truthful triple）」；THMB-08→34-04-SUMMARY「Task 3 + provides 节（thmb-dispose-1 ×5）」；THMB-09→34-07-SUMMARY「Task 1 五行表 + run4/run5 证据链」+ run5 原始 log 行。**五行全部落点成功。**
+
+### Manual-Only 三行核对
+
+1. **S13 parity：** 回填完整（34-05 执行 + 34-07 逐字段复现）；「图像片六字段双侧过 / 视频片 shell 侧 n/a / 机面待用户裁定 / Linux+macOS `pending(hosted)`」诚实标注保留。✅
+2. **THMB-03 数值采样：** 回填完整且审计轨迹单调——2026-12-13 FAIL 判定原文保留（本行状态格仍指 FAIL，为 34-07 时点记录；后续 D2-R1 裁定与 Post-fix PASS 见上方附录，Append-only 纪律未破坏）。✅
+3. **example 人工验证：** 「代理仪器化核验 ≠ 用户亲验」诚实标注保留（run4/run5 均为仪器化运行，用户亲验步骤指引在场）。✅
+
+### 审计复核命令输出摘要（本次现场执行，仅两项快跑）
+
+| 命令 | 输出 |
+|------|------|
+| `cd packages/mpv_kit && dart test test/thumbnail_cache_test.dart` | `00:00 +33: All tests passed!` |
+| `cd packages/mpv_kit_video && flutter test test/thumbnail_video_test.dart` | `00:00 +13: All tests passed!` |
+| `sha256sum numeric-run2-postfix-d2r1.log t1-run5-postfix.log` | `5794ae8d…d8add` / `c3f7c7fc…da7fd`——与 VALIDATION 记录一致 |
+| `grep -c "DECISION D2-R1" 34-DECISIONS.md` | 1 |
+| `grep "vd-lavc-threads" thumbnail_engine.dart` | 767 行钉入 `'vd-lavc-threads': '2'` |
+| `tail gates-3408/gate-summary.txt` + G2b 日志 | G1a/G1b/G2a/G3a/G3b/G4/G5/G6a/G6b 全 rc=0；G2b rc=1 唯一失败 = `dispose_probe_test.dart`（WINDOWS #16 既有基线，与本阶段无关） |
+| `git log origin/… -1` / `git rev-list --count origin/…..HEAD` | `fe8b0c0` / 42（Phase 34 全部未推送，hosted 零运行——范围限定依据） |
+
+### 缺口清单
+
+无新增覆盖缺口。既有 pending 项（非本审计新增、不因本判定消除）：
+1. **hosted CI 腿**（THMB-01/09 的 linux/windows CI 跑法）——分支未推送，推送走阶段推送门。
+2. **THMB-09 用户亲验**——代理仪器化核验不替代用户亲验，步骤指引见 34-07-SUMMARY。
+3. **S13 Linux/macOS parity**——`pending(hosted)`，记录不门禁。
+4. **dispose_probe_test WINDOWS #16**——既有基线（deferred-items.md），非 Phase 34 引入。
 
