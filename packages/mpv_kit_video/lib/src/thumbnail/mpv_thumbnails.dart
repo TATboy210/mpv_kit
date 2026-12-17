@@ -48,8 +48,9 @@ import 'thumbnail_provider.dart';
 /// `ThumbnailEngine` 是 `final class`（库外禁 implements）——本接口以**组合适配**
 /// 承载真实引擎（[_RealEngineAdapter] 逐方法委派），测试的手写假引擎直接
 /// implements 本接口（零 mock 包、零 libmpv）。面 = 34-03 冻结契约的子集：
-/// fetch / pregenerate / evictions / dispose（cancel 不被便捷层消费——dispose
-/// 路径由引擎 drain 语义覆盖）。
+/// fetch / pregenerate / evictions / dispose + `cancelAll`（34-09 M2：便捷层
+/// 只在**自己所有**的引擎上消费 cancelAll——注入引擎的他人请求不得被牵连，
+/// owning 语义见 `MpvThumbnails` 的批次停止路径）。
 abstract interface class ThumbnailEngineFace {
   /// One fetch round (engine face never throws media errors — typed result).
   Future<MpvThumbnailResult> fetch({
@@ -68,6 +69,12 @@ abstract interface class ThumbnailEngineFace {
 
   /// Engine LRU eviction broadcast (keys for [MpvThumbnailProvider.handleEviction]).
   Stream<String> get evictions;
+
+  /// Cancels every outstanding engine request — queued jobs are dropped and
+  /// in-flight rounds settle typed `cancelled` (34-09 M2: consumed by the
+  /// facade only for engines it owns; an injected engine's other requests
+  /// must not be touched).
+  void cancelAll();
 
   /// Idempotent teardown.
   Future<void> dispose();
@@ -103,6 +110,9 @@ final class _RealEngineAdapter implements ThumbnailEngineFace {
 
   @override
   Stream<String> get evictions => _engine.evictions;
+
+  @override
+  void cancelAll() => _engine.cancelAll();
 
   @override
   Future<void> dispose() => _engine.dispose();
@@ -152,6 +162,13 @@ final class MpvThumbnails {
 
   StreamSubscription<MpvPlaylistEvent>? _eventsSub;
   StreamSubscription<String>? _evictionsSub;
+
+  /// 本门面自己在途的 pregenerate 订阅（34-09 M2 的批次停止半边）：
+  /// "本门面正在流式消费什么"的单一归属——dispose / parent-close 取消它们，
+  /// 引擎侧生成器在下一个进度 yield 处终止（在途一回合自然收尾是引擎的
+  /// 不可强杀既定语义），后续条目不再取帧。
+  final List<StreamSubscription<ThumbnailProgress>> _batchSubs =
+      <StreamSubscription<ThumbnailProgress>>[];
   final StreamController<ThumbnailProgress> _progress =
       StreamController<ThumbnailProgress>.broadcast();
 
@@ -207,7 +224,10 @@ final class MpvThumbnails {
       onDone: () {
         // 父级关闭（player dispose/重启）：关闭订阅即作废在途编排——递增
         // 纪元号，旧回调不得再触碰新纪元（Anime4k `_opSeq` 形态移植）。
+        // M2 (34-09): 纪元号只丢进度事件，批本体仍在解码——同时停掉本
+        // 门面自己的批次（owning 语义见 [_stopOwnBatches]）。
         _opSeq++;
+        _stopOwnBatches();
       },
     );
   }
@@ -247,6 +267,7 @@ final class MpvThumbnails {
       _eventsSub = null;
       await _evictionsSub?.cancel();
       _evictionsSub = null;
+      _stopOwnBatches();
       if (_ownsEngine) {
         await _engineFace?.dispose();
       }
@@ -254,6 +275,28 @@ final class MpvThumbnails {
       _providers.clear();
       _providersByEngineKey.clear();
       _closeProgress();
+    }
+  }
+
+  /// Stops the batches THIS facade started (34-09 M2 owning semantics):
+  /// every own batch subscription is cancelled — the engine-side generator
+  /// then terminates at its next progress yield, so at most the one
+  /// in-flight round completes (the engine's documented un-killable-round
+  /// face) and no further items decode. An engine the facade OWNS is
+  /// additionally `cancelAll`ed: its outstanding rounds settle typed
+  /// `cancelled`. An INJECTED engine is never `cancelAll`ed here — its
+  /// ownership is the caller's and the call would take down the caller's
+  /// unrelated requests; only this facade's own batches stop (the
+  /// minimal-correct semantics the engine API admits: the engine exposes
+  /// per-key cancel, not per-batch handles, so subscription cancel is the
+  /// injection-safe stop).
+  void _stopOwnBatches() {
+    for (final sub in _batchSubs) {
+      sub.cancel();
+    }
+    _batchSubs.clear();
+    if (_ownsEngine) {
+      _engineFace?.cancelAll();
     }
   }
 
@@ -341,7 +384,10 @@ final class MpvThumbnails {
         ThumbnailRequest(source: entry.filename),
     ];
     // 透传保真：门面零改写引擎记账（THMB-06）；序号不匹配即丢弃（作废）。
-    face.pregenerate(requests, priority: priority).listen(
+    // 订阅入册 [_batchSubs]（M2, 34-09）——dispose / parent-close 经
+    // [_stopOwnBatches] 取消，批不再推进。
+    late final StreamSubscription<ThumbnailProgress> sub;
+    sub = face.pregenerate(requests, priority: priority).listen(
       (p) {
         if (!_disposed && seq == _opSeq) {
           _progress.add(p);
@@ -352,7 +398,11 @@ final class MpvThumbnails {
           _progress.addError(error);
         }
       },
+      onDone: () {
+        _batchSubs.remove(sub);
+      },
     );
+    _batchSubs.add(sub);
   }
 
   Future<MpvThumbnailResult> _fetchForProvider(MpvThumbnailKey key) async {
