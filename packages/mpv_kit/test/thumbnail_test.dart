@@ -215,6 +215,133 @@ List<int> _wavBytes() {
   return out;
 }
 
+/// Minimal uncompressed AVI (BGR24 bottom-up, 1 fps, solid-color frames) —
+/// a real local decodable VIDEO file, the video-side analog of `_wavBytes`
+/// (the H3 on-disk invalidation tests need a file whose content, size and
+/// mtime can all change on disk). mpv decodes it via ffmpeg's AVI demuxer
+/// ('DIB ' handler + BI_RGB) as rawvideo bgr24.
+List<int> _aviBytes({
+  required int width,
+  required int height,
+  required int frames,
+  required (int, int, int) rgb,
+}) {
+  void u32(List<int> out, int v) => out.addAll(
+      [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF]);
+  void u16(List<int> out, int v) => out.addAll([v & 0xFF, (v >> 8) & 0xFF]);
+  void tag(List<int> out, String s) => out.addAll(s.codeUnits);
+
+  final rowBytes = width * 3; // widths used are divisible by 4
+  final frameBytes = rowBytes * height;
+  final (r, g, b) = rgb;
+
+  final strl = <int>[];
+  tag(strl, 'strh');
+  u32(strl, 56);
+  tag(strl, 'vids');
+  tag(strl, 'DIB ');
+  u32(strl, 0); // flags
+  u16(strl, 0); // priority
+  u16(strl, 0); // language
+  u32(strl, 0); // initialFrames
+  u32(strl, 1); // scale
+  u32(strl, 1); // rate -> 1 fps
+  u32(strl, 0); // start
+  u32(strl, frames); // length
+  u32(strl, 0); // quality
+  u32(strl, 0); // sampleSize
+  u32(strl, frameBytes); // suggestedBufferSize
+  u16(strl, 0); // rcFrame.left
+  u16(strl, 0); // rcFrame.top
+  u16(strl, width); // rcFrame.right
+  u16(strl, height); // rcFrame.bottom
+  tag(strl, 'strf'); // BITMAPINFOHEADER
+  u32(strl, 40);
+  u32(strl, 40);
+  u32(strl, width);
+  u32(strl, height); // positive: bottom-up
+  u16(strl, 1); // planes
+  u16(strl, 24); // bitCount
+  u32(strl, 0); // BI_RGB
+  u32(strl, frameBytes); // sizeImage
+  u32(strl, 0);
+  u32(strl, 0);
+  u32(strl, 0);
+  u32(strl, 0);
+
+  // hdrl LIST payload: 'avih' chunk + the strl LIST (the 'hdrl' type fourcc
+  // itself is written once, by the wrapping LIST below).
+  final hdrlPayload = <int>[];
+  tag(hdrlPayload, 'avih');
+  u32(hdrlPayload, 56);
+  u32(hdrlPayload, 1000000); // usec per frame (1 fps)
+  u32(hdrlPayload, 0); // maxBytesPerSec
+  u32(hdrlPayload, 0); // paddingGranularity
+  u32(hdrlPayload, 0x10); // AVIF_HASINDEX
+  u32(hdrlPayload, frames); // totalFrames
+  u32(hdrlPayload, 0); // initialFrames
+  u32(hdrlPayload, 1); // streams
+  u32(hdrlPayload, frameBytes); // suggestedBufferSize
+  u32(hdrlPayload, width);
+  u32(hdrlPayload, height);
+  u32(hdrlPayload, 0);
+  u32(hdrlPayload, 0);
+  u32(hdrlPayload, 0);
+  u32(hdrlPayload, 0); // reserved x4
+  final strlList = <int>[];
+  tag(strlList, 'LIST');
+  u32(strlList, 4 + strl.length);
+  tag(strlList, 'strl');
+  strlList.addAll(strl);
+  hdrlPayload.addAll(strlList);
+  final hdrlList = <int>[];
+  tag(hdrlList, 'LIST');
+  u32(hdrlList, 4 + hdrlPayload.length);
+  tag(hdrlList, 'hdrl');
+  hdrlList.addAll(hdrlPayload);
+
+  final moviPayload = <int>[];
+  tag(moviPayload, 'movi');
+  final offsets = <int>[];
+  var pos = 4;
+  for (var i = 0; i < frames; i++) {
+    tag(moviPayload, '00dc');
+    u32(moviPayload, frameBytes);
+    for (var y = height - 1; y >= 0; y--) {
+      for (var x = 0; x < width; x++) {
+        moviPayload.addAll([b, g, r]); // bottom-up BGR rows
+      }
+    }
+    offsets.add(pos);
+    pos += 8 + frameBytes;
+  }
+  final moviList = <int>[];
+  tag(moviList, 'LIST');
+  u32(moviList, 4 + moviPayload.length);
+  moviList.addAll(moviPayload);
+
+  final idx1 = <int>[];
+  tag(idx1, 'idx1');
+  u32(idx1, 16 * frames);
+  for (var i = 0; i < frames; i++) {
+    tag(idx1, '00dc');
+    u32(idx1, 0x10); // AVIIF_KEYFRAME
+    u32(idx1, offsets[i]); // relative to the movi list data start
+    u32(idx1, frameBytes);
+  }
+
+  final body = <int>[];
+  tag(body, 'AVI ');
+  body.addAll(hdrlList);
+  body.addAll(moviList);
+  body.addAll(idx1);
+  final out = <int>[];
+  tag(out, 'RIFF');
+  u32(out, body.length);
+  out.addAll(body);
+  return out;
+}
+
 List<String> _playlistFilenames(Mpv core) {
   final playlist =
       (core.tryGetProperty('playlist') as List<Object?>?) ?? const <Object?>[];
@@ -1546,6 +1673,116 @@ void main() {
         'verdict': 'percent-path',
       });
     });
+
+    test('engine.invalidate drops the cache entry AND the probe memo (H3)',
+        () async {
+      // H3 联动裁定 (34-REVIEW): the invalidation and the memo move
+      // together — an explicit invalidate() must make the next round
+      // re-probe (two loadfiles: probe + main), not serve the memoized
+      // dims/duration (one loadfile) behind a dropped cache entry.
+      MpvWorkerFetchAdapter? adapter;
+      final engine = ThumbnailEngine(workerFactory: (slot) {
+        adapter = MpvWorkerFetchAdapter(slot: slot);
+        return adapter!;
+      });
+      addTearDown(engine.dispose);
+      int loadfiles() => adapter!.loadfileCountForTesting;
+      final r1 = await engine
+          .fetch(
+            source: _lavfiS1,
+            timeMs: 2000,
+            maxWidth: 160,
+            maxHeight: 160,
+          )
+          .timeout(_timeout);
+      expect(r1, isA<MpvThumbnailSuccess>());
+      expect(loadfiles(), 2, reason: 'first round: probe + main load');
+      final r2 = await engine
+          .fetch(
+            source: _lavfiS1,
+            timeMs: 2000,
+            maxWidth: 160,
+            maxHeight: 160,
+          )
+          .timeout(_timeout);
+      expect(r2, isA<MpvThumbnailSuccess>());
+      expect(loadfiles(), 2, reason: 'the cached hit runs no loadfile');
+      engine.invalidate(_lavfiS1);
+      final r3 = await engine
+          .fetch(
+            source: _lavfiS1,
+            timeMs: 2000,
+            maxWidth: 160,
+            maxHeight: 160,
+          )
+          .timeout(_timeout);
+      expect(r3, isA<MpvThumbnailSuccess>());
+      expect(loadfiles(), 4,
+          reason: 'H3: after invalidate the round re-probes — the probe '
+              'memo was cleared together with the cache entry');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'invalidate-linkage',
+        'loadfiles': loadfiles(),
+        'verdict': 'cache-and-memo-cleared',
+      });
+    });
+
+    test('on-disk (size, mtime) change re-probes: fresh dims, memo cleared '
+        '(H3)', () async {
+      // The H3 test face the review called out: modify the file ON DISK,
+      // fetch again, and require the NEW file's dims — the probe memo must
+      // not serve the old source's (dims, duration). The carrier is a
+      // hand-built uncompressed AVI (the video analog of _wavBytes) so the
+      // on-disk rewrite is real: different dimensions -> different size
+      // (+ fresh mtime), and a fresh probe serves 320x180 where a stale
+      // memo would fit 64x64.
+      final dir = Directory.systemTemp.createTempSync('mpv_kit_thmb_h3_test');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final clip = File('${dir.path}${Platform.pathSeparator}clip.avi');
+      clip.writeAsBytesSync(
+        _aviBytes(width: 64, height: 64, frames: 4, rgb: (0, 0, 255)),
+      );
+      MpvWorkerFetchAdapter? adapter;
+      final engine = ThumbnailEngine(workerFactory: (slot) {
+        adapter = MpvWorkerFetchAdapter(slot: slot);
+        return adapter!;
+      });
+      addTearDown(engine.dispose);
+      final r1 = await engine
+          .fetch(source: clip.path, timeMs: 1000, maxWidth: 16)
+          .timeout(_timeout);
+      expect(r1, isA<MpvThumbnailSuccess>(),
+          reason: 'the hand-built uncompressed AVI must decode '
+              '(rawvideo bgr24; got: $r1)');
+      expect((r1 as MpvThumbnailSuccess).screenshot.width, 16);
+      final loadfilesAfterR1 = adapter!.loadfileCountForTesting;
+      // Replace on disk: 320x180 red — size AND mtime change.
+      clip.writeAsBytesSync(
+        _aviBytes(width: 320, height: 180, frames: 4, rgb: (255, 0, 0)),
+      );
+      // No box constraint: the served frame face comes from the probe dims.
+      // Stale memo -> fitIntoBox(64x64, no box) -> 64-wide frame; fresh
+      // probe -> 320-wide frame.
+      final r2 = await engine
+          .fetch(source: clip.path, timeMs: 1000)
+          .timeout(_timeout);
+      expect(r2, isA<MpvThumbnailSuccess>(),
+          reason: 'the changed file must still fetch (got: $r2)');
+      expect((r2 as MpvThumbnailSuccess).screenshot.width, 320,
+          reason: 'H3: the changed file must be re-probed — the memo must '
+              'not serve the old 64x64 dims');
+      expect(adapter!.loadfileCountForTesting - loadfilesAfterR1, 2,
+          reason: 'the round re-ran probe + main (memo cleared)');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'stat-change-reprobe',
+        'width': r2.screenshot.width,
+        'verdict': 'memo-cleared-on-disk-change',
+      });
+    });
   });
 
   group('THMB-06 engine-real: pregenerate progress stream + failure isolation',
@@ -2518,6 +2755,9 @@ final class _CountingWorker implements ThumbnailWorker {
   @override
   Future<(int?, MpvThumbnailFailure?)> probeDurationMs(String source) =>
       _inner.probeDurationMs(source);
+
+  @override
+  void invalidateProbeMemo(String source) => _inner.invalidateProbeMemo(source);
 
   @override
   Future<void> dispose() => _inner.dispose();

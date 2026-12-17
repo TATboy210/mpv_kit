@@ -517,6 +517,11 @@ final class _CompatRelayWorker implements ThumbnailWorker {
   }
 
   @override
+  void invalidateProbeMemo(String source) {
+    _probeMemo.remove(source);
+  }
+
+  @override
   Future<void> dispose() async {
     if (_disposed) {
       return;
