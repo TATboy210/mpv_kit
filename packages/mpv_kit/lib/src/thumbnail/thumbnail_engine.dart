@@ -28,7 +28,10 @@
 ///   The only throws are [ArgumentError] parameter-shape guards (empty
 ///   source, negative time, non-positive box), the same construction-time
 ///   validation class as `fitIntoBox` — `pregenerate` isolates even those
-///   per item (`逐条隔离 try→Failure`).
+///   per item (`逐条隔离 try→Failure`), mapped to the load/seek-family
+///   face with a `parameter-shape:` detail prefix (the nine-value D9
+///   vocabulary has no dedicated validation bucket; `disposed` would be the
+///   engine-lifecycle lie — 34-09 M5).
 /// - D1/D11: a request whose time point is omitted (`timeMs: null`) is the
 ///   engine-default face — the worker's duration preread resolves the D3
 ///   key face and the round sends the mpv-native `10%` percent syntax
@@ -149,10 +152,13 @@ final class ThumbnailEngine {
     Duration idleTimeout = const Duration(seconds: 30),
     ThumbnailWorkerFactory? workerFactory,
     @visibleForTesting void Function(int slot)? onWorkerDisposed,
+    @visibleForTesting void Function(MpvThumbnailResult result)?
+        onPregenerateItemResultForTesting,
   }) : _maxConcurrent = maxConcurrent < 1 ? 1 : maxConcurrent,
        _requestTimeout = requestTimeout,
        _idleTimeout = idleTimeout,
        _onWorkerDisposed = onWorkerDisposed,
+       _onPregenerateItemResult = onPregenerateItemResultForTesting,
        _workerFactory =
            workerFactory ??
            ((slot) => MpvWorkerFetchAdapter(libraryPath: libraryPath, slot: slot)) {
@@ -173,12 +179,14 @@ final class ThumbnailEngine {
     Duration requestTimeout = const Duration(seconds: 30),
     Duration idleTimeout = Duration.zero,
     void Function(int slot)? onWorkerDisposed,
+    void Function(MpvThumbnailResult result)? onPregenerateItemResultForTesting,
   }) : this(
          maxConcurrent: maxConcurrent,
          cacheMaxBytes: cacheMaxBytes,
          requestTimeout: requestTimeout,
          idleTimeout: idleTimeout,
          onWorkerDisposed: onWorkerDisposed,
+         onPregenerateItemResultForTesting: onPregenerateItemResultForTesting,
          workerFactory: (slot) => _FnWorker(fetchFn),
        );
 
@@ -187,6 +195,7 @@ final class ThumbnailEngine {
   final Duration _idleTimeout;
   final ThumbnailWorkerFactory _workerFactory;
   final void Function(int slot)? _onWorkerDisposed;
+  final void Function(MpvThumbnailResult result)? _onPregenerateItemResult;
 
   late final ThumbnailCache _cache;
 
@@ -336,13 +345,31 @@ final class ThumbnailEngine {
           maxHeight: request.maxHeight,
           priority: priority,
         );
+      } on ArgumentError catch (error) {
+        // M5 (34-09): a malformed batch item is a construction-time
+        // parameter-shape reject — NOT an engine-lifecycle state. The D9
+        // nine-value vocabulary has no dedicated validation bucket, so the
+        // explicit mapping is the load/seek-family face (`seekFailure`: the
+        // round cannot even begin — the D9 坏索引 row covers a bad time
+        // point), with a `parameter-shape:` detail prefix so diagnosis
+        // names the real error family. Pre-34-09 this face was mislabeled
+        // `disposed` (the engine is alive — the label lied).
+        result = MpvThumbnailFailure(
+          reason: MpvThumbnailFailureReason.seekFailure,
+          detail: 'parameter-shape: $error',
+        );
       } on Object catch (error) {
         // 逐条隔离 try→Failure：malformed items land typed (D9), the batch
-        // never breaks (RESEARCH Pitfall 7).
+        // never breaks (RESEARCH Pitfall 7). Defensive net classified like
+        // the dispatch-level one (`seekFailure` — load/seek family).
         result = MpvThumbnailFailure(
-          reason: MpvThumbnailFailureReason.disposed,
+          reason: MpvThumbnailFailureReason.seekFailure,
           detail: error.toString(),
         );
+      }
+      final reportItem = _onPregenerateItemResult;
+      if (reportItem != null) {
+        reportItem(result);
       }
       switch (result) {
         case MpvThumbnailSuccess():
