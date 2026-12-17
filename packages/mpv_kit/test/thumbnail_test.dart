@@ -1626,6 +1626,119 @@ void main() {
       });
     });
 
+    test('a superseded probe never memoizes another source\'s face (H1)',
+        () async {
+      // The H1 pollution construction, deterministic by construction: both
+      // fetches are dispatched back-to-back in ONE synchronous Dart block,
+      // so `loadfile s1` and `loadfile s2 (replace)` reach mpv microsoconds
+      // apart — the still-loading s1 is aborted and round 1's probe
+      // converges on ROUND 2's FILE_LOADED. A guard-free round then reads
+      // the OTHER source's track face and memoizes it under s1 (the
+      // pre-34-09 defect). Event-driven throughout: no sleep, no polling.
+      final s1 = 'av://lavfi:testsrc2=size=640x360:rate=1:duration=4';
+      final s2 = 'av://lavfi:testsrc2=size=240x180:rate=1:duration=2';
+      final adapter = MpvWorkerFetchAdapter();
+      addTearDown(adapter.dispose);
+      final f1 = adapter
+          .fetch(ThumbnailRequest(source: s1, timeMs: 1000, maxWidth: 320))
+          .timeout(_timeout);
+      final f2 = adapter
+          .fetch(ThumbnailRequest(source: s2, timeMs: 1000, maxWidth: 320))
+          .timeout(_timeout);
+      final r2 = await f2;
+      final r1 = await f1;
+      expect(r2, isA<MpvThumbnailSuccess>(),
+          reason: 'the superseding round fetches cleanly (got: $r2)');
+      expect((r2 as MpvThumbnailSuccess).screenshot.width, 240,
+          reason: 'round 2 serves its own geometry');
+      expect(r1, isA<MpvThumbnailFailure>(),
+          reason: 'the superseded round resolves typed, never throws '
+              '(got: $r1)');
+      final memo = adapter.probeMemoForTesting;
+      final s1Face = memo[s1];
+      if (s1Face != null) {
+        expect(s1Face.$1, 640,
+            reason: 'H1: memo[s1] must describe s1 — a superseded round '
+                'must not memoize the face it raced (got: $s1Face)');
+        expect(s1Face.$2, 360, reason: 's1 dims, not s2 dims');
+      }
+      // s1 face may be absent entirely (the guard drops the raced probe
+      // before memoizing); if present it must be s1's own.
+      final s2Face = memo[s2];
+      expect(s2Face, isNotNull, reason: 'round 2 memoizes its own source');
+      expect(s2Face!.$1, 240);
+      expect(s2Face.$2, 180);
+      // Duration is recorded but not pinned to a window: the lavfi sources
+      // misreport it on synthetic graphs (the T0 note) — dims are the
+      // exact cross-source discriminator, so the pollution assertion rides
+      // on them (a raced face would carry 640x360 here).
+      expect(s2Face.$3, greaterThan(0), reason: 'a usable duration face');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'superseded-probe-memo',
+        's1Memo': s1Face?.toString() ?? 'absent',
+        'verdict': 'memo-unpolluted',
+      });
+    });
+
+    test('a superseded main-load round issues no late stop; the next round '
+        'fetches cleanly (H1)', () async {
+      // The H1 late-command construction: round 2 (memo hit, straight main
+      // load on a 4K source) passes its identity guard, then parks inside
+      // the screenshot-raw await (a ~33 MB node transfer — a real window).
+      // We observe round 2's PLAYBACK_RESTART on the shared core, then
+      // start round 3 on a DIFFERENT (also 4K, slow-first-decode) source.
+      // A guard-free round 2 then issues its trailing `stop` while round 3
+      // is probing — killing round 3's load so its PLAYBACK_RESTART never
+      // arrives (the pre-34-09 hang face). Event-driven: the only waits
+      // are event futures.
+      final s4k =
+          'av://lavfi:testsrc2=size=3840x2160:rate=1:duration=4';
+      final s4kB =
+          'av://lavfi:testsrc2=size=3840x2160:rate=1:duration=2';
+      final adapter = MpvWorkerFetchAdapter();
+      addTearDown(adapter.dispose);
+      final core = adapter.coreForTesting;
+      // Round 1: prime the memo (later rounds skip the probe -> straight
+      // main load) and prove the source fetches.
+      final r1 = await adapter
+          .fetch(ThumbnailRequest(source: s4k, timeMs: 1000))
+          .timeout(_timeout);
+      expect(r1, isA<MpvThumbnailSuccess>(),
+          reason: 'the 4K source fetches (memo primed)');
+      final round2Restarted = Completer<void>();
+      final sub = core.events.listen((e) {
+        if (e is PlaybackRestartEvent && !round2Restarted.isCompleted) {
+          round2Restarted.complete();
+        }
+      });
+      final f2 = adapter.fetch(ThumbnailRequest(source: s4k, timeMs: 2000));
+      await round2Restarted.future.timeout(_timeout);
+      await sub.cancel();
+      // Round 2 is past its identity guard, inside screenshot-raw. Start
+      // round 3 now.
+      final sw = Stopwatch()..start();
+      final f3 = adapter
+          .fetch(ThumbnailRequest(source: s4kB, timeMs: 1000))
+          .timeout(_timeout);
+      final r3 = await f3;
+      final r3Elapsed = sw.elapsed;
+      final r2 = await f2.timeout(_timeout);
+      expect(r2, isA<MpvThumbnailSuccess>(),
+          reason: 'round 2 still lands its own frame');
+      expect(r3, isA<MpvThumbnailSuccess>(),
+          reason: 'H1: round 3 must not be killed by round 2\'s late stop '
+              '(got: $r3)');
+      expect(r3Elapsed, lessThan(const Duration(seconds: 20)),
+          reason: 'round 3 is bounded, not parked to the harness timeout');
+      // Evidence: THMB-PROBE {"schema":"thmb-fetch-1",...} (emitted below; key order is the contract)
+      probe('thmb-fetch-1', {
+        'case': 'superseded-late-stop',
+        'r3Ms': r3Elapsed.inMilliseconds,
+        'verdict': 'next-round-clean',
+      });
+    });
+
     test('D11 clamp: out-of-range time still lands a frame', () async {
       final engine = ThumbnailEngine();
       addTearDown(engine.dispose);

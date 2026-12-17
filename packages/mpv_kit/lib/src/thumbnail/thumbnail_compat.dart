@@ -376,8 +376,10 @@ bool _magicMatches(List<int> bytes, String marker) {
 ///   options** (the 34-04 measured basis: a runtime vf set between loads
 ///   races the stale VO frame; the options face is 7/7 deterministic);
 /// - manual event subscriptions (listen + cancel in `finally`), END_FILE
-///   (reason: stop) faces ignored (the replace face), round-identity guard
-///   before any further command;
+///   (reason: stop) faces ignored (the replace face), round-identity
+///   re-checks after every await and before every further command (the
+///   relay stop included — H1, 34-09); a probe captured after the round
+///   was superseded is dropped, never memoized;
 /// - quality option write (runtime-writable per A8/S11) -> `screenshot-to-file`
 ///   into `Directory.systemTemp` under the `mpv_kit_thumb_` prefix -> read
 ///   bytes -> hand-written magic + SOF dims validation -> trailing stop;
@@ -451,6 +453,18 @@ final class _CompatRelayWorker implements ThumbnailWorker {
         probeData = memo;
       } else {
         final probe = await _probeFile(core, request.source);
+        // H1 (34-09): superseded while probing — same guard as the real
+        // adapter. The raced face (possibly the other source's) is dropped,
+        // never memoized, and the main load never lands on top of the
+        // newer round's file. The engine has settled this round already;
+        // the result is discarded there.
+        if (round != _roundSeq) {
+          return MpvThumbnailFailure(
+            reason: MpvThumbnailFailureReason.seekFailure,
+            detail: 'superseded while probing (identity $round != '
+                '$_roundSeq, source: ${request.source})',
+          );
+        }
         if (probe.failure != null) {
           return probe.failure!;
         }
@@ -650,7 +664,12 @@ final class _CompatRelayWorker implements ThumbnailWorker {
             );
           }
         }
-        await core.commandAsync(['stop']).result;
+        // Round identity: the trailing stop is a further command too (H1,
+        // 34-09) — the readAsBytes window is real disk IO, and a late stop
+        // would kill the next round's playback. Re-check before issuing it.
+        if (round == _roundSeq) {
+          await core.commandAsync(['stop']).result;
+        }
         return MpvThumbnailSuccess(
           screenshot: MpvScreenshot(
             width: tw,
