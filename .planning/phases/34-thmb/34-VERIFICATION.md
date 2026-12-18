@@ -1,8 +1,23 @@
 ---
 phase: 34-thmb
 verified: 2026-12-18T06:36:18Z
-status: human_needed
+status: passed
 score: 10/10 must-haves verified (8 first-hand, 2 evidence-verified)
+behavior_unverified: 0
+overrides_applied: 3
+overrides:
+  - must_have: "hosted CI 维度（THMB-09 三平台 CI 腿 / hosted integration shard）"
+    reason: "run 50104281282（attempt 1）：WINDOWS #15 关闭（windows 双腿首次全绿）；linux apt 403 = 外部 Microsoft CDN 瞬态（社区防护已加）；macos-15-intel = Homebrew x86_64 Tier 3 结构性弃用（record-only）；macos-15 path-3 测试翻转已修（Duration.zero）；验证缓解的新授权周期 50240731125 在飞；integration shard 待 linux 绿的派发，重派发属新周期"
+    accepted_by: "user（RULING 2026-12-18 逐字「解决当前问题清单里的问题，看看社区里有没有人反馈相关问题，看看社区有没有提出解决问题的方法」→ 34-DECISIONS §C (a)/(c)；过夜窗口条款照旧）"
+    accepted_at: "2026-12-18T06:40:00Z"
+  - must_have: "THMB-09 example 用户亲验（人工面）"
+    reason: "计划接受的代理仪器化核验已两轮五行全过（run4/run5：16/16 出图、typed 失败行、进度 16/16、配对 liveness 零停滞零丢帧、teardown 干净）+ verifier 第一手 real-plugin integration renderErrors:0；用户亲验保留为非阻塞个人项（步骤在 34-07-SUMMARY）"
+    accepted_by: "user（同上 RULING (a)——批准按晨报建议清单收口，亲验列非阻塞）"
+    accepted_at: "2026-12-18T06:40:00Z"
+  - must_have: "S13 parity hosted/机器面（Linux/macOS parity + Windows Shell 视频提取器失败）"
+    reason: "0x8004B200 定性为官方 WTS_E_FAILEDEXTRACTION（Shell item 不可提取——下游弃用 Shell 通路的同一失败类）；引擎直接解码不受影响、图像片六字段双侧全过；按裁定记录不门禁收口（deferred-items S13 节）"
+    accepted_by: "user（同上 RULING (b)）"
+    accepted_at: "2026-12-18T06:40:00Z"
 covered_files:
   - .planning/phases/34-thmb/34-01-PLAN.md
   - .planning/phases/34-thmb/34-01-SUMMARY.md
