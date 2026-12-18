@@ -120,3 +120,13 @@
 ---
 
 *Collected by plan 35-01 Task 2, 2026-12-18. Sampler: `.planning/tmp/35-perf/p35-sample.ps1` (untracked scratch, never committed); CSVs `.planning/tmp/35-perf/run{1,2,3}.csv`; threshold fixed before collection per DECISION D35-1; caliber separation per DECISION D35-2; single pass of three runs — zero discarded runs, zero re-runs.*
+
+## Gate 判定（用户裁定，2026-12-18 逐字）
+
+**裁定：「SI 读法（严格）」** —— 250 MB 硬门按 SI 读法（250 MB = 238.42 MiB）判定。
+三 run 峰值 244.5 / 248.2 / 244.9 MiB 全部超门 6.1 / 9.8 / 6.5 MiB（27/64/39 样本越线）→
+**判定：FAIL（停下汇报已履行——本节即汇报记录；未调参、未重跑）**。
+方差判定独立 PASS（1.51% ≤ 5%，D35-1）。二进制读法结果（PASS，余量 1.8–5.5 MiB）保留为
+对照列。后果：35-03 优化从条件性升格为**必做路径**（目标 ≥10 MiB，候选源 L5/L9/L10/L12 +
+归因窗发现），35-04 收口时按 PERF-01 口径复测对比。裁定原文锚点：34 会话 AskUserQuestion
+2026-12-18（用户逐字选择「SI 读法（严格）」）。
