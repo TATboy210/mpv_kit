@@ -158,3 +158,12 @@ Re-verification attempt=1: native-verify 50358906072 **SUCCESS** (all gating job
 linux-arm64 T0 fix + integration x3); release 50358914686 **SUCCESS — six-target matrix ALL GREEN
 first time** (publish=skipped proof holds). Item ⑨ = RED-user-override per user 「方案 a」 (2026-12-18
 verbatim). **Gate conditions for 36-03 satisfied** — presented at the blocking checkpoint.
+
+## Checkpoint answer (36-03 Task 1, 2026-12-19)
+
+**Checkpoint answer recorded verbatim: 「go，继续推进任务」** — 用户裁定 go：执行发布链全链
+（tag v0.1.10 → GitHub Release stable+Latest → bundle pin → pub.dev 三包 0.1.10）。
+门禁证据呈报面 = 本文件 §1-§4 + §6 重验双绿；SI PROVISIONAL 判定（36-SI-SAMPLE.md FAIL 240.3/238.42）
+经方案 a 裁定（RED-user-override）确认为已知态；三残差呈报已知（REL-03 publish 面首跑 /
+SI DLL 面 = v0.1.9 pin 字节 / SC-1/2/5 戳陈旧维持）。回退面已知：tag/Release/pin 可撤，pub 不可撤；
+链中途任何红仍停下汇报（T-36-09）。
