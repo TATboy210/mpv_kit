@@ -697,7 +697,11 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 36。
 
-**Plans**: TBD
+**Plans**: 4 plans（2026-12-18 定稿；wave 串行硬链 1/2/3/4——35-01 基线+台账锁定钦定第一）
+- [ ] 35-01-PLAN.md — 基线（PERF-01）+ 分级台账（PERF-02）+ D35-1..5 裁定落档；`autonomous: false`（台账锁定 = blocking-human 检查点）
+- [ ] 35-02-PLAN.md — L3 注解落地（D35-3）+ 锁定行删除 + 复绿四门（PERF-03；dispose_probe named-gate 排除）
+- [ ] 35-03-PLAN.md — 条件性优化（PERF-04；零候选 = 零改动合法收口）
+- [ ] 35-04-PLAN.md — Mimosa 末次重扫 + 收尾树 golden 复验 + 三树记账 + 收口（PERF-05）
 
 ### Phase 36: REL v0.1.10 自动发布
 
