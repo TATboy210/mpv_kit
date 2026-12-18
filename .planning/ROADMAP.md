@@ -732,7 +732,7 @@ Plans:
 **被依赖（硬 / 软）**: 无（里程碑收尾）。
 
 **Plans**: 3 plans（2026-12-18 定稿；wave 串行硬链 1/2/3——S1 结构性强制：门禁全绿在 tag 前，tag→Release→pin→pub 顺序无裁量）
-- [ ] 36-01-PLAN.md — REL-03 release.yml 双位点修复（显式 --latest + stable 姿态 notes，:431-:434 原位）+ REL-05 bump 集（三包 0.1.10 + CHANGELOG ×3 含 libs 新节 + README）+ SI 出货面采样（35-BASELINE §9 执行半边，PROVISIONAL）
+- [x] 36-01-PLAN.md — REL-03 release.yml 双位点修复（显式 --latest + stable 姿态 notes，:431-:434 原位）+ REL-05 bump 集（三包 0.1.10 + CHANGELOG ×3 含 libs 新节 + README）+ SI 出货面采样（35-BASELINE §9 执行半边，PROVISIONAL）（完成 2026-12-18：e1008c0 五门全过 + f2bcd6d 互等/一致性门绿 + f62ffd5——**SI-SAMPLE: FAIL** peak 240.3 MiB 对 SI 线 238.42 超门 1.88 MiB（7/120），PROVISIONAL 等用户裁定（36-03 T1）；overrides 前提偏离如实记录（workspace 成员路径解析免 overrides）；36-02 不启动直至裁定）
 - [ ] 36-02-PLAN.md — 发布门：分支推送 + hosted 三面 dispatch（release.yml 干跑 publish=skipped + flutter-plugin 全腿 + native 面）+ golden 两门 + PATCH-DRIFT + 五期 VERIFICATION 读账 + verdict（SI 并入，红即停）
 - [ ] 36-03-PLAN.md — checkpoint:decision（唯一呈报点，go/hold）+ 发布链：annotated tag → Release（stable+Latest+SHA256SUMS/digest）→ bundle pin（工具重写+prose+SC-3 随 pin）→ pub.dev 三包 0.1.10（依赖顺序 ×3）——每步运行记录；`autonomous: false`
 
@@ -757,6 +757,6 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete（达成裁定 LIFE-ATTAIN: a——windows/macOS hosted INFRA-UNMEASURED 注记） | 2026-12-12 |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 9/8 | Complete    | 2026-12-18 |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
-| 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |
+| 36. REL v0.1.10 自动发布 | v0.1.10 | 1/3 | In progress | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）
