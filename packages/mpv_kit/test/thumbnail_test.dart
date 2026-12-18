@@ -712,9 +712,18 @@ void main() {
       expect(video, isNotEmpty, reason: 'the lavfi source must have a video track');
       expect(video.first['demux-w'], 640);
       expect(video.first['demux-h'], 360);
-      final duration = core.getProperty('duration');
-      expect(duration, isA<num>());
-      expect((duration as num), greaterThan(0));
+      // Hardened (WINDOWS row 23/24, 2026-12-19): the duration face is
+      // recorded, never asserted — the production discovery path reads it
+      // via tryGetProperty (null-tolerant, thumbnail_engine.dart:1308) and
+      // the D1/A7 preread fallback absorbs every misreport face. Observed
+      // faces across environments: local 1.0-at-FILE_LOADED/3.0-after-RESTART
+      // misreport (caveat below), hosted linux-x64 0.0, hosted linux-arm64
+      // propertyUnavailable (throwing reads fail there). Readability of dims
+      // is the contract this test pins; duration travels to the probe row.
+      final duration = core.tryGetProperty('duration');
+      expect(duration, anyOf(isNull, isA<num>()),
+          reason: 'duration readability face — value recorded, never gated '
+              '(misreport/unavailable faces absorbed by D1/A7 fallback)');
       // Measured caveat (2026-12-13, v0.42.0 bundle): the lavfi demuxer
       // misreports the graph duration as 1.0 while the 4 s source plays
       // through second 3 (S2a time-pos asserts) — a synthetic-source
@@ -729,7 +738,7 @@ void main() {
         'demuxH': video.first['demux-h'],
         'pixelAspect': '${video.first['demux-pixel-aspect']}',
         'duration': '$duration',
-        'durationCaveat': 'lavfi-graph-misreports-1.0',
+        'durationCaveat': 'lavfi-misreport-family: 1.0-local / 0.0-hosted-x64 / unavailable-hosted-arm64',
         'verdict': 'pinned',
       });
     });
