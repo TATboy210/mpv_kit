@@ -253,6 +253,12 @@ jobs:
           DYLD_LIBRARY_PATH="$PWD/dist/libmpv-${{ matrix.target }}/lib" ./tests-out/render_vk_smoke || [ $? -eq 77 ]
           mv prefix.hidden prefix
       - name: Install ffmpeg CLI (sample generation only)
+        # Row 24 (36-gates): Homebrew x86_64 macOS is Tier 3 — brew installs
+        # on the intel leg break structurally (python@3.15 link conflict,
+        # row 22 family) and the step is sample-generation-only. Skip it on
+        # intel: MPV_KIT_FORMAT_SAMPLES stays unset, so the format matrix
+        # tests skip by their own gate; the rest of the Dart suite still runs.
+        if: matrix.runner != 'macos-15-intel'
         run: brew install ffmpeg
       - uses: dart-lang/setup-dart@v1
       - name: Dart tests and format matrix on the packaged bundle
@@ -260,7 +266,9 @@ jobs:
           MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}/dist/libmpv-${{ matrix.target }}/lib/libmpv.2.dylib
           MPV_KIT_FORMAT_SAMPLES: ${{ github.workspace }}/samples
         run: |
-          bash tools/make_format_samples.sh samples
+          if [ "${{ matrix.runner }}" != "macos-15-intel" ]; then
+            bash tools/make_format_samples.sh samples
+          fi
           sed -i.bak -e "/mpv_kit_video/d" -e "/mpv_kit_libs/d" -e "/example/d" pubspec.yaml
           rm -rf example packages/mpv_kit_video packages/mpv_kit_libs
           # The smoke step may have stopped with the prefix still hidden.
