@@ -4,19 +4,19 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 36
 current_phase_name: REL v0.1.10 自动发布
-current_plan: 4 of 4 executed (35-01 baseline+ledger LOCKED → 35-02 annotation+zero-deletion+four gates → 35-03 zero-change close (SI root cause = toolchain drift +15.6) → 35-04 Mimosa rescan+closeout)
-status: closing-out
-stopped_at: Phase 35 complete, ready to plan Phase 36
-last_updated: "2026-12-18T14:48:09.177Z"
+current_plan: 1 of 3 executed (36-01 REL-03 stable+Latest publish edit + 0.1.10 bump set + SI shipping-surface sample [FAIL, PROVISIONAL] → 36-02 release gate blocked on SI user ruling → 36-03 checkpoint+publish chain)
+status: executing
+stopped_at: 36-01 complete — SI-SAMPLE: FAIL (PROVISIONAL); 36-02 not started pending user SI ruling (36-03 T1 checkpoint = confirmation point)
+last_updated: "2026-12-18T15:24:27Z"
 last_activity: 2026-12-18
-last_activity_desc: Phase 35 complete, transitioned to Phase 36
+last_activity_desc: 36-01 complete — REL-03 release.yml dual-site edit (e1008c0), 0.1.10 bump set (f2bcd6d), SI 3.50.0 shipping-surface sample recorded FAIL (f62ffd5)
 state_head: 61ee0435db45aa07ba3de563da821d72c2df7a59
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 33
-  completed_plans: 29
-  percent: 83
+  completed_plans: 30
+  percent: 91
 ---
 
 # Project State
@@ -26,14 +26,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** Phase 34（closing-out：本地面全绿 + 三门禁过 + 修复周期完成，待 sweep→verifier→推送门）
+**Current focus:** Phase 36（executing：36-01 完成——REL-03 双位点 + 0.1.10 bump + SI 采样 FAIL PROVISIONAL；36-02 发布门等待用户 SI 裁定，36-03 T1 = 确认点）
 
 ## Current Position
 
 Phase: 36 — REL v0.1.10 自动发布
-Current Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-18 — Phase 35 complete, transitioned to Phase 36
+Current Plan: 36-01 complete（e1008c0 + f2bcd6d + f62ffd5）；next = 36-02（SI 用户裁定前不启动）
+Status: 36-01 done — SI-SAMPLE: FAIL (PROVISIONAL), user ruling pending
+Last activity: 2026-12-18 — 36-01 complete (REL-03 + bump + SI sample FAIL record)
 
 Progress: [████████░░] 83%
 
@@ -44,7 +44,7 @@ Progress: [████████░░] 83%
 - [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07；33-07 完成 2026-12-12——推送闸门批准（用户原话「approved 6080ba7（推荐）」）→ RULING PUSH @6080ba7 落盘 §B + be649bd → 快进推送 e6c0a39..be649bd → 唯一一次派发 run 48962727631（attempt=1 failure）：linux ×2 绿（LIFE-07 租约 8 行）、macos-15 首次绿（4 行红利记录不门禁）、windows ×2 原生 0xc0000135 红（WINDOWS #11/#12 复发）、integration 跳过（stale-handle 托管行 = 0）——达成裁定 2026-12-12（用户原话「推荐」）：RULING LIFE-ATTAIN: a（LIFE-07/08/09 Complete with hosted-pending annotations）+ RULING INFRA: defer（修复归未来授权变更，WINDOWS #14 在案））**
 - [ ] 34 — THMB 播放列表缩略图 ← **当前：6/7 计划已执行（34-01 完成——spike S1-S12 固化 + 34-DECISIONS §A/§B；34-02 并行完成——THMB-10 screenshot format 参数；34-03 完成——纯 Dart 原语 engine/cache/models 33 测试；34-06 并行完成——便捷层 ui.Image/provider/widget/MpvThumbnails；34-04 完成 2026-12-13——真实 libmpv 引擎：MpvWorkerFetchAdapter 接入默认 factory（vf+start 经 loadfile 文件局部选项——实测基准：运行时 vf 装载间竞态）；D9 负路径六类端到端 + D11 钳制 + D1 percent 默认解除；THMB-06 混表 (1,3,2) + cancelled 三态分离；THMB-08 四路径+空闲五条归零；THMB-05 真实并发峰值==2；37/37 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；WINDOWS #17/18/19 关闭，#16 dispose_probe 基线维持排除；34-05 完成 2026-12-13——D10 兼容门面 MpvThumbnailCompat 签名逐字（永不抛 null 转换 + lastFailure 观测口 + 每 (format,quality) 一引擎经公共 workerFactory 缝 + _CompatRelayWorker：mode-A 出口换 screenshot-to-file 中继、五出口 try/finally 零残留、魔数+SOF 手写校验零新依赖）；S13 parity 三段守卫（托管 gated 腿结构性 record-only）+ Windows 本机取证（引擎六字段全过 180x320/320x180；Shell 视频抽取器 0x8004B200 机器面记录——图像 sanity 六字段双侧全过 + 拼图，失败隔离到视频抽取器；upright covered-by-S6 预授权）；44/44 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；evidence/parity-windows/ 本地不入库）——待 verify-work 验收）**
 - [ ] 35 — PERF 死代码清理与实测效率
-- [ ] 36 — REL v0.1.10 自动发布
+- [ ] 36 — REL v0.1.10 自动发布 ← **当前：1/3 计划已执行（36-01 完成 2026-12-18：REL-03 release.yml :433/:434 双位点原位编辑（显式 --latest + Stable release. notes，434 行守恒，五门全过，e1008c0）+ REL-05 bump 集（三包 0.1.10 互等 + libs CHANGELOG 新节 + mk/mkv 追写 Phase 34 缩略图条目 + README:8 + 一致性门 12 不变量绿，f2bcd6d）+ SI 出货面采样（Flutter 3.50.0 第二 SDK 官方归档直装 sha256 对官方清单核对；overrides 前提偏离如实记录——workspace 成员路径解析免 overrides；单次采集 peak WS 240.3 MiB 对 SI 线 238.42 超门 1.88 MiB，7/120 越线 → SI-SAMPLE: FAIL，PROVISIONAL，零作废零重跑，f62ffd5）——36-02 发布门 SI item 红，不启动直至用户裁定；用户确认点 = 36-03 T1）**
 
 执行顺序 31 → 32 → 33 → 34 → 35 → 36（32 软依赖 31；33 硬依赖 32；34 硬依赖 32、软依赖 31 / 33；35 的基线须在最终代码树上；36 依赖全部前序阶段）。
 
