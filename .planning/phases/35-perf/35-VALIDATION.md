@@ -1,0 +1,102 @@
+---
+phase: "35"
+slug: "perf-deadcode-efficiency"
+# status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
+# audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
+status: draft
+nyquist_compliant: false
+created: "2026-12-18"
+---
+
+# Phase 35 — Validation Strategy
+
+> Per-phase validation contract for feedback sampling during execution.
+> Seeded from `35-PATTERNS.md` § Validation-relevant patterns（2026-12-18，plan set：4 plans / 4 waves，`f284950` 起编制）。
+
+---
+
+## Test Infrastructure
+
+| Property | Value |
+|----------|-------|
+| **Framework** | `dart test`（mpv_kit / mpv_kit_libs，真实 libmpv 测试在 mpv_kit 套件内）；`flutter test`（mpv_kit_video + example integration_test）；Windows 真机数值采样 scratch 驱动（`.planning/tmp/35-perf/`，gitignore 内不入库——35-PATTERNS 陷阱清单）；golden 本机门禁（run-only）；Mimosa 扫描（本机，tracked 记录面只有分诊文档） |
+| **Config file** | `packages/mpv_kit/dart_test.yaml`（lifecycle 默认 skip、failure-injection 正常跑——本阶段新测试不落这两个 tag）；`MPV_KIT_LIBMPV_PATH` 本机惯例（34-07 先例）；CI `MPV_KIT_REQUIRE_LIBMPV=1` 缺库硬失败（flutter-plugin.yml:95） |
+| **Quick run command** | `cd packages/mpv_kit && dart test test/api_freeze_test.dart`；`cd packages/mpv_kit && dart test test/thumbnail_cache_test.dart`；`cd packages/mpv_kit_video && flutter test` |
+| **Full suite command** | `cd packages/mpv_kit && dart analyze --fatal-infos && dart test`（dispose_probe_test 按 named-gate 协议除外——WINDOWS #16 既有基线）；`cd packages/mpv_kit_video && flutter analyze --fatal-infos && flutter test`；`cd packages/mpv_kit_libs && dart analyze --fatal-infos && dart test`；`cd example && flutter test integration_test/real_plugin_test.dart -d windows`；golden：`bash build/phase24/goldens/run_all.sh` + `sha256sum -c .planning/milestones/v0.1.9-phases/29-bugcln/evidence/golden-freeze-29.sha256` |
+| **Estimated runtime** | 纯 Dart 原语 ms 级；真实 libmpv 套件 33/34 期惯例 ~10-30 s；integration 单平台 < 2 min；基线采集 ≥3 × 600 s（机器时间 ~30 min + 构建时间）；Mimosa 扫描本机分钟级 |
+
+---
+
+## Sampling Rate
+
+- **Per task commit:** 改动文件的直接测试（上表 quick 命令）+ 对应 grep 证据门（各 PLAN `<verify>`）
+- **Per wave merge:** 三包 `analyze --fatal-infos` + 三包测试 + api_freeze 两包；golden run-only（删除/优化触及 packages/ 时必跑，零改动仍复验——34 期裁定延续）
+- **Phase gate:** 全套件绿（named 例外外）+ golden 收尾树复验 + Mimosa 末次重扫记录 + 三树记账 → `/gsd:verify-work`
+
+---
+
+## Per-Task Verification Map
+
+> Task 列由 planner 按计划集回填（2026-12-18，4 plans / 4 waves：35-01 基线+台账（w1）→ 35-02 删除+复验（w2）→ 35-03 优化（w3）→ 35-04 Mimosa+收口（w4）——顺序硬约束来自 ROADMAP 与 35-PATTERNS 风险 2）。Status 列由执行回填。**映射同时覆盖 SC1-5**（见下方 SC 对照表）。
+
+| Req ID | Task（计划-任务映射） | Behavior | Test Type | Automated Command | 可观测的通过信号 | 环境 | File Exists? | Status |
+|--------|----------------------|----------|-----------|-------------------|-------------------|------|--------------|--------|
+| PERF-01 | 35-01 T1（裁定 D35-1/D35-2）+ T2（采样+BASELINE） | 基线树 × 1080p × 默认硬解 × ≥3 独立采集，WS+Private Bytes 双指标，方差门槛判定，250 MB app 级门判定，归因节双口径分离 | Windows 真机数值采样（scratch 驱动）+ 文档证据门 | `test "$(grep -c "Working Set" 35-BASELINE.md)" -ge 3` + `grep -c "CONTEXT-ONLY"` ≥1 | ≥3 run 行齐全、方差结论明确、250 MB 判定明确、D2-R1 教训逐字转写、头注完整 sha | 本机 Windows（唯一真机；CI 数值只作相对参考） | ⬜ | ⬜ pending |
+| PERF-02 | 35-01 T1（裁定 D35-3/4/5）+ T3（台账+锁定） | 三证合一台账：全仓 grep 含 example/test + 导出清单 flag + 冻结结果；mpv_kit_video 补课；P34 14 条链入；逐条用户锁定 | 工具链定位（refactor_tool dead_code）+ grep/ref/grep 证据 + 人审锁定 | `grep -c "34-REVIEW" 35-TRIAGE.md` ≥14 + `grep -c "LOCKED"` ≥1 + 导出清单 ≥8 行 | 台账全节落档、每候选三证行、LOCKED 答案逐字入档 | 本机（工具链）+ 人审 | ⬜ | ⬜ pending |
+| PERF-03 | 35-02 T1（L3 注解）+ T2（锁定行删除）+ T3（复绿四门） | analyzer --fatal-infos × 三包、三包测试、integration 本机腿、golden run-only 全部行校验通过；删除前当前树重验 + 机械后果披露 | 三包门禁链 + integration + golden run-only（34-07 Task 3 同形扩展） | 34-07 门禁链 + `mpv_kit_libs` 腿 + `example integration_test/real_plugin_test.dart -d windows` | 四门全绿（dispose_probe named 例外外）、sha 全部行校验通过、hosted 交接行在 SUMMARY | 本机 + hosted CI 腿 = pending(push-gate)（34 期诚实纪律） | ⬜ | ⬜ pending |
+| PERF-04 | 35-03 T1（候选裁定）+ T2（证实候选外科执行，条件性）+ T3（复测+无回归判定） | 只做基线证实候选：前后数值双指标 + 故障注入测试（mpv_kit_video 行）+ golden 重验；未证实候选关闭零代码改动；零候选 = 零改动收口 | 真机复测（35-01 口径）+ 三包测试 + golden | `grep -c "复测" 35-BASELINE.md` ≥1（或豁免记录）+ 改动面测试 + golden 链 | §5 每候选证实/关闭行、前后数值对照、无回归判定结论 | 本机 Windows（复测）；门禁本机 | ⬜ | ⬜ pending |
+| PERF-05 | 35-04 T1（Mimosa 末次重扫+分诊）+ T2（收尾树 golden 复验+三树记账+全回填） | 收尾树上完整审计重跑、逐 finding 分诊（MIM-vendored/dev-CLI 形状）、honesty note、P36 引用行；三树 sha 记账 | 扫描记录 + golden run-only + 文档证据门 | `grep -c "seal sha256" 35-SECURITY.md` ≥1 + `grep -c "whole repository is secure"` ≥1 + golden 链 | scan id+seal+收尾树 sha 落档、差值分诊齐、Per-Task Map 全回填、SC1-5 落点核对表 | 本机（Mimosa + golden） | ⬜ | ⬜ pending |
+
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+### SC 对照表（Success Criteria → 计划落点）
+
+| SC | 内容（逐字摘要） | 落点 |
+|----|------------------|------|
+| SC1 | 新基线落盘：双指标重复采样带方差门槛（CI 数值只作相对参考）；基线树上采集；250 MB 硬门沿用 | 35-01 T2（35-BASELINE.md） |
+| SC2 | 分级台账完成（三证）；mpv_kit_video 补课、逐条相对保护面分类（外科级/剔除+理由） | 35-01 T3（35-TRIAGE.md §2.3） |
+| SC3 | 删除后 analyzer/三包测试/三平台真实 libmpv 测试与 integration 复绿；golden 复验零非许可改动 | 35-02 T2/T3 |
+| SC4 | 优化只在基线证实后：前后数值 + 复测无回归；未证实候选关闭零改动 | 35-03 T1-T3 |
+| SC5 | Mimosa 完整审计重新运行，结果如实记录 | 35-04 T1 |
+
+---
+
+## Wave 0 Requirements
+
+- [x] 无 Wave 0 新建测试文件——全部验证走既有套件（三包测试 + api_freeze + integration + golden）+ scratch 采样驱动（`.planning/tmp/35-perf/`，gitignore 内不入库）+ 台账/基线/安全文档证据面。所有 `<verify><automated>` 均落既有文件或执行期新建的 .planning 文档，无 MISSING 引用。
+- [x] 测试框架无需安装（dart test / flutter test / integration_test 既有覆盖；refactor_tool 走既有 code-review-graph MCP——ROADMAP:695 授权）。
+- [x] golden 门禁与冻结清单均 tracked 在位（`native/tests/golden/*.txt` + `golden-freeze-29.sha256`——35-PATTERNS §8 已核验）。
+
+---
+
+## Manual-Only Verifications
+
+| Behavior | Requirement | Why Manual | Test Instructions | 状态 |
+|----------|-------------|------------|-------------------|------|
+| PERF-01 真机数值采集与判读（≥3 × 600 s + 方差/硬门判定） | PERF-01 | Windows 真机是唯一真机，CI 数值只作相对参考（ROADMAP 验证分层逐字）；数值达标判定（含超标停下汇报）是人工裁定面 | 35-01 Task 2：scratch 驱动采集 → 35-BASELINE.md 成组数值表 + 方差判定节 + 250 MB 判定；人工复核环境行/门槛引用/归因节 | ⬜ pending |
+| 台账逐条锁定（删除授权面） | PERF-02 | S5：删除动作的合法授权 = 用户锁定的台账行（and nothing else）；不可代理 | 35-01 Task 3 checkpoint:decision（gate="blocking-human"）：审阅 §1/§2 全表 → lock-as-tabled 或 adjust；答案逐字入档 | ⬜ pending |
+
+**Environment-Gated（pending，非 manual）:** 三平台 hosted CI 腿（真实 libmpv 测试 + integration 的 linux/windows/macOS 跑法）——分支未推送（推送属用户授权面，34 期同款诚实纪律：hosted 腿对未推送分支零运行），PERF-03 hosted 闭环条件在 35-04 收尾复核。35-04 SUMMARY 交接行携带。
+
+---
+
+## Nyquist 采样要点
+
+- PERF-01 最小信号 = 每 run 一组离散数值（Peak/Min/Mean WS + Private Bytes 峰值）+ 方差相对极差一个数值 + 250 MB 判定一个布尔——全可 diff，门槛采集前定死（D35-1），不测时序概率。
+- PERF-02 最小信号 = 每候选一行三证（refs 计数 + flags 三列 + analyzer/冻结结果）——整数与布尔，无主观面。
+- PERF-03 最小信号 = 四门各自的 rc/退出判据（analyzer 零输出、测试 All passed、golden ALL rc=0、sha 全部行校验通过）+ 删除行 refs 复算整数。
+- PERF-04 最小信号 = 前后数值对（WS/Private Bytes 各一对）+ 无回归布尔；关闭行 = 引用证据一行。
+- PERF-05 最小信号 = scan id + seal sha256 两字符串 + 分诊行数与首轮差值计数。
+
+---
+
+## Validation Sign-Off
+
+- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
+- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
+- [ ] Wave 0 covers all MISSING references
+- [ ] No watch-mode flags
+- [ ] Feedback latency < 60s（quick；基线采集与复测窗口为机器时间例外，已注明）
+- [ ] `nyquist_compliant: true` set in frontmatter
+
+**Approval:** pending —— seed 由 plan-phase 预置（2026-12-18）；勾选与 `status`/`nyquist_compliant` 翻转由执行回填与 validate-phase §6 判定，本 seed 不预勾。
