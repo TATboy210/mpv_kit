@@ -80,3 +80,16 @@ Windows Shell 视频缩略图提取器在对照工具中的 `0x8004B200` 失败�
 **处置：按「记录不门禁」收口——不是引擎缺陷，是 Windows Shell 侧的已知脆弱类，引擎的直接解码
 正是对它的正解。** 无后续动作。（CI hosted 红形态的修复 = 34-gates apt 防护 + intel record-only +
 path-3 Duration.zero，见 WINDOWS.md 行 21/22 与 34-gates 提交。）
+
+## Mimosa 深扫分诊（2026-12-18，scan-2026-12-18T06-34-02.830Z-dcc6866bfa7d，seal sha256:6a3eb343…e68）
+
+首次完整完成的深度扫描（此前 scanner_enobufs 系列不再复现；coverage = partial/动态派发调用图缺口，
+按纪律不宣称项目整体安全）。**12 条 static finding 全部分诊为零产品面命中**：
+- 11 条在 vendored mpv 上游树（`native/mpv/player/javascript/defaults.js` 代码/命令注入 =
+  mpv 自带 JS 脚本功能的设计面；`native/mpv/TOOLS/*.py` 路径穿越 = 上游构建/文档脚本，开发期、
+  不出货）——插件 API 从不把不可信输入送进这些面（P34 安全线已核 T-34-02/05/06）。
+- 1 条在本仓 `tools/check_route_probe.py:494`（main→load_logs→read_contained，argv 路径）：
+  开发期日志读取 CLI，「不可信数据=命令行参数」即操作者自己的输入——CWE-22 扫描器对 dev CLI 的
+  经典误报类，advisory 标记需人工确认；确认 = 用途即读操作者给的路径，无出货面。不加 goto 防护
+  （维持工具用途原样）。
+**产品面（packages/ example/）零 finding。** P35 PERF 期引用本分诊即可，无需重扫（除非产品面再变）。
