@@ -112,7 +112,7 @@ Each row points at its 34-REVIEW.md section (file/issue detail lives there) and 
 | M4 | D | 34-REVIEW M4 (thumbnail_compat.dart:685-693) | not dead code — CWE-377 face, SECURED posture unchanged | 关闭→后续阶段 | none |
 | L1 | D | 34-REVIEW L1 (thumbnail_compat.dart:619-624) | not dead code — diagnostic string interpolation bug | 关闭→后续阶段 | none |
 | L2 | DOC | 34-REVIEW L2 (thumbnail_widget.dart:12) | stale comment (not a symbol) | 关闭→后续阶段（注释编辑不在 35-02 删除授权面内） | none |
-| **L3** | — | 34-REVIEW L3 (thumbnail_models.dart:207-223) | **production-zero-consumption public convenience members — the only deletion-candidate-shaped finding of P31-34** | **注解路线 per D35-3**（`@visibleForTesting`；删除路线不取 — CLN-1 × API 只增不破） | **35-02 Task 1 executes**；api_freeze `_baseline` 零改动 |
+| **L3** | — | 34-REVIEW L3 (thumbnail_models.dart:207-223) | **production-zero-consumption public convenience members — the only deletion-candidate-shaped finding of P31-34** | **注解路线 per D35-3**（`@visibleForTesting`；删除路线不取 — CLN-1 × API 只增不破） | **注解已执行（35-02 Task 1, commit `4f6b270`）**；api_freeze `_baseline` 零改动 |
 | L4 | D | 34-REVIEW L4 (thumbnail_provider.dart:112-117 + mpv_thumbnails.dart:373-380) | not dead code — eviction/registration race | 关闭→后续阶段 | none |
 | L5 | MEM | 34-REVIEW L5 (thumbnail_cache.dart vs thumbnail_engine.dart:420) | memory/lifecycle face (dead-engine retained bytes) | 关闭→删除面 + **PERF-04 候选源 flag (D35-4)** | 35-03 only if baseline-confirmed (triple gate) |
 | L6 | D | 34-REVIEW L6 (thumbnail_compat.dart:100-107, 167) | not dead code — shared mutable diagnostic port | 关闭→后续阶段 | none |
@@ -143,12 +143,44 @@ Each row points at its 34-REVIEW.md section (file/issue detail lives there) and 
 
 ## 3. Freeze-test evidence (pre-deletion baseline runs, one per package)
 
+### 3.0 Deletion execution record (plan 35-02 Task 2, 2026-12-18)
+
+**Executed by:** plan 35-02 Tasks 1–2, 2026-12-18, start HEAD `4d816cf` (4d816cfba6a040a292f4aaf840c2d7d7669f3295), branch `feat/mpv-master-upgrade`. Authority: Section 2.1 + the LOCKED checkpoint answer (2026-12-18, verbatim 「照单锁定（推荐）」) — the lock approves exactly the tabled dispositions — **and nothing else**. Every locked row would have been re-verified against the CURRENT tree before removal (29-TRIAGE §3 同构); per-row re-verification is N/A because the locked deletion list is EMPTY.
+
+**Zero-deletion close-out (locked list EMPTY):** **no deletions — locked list empty.** Section 2.1's net deletion-candidate table is EMPTY: its only deletion-shaped near-miss `readTarGz` was FALSIFIED (already deleted in plan 29-05, §2.1 row 1), and the one production-zero-consumption face (L3) went the D35-3 **annotation route**, not deletion (executed 35-02 Task 1, commit `4f6b270`). Why the list is empty: Phase 29 already swept the repo's dead-code candidates, and the P31–34 new face was reviewed with zero deletable findings (§2.2–§2.5 + `dart analyze --fatal-infos` × 5 scopes: zero unused warnings, §2.6). The tree moved `d556bfe` (lock-time HEAD) → `4f6b270` between lock and execution solely via this plan's Task 1 annotation commit (1 file, 11 insertions, 0 deletions — `git show --stat 4f6b270`), so the locked deletion set cannot have gone stale: there are zero rows to re-verify and zero deletions performed.
+
+**Mechanical consequences:** none — no deletion was performed, so no orphaned imports or follow-on edits exist (29-TRIAGE :134 形态——本计划为空清单，无机械后果可披露). CLN-1 protected classes (FFI callbacks / `@pragma('vm:entry-point')` / test-referenced / example·doc-referenced): untouched by construction (zero deletions).
+
+**Late findings discipline (29-TRIAGE :136 形态):** none found during execution — Task 1's `dart analyze --fatal-infos` surfaced zero unused warnings and no dead symbol was discovered after the lock. Any dead symbol discovered after this point is a late finding: annotate here, do NOT delete (needs a new checkpoint).
+
 | package | command | result |
 |---------|---------|--------|
 | packages/mpv_kit | `cd packages/mpv_kit && dart test test/api_freeze_test.dart` (mirrors-only, no libmpv needed) | **All tests passed!** (+1), rc=0 — `_seams`/`_extensionSeamsPhase32`/`_baseline` intact, zero drift at HEAD `d556bfe` |
 | packages/mpv_kit_video | `cd packages/mpv_kit_video && flutter test test/backend_api_test.dart` | **All tests passed** (+2), rc=0 |
 
 **Disclosure (honesty):** `packages/mpv_kit_video` has **no** `api_freeze_test.dart` — its frozen-face guard is the milestone constraint itself (ADR 0004 reason syntax + public `MpvVideoBackend` enum freeze) plus `backend_api_test.dart` (the ADR-0004 reason/enum pure-function face), which is what was run. The mpv_kit `api_freeze_test.dart` reflection loop covers `Mpv`/`Player` only; thumbnail classes are not in `_baseline` and are naturally invisible to it (34-PATTERNS §6 零漂移论证面沿用). 35-02 must re-run both after any deletion (and the L3 annotation does NOT touch `_baseline` — annotation adds no member names; if a future seam is added it must be registered additively per the `_seams`/`_extensionSeamsPhase32` 只增先例).
+
+### 3.1 PERF-03 re-green gates (plan 35-02 Task 3, 2026-12-18, end HEAD `4f6b270`)
+
+Four gates, each run once (red = honest stop, no rerun-for-green; dispose_probe named-gate excluded from pass criteria per WINDOWS #16 既有基线). Full logs: `.planning/tmp/35-perf/gates-3502/` (gitignored, local only).
+
+| gate | command | result | verdict |
+|------|---------|--------|---------|
+| 1a analyzer | `cd packages/mpv_kit && dart analyze --fatal-infos` | rc=0, No issues found! | PASS |
+| 1b analyzer | `cd packages/mpv_kit_video && flutter analyze --fatal-infos` | rc=0, No issues found! (3.4s) | PASS |
+| 1c analyzer | `cd packages/mpv_kit_libs && dart analyze --fatal-infos` | rc=0, No issues found! | PASS |
+| 2a tests | `cd packages/mpv_kit && dart test $(ls test/*_test.dart \| grep -v dispose_probe_test)` (explicit 24-file list, dispose_probe excluded per named-gate protocol) | rc=0, `00:39 +333 ~17: All tests passed!` | PASS |
+| 2b tests | `cd packages/mpv_kit_video && flutter test` | rc=0, `00:23 +107: All tests passed!` | PASS |
+| 2c tests | `cd packages/mpv_kit_libs && dart test` | rc=0, `00:00 +27: All tests passed!` | PASS |
+| 2-named | `cd packages/mpv_kit && dart test test/dispose_probe_test.dart` (single run, honest record) | rc=1, Some tests failed, **collected 11 C5-PROBE rows** — identical signature to the pre-existing WINDOWS #16 baseline (34-01/34-02 corroboration: 10-11 rows, native crash cells on this Windows machine); D35-5 owner=32-01 maintainers, phase-35 action=none | NAMED-EXCLUDED (not in pass criteria; recorded as-is, no rerun, no cherry-pick) |
+| 3 integration 本机腿 | `cd example && MPV_KIT_LIBMPV_PATH=D:/mpv_kit/.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.9/windows-x64/lib/libmpv-2.dll PATH="$PATH:<same lib dir>" flutter test integration_test/real_plugin_test.dart -d windows` (real plugin, real playback, hook-built v0.1.9 libmpv — 34-07 convention) | rc=0, `00:10 +1: All tests passed!`; INTEGRATION `{"libmpvApi":"2.6","mpvVersion":"mpv v0.42.0","backend":"vulkan","reason":"vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU","elapsedMs":211,"fps":30.0}`; INTEGRATION-SOAK `{"resizeEvents":30,"cycles":10,"renderErrors":0,"deviceLost":0}` | PASS |
+| 4 golden run-only | `bash build/phase24/goldens/run_all.sh` | last line **`ALL rc=0`** (log: g4-golden-run_all.log) | PASS |
+| 4 golden freeze | `sha256sum -c .planning/milestones/v0.1.9-phases/29-bugcln/evidence/golden-freeze-29.sha256` | rc=0, **all 15 checksum rows OK** (file lines 1-2 are `#` comments, skipped by sha256sum); zero non-`: OK` output lines | PASS |
+| 5 api_freeze 2nd run (post-deletion record; deletion count = 0) | mpv_kit `dart test test/api_freeze_test.dart`; mpv_kit_video `flutter test test/backend_api_test.dart` | mpv_kit rc=0 `+1: All tests passed!`; video rc=0 `+2: All tests passed!` — `_seams`/`_extensionSeamsPhase32`/`_baseline` intact, zero drift at `4f6b270` | PASS |
+
+**Product-face diff scope check (red line):** `git diff --name-only 4d816cf..HEAD -- packages native build .github` = exactly `packages/mpv_kit/lib/src/thumbnail/thumbnail_models.dart` (the L3 annotation, 11 insertions); plus `.planning/` docs only. Zero `.github` / `build/` / `native/` / golden-artifact changes (golden gate ran read-only).
+
+**Hosted legs honest disclosure (pending, push-gate):** the three-platform hosted CI legs (real-libmpv tests + integration on linux/windows/macOS runners) were NOT run in this plan — branch not pushed (pushing is the user's authorization surface; 34-period honesty discipline: hosted legs zero-run for an unpushed branch). Handover: **hosted legs green after push = PERF-03 closure condition, re-checked at 35-04 wrap-up** (handover line carried in 35-02-SUMMARY.md).
 
 ---
 
