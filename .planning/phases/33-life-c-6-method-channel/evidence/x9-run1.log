@@ -1,0 +1,7 @@
+00:00 +0: loading test/x9_orphan_core_test.dart
+00:00 +0: x9 orphan-core cells
+x9-cell "idle" mitigation crt=unavailable errmode=ok seterrmode=ok
+X9-PROBE {"schema":"x9-cell-1","cell":"idle","exitCode":0,"orphanLeaked":true,"os":"windows"}
+x9-cell "playing" mitigation crt=unavailable errmode=ok seterrmode=ok
+X9-PROBE {"schema":"x9-cell-1","cell":"playing","exitCode":0,"orphanLeaked":true,"os":"windows"}
+00:28 +1: All tests passed!

@@ -1,0 +1,8 @@
+00:00 +0: loading probe5_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Q1 occupier(200): both sync reads pre-burst; hazard demo
+Q1 K=20 slowCount=200 hist={snapLen=1 index=0 perIndexIdMatches=true: 20, after=d.wav,a.wav,c.wav: 20} occupierIncompleteAtRead=20 max_enqueue+reads_us=10066 total_ms=1415
+00:01 +1: Q3 occupier(200) + burst + real removeById (as-is product code)
+Q3 K=20 slowCount=200 outcomes={removed=false after=d.wav,a.wav,c.wav: 20}
+00:02 +2: (tearDownAll)
+00:02 +2: All tests passed!

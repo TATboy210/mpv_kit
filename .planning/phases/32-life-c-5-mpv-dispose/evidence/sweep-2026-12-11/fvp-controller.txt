@@ -1,0 +1,35 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
+// see https://github.com/ardera/flutter_packages/blob/main/packages/flutterpi_gstreamer_video_player/lib/src/controller.dart
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:video_player/video_player.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
+
+import 'media_info.dart'
+    if (dart.library.js_interop) 'media_info_dummy.dart'
+    if (dart.library.html) 'media_info_dummy.dart';
+import 'video_player_mdk.dart'
+    if (dart.library.js_interop) 'video_player_dummy.dart'
+    if (dart.library.html) 'video_player_dummy.dart';
+
+MdkVideoPlayerPlatform get _platform {
+  if (VideoPlayerPlatform.instance is! MdkVideoPlayerPlatform) {
+    throw StateError(
+      '`VideoPlayerPlatform.instance` have to be of `MdkVideoPlayerPlatform` to use advanced video player features.'
+      'Make sure you\'ve called `fvp.registerWith()`',
+    );
+  }
+  return VideoPlayerPlatform.instance as MdkVideoPlayerPlatform;
+}
+
+/// Advanced features for [VideoPlayerController].
+///
+/// All methods in this extension must be called after initialized, otherwise no effect.
+extension FVPControllerExtensions on VideoPlayerController {
+/*
+  static int Function(VideoPlayerController)? _idGetter;
+  int _getId(VideoPlayerController controller) {
+    _idGetter ??= _getIdFunc();
+    return _idGetter!(this

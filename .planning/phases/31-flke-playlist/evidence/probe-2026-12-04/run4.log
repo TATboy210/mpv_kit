@@ -1,0 +1,10 @@
+00:00 +0: loading probe4_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: A0 first sync read after burst, original precondition
+A0 K=200 hist={firstReadLen=4: 108, firstReadLen=1: 7, firstReadLen=3: 20, firstReadLen=2: 65}
+00:02 +1: C0b original test sequence repeated (second sample)
+C0b K=300 outcomes={removed=true after=b.wav,d.wav,c.wav: 285, removed=false after=b.wav,a.wav,c.wav: 13, removed=false after=d.wav,a.wav,c.wav: 2}
+00:05 +2: H2 simulated ordered-read removeById: natural race and forced race
+H2 K=200 natural={removed=true after=b.wav,d.wav,c.wav: 200} forced={removed=true after=b.wav,d.wav,c.wav: 200}
+00:08 +3: (tearDownAll)
+00:08 +3: All tests passed!

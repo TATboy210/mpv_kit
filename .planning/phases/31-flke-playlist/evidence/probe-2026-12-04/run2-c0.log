@@ -1,0 +1,10 @@
+00:00 +0: loading probe2_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: C0 original test sequence on a fresh player, repeated
+C0 progress 0 elapsedMs=13
+C0 progress 50 elapsedMs=0
+C0 progress 100 elapsedMs=1
+C0 progress 150 elapsedMs=0
+C0 K=200 outcomes={removed=true after=b.wav,d.wav,c.wav: 188, removed=false after=b.wav,a.wav,c.wav: 9, removed=false after=d.wav,a.wav,c.wav: 3}
+00:02 +1: (tearDownAll)
+00:02 +1: All tests passed!

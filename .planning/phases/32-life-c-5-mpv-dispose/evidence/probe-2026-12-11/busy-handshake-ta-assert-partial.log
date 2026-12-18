@@ -1,0 +1,7 @@
+00:00 +0: loading test/dispose_probe_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: handshake segments handshake and residual terminate on a provably quiescent pump (idle)
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"idle","samplesUs":[780],"platformThreadBlockedUs":780,"platformThreadBlockSumUs":780,"disposeWallUs":16218,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"idle","samplesUs":[9735],"platformThreadBlockedUs":9735,"platformThreadBlockSumUs":9735,"disposeWallUs":16218,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-残余","scenario":"idle","samplesUs":[1599],"platformThreadBlockedUs":1599,"platformThreadBlockSumUs":1599,"disposeWallUs":16218,"helperWallUs":null,"os":"windows"}
+00:08 +1: handshake segments busy teardown goes through the real dispose path (busy)

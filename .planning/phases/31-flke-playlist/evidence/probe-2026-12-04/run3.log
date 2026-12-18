@@ -1,0 +1,7 @@
+00:00 +0: loading probe3_test.dart
+00:00 +0: CPU idle-core spin check (Player) + lone sync read latency
+CPU Player-idle wall_s=3.02 cpu_s=0.06
+CPU Player loneSyncRead avg_us=136 max_us=236
+CPU rawMpv-idle wall_s=3.01 cpu_s=0.02
+CPU rawMpv loneSyncRead avg_us=149 max_us=226
+00:16 +1: All tests passed!

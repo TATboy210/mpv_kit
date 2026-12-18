@@ -1,0 +1,207 @@
+=== [2026-11-30T13:51:06Z] T0.1 pinned_bundle_identity.sh windows-x64 (identity gate, before any build) ===
+PINNED-IDENTITY tag=v0.1.6-pre target=windows-x64 stamp=match archive=match manifest=ok libs=44 app_copy=skipped libmpv_env=unset libmpv_sha256=387bda7ebc50904d23ad2fc8b1c6161a55a10e61562c2c3629bcf74430fd2896
+exit=0
+=== [2026-11-30T13:53:50Z] T0.4a dart test test/api_freeze_test.dart (reflection freeze; MPV_KIT_LIBMPV_PATH=D:\mpv_kit\.dart_tool\hooks_runner\shared\mpv_kit_libs\build\v0.1.6-pre\windows-x64\lib\libmpv-2.dll) ===
+00:00 +0: loading test/api_freeze_test.dart
+00:00 +0: public API is frozen to the baseline plus the documented seams
+00:00 +1: All tests passed!
+api_freeze exit=0
+=== [2026-11-30T13:53:57Z] T0.4b dart test (full suite; lifecycle tag skipped per dart_test.yaml; post-dispose guard = 29 entries per IN-02) ===
+00:00 +0: loading test\api_freeze_test.dart
+00:00 +0: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +1: test\api_surface_test.dart: Mpv client identity, clock and name lookups
+00:00 +1: test\lifecycle_test.dart: (suite)
+  Skip: RSS soak: run explicitly with dart test test/lifecycle_test.dart -t lifecycle --run-skipped
+00:00 +1 ~1: test\api_surface_test.dart: Mpv client identity, clock and name lookups
+00:00 +2 ~1: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +3 ~1: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +4 ~1: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +5 ~1: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +6 ~1: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +7 ~1: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +8 ~1: test\event_pump_test.dart: a backlog yields to the event loop before the queue is empty
+00:00 +9 ~1: test\event_pump_test.dart: a backlog yields to the event loop before the queue is empty
+00:00 +10 ~1: test\event_pump_test.dart: a backlog yields to the event loop before the queue is empty
+00:00 +11 ~1: test\event_pump_test.dart: a backlog yields to the event loop before the queue is empty
+00:00 +12 ~1: test\event_pump_test.dart: a backlog yields to the event loop before the queue is empty
+00:00 +12 ~1: test\format_matrix_test.dart: format matrix
+  Skip: MPV_KIT_FORMAT_SAMPLES not set
+00:00 +12 ~2: test\event_pump_test.dart: a backlog yields to the event loop before the queue is empty
+00:00 +13 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +14 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +15 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +16 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +17 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +18 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +19 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +20 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +21 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +22 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +23 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +24 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +25 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +26 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +27 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +28 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +29 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +30 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +31 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +32 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +33 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +34 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +35 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +36 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +37 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +38 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +39 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +40 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +41 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +42 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +43 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +44 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +45 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +46 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +47 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +48 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +49 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +50 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +51 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +52 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +53 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +54 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +55 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +56 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +57 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +58 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +59 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +60 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +61 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +62 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +63 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +64 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +65 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +66 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +67 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +68 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +69 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +70 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +71 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +72 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +73 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +74 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +75 ~2: test\audio_devices_test.dart: repeated create, enumerate, dispose is stable
+00:00 +76 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +77 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +78 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +79 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +80 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +81 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +82 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +83 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +84 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +85 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +86 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +87 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +88 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +89 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +90 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +91 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +92 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +93 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +94 ~2: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+00:00 +95 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:00 +96 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:00 +97 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:00 +98 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:00 +99 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:00 +100 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:00 +101 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:00 +102 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +103 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +104 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +105 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +106 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +107 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +108 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +109 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +110 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +111 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) pointing at a missing file throws and is not fallen back from
+00:01 +112 ~2: test\mpv_test.dart: Mpv plays synthetic media and emits lifecycle events
+00:02 +113 ~2: test\mpv_test.dart: Mpv plays synthetic media and emits lifecycle events
+00:02 +114 ~2: test\mpv_test.dart: Mpv plays synthetic media and emits lifecycle events
+00:02 +115 ~2: test\player_test.dart: keep-open reports completion at EOF
+00:02 +116 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:02 +117 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:02 +118 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:02 +119 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +120 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +121 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +122 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +123 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +124 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +125 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +126 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +127 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +128 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +129 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +130 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +131 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +132 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +133 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +134 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +135 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) an empty value counts as unset (defaults are tried)
+00:03 +136 ~2: test\player_test.dart: screenshot returns raw pixels of the current frame
+00:03 +137 ~2: test\mpv_test.dart: error surfacing (OBS-02) a throwing observer listener does not abort the drain
+00:03 +138 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +139 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +140 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +141 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +142 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +143 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +144 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +145 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +146 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +147 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +148 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +149 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +150 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +151 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +152 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +153 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:03 +154 ~2: test\library_test.dart: MPV_KIT_LIBMPV_PATH (child process) a valid explicit path wins over a broken env var
+00:04 +155 ~2: test\mpv_test.dart: dispose with live child clients owner dispose destroys child, weak and grandchild clients
+00:05 +156 ~2: test\mpv_test.dart: dispose with live child clients owner dispose destroys child, weak and grandchild clients
+00:05 +157 ~2: test\mpv_test.dart: dispose with live child clients owner dispose destroys child, weak and grandchild clients
+00:05 +158 ~2: test\mpv_test.dart: dispose with live child clients owner dispose destroys child, weak and grandchild clients
+00:05 +159 ~2: test\mpv_test.dart: dispose with live child clients owner dispose destroys child, weak and grandchild clients
+00:05 +160 ~2: test\mpv_test.dart: dispose with live child clients owner dispose destroys child, weak and grandchild clients
+00:05 +161 ~2: test\mpv_test.dart: dispose with live child clients owner dispose destroys child, weak and grandchild clients
+00:05 +162 ~2: test\player_test.dart: demuxer queue auto-tune (real libmpv) explicit user override stops auto-tune
+00:07 +163 ~2: test\player_test.dart: community gpu-next defaults (real libmpv) default hwdec-codecs is the mpv default list without ffv1 (mpv #18255)
+00:07 +164 ~2: test\player_test.dart: community gpu-next defaults (real libmpv) an explicit hwdec-codecs option overrides the default
+00:07 +165 ~2: test\player_test.dart: community gpu-next defaults (real libmpv) hwdec default is the per-platform list (HWD-01, ADR 0006)
+00:07 +166 ~2: test\player_test.dart: community gpu-next defaults (real libmpv) hwdec default yields to an explicit user hwdec option
+00:07 +167 ~2: test\player_test.dart: community gpu-next defaults (real libmpv) a 7680-wide source plays with hdr-compute-peak=no by default (mpv #17626)
+00:07 +168 ~2: test\player_test.dart: community gpu-next defaults (real libmpv) an explicit hdr-compute-peak option survives a 7680-wide source
+00:07 +169 ~2: test\player_test.dart: catalog is generated from mpv docs
+00:07 +170 ~2: test\player_test.dart: (tearDownAll)
+00:07 +170 ~2: All tests passed!
+full_suite exit=0
+=== [2026-11-30T13:54:13Z] T0.4c dart test test/failure_injection_test.dart (9 Dart failure-injection tests) ===
+00:00 +0: loading test/failure_injection_test.dart
+00:00 +0: throwing observer listener does not stop another observer
+00:00 +1: throwing events listener does not stop observers
+00:00 +2: throwing Player state listener does not stop other listeners
+00:00 +3: throwing dispose hook does not skip later hooks or the core
+00:00 +4: a source whose read throws reports an MpvPlaybackError
+00:00 +5: a source whose seek throws leaves the open contained
+00:00 +6: a close failure during dispose is reported before the stream closes
+00:00 +7: a source whose open throws surfaces the original error on Player.errors
+00:00 +8: a source whose close throws is contained on every close path
+00:00 +9: All tests passed!
+failure_injection exit=0
+=== [2026-11-30T13:54:24Z] T0.5 dart test test/lifecycle_test.dart -t lifecycle --run-skipped (1000-cycle soak, ISOLATED process, RSS gate < 64 MiB) ===
+00:00 +0: loading test/lifecycle_test.dart
+00:00 +0: 1000 create/dispose cycles close every stream and keep RSS bounded
+00:05 +1: All tests passed!
+lifecycle_soak exit=0

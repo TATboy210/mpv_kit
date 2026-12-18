@@ -1,0 +1,6 @@
+00:00 +0: loading probe10_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Y T1-barrier second sample, stale-cache iterations logged
+Y K=400 staleCacheIterations=[0, 224, 228, 236, 240, 246, 251, 253, 256, 262, 263, 264, 267, 268, 270, 274, 276, 279, 282, 283, 287, 294, 299, 301, 303, 310, 319, 322, 324, 326, 329, 331, 338, 340, 348, 373, 377, 380, 385, 397, 398] outcomes={cache=1 live=b.wav,d.wav,a.wav,c.wav removed=true after=b.wav,d.wav,c.wav: 41, cache=4 live=b.wav,d.wav,a.wav,c.wav removed=true after=b.wav,d.wav,c.wav: 359}
+00:05 +1: (tearDownAll)
+00:05 +1: All tests passed!

@@ -1,0 +1,55 @@
+00:00 +0: loading test/dispose_probe_test.dart
+00:00 +0: ten-segment subprocess probe
+C5-PROBE {"schema":"c5-probe-1","segment":"P-prologue","scenario":"bridged-blocked","samplesUs":[5550],"platformThreadBlockedUs":5550,"platformThreadBlockSumUs":5550,"disposeWallUs":5550,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"blocked-readers","samplesUs":[4912],"platformThreadBlockedUs":4912,"platformThreadBlockSumUs":4912,"disposeWallUs":4912,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"idle-bridge","samplesUs":[33],"platformThreadBlockedUs":33,"platformThreadBlockSumUs":33,"disposeWallUs":33,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"idle","samplesUs":[1567],"platformThreadBlockedUs":1567,"platformThreadBlockSumUs":1567,"disposeWallUs":50392,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"idle","samplesUs":[50054],"platformThreadBlockedUs":50054,"platformThreadBlockSumUs":50054,"disposeWallUs":66930,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-残余","scenario":"idle","samplesUs":[1945],"platformThreadBlockedUs":1945,"platformThreadBlockSumUs":1945,"disposeWallUs":67979,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"busy","samplesUs":[2178],"platformThreadBlockedUs":2178,"platformThreadBlockSumUs":2178,"disposeWallUs":26322,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"busy","samplesUs":[10217],"platformThreadBlockedUs":10217,"platformThreadBlockSumUs":10217,"disposeWallUs":25221,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy-after-handshake","samplesUs":[5136],"platformThreadBlockedUs":5136,"platformThreadBlockSumUs":5136,"disposeWallUs":26866,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"idle","samplesUs":[14595,1954,1481,1715,1339,1746,1630,1759,1626,1721],"platformThreadBlockedUs":14595,"platformThreadBlockSumUs":29566,"disposeWallUs":14595,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy","samplesUs":[14925,2927,2462,3554,2974,2875,2947,4076,3240,2839],"platformThreadBlockedUs":14925,"platformThreadBlockSumUs":42819,"disposeWallUs":14925,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-async","scenario":"idle","samplesUs":[64642],"platformThreadBlockedUs":64642,"platformThreadBlockSumUs":64642,"disposeWallUs":64642,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"H-join","scenario":"stuck-source","samplesUs":[23210],"platformThreadBlockedUs":23210,"platformThreadBlockSumUs":23210,"disposeWallUs":23210,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"I-spawn","scenario":"idle","samplesUs":[31957,1083,693,848,768,804,780,814,757,939,789,871,854,1156,862,804,787,835,870,1143],"platformThreadBlockedUs":31957,"platformThreadBlockSumUs":48414,"disposeWallUs":31957,"helperWallUs":null,"os":"windows"}
+04:42 +0 -1: ten-segment subprocess probe [E]
+  Expected: empty
+    Actual: [
+              'cell I-helper:idle crashed (exit 3); stderr:\n'
+                '',
+              'cell I-helper:idle emitted 0 C5-PROBE rows, expected 1 — a missing row is that segment\'s lost measurement (32-03 decision data); stderr:\n'
+                '',
+              'cell I-helper:busy hung; stderr:\n'
+                '',
+              'cell I-helper:busy crashed (exit -9); stderr:\n'
+                '',
+              'cell I-helper:busy emitted 0 C5-PROBE rows, expected 1 — a missing row is that segment\'s lost measurement (32-03 decision data); stderr:\n'
+                ''
+            ]
+  cell I-helper:idle crashed (exit 3); stderr:
+  
+  
+  cell I-helper:idle emitted 0 C5-PROBE rows, expected 1 — a missing row is that segment's lost measurement (32-03 decision data); stderr:
+  
+  
+  cell I-helper:busy hung; stderr:
+  
+  
+  cell I-helper:busy crashed (exit -9); stderr:
+  
+  
+  cell I-helper:busy emitted 0 C5-PROBE rows, expected 1 — a missing row is that segment's lost measurement (32-03 decision data); stderr:
+  
+  
+  package:matcher                     expect
+  test\dispose_probe_test.dart 120:5  main.<fn>
+  
+04:42 +0 -1: Some tests failed.
+
+Failing tests:
+  test/dispose_probe_test.dart: ten-segment subprocess probe
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

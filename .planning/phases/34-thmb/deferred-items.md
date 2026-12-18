@@ -69,3 +69,14 @@ registered out-of-scope. Each line points at its 34-REVIEW.md section (file/issu
 - **L12** (34-REVIEW L12 — mpv_thumbnails.dart:181-213): parent-close leaves the facade
   permanently deaf with no restart face and no owned-engine drain. Not fixed. (Note: 34-09 M2
   made parent-close stop the facade's own batches; the restart/ownership question itself remains.)
+
+## S13 机器面收口（2026-12-18，社区/文档定性——34-DECISIONS §C 用户裁定「解决当前问题清单里的问题」）
+
+Windows Shell 视频缩略图提取器在对照工具中的 `0x8004B200` 失败已定性为官方码
+**`WTS_E_FAILEDEXTRACTION`**（"Shell item 不支持缩略图提取"——IShellItemImageFactory::GetImage
+文档 + SIIGBF_THUMBNAILONLY 下解码器产不出预览帧即返回此码；Microsoft Learn）。
+这正是 34-RESEARCH 记录的下游 app 弃用 Shell 通路的同一失败类（cache misses /
+`WTS_E_FAILEDEXTRACTION`）。引擎直接解码不受影响；图像 sanity 片六字段双侧全过。
+**处置：按「记录不门禁」收口——不是引擎缺陷，是 Windows Shell 侧的已知脆弱类，引擎的直接解码
+正是对它的正解。** 无后续动作。（CI hosted 红形态的修复 = 34-gates apt 防护 + intel record-only +
+path-3 Duration.zero，见 WINDOWS.md 行 21/22 与 34-gates 提交。）

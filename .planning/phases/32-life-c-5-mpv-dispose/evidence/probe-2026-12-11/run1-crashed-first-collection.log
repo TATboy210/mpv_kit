@@ -1,0 +1,29 @@
+00:00 +0: loading test/dispose_probe_test.dart
+00:00 +0: ten-segment subprocess probe
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"idle","samplesUs":[1996],"platformThreadBlockedUs":1996,"platformThreadBlockSumUs":1996,"disposeWallUs":58403,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"idle","samplesUs":[46067],"platformThreadBlockedUs":46067,"platformThreadBlockSumUs":46067,"disposeWallUs":60479,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-残余","scenario":"idle","samplesUs":[2278],"platformThreadBlockedUs":2278,"platformThreadBlockSumUs":2278,"disposeWallUs":67529,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"busy","samplesUs":[1477],"platformThreadBlockedUs":1477,"platformThreadBlockSumUs":1477,"disposeWallUs":22329,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"busy","samplesUs":[9678],"platformThreadBlockedUs":9678,"platformThreadBlockSumUs":9678,"disposeWallUs":24842,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy-after-handshake","samplesUs":[4995],"platformThreadBlockedUs":4995,"platformThreadBlockSumUs":4995,"disposeWallUs":24379,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"idle","samplesUs":[13383,1860,1934,1735,1861,1847,2016,1607,1858,1803],"platformThreadBlockedUs":13383,"platformThreadBlockSumUs":29904,"disposeWallUs":13383,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy","samplesUs":[16781,2860,2935,3064,3245,3033,3135,3883,3683,2575],"platformThreadBlockedUs":16781,"platformThreadBlockSumUs":45194,"disposeWallUs":16781,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-async","scenario":"idle","samplesUs":[64186],"platformThreadBlockedUs":64186,"platformThreadBlockSumUs":64186,"disposeWallUs":64186,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"H-join","scenario":"stuck-source","samplesUs":[24985],"platformThreadBlockedUs":24985,"platformThreadBlockSumUs":24985,"disposeWallUs":24985,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"I-spawn","scenario":"idle","samplesUs":[35633,1441,933,793,1157,826,910,780,1054,801,660,909,851,747,716,783,948,817,1217,1161],"platformThreadBlockedUs":35633,"platformThreadBlockSumUs":53137,"disposeWallUs":35633,"helperWallUs":null,"os":"windows"}
+03:03 +0 -1: ten-segment subprocess probe [E]
+  Expected: <0>
+    Actual: <3>
+  cell I-helper:idle crashed (exit 3); stderr:
+  
+  
+  package:matcher                    expect
+  test\dispose_probe_test.dart 95:7  main.<fn>
+  
+03:03 +0 -1: Some tests failed.
+
+Failing tests:
+  test/dispose_probe_test.dart: ten-segment subprocess probe
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

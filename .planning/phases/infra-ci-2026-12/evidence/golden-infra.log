@@ -1,0 +1,29 @@
+sw_hold_front_test rc=0   [sw-hold-retired-front-rapid-resize] acquire index=0 48x27 frame=3|HOLD ok scenarios=3|
+affinity_test rc=0 AFFINITY ok sw|AFFINITY ok vk|
+api_test rc=0 API vk scenarios ok|GOLDEN ok scenarios=10|
+golden_sw rc=0 GOLDEN ok scenarios=12|
+golden_vk rc=0 GOLDEN timing-info scenario=vk-gpu-timeout wait-ms=1000 backoff-ms=101 retry-ms=1101|GOLDEN ok scenarios=8|
+golden_vk_fallback rc=0 GOLDEN ok scenarios=1|
+golden_vk_retire_twice rc=0 GOLDEN ok scenarios=1|
+golden_sw_retire_twice rc=0 GOLDEN ok scenarios=1|
+chain_test rc=0 GOLDEN ok scenarios=5|
+linux_chain_test rc=0 GOLDEN ok scenarios=10|LINUX-CHAIN ok|
+bind_test rc=0 BIND ok|
+swap_test rc=0 SWAP ok scenarios=10|
+fault_test rc=0 GOLDEN ok scenarios=8|
+ALL rc=0
+native/tests/renderer_harness.h: OK
+native/tests/video_renderer_golden_sw.cc: OK
+native/tests/video_renderer_golden_vk.cc: OK
+native/tests/video_renderer_golden_vk_fallback.cc: OK
+native/tests/video_renderer_golden_vk_retire_twice.cc: OK
+native/tests/video_renderer_golden_sw_retire_twice.cc: OK
+native/tests/golden/sw.txt: OK
+native/tests/golden/vk.txt: OK
+native/tests/golden/vk_fallback.txt: OK
+native/tests/golden/vk_retire_twice.txt: OK
+native/tests/golden/sw_retire_twice.txt: OK
+native/tests/golden/chain.txt: OK
+native/tests/golden/linux_chain.txt: OK
+native/tests/golden/api_override.txt: OK
+native/tests/golden/fault.txt: OK

@@ -1,0 +1,367 @@
+00:00 +0: loading test\anime4k_api_test.dart
+00:00 +0: test\anime4k_api_test.dart: (setUpAll)
+00:00 +0: test\anime4k_chain_test.dart: Anime4kChain all 12 (mode, variant) chains are non-empty, unique, and in 14-file set
+00:00 +1: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +2: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +3: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +4: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +5: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +6: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +7: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +8: test\api_freeze_test.dart: public API is frozen to the baseline plus the documented seams
+00:00 +9: test\anime4k_api_test.dart: Player Anime4K node-array API probe: vo=null accepts node-array glsl-shaders write and read-back
+00:00 +10: test\api_surface_test.dart: Mpv client identity, clock and name lookups
+00:00 +11: test\api_surface_test.dart: Mpv client identity, clock and name lookups
+00:00 +12: test\api_surface_test.dart: Mpv client identity, clock and name lookups
+00:00 +13: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +14: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +15: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +16: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +17: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +18: test\audio_devices_test.dart: audio devices include auto and parse into value objects
+00:00 +19: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +20: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +21: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +22: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +23: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +24: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +25: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +26: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +27: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +28: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +28: test\format_matrix_test.dart: format matrix
+  Skip: MPV_KIT_FORMAT_SAMPLES not set
+00:00 +28 ~1: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +29 ~1: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +30 ~1: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +30 ~1: test\lifecycle_test.dart: (suite)
+  Skip: RSS soak: run explicitly with dart test test/lifecycle_test.dart -t lifecycle --run-skipped
+00:00 +30 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +31 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +32 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +33 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +34 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +35 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +36 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +37 ~2: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +37 ~2: test\failure_injection_test.dart: a source whose read throws reports an MpvPlaybackError
+  MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream bridge (mpv_kit patch 0006); run against the patched build (CI does)
+00:01 +37 ~3: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +37 ~3: test\failure_injection_test.dart: a source whose seek throws leaves the open contained
+  MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream bridge (mpv_kit patch 0006); run against the patched build (CI does)
+00:01 +37 ~4: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +37 ~4: test\failure_injection_test.dart: a close failure during dispose is reported before the stream closes
+  MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream bridge (mpv_kit patch 0006); run against the patched build (CI does)
+00:01 +37 ~5: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +37 ~5: test\failure_injection_test.dart: a source whose open throws surfaces the original error on Player.errors
+  MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream bridge (mpv_kit patch 0006); run against the patched build (CI does)
+00:01 +38 ~5: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +38 ~6: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +38 ~6: test\failure_injection_test.dart: a source whose close throws is contained on every close path
+  MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream bridge (mpv_kit patch 0006); run against the patched build (CI does)
+00:01 +38 ~7: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +39 ~7: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +40 ~7: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +41 ~7: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +41 ~7: test\failure_injection_test.dart: dispose-period teardown faults (real libmpv) a stream read that never answers cannot stall the async teardown
+  MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream bridge (mpv_kit patch 0006); run against the patched build (CI does)
+00:01 +41 ~8: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +41 ~8: test\failure_injection_test.dart: dispose-period teardown faults (real libmpv) shutdown during an in-flight read drops the late buffer instead of writing it
+  MPV_KIT_STREAM_BRIDGE unavailable: this libmpv has no mpv_kit stream bridge (mpv_kit patch 0006); run against the patched build (CI does)
+00:01 +41 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +42 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +42 ~9: test\handle_lease_test.dart: create lease x teardown entries (real libmpv) disposeAsync waits a held lease and proceeds once it is released
+LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"wait-then-proceed","os":"windows"}
+00:01 +43 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +44 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +45 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +46 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +47 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +48 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +49 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +50 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +51 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +52 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +53 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +54 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +55 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +56 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +57 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +58 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +59 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +60 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +61 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +62 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +63 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +64 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +65 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +66 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +67 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +68 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +69 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +70 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +71 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +72 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +73 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +74 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +75 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +76 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +77 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +78 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +79 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +80 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +81 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +82 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +83 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +84 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +85 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +86 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +87 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +88 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +89 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +90 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +91 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +92 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +93 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +94 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +95 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +96 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +97 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +98 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +99 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +100 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +101 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +102 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +103 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +104 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +105 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +106 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +107 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +108 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +109 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +110 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +111 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +112 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +113 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +114 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +115 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +116 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +117 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +118 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +119 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +120 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +121 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +122 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +123 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +124 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +125 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +126 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:01 +127 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +128 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +129 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +130 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +131 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +132 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +133 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +134 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +135 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +136 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +137 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +138 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +139 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +140 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +141 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +142 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +143 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +144 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +145 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +146 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +147 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +148 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +149 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +150 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +151 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +152 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +153 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +154 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +155 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +156 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +157 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +158 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +159 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +160 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +161 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +162 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +163 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +164 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +165 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +166 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +167 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +168 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +169 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +170 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +171 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +172 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +173 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +174 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +175 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +176 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +177 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +178 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +179 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:04 +180 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +181 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +182 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +183 ~9: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +183 ~9: test\stream_bridge_test.dart: plays media served from memory
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +183 ~10: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +183 ~10: test\stream_bridge_test.dart: asynchronous sources are awaited
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +183 ~11: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +184 ~11: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +184 ~11: test\stream_bridge_test.dart: a rejected URI fails like a missing file
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +184 ~12: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +184 ~12: test\stream_bridge_test.dart: registering a protocol twice fails
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +184 ~13: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +184 ~13: test\stream_bridge_test.dart: dispose does not hang on a source that never answers
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +184 ~14: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +184 ~14: test\stream_bridge_test.dart: a stuck read fails the load after readTimeout (dev.9)
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +184 ~15: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +184 ~15: test\stream_bridge_test.dart: a source whose size throws fails the load and is closed
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +184 ~16: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +185 ~16: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +185 ~16: test\stream_bridge_test.dart: open timeout an opener that never answers fails the load, the next load plays, and a late source is closed
+  this libmpv has no mpv_kit stream bridge (patch 0006)
+00:05 +185 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +186 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +187 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +188 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +189 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +190 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +191 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +192 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +193 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +194 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +195 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +196 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:05 +197 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +198 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +199 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +200 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +201 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +202 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +203 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +203 ~17: test\playlist_test.dart: FLKE-02 dispatch scheduling probe (real libmpv) occupier forces the synchronous read ahead of the burst
+FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":891,"max":3501},"occupierTotalUs":{"min":43678,"max":106778},"os":"windows"}
+00:06 +204 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:06 +205 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:07 +206 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:07 +207 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:08 +208 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:08 +209 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:08 +210 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:08 +211 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +211 ~17: test\playlist_test.dart: FLKE-02 dispatch scheduling probe (real libmpv) natural interleaving histogram (log only)
+FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":17,"2":14,"3":32,"4":37},"os":"windows"}
+00:10 +212 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +213 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +214 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +215 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +216 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +216 ~17: test\playlist_test.dart: FLKE-04 removeById ordered snapshot (real libmpv) ordered-snapshot latency samples (log only)
+FLKE-PROBE {"schema":"flke-latency-1","samples":[819,731,640,657,742,700,652,614,746,769,626,696,992,741,721,698,696,685,851,842],"medianUs":710.5,"maxUs":992,"os":"windows"}
+00:10 +217 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +218 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +219 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +220 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +221 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +222 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +223 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:10 +224 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +225 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +226 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +227 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +228 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +229 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +230 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +231 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +231 ~17: test\handle_lease_test.dart: create lease x teardown entries (real libmpv) disposeAsync past the bound abandons the lease wait and reports
+LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"discard-and-report","os":"windows"}
+00:11 +232 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +232 ~17: test\handle_lease_test.dart: create lease x teardown entries (real libmpv) sync dispose reports a held lease and proceeds without waiting
+LEASE-PROBE {"schema":"lease-entry-1","entry":"dispose","scenario":"sync-report-proceed","os":"windows"}
+00:11 +233 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +234 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +235 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +236 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +236 ~17: test\handle_lease_test.dart: create lease x teardown entries (real libmpv) player dispose: the hook barrier holds both the core and the lease until release
+LEASE-PROBE {"schema":"lease-entry-1","entry":"player","scenario":"player-barrier-lease","os":"windows"}
+00:11 +237 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +237 ~17: test\mpv_test.dart: C5 async dispose (real libmpv) disposeAsync completes on an idle core with bounded platform-thread blocking
+C5-PROBE {"schema":"c5-block-1","entry":"disposeAsync","scenario":"idle","platformThreadBlockedUs":3298,"blockSumUs":null,"helperWallUs":null,"targetUs":200000,"os":"windows"}
+00:11 +238 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +239 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +240 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:11 +240 ~17: test\mpv_test.dart: C5 async dispose (real libmpv) disposeAsync on a playing core stays within the blocking target
+C5-PROBE {"schema":"c5-block-1","entry":"disposeAsync","scenario":"busy","platformThreadBlockedUs":39634,"blockSumUs":null,"helperWallUs":null,"targetUs":200000,"os":"windows"}
+00:11 +241 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+C5-FINDING {"schema":"c5-finding-1","cell":"P-prologue:bridged-blocked","kind":"crash","exitCode":1,"stderrTail":"rt:680:15) #3      _delayEntrypointInvocation.<anonymous closure> (dart:isolate-patch/isolate_patch.dart:311:33) #4      _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:192:12)  ","os":"windows"}
+00:13 +241 ~17: test\f2_repro_test.dart: f2 matrix
+F2-REPRO {"schema":"f2-repro-1","cell":"f1","exitCode":0,"crashed":false,"stderrTail":"","crtRedirect":"unavailable","errorMode":"ok","os":"windows"}
+00:14 +242 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+00:18 +242 ~17: test\x9_orphan_core_test.dart: x9 orphan-core cells
+x9-cell "idle" mitigation crt=unavailable errmode=ok seterrmode=ok
+X9-FINDING {"schema":"x9-finding-1","cell":"idle","kind":"crash","exitCode":-1073740791,"stderrTail":"m=no  isolate_instructions=0, vm_instructions=0  fp=6391dff560, sp=6391dff520, pc=7ff7d1b06ff8    pc 0x00007ff7d1b06ff8 fp 0x0000006391dff560 Dart_DetectNullSafety+0x3256e8  -- End of DumpStackTrace  ","os":"windows"}
+00:22 +242 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+C5-FINDING {"schema":"c5-finding-1","cell":"P-shutdown:blocked-readers","kind":"crash","exitCode":1,"stderrTail":"rt:680:15) #3      _delayEntrypointInvocation.<anonymous closure> (dart:isolate-patch/isolate_patch.dart:311:33) #4      _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:192:12)  ","os":"windows"}
+00:23 +242 ~17: test\f2_repro_test.dart: f2 matrix
+F2-REPRO {"schema":"f2-repro-1","cell":"f2","exitCode":0,"crashed":false,"stderrTail":"","crtRedirect":"unavailable","errorMode":"ok","os":"windows"}
+00:32 +242 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+C5-FINDING {"schema":"c5-finding-1","cell":"P-shutdown:idle-bridge","kind":"crash","exitCode":1,"stderrTail":"rt:680:15) #3      _delayEntrypointInvocation.<anonymous closure> (dart:isolate-patch/isolate_patch.dart:311:33) #4      _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:192:12)  ","os":"windows"}
+00:32 +242 ~17: test\f2_repro_test.dart: f2 matrix
+F2-REPRO {"schema":"f2-repro-1","cell":"f3","exitCode":0,"crashed":false,"stderrTail":"","crtRedirect":"unavailable","errorMode":"ok","os":"windows"}
+00:36 +242 ~17: test\x9_orphan_core_test.dart: x9 orphan-core cells
+x9-cell "playing" mitigation crt=unavailable errmode=ok seterrmode=ok
+X9-PROBE {"schema":"x9-cell-1","cell":"playing","exitCode":0,"orphanLeaked":true,"os":"windows"}
+00:36 +243 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"idle","samplesUs":[2319],"platformThreadBlockedUs":2319,"platformThreadBlockSumUs":2319,"disposeWallUs":48769,"helperWallUs":null,"os":"windows"}
+00:40 +243 ~17: test\f2_repro_test.dart: f2 matrix
+F2-REPRO {"schema":"f2-repro-1","cell":"f4","exitCode":0,"crashed":false,"stderrTail":"","crtRedirect":"unavailable","errorMode":"ok","os":"windows"}
+00:47 +243 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"idle","samplesUs":[34107],"platformThreadBlockedUs":34107,"platformThreadBlockSumUs":34107,"disposeWallUs":49028,"helperWallUs":null,"os":"windows"}
+00:47 +243 ~17: test\f2_repro_test.dart: f2 matrix
+F2-REPRO {"schema":"f2-repro-1","cell":"f5","exitCode":0,"crashed":false,"stderrTail":"","crtRedirect":"unavailable","errorMode":"ok","os":"windows"}
+00:47 +244 ~17: test\dispose_probe_test.dart: ten-segment subprocess probe
+C5-PROBE {"schema":"c5-probe-1","segment":"P-残余","scenario":"idle","samplesUs":[1260],"platformThreadBlockedUs":1260,"platformThreadBlockSumUs":1260,"disposeWallUs":52622,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"busy","samplesUs":[1145],"platformThreadBlockedUs":1145,"platformThreadBlockSumUs":1145,"disposeWallUs":21811,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"busy","samplesUs":[6065],"platformThreadBlockedUs":6065,"platformThreadBlockSumUs":6065,"disposeWallUs":20154,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy-after-handshake","samplesUs":[5294],"platformThreadBlockedUs":5294,"platformThreadBlockSumUs":5294,"disposeWallUs":22934,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"idle","samplesUs":[16156,7921,6999,7465,7267,7920,9887,7347,7438,8533],"platformThreadBlockedUs":16156,"platformThreadBlockSumUs":86933,"disposeWallUs":16156,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy","samplesUs":[11286,2817,2556,2874,2455,2350,2167,2091,1529,2065],"platformThreadBlockedUs":11286,"platformThreadBlockSumUs":32190,"disposeWallUs":11286,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-async","scenario":"idle","samplesUs":[37874],"platformThreadBlockedUs":37874,"platformThreadBlockSumUs":37874,"disposeWallUs":37874,"helperWallUs":null,"os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"H-join:stuck-source","kind":"crash","exitCode":1,"stderrTail":"rt:680:15) #4      _delayEntrypointInvocation.<anonymous closure> (dart:isolate-patch/isolate_patch.dart:311:33) #5      _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:192:12)  ","os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"I-spawn","scenario":"idle","samplesUs":[19672,895,577,616,633,589,610,581,503,561,574,553,913,793,517,542,542,554,576,610],"platformThreadBlockedUs":19672,"platformThreadBlockSumUs":31411,"disposeWallUs":19672,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"I-helper","scenario":"idle","samplesUs":[326,10541,0],"platformThreadBlockedUs":10541,"platformThreadBlockSumUs":10867,"disposeWallUs":30309,"helperWallUs":5940,"os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:busy","kind":"crash","exitCode":1,"stderrTail":"ackages/mpv_kit/test/fixtures/c5_probe_cell.dart:281:20) <asynchronous suspension> #2      main (file:///D:/mpv_kit/packages/mpv_kit/test/fixtures/c5_probe_cell.dart:680:5) <asynchronous suspension>  ","os":"windows"}
+03:05 +244 ~17 -1: test\dispose_probe_test.dart: ten-segment subprocess probe [E]
+  Expected: a value greater than or equal to <12>
+    Actual: <11>
+     Which: is not a value greater than or equal to <12>
+  collected 11 C5-PROBE rows; the measured-cells contract needs >= 12 — a missing row is that segment's lost measurement (32-03 decision data)
+  
+  package:matcher                     expect
+  test\dispose_probe_test.dart 194:5  main.<fn>
+  
+03:05 +244 ~17 -1: Some tests failed.
+
+Failing tests:
+  test\dispose_probe_test.dart: ten-segment subprocess probe
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

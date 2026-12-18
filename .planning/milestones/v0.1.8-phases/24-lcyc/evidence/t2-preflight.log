@@ -1,0 +1,76 @@
+PINNED-IDENTITY tag=v0.1.6-pre target=windows-x64 stamp=match archive=match manifest=ok libs=44 app_copy=same libmpv_env=unset libmpv_sha256=387bda7ebc50904d23ad2fc8b1c6161a55a10e61562c2c3629bcf74430fd2896
+EXEC identity_exit=0
+--- (4) session gate (recorded) ---
+gate run=t2-preflight result=pass desktop=unlocked ac=yes disk_free_repo_mib=11908 stray_example=0 heavy_gpu=none native_equal=yes at=2026-12-01T03:34:54.168Z
+EXEC gate_exit=0
+--- (6) matrix row mx-d3d11 (forced d3d11, texture probe, window in front) ---
+gate run=mx-d3d11 result=pass desktop=unlocked ac=yes disk_free_repo_mib=11910 stray_example=0 heavy_gpu=none native_equal=yes at=2026-12-01T03:35:11.298Z
+2026-12-01T03:35:17.245Z 00:00 +0: loading D:/mpv_kit/example/integration_test/texture_probe_test.dart
+2026-12-01T03:35:53.570Z Building Windows application...                                    36.1s
+2026-12-01T03:35:53.612Z √ Built build\windows\x64\runner\Debug\mpv_kit_example.exe
+2026-12-01T03:35:56.328Z 00:00 +0: texture probe: mounted pixels and orientation
+2026-12-01T03:35:57.472Z mpv_kit_video: d3d11 (d3d11 (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=d3d11)
+2026-12-01T03:35:58.338Z HWDEC {"schema":"hwdec-1","test":"texture_probe","sample":"lavfi","at":"first-frame","api":"d3d11","requested":"no","hwdecCurrent":"no","hwdecInterop":"d3d11va,dxva2-dxgi","pixelformat":"yuv420p","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"software","zeroCopy":false,"reason":"d3d11 (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=d3d11"}
+2026-12-01T03:35:58.799Z PROBE {"api":"d3d11","reason":"d3d11 (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=d3d11","supported":true,"nonBlackRatio":1.0,"orientation":"upright","afterResizeNonBlackRatio":1.0,"afterResizeOrientation":"upright","textureId":1420255683872,"renderErrors":0,"events":["resize"]}
+2026-12-01T03:35:59.126Z mpv_kit_video: d3d11 (d3d11 (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=d3d11)
+2026-12-01T03:35:59.174Z SECOND-CONTROLLER {"first":"d3d11","second":"d3d11","secondReason":"d3d11 (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=d3d11"}
+2026-12-01T03:35:59.261Z 00:02 +1: (tearDownAll)
+2026-12-01T03:35:59.311Z 00:02 +1: All tests passed!
+run=mx-d3d11 attempt=1 start=2026-12-01T03:35:11.476Z end=2026-12-01T03:35:59.366Z exit=0 log=rtx-mx-d3d11.log vram=none standby_during=none forensics=none
+EXEC mx-d3d11 wrapper_exit=0
+--- (6) matrix row mx-vulkan (forced vulkan, texture probe, window in front) ---
+gate run=mx-vulkan result=FAIL desktop=unlocked ac=yes disk_free_repo_mib=11960 stray_example=0 heavy_gpu=Deskrawl:10 native_equal=yes at=2026-12-01T03:36:18.659Z
+rtx_run: gate failed, nothing started
+EXEC mx-vulkan wrapper_exit=3
+EXEC NOTE: mx-vulkan gate refused (exit 3) at 2026-12-01T03:36:18Z — heavy_gpu=Deskrawl:10 (Deskrawl process sampled at exactly the 10% GPU-engine threshold; transient, no run started, nothing consumed). Retrying after the environment clears; the FAIL gate line above is kept verbatim (never-overwrite, D-03 honesty).
+--- (6) matrix row mx-vulkan (forced vulkan, texture probe, window in front; retried after transient Deskrawl gate refusal, nothing had started) ---
+gate run=mx-vulkan result=FAIL desktop=unlocked ac=yes disk_free_repo_mib=11960 stray_example=0 heavy_gpu=Deskrawl:12 native_equal=yes at=2026-12-01T03:37:00.788Z
+rtx_run: gate failed, nothing started
+EXEC mx-vulkan wrapper_exit=3
+--- (6) matrix row mx-vulkan (forced vulkan, texture probe, window in front) ---
+gate run=mx-vulkan result=pass desktop=unlocked ac=yes disk_free_repo_mib=12059 stray_example=0 heavy_gpu=none native_equal=yes at=2026-12-01T03:55:28.304Z
+2026-12-01T03:55:33.538Z 00:00 +0: loading D:/mpv_kit/example/integration_test/texture_probe_test.dart
+2026-12-01T03:56:02.256Z Building Windows application...                                    28.2s
+2026-12-01T03:56:02.291Z √ Built build\windows\x64\runner\Debug\mpv_kit_example.exe
+2026-12-01T03:56:04.669Z 00:00 +0: texture probe: mounted pixels and orientation
+2026-12-01T03:56:05.668Z mpv_kit_video: vulkan (vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU)
+2026-12-01T03:56:06.569Z HWDEC {"schema":"hwdec-1","test":"texture_probe","sample":"lavfi","at":"first-frame","api":"vulkan","requested":"no","hwdecCurrent":"no","hwdecInterop":"vulkan","pixelformat":"yuv420p","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"software","zeroCopy":false,"reason":"vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU"}
+2026-12-01T03:56:07.034Z PROBE {"api":"vulkan","reason":"vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU","supported":true,"nonBlackRatio":1.0,"orientation":"upright","afterResizeNonBlackRatio":1.0,"afterResizeOrientation":"upright","textureId":2244354522864,"renderErrors":0,"events":["resize"]}
+2026-12-01T03:56:07.278Z mpv_kit_video: vulkan (vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU)
+2026-12-01T03:56:07.327Z SECOND-CONTROLLER {"first":"vulkan","second":"vulkan","secondReason":"vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU"}
+2026-12-01T03:56:07.394Z 00:02 +1: (tearDownAll)
+2026-12-01T03:56:07.456Z 00:02 +1: All tests passed!
+run=mx-vulkan attempt=1 start=2026-12-01T03:55:28.497Z end=2026-12-01T03:56:07.533Z exit=0 log=rtx-mx-vulkan.log vram=none standby_during=none forensics=none
+EXEC mx-vulkan wrapper_exit=0
+--- (6) matrix row mx-software (forced software, texture probe, window in front) ---
+gate run=mx-software result=pass desktop=unlocked ac=yes disk_free_repo_mib=12059 stray_example=0 heavy_gpu=none native_equal=yes at=2026-12-01T03:56:17.020Z
+2026-12-01T03:56:22.319Z 00:00 +0: loading D:/mpv_kit/example/integration_test/texture_probe_test.dart
+2026-12-01T03:56:43.856Z Building Windows application...                                    21.3s
+2026-12-01T03:56:43.902Z √ Built build\windows\x64\runner\Debug\mpv_kit_example.exe
+2026-12-01T03:56:45.829Z 00:00 +0: texture probe: mounted pixels and orientation
+2026-12-01T03:56:46.533Z mpv_kit_video: software (software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software)
+2026-12-01T03:56:47.241Z HWDEC {"schema":"hwdec-1","test":"texture_probe","sample":"lavfi","at":"first-frame","api":"software","requested":"no","hwdecCurrent":"no","hwdecInterop":null,"pixelformat":"yuv420p","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"software","zeroCopy":false,"reason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software"}
+2026-12-01T03:56:47.704Z PROBE {"api":"software","reason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software","supported":true,"nonBlackRatio":1.0,"orientation":"upright","afterResizeNonBlackRatio":1.0,"afterResizeOrientation":"upright","textureId":2401481666256,"renderErrors":0,"events":["resize","softwareFallback"]}
+2026-12-01T03:56:47.758Z mpv_kit_video: software (software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software)
+2026-12-01T03:56:47.814Z SECOND-CONTROLLER {"first":"software","second":"software","secondReason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software"}
+2026-12-01T03:56:47.866Z 00:01 +1: (tearDownAll)
+2026-12-01T03:56:47.914Z 00:02 +1: All tests passed!
+run=mx-software attempt=1 start=2026-12-01T03:56:17.156Z end=2026-12-01T03:56:47.968Z exit=0 log=rtx-mx-software.log vram=none standby_during=none forensics=none
+EXEC mx-software wrapper_exit=0
+--- (6) SC2 reason byte-compare vs prep expectations (17 VER-02 verbatim) ---
+EXPECT-COMPARE run=mx-d3d11 expect_match=yes (reason byte-equal to prep expect_reason_d3d11)
+EXPECT-COMPARE run=mx-vulkan expect_match=yes (reason byte-equal to prep expect_reason_vulkan)
+EXPECT-COMPARE run=mx-software expect_match=yes (reason byte-equal to prep expect_reason_software)
+--- (7) 60 s bench smoke smoke-60 (4K lavfi rendered, harness-path proof before any 30-min endurance) ---
+gate run=smoke-60 result=pass desktop=unlocked ac=yes disk_free_repo_mib=12059 stray_example=0 heavy_gpu=none native_equal=yes at=2026-12-01T03:57:12.998Z
+2026-12-01T03:57:18.409Z 00:00 +0: loading D:/mpv_kit/example/integration_test/uhd_endurance_test.dart
+2026-12-01T03:57:49.499Z Building Windows application...                                    30.9s
+2026-12-01T03:57:49.565Z √ Built build\windows\x64\runner\Debug\mpv_kit_example.exe
+2026-12-01T03:57:51.960Z 00:00 +0: UHD endurance 3840x2160 x 60s
+2026-12-01T03:57:52.918Z mpv_kit_video: vulkan (vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU)
+2026-12-01T03:57:53.164Z HWDEC {"schema":"hwdec-1","test":"uhd_endurance","sample":"lavfi","at":"first-frame","api":"vulkan","requested":"auto-safe","hwdecCurrent":"no","hwdecInterop":"vulkan","pixelformat":"yuv420p","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"software","zeroCopy":false,"reason":"vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU"}
+2026-12-01T03:58:53.259Z BENCH uhd {"label":"uhd","size":"3840x2160","seconds":60,"rendered":true,"renderErrors":0,"deviceLost":false,"frameDropCountFinal":0,"decoderFrameDropCountFinal":0,"avsyncPeakAbs":0.000017903645852967998,"totalAvsyncChangeFinal":-0.033333333335663476,"voDelayedFrameCountAvg":0.0,"voDelayedFrameCountMax":0,"displaySyncActive":false,"estimatedVfFpsFinal":30.000000000000018,"rssBytes":825683968,"samplesPerMinute":[{"t":"11","avsync":0.000013407389312769524,"total-avsync-change":-0.033333333333335824,"frame-drop-count":0,"decoder-frame-drop-count":0,"estimated-vf-fps":30.000000000000018,"vo-delayed-frame-count":0,"display-sync-active":false}]}
+2026-12-01T03:58:53.536Z 01:01 +1: (tearDownAll)
+2026-12-01T03:58:53.590Z 01:01 +1: All tests passed!
+run=smoke-60 attempt=1 start=2026-12-01T03:57:13.131Z end=2026-12-01T03:58:53.677Z exit=0 log=rtx-smoke-60.log vram=none standby_during=none forensics=none
+EXEC smoke-60 wrapper_exit=0

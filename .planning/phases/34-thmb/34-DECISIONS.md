@@ -37,3 +37,5 @@
 ### C. 收口裁定（34-gates，2026-12-17→18 过夜窗口）
 
 - RULING (delegated, push-gate tip): 推送 `feat/mpv-master-upgrade` 至 origin（fast-forward，fe8b0c0..HEAD；含 34-01..09 全部工件 + WINDOWS #15 workflow 修复 bfdb72a + 三门禁/verifier 工件）——单次派发，推送后 CI attempt 1 判定不重跑 | 依据：用户过夜委托逐字「自动推进任务，我睡觉去了」（2026-12-17→18 窗口，同 12-13 窗口条款：编排器可代批推送门 tip，红线不变——禁 force-push、禁 pub.dev、本地红即停） | date=2026-12-18
+
+- RULING (user 2026-12-18): 「解决当前问题清单里的问题，看看社区里有没有人反馈相关问题，看看社区有没有提出解决问题的方法」——按晨报建议清单执行：(a) `phase complete` 批准（P33 先例 + windows 双腿已绿 + hosted 数据点在案）；(b) S13 机器面按「记录不门禁」收口（社区定性 = WTS_E_FAILEDEXTRACTION 官方码，引擎直接解码即正解）；(c) hosted 三红形态的社区对照修复授权（apt 源防护 / intel record-only / path-3 Duration.zero）+ 新授权周期验证派发 | date=2026-12-18

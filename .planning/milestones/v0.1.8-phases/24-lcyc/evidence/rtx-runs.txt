@@ -1,0 +1,17 @@
+# Phase 24 LCYC-02 RTX session ledger (never-overwrite; wrapper: .planning/phases/24-lcyc/tools/rtx_run.sh)
+# HEAD/prep sha: 04392c9e98d75db87a384775d9bdd094030ae5dc; pinned dylib v0.1.6-pre (MANIFEST libmpv sha 387bda7e…, archive pin 41c28eae…)
+# Session: 2026-12-01, user present; hands-off + example-window-in-front precondition per Phase 17 band (VER-04).
+# Overnight 2026-11-30: session paused by user FULL STOP before any T2/T3 execution — no runs, no evidence written that night; this ledger opens fresh at the morning restart.
+# Run rows appended by the wrapper only; run ids are unique; a repeat is only ever --attempt <n> with user approval (T-24-06).
+run=mx-d3d11 attempt=1 start=2026-12-01T03:35:11.476Z end=2026-12-01T03:35:59.366Z exit=0 log=rtx-mx-d3d11.log vram=none standby_during=none forensics=none
+run=mx-vulkan attempt=1 start=2026-12-01T03:55:28.497Z end=2026-12-01T03:56:07.533Z exit=0 log=rtx-mx-vulkan.log vram=none standby_during=none forensics=none
+run=mx-software attempt=1 start=2026-12-01T03:56:17.156Z end=2026-12-01T03:56:47.968Z exit=0 log=rtx-mx-software.log vram=none standby_during=none forensics=none
+run=smoke-60 attempt=1 start=2026-12-01T03:57:13.131Z end=2026-12-01T03:58:53.677Z exit=0 log=rtx-smoke-60.log vram=none standby_during=none forensics=none
+run=soak-d3d11 attempt=1 start=2026-12-01T03:59:33.834Z end=2026-12-01T04:01:32.242Z exit=0 log=rtx-soak-d3d11.log vram=rtx-soak-d3d11.vram.csv standby_during=none forensics=none
+run=soak-vulkan attempt=1 start=2026-12-01T04:01:57.130Z end=2026-12-01T04:04:27.431Z exit=0 log=rtx-soak-vulkan.log vram=rtx-soak-vulkan.vram.csv standby_during=none forensics=none
+run=soak-software attempt=1 start=2026-12-01T04:05:05.581Z end=2026-12-01T04:06:57.884Z exit=0 log=rtx-soak-software.log vram=rtx-soak-software.vram.csv standby_during=none forensics=none
+run=uhd4k-1800-d3d11 attempt=1 start=2026-12-01T04:08:12.656Z end=2026-12-01T04:39:03.353Z exit=1 log=rtx-uhd4k-1800-d3d11.log vram=rtx-uhd4k-1800-d3d11.vram.csv standby_during=506@04:11:58Z forensics=none
+run=uhd4k-1800-d3d11 attempt=2 start=2026-12-01T05:05:55.938Z end=2026-12-01T05:36:30.171Z exit=0 log=rtx-uhd4k-1800-d3d11-a2.log vram=rtx-uhd4k-1800-d3d11-a2.vram.csv standby_during=none forensics=none
+run=uhd4k-1800-vulkan attempt=1 start=2026-12-01T05:36:50.662Z end=2026-12-01T06:07:20.370Z exit=0 log=rtx-uhd4k-1800-vulkan.log vram=rtx-uhd4k-1800-vulkan.vram.csv standby_during=none forensics=none
+run=uhd4k-hevc-1800-d3d11 attempt=1 start=2026-12-01T06:07:53.396Z end=2026-12-01T06:38:31.091Z exit=0 log=rtx-uhd4k-hevc-1800-d3d11.log vram=rtx-uhd4k-hevc-1800-d3d11.vram.csv standby_during=none forensics=none
+run=hwdec-neg attempt=1 start=2026-12-01T06:40:57.612Z end=2026-12-01T06:41:50.236Z exit=0 log=rtx-hwdec-neg.log vram=none standby_during=none forensics=none

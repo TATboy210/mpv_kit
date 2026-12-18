@@ -1,0 +1,17 @@
+# Phase 29 re-freeze (29-02 CONCERNS #4 PickBackBuffer surgical fix — exhausted-ring `return -1` sentinel + RenderOnce SkipFrame/kFailed degradation — golden gate re-run on the fixed renderer, run_all.sh 13 suites rc=0); supersedes golden-freeze-24.sha256 (which superseded golden-freeze-17.sha256 < golden-freeze-14-rcc.sha256 < golden-freeze-14.sha256 < golden-freeze-12).
+# Deliberate documented refreeze, NOT a silent regeneration: 14 of 15 rows are byte-identical to the 24 manifest (hash-verified; renderer_harness.h untouched — the fault seam lives in the test TU). The ONLY changed pinned row is native/tests/golden/fault.txt: the additive [fallback-ring-exhaustion-skips-frame] section (32 appended lines, 0 deletions, `git diff 59197f8 -- native/tests/golden/fault.txt` proven) recording the #4 exhausted-ring degrade trace (render skip + ONE "event render_error ring exhausted" + recovery), approved via the phase 29 triage checkpoint (C-#4 row, fix tier) under D-01. native/tests/video_renderer_fault_test.cc (+158, scenario + test-side white-box seam) and packages/mpv_kit_video/src/video_renderer.cc (surgical hunks, old-start lines 581/852) changed too but sit outside the pinned 15-file set — same scope as freeze-24 (row-scope diff empty). Gate evidence: build_all.bat 13x BUILT rc=0; /tmp/gate-29-02.log 13x rc=0, "ALL rc=0"; Dart api_freeze_test + mpv_test green.
+e332bceeeecd0a2cd43ad81e83dd9ae4a854740f4a652f48078acf89ce7e85a5 *native/tests/renderer_harness.h
+d6a33115ee93662b9effeb46f0fb3334778fbaadfa9b81ef637a0a64f49e2eab *native/tests/video_renderer_golden_sw.cc
+5c2cb3be36701ca06cddddde028a0e45a19c0fa38facbc03c1b8053baf9181c9 *native/tests/video_renderer_golden_vk.cc
+1fddcae3bded8f3a0dced47e4f1485e09a70d4533516fa463b0382ef1ad9131a *native/tests/video_renderer_golden_vk_fallback.cc
+f8dde946fb9f2c705c7e6cd50253069795717e60d1a8972e557aea6cad89c807 *native/tests/video_renderer_golden_vk_retire_twice.cc
+c215f5f05326ef12094ed606b1af1cf5a02a8127fc64b762be2c55a9542f3d2c *native/tests/video_renderer_golden_sw_retire_twice.cc
+4aa10846a71202e2848b376854d3fdf896bbd28fdc3f2f45ada1fd6ff77a1f35 *native/tests/golden/sw.txt
+29267e0b04f297305e10dc33af7efba6916420b50564ec6f54d044333ca65dae *native/tests/golden/vk.txt
+9498cb173dc54feb46d3b8022d2c5679b1b111212676d874f39ba4d56cea5e21 *native/tests/golden/vk_fallback.txt
+308e7858a8dd5cedc8309c9939672a906af71d6d61c49513b07e962c73676314 *native/tests/golden/vk_retire_twice.txt
+76ee4cd6eaafbad917c9f582e5e0e97fd5f9ea8da5c18ff3918054fca4efb545 *native/tests/golden/sw_retire_twice.txt
+5afec909664555c0f64def7eda0b8a6f2869409ee888df03f74f4c07131831b0 *native/tests/golden/chain.txt
+a123d922526daf558138fe321e5549a9e21496c1ac25eeefdc16da84362dd6d3 *native/tests/golden/linux_chain.txt
+13f9ecda10fed74aca4f08cefb2980ed6a07392cc86457deaa67273efe9bd162 *native/tests/golden/api_override.txt
+d31f2498bcb72126c22d8d82601b2fec4ab15a65925c28eeb4cd47042e1e33a9 *native/tests/golden/fault.txt

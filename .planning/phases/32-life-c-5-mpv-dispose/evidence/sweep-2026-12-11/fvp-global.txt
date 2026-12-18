@@ -1,0 +1,68 @@
+// Copyright 2022-2025 Wang Bin. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+import 'dart:ffi';
+import 'dart:isolate';
+import 'package:ffi/ffi.dart';
+
+import 'generated_bindings.dart';
+import 'lib.dart';
+
+/// a frame with [timestampEOS] indicates it's the last frame
+// TODO: generate by ffi
+const double timestampEOS = 1.7976931348623157e+308;
+
+/// Float timestamp unit is second, integer timestamp(for example Player.position, seek) unit is millisecond.
+const double timeScaleForInt = 1000.0;
+
+/// Stretch video content to fill renderer viewport.
+const double ignoreAspectRatio = 0.0;
+
+/// Keep video frame aspect ratio and scale as large as possible inside video renderer viewport.
+const double keepAspectRatio = 1.1920928955078125e-7;
+
+/// Keep frame aspect ratio and scale as small as possible to cover renderer viewport.
+const double keepAspectRatioCrop = -1.1920928955078125e-7;
+
+typedef CallbackToken = MDK_CallbackToken;
+
+/// https://github.com/wang-bin/mdk-sdk/wiki/Types#enum-mediatype
+enum MediaType {
+  unknown(MDK_MediaType.MDK_MediaType_Unknown),
+  video(MDK_MediaType.MDK_MediaType_Video),
+  audio(MDK_MediaType.MDK_MediaType_Audio),
+  subtitle(MDK_MediaType.MDK_MediaType_Subtitle);
+
+  final int rawValue;
+  const MediaType(this.rawValue);
+}
+
+/// https://github.com/wang-bin/mdk-sdk/wiki/Types#enum-mediastatus-flags
+class MediaStatus {
+  static const noMedia = MDK_MediaStatus.MDK_MediaStatus_NoMedia;
+  static const unloaded = MDK_MediaStatus.MDK_MediaStatus_Unloaded;
+  static const loading = MDK_MediaStatus.MDK_MediaStatus_Loading;
+  static const loaded = MDK_MediaStatus.MDK_MediaStatus_Loaded;
+  static const prepared = MDK_MediaStatus.MDK_MediaStatus_Prepared;
+  static const stalled = MDK_MediaStatus.MDK_MediaStatus_Stalled;
+  static const buffering = MDK_MediaStatus.MDK_MediaStatus_Buffering;
+  static const buffered = MDK_MediaStatus.MDK_MediaStatus_Buffered;
+  static const end = MDK_MediaStatus.MDK_MediaStatus_End;
+  static const seeking = MDK_MediaStatus.MDK_MediaStatus_Seeking;
+  static const invalid = MDK_MediaStatus.MDK_MediaStatus_Invalid;
+
+  final int rawValue;
+  const MediaStatus(this.rawValue);
+
+  bool test(int s) {
+    return (rawValue & s) != 0;
+  }
+
+  @override
+  String toString() {
+    var s = 'MediaStatus(';
+    if (rawValue == 0) s += 'noMedia';
+    if (test(unloaded)) s += '+unloaded';
+    if (test(loading)) s += '+loading';
+    if (test(loaded)) s += '+loaded';
+

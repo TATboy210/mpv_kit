@@ -1,0 +1,31 @@
+00:00 +0: loading probe7_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: V per-iteration counts
+V n=1
+i=0 tSlowEnq=2831 tBurstEnq=3972 tRead=4066 count=4 (n=1)
+i=1 tSlowEnq=175 tBurstEnq=476 tRead=682 count=1 (n=1)
+i=2 tSlowEnq=86 tBurstEnq=423 tRead=507 count=4 (n=1)
+i=3 tSlowEnq=85 tBurstEnq=353 tRead=610 count=1 (n=1)
+i=4 tSlowEnq=172 tBurstEnq=559 tRead=643 count=4 (n=1)
+i=5 tSlowEnq=107 tBurstEnq=370 tRead=540 count=1 (n=1)
+i=6 tSlowEnq=63 tBurstEnq=222 tRead=474 count=1 (n=1)
+i=7 tSlowEnq=136 tBurstEnq=424 tRead=489 count=4 (n=1)
+i=8 tSlowEnq=69 tBurstEnq=286 tRead=401 count=1 (n=1)
+i=9 tSlowEnq=70 tBurstEnq=454 tRead=523 count=4 (n=1)
+i=10 tSlowEnq=69 tBurstEnq=435 tRead=506 count=4 (n=1)
+i=11 tSlowEnq=63 tBurstEnq=1023 tRead=1085 count=4 (n=1)
+V n=20000
+i=0 tSlowEnq=119 tBurstEnq=354 tRead=1243 count=20000 (n=20000)
+i=1 tSlowEnq=88 tBurstEnq=289 tRead=1889 count=20000 (n=20000)
+i=2 tSlowEnq=68 tBurstEnq=235 tRead=1349 count=20000 (n=20000)
+i=3 tSlowEnq=117 tBurstEnq=285 tRead=1083 count=20000 (n=20000)
+i=4 tSlowEnq=91 tBurstEnq=252 tRead=1231 count=20000 (n=20000)
+i=5 tSlowEnq=64 tBurstEnq=261 tRead=1193 count=20000 (n=20000)
+i=6 tSlowEnq=82 tBurstEnq=282 tRead=1104 count=20000 (n=20000)
+i=7 tSlowEnq=98 tBurstEnq=315 tRead=1282 count=20000 (n=20000)
+i=8 tSlowEnq=42 tBurstEnq=146 tRead=1163 count=20000 (n=20000)
+i=9 tSlowEnq=88 tBurstEnq=535 tRead=1193 count=20000 (n=20000)
+i=10 tSlowEnq=86 tBurstEnq=282 tRead=1344 count=20000 (n=20000)
+i=11 tSlowEnq=67 tBurstEnq=273 tRead=1120 count=20000 (n=20000)
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
