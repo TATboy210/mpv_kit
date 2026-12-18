@@ -122,3 +122,10 @@ SI-SAMPLE: FAIL
 ---
 
 *Collected by plan 36-01 Task 3, 2026-12-18. Sampler: `.planning/tmp/36-rel/p36-si-sample.ps1` (untracked scratch, never committed); CSV `.planning/tmp/36-rel/si-run1.csv`; threshold fixed before collection (36-01 PLAN T3 + 本文件头注); single collection — zero discarded runs, zero re-runs; PROVISIONAL — 用户确认点 = 36-03 T1 检查点.*
+
+## Gate 处置（用户裁定，2026-12-18 逐字：「方案 a」）
+
+**接受已知态发布**：SI FAIL（240.3 MiB 对 238.42 SI 线，超 1.88 MiB / 0.79%）作为**工具链归因已知态**
+记录在案（根因链完整：35-03 归因窗 C1' 排除法 +15.6/−4.7 分解 + 本采样 3.50.0 出货面数据）；
+发布门第 9 项标 **`RED-user-override`**（引用本裁定逐字，35 期 user-ruled overrides 同形）；
+**发布链照走**。仓内面 −4.7 MiB 与回放机器面 −1.9 MiB 零回归的干净记录同档保留。
