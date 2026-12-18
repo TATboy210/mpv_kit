@@ -731,7 +731,10 @@ Plans:
 
 **被依赖（硬 / 软）**: 无（里程碑收尾）。
 
-**Plans**: TBD
+**Plans**: 3 plans（2026-12-18 定稿；wave 串行硬链 1/2/3——S1 结构性强制：门禁全绿在 tag 前，tag→Release→pin→pub 顺序无裁量）
+- [ ] 36-01-PLAN.md — REL-03 release.yml 双位点修复（显式 --latest + stable 姿态 notes，:431-:434 原位）+ REL-05 bump 集（三包 0.1.10 + CHANGELOG ×3 含 libs 新节 + README）+ SI 出货面采样（35-BASELINE §9 执行半边，PROVISIONAL）
+- [ ] 36-02-PLAN.md — 发布门：分支推送 + hosted 三面 dispatch（release.yml 干跑 publish=skipped + flutter-plugin 全腿 + native 面）+ golden 两门 + PATCH-DRIFT + 五期 VERIFICATION 读账 + verdict（SI 并入，红即停）
+- [ ] 36-03-PLAN.md — checkpoint:decision（唯一呈报点，go/hold）+ 发布链：annotated tag → Release（stable+Latest+SHA256SUMS/digest）→ bundle pin（工具重写+prose+SC-3 随 pin）→ pub.dev 三包 0.1.10（依赖顺序 ×3）——每步运行记录；`autonomous: false`
 
 ## Progress
 
