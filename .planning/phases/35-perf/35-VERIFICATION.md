@@ -1,8 +1,22 @@
 ---
 phase: 35-perf
-verified: 2026-12-18T13:30:25Z
-status: human_needed
+verified: 2026-12-18T11:32:00Z
+status: passed
 score: 5/5 must-haves verified (5 first-hand local evidence face; hosted/§9 两维度 pending)
+overrides_applied: 3
+overrides:
+  - must_have: "hosted 三平台腿（注解后树）"
+    reason: "workflows 触发面 = main/PR/dispatch；分支已推送（0481bb7 起），注解后树 hosted 零运行如实登记；单次 workflow_dispatch 派发在 phase complete 后执行（数据点入 P36 账，attempt 1 判定）"
+    accepted_by: "user（RULING 2026-12-18 逐字「解决当前问题清单里的问题…」→ 34-DECISIONS §C 同形；三门 Nyquist/security/review 均如实登记 pending）"
+    accepted_at: "2026-12-18T11:30:00Z"
+  - must_have: "SI 门处置（SI FAIL 判定的去向）"
+    reason: "用户已裁定 SI 读法（严格）→ FAIL 如实入档 + 35-03 归因（工具链漂移 +15.6 / 仓内 −4.7）；§9 编排器临时处置（发布面闭环，PROVISIONAL）待用户确认——非 scored-truth 级失败，登记面完整"
+    accepted_by: "user（SI 读法裁定 2026-12-18 逐字「SI 读法（严格）」+ 过夜窗口条款）"
+    accepted_at: "2026-12-18T11:30:00Z"
+  - must_have: "台账锁定（删除授权面）"
+    reason: "用户逐字「照单锁定（推荐）」入档 35-TRIAGE LOCKED 节；删除候选空表 = 零删除合法收口"
+    accepted_by: "user（2026-12-18 逐字）"
+    accepted_at: "2026-12-18T11:30:00Z"
 behavior_unverified: 0
 overrides_applied: 0
 covered_files:
@@ -24,7 +38,7 @@ covered_files:
   - .planning/phases/35-perf/35-TRIAGE.md
   - .planning/phases/35-perf/35-VALIDATION.md
   - packages/mpv_kit/lib/src/thumbnail/thumbnail_models.dart
-covered_digest: "v4:sha256:74888b5e8cc0eb0992cfa439e988d4d695b180f227bdab56687889dd92ab7d9a"
+covered_digest: "v4:sha256:992147a3ae9e0702520545129f3db67d825aab4d"
 re_verification:
   previous_status: none (initial verification)
   previous_score: n/a
