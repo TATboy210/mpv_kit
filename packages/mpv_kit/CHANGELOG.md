@@ -27,6 +27,12 @@
   blocking the event loop). A create torn down in flight surfaces as a typed
   `StateError` at the create continuation (no new wire error code) and rolls
   its texture back.
+- Thumbnail engine (Phase 34): `ThumbnailEngine` — a headless-`Mpv` worker
+  with a priority-band queue, concurrency semaphore, request timeout,
+  cancellation and the byte-budgeted LRU `ThumbnailCache` (in-flight dedup,
+  size/mtime invalidation) — plus `MpvThumbnailCompat`, the
+  flutter_video_thumbnail_plus replacement face whose `thumbnailData`
+  returns encoded jpeg/png/webp bytes through mpv's screenshot relay.
 
 ## 0.1.9
 
