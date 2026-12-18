@@ -4,13 +4,13 @@ milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
 current_phase: 35
 current_phase_name: PERF 死代码清理与实测效率
-current_plan: Not started
-status: planning
-stopped_at: Phase 34 complete, ready to plan Phase 35
-last_updated: "2026-12-18T06:42:27.973Z"
+current_plan: 4 of 4 executed (35-01 baseline+ledger LOCKED → 35-02 annotation+zero-deletion+four gates → 35-03 zero-change close (SI root cause = toolchain drift +15.6) → 35-04 Mimosa rescan+closeout)
+status: closing-out
+stopped_at: Phase 35 local face complete (four SUMMARYs complete, Per-Task Map green); gates/verifier/UAT in flight
+last_updated: "2026-12-18T10:30:00.000Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 34 complete, transitioned to Phase 35
-state_head: c9b99198a33ecfb7023f1f5aea59e9d1d00c3c20
+state_head: PENDING-COMMIT
 progress:
   total_phases: 6
   completed_phases: 4

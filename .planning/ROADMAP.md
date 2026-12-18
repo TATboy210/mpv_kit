@@ -494,7 +494,7 @@ Plans:
 - [x] **Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除** - 三平台分段实测后裁定变体，core 拆除不再长时间占用平台线程；阻塞时间以数值验收，关闭次序保持或重新证明 (completed 2026-12-12)
 - [x] **Phase 33: LIFE C-#6 method channel 陈旧句柄守卫** - 通道句柄地址 + lease 守卫；零句柄三平台统一 `bad_args`；陈旧句柄走有类型拒绝路径且 native 零解引用 (completed 2026-12-12)
 - [x] **Phase 34: THMB 播放列表缩略图** - `mpv_kit` 纯 Dart 引擎（headless `Mpv`、mpv 内缩放、LRU、并发上限、可取消）+ `mpv_kit_video` 便捷层；按需单条 + 整表预生成 (completed 2026-12-18)
-- [ ] **Phase 35: PERF 死代码清理与实测效率** - 最终代码树上的新基线与分级台账；删除有据、保护面零非许可改动；优化只在基线证实后做并附前后数值
+- [x] **Phase 35: PERF 死代码清理与实测效率**（completed 2026-12-18） - 最终代码树上的新基线与分级台账；删除有据、保护面零非许可改动；优化只在基线证实后做并附前后数值
 - [ ] **Phase 36: REL v0.1.10 自动发布** - 门禁全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；失败即停、绝不推红
 
 **执行顺序：** 31 → 32 → 33 → 34 → 35 → 36。
@@ -698,10 +698,10 @@ Plans:
 **被依赖（硬 / 软）**: Phase 36。
 
 **Plans**: 4 plans（2026-12-18 定稿；wave 串行硬链 1/2/3/4——35-01 基线+台账锁定钦定第一）
-- [ ] 35-01-PLAN.md — 基线（PERF-01）+ 分级台账（PERF-02）+ D35-1..5 裁定落档；`autonomous: false`（台账锁定 = blocking-human 检查点）
-- [ ] 35-02-PLAN.md — L3 注解落地（D35-3）+ 锁定行删除 + 复绿四门（PERF-03；dispose_probe named-gate 排除）
-- [ ] 35-03-PLAN.md — 条件性优化（PERF-04；零候选 = 零改动合法收口）
-- [ ] 35-04-PLAN.md — Mimosa 末次重扫 + 收尾树 golden 复验 + 三树记账 + 收口（PERF-05）
+- [x] 35-01-PLAN.md — 基线（PERF-01）+ 分级台账（PERF-02）+ D35-1..5 裁定落档；`autonomous: false`（台账锁定 = blocking-human 检查点）
+- [x] 35-02-PLAN.md — L3 注解落地（D35-3）+ 锁定行删除 + 复绿四门（PERF-03；dispose_probe named-gate 排除）
+- [x] 35-03-PLAN.md — 条件性优化（PERF-04；零候选 = 零改动合法收口）
+- [x] 35-04-PLAN.md — Mimosa 末次重扫 + 收尾树 golden 复验 + 三树记账 + 收口（PERF-05）
 
 ### Phase 36: REL v0.1.10 自动发布
 
