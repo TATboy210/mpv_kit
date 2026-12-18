@@ -203,3 +203,13 @@
 新增注释：SI 门在**出货面**的验收 = P36 期用 CI 同版工具链（3.50.0）构建的 release 样本补一次
 小采集（预期 ≈v0.1.1 形态 → SI 门可达）——该项列入 P36 计划输入。备选（未取）：钉回本地工具链
 重采基线（今日三 run 作废，~1h 重工）；不加注维持原样（发布面问题留给 P36）。
+
+### §9.1 引用更正（2026-12-18，36-PATTERNS 对照检出——本节 PROVISIONAL 状态不变）
+
+§9 原文两处事实修正（36-PATTERNS 风险 2 逐字）：
+1. 「release.yml:17 FLUTTER_VERSION 3.50.0」**不成立**——release.yml 全文无 FLUTTER_VERSION
+   （其 Dart 腿用 setup-dart；实锚在 flutter-plugin.yml:17，且该腿构建的是 **--debug** example）。
+   **任何 CI 腿都不产出 release-mode example 产物**。
+2. 后果修正：出货面 SI 验收样本**只能本地以 3.50.0 工具链构建采集**（工具链可切性 = 前置检查）；
+   「CI 构建 = 3.50.0」的推断撤销。PROVISIONAL 处置的其余部分（本地 FAIL 维持、归因数值、
+   P36 裁定点登记）不变；最终口径由 P36 计划裁定（36-PATTERNS 风险 2 已交 planner）。
