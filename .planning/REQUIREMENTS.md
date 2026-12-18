@@ -127,11 +127,11 @@
 
 ### PERF 死代码清理与实测效率
 
-- [ ] **PERF-01**: 新基线：Windows 真机 1080p + 默认硬解的 Working Set 与 Private Bytes / 提交量，重复采样并设方差门槛（CI 数值只作相对参考）；硬门禁 Working Set < 250 MB 沿用
-- [ ] **PERF-02**: 分级台账（删除项、理由、证据：全仓 grep 含 example / test、导出清单、冻结测试结果）；补上 Phase 29 整体排除未分类的 `mpv_kit_video`，候选逐条相对保护面分类
-- [ ] **PERF-03**: 删除后 analyzer（`--fatal-infos`）、三包测试、三平台真实 libmpv 测试与 integration test 复绿；golden 复验零非许可改动
-- [ ] **PERF-04**: 效率 / 内存优化只在基线测量证实后进行，每项附前后数值，改完复测对比 PERF-01 无回归
-- [ ] **PERF-05**: 重新运行 Mimosa 完整审计（v0.1.9 提交前扫描未完成 `scanner_enobufs`），结果如实记录
+- [x] **PERF-01**: 新基线：Windows 真机 1080p + 默认硬解的 Working Set 与 Private Bytes / 提交量，重复采样并设方差门槛（CI 数值只作相对参考）；硬门禁 Working Set < 250 MB 沿用
+- [x] **PERF-02**: 分级台账（删除项、理由、证据：全仓 grep 含 example / test、导出清单、冻结测试结果）；补上 Phase 29 整体排除未分类的 `mpv_kit_video`，候选逐条相对保护面分类
+- [x] **PERF-03**: 删除后 analyzer（`--fatal-infos`）、三包测试、三平台真实 libmpv 测试与 integration test 复绿；golden 复验零非许可改动
+- [x] **PERF-04**: 效率 / 内存优化只在基线测量证实后进行，每项附前后数值，改完复测对比 PERF-01 无回归
+- [x] **PERF-05**: 重新运行 Mimosa 完整审计（v0.1.9 提交前扫描未完成 `scanner_enobufs`），结果如实记录
 
 ### REL v0.1.10 发布
 
@@ -230,11 +230,11 @@
 | THMB-08 | Phase 34 | Complete（34-04 四路径+空闲归零） |
 | THMB-09 | Phase 34 | Complete |
 | THMB-10 | Phase 34 | Complete |
-| PERF-01 | Phase 35 | Pending |
-| PERF-02 | Phase 35 | Pending |
-| PERF-03 | Phase 35 | Pending |
-| PERF-04 | Phase 35 | Pending |
-| PERF-05 | Phase 35 | Pending |
+| PERF-01 | Phase 35 | Complete |
+| PERF-02 | Phase 35 | Complete |
+| PERF-03 | Phase 35 | Complete |
+| PERF-04 | Phase 35 | Complete |
+| PERF-05 | Phase 35 | Complete |
 | REL-03 | Phase 36 | Pending |
 | REL-04 | Phase 36 | Pending |
 | REL-05 | Phase 36 | Pending |
