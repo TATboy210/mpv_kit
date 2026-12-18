@@ -4,7 +4,7 @@ slug: "perf-deadcode-efficiency"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 created: "2026-12-18"
 ---
 
@@ -104,13 +104,57 @@ Phase 35 全程**零删除**（locked list EMPTY，35-TRIAGE §3.0）且 **零�
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s（quick；基线采集与复测窗口为机器时间例外，已注明）
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s（quick；基线采集与复测窗口为机器时间例外，已注明）
+- [x] `nyquist_compliant: true` set in frontmatter
+
+> 勾选由 Nyquist 审计（2026-12-18，35-NYQUIST.md）按实质核验执行——六项逐项核对结论见下方「Nyquist Audit Record (Phase 35)」；`status:` 仍为 `draft`（validate-phase 专用，审计不触碰）。
 
 **Approval:** pending —— seed 由 plan-phase 预置（2026-12-18）；勾选与 `status`/`nyquist_compliant` 翻转由执行回填与 validate-phase §6 判定，本 seed 不预勾。
 
 **执行侧前置状态（35-04 回填，2026-12-18）：** Per-Task Map PERF-01..05 全 green；Manual-Only 两行已结（SI 判定裁定 + 台账 LOCKED 均逐字入档）；Sampling 连续性无 3 连续裸任务（每任务均有 automated verify 门）；hosted 腿 pending(push-gate) 如实在档并携带交接行（35-04-SUMMARY）。approve/翻转权在 validate-phase §6。
+
+---
+
+## Nyquist Audit Record (Phase 35)
+
+> 审计执行：Nyquist auditor（独立门禁代理），2026-12-18，仓库 HEAD `cb56811`，分支 `feat/mpv-master-upgrade`。审计报告全文 = `35-NYQUIST.md`（同目录）。
+
+**日期：** 2026-12-18
+**结论：** Per-Task Map PERF-01..05 逐行核对通过，frontmatter `nyquist_compliant` 翻转为 `true`（本审计裁定），`status:` 保持 `draft`。
+
+### 范围限定声明（必读）
+
+**本判定全部为本机 Windows 单机证据。** hosted CI 腿（真实 libmpv 测试 + integration 的 linux/windows/macOS 跑法）**对 Phase 35 注解后的树（≥`4f6b270`）零运行**——审计现场以 `gh run list` 复核：最后一次 hosted run `50255155132`（success）head = `c6343cd`（P34 终态树），其后零 dispatch/PR 触发。审计时点推送状态如实记录：origin tip 已为 `0f232c6`（今日 21:05 推送，含注解树；workflows 触发面 = main push / PR / 手动 dispatch，分支推送本身不触发 CI）——即上文「零推送」措辞相对审计时点已过时，但「hosted 腿对注解后树零运行」的实质判定成立，pending 分类与交接条件不变。审计未重跑完整门禁（`gates-3502/`、`gates-3504/` 单跑日志在场只读引用）；未改任何产品文件、golden 产物、`.github`；零新增依赖。
+
+### 逐行核对结论（五行各一）
+
+| Req | 判据形态 | 核对结论 |
+|-----|---------|---------|
+| PERF-01 | 每 run 一组离散数值（Peak/Min/Mean WS + Private 峰值）+ 方差单数值 + 双读法样本计数——全离散 | **过**——35-BASELINE §2 三 run 表（244.5/248.2/244.9；0/120×3 二进制；27/64/39 SI）+ §3 方差 1.51% ≤5% + §4 双读法 + §5.2 D2-R1 CONTEXT-ONLY 逐字转写 + 头注 sha `09fe4f6e`（产品树 `0481bb7` 零产品 diff）逐一在场；SI FAIL 用户裁定逐字入「Gate 判定」节 |
+| PERF-02 | 每候选一行三证（refs 计数 + flags 列 + analyzer/冻结布尔）——整数与布尔 | **过**——35-TRIAGE §1 十五行、§2.1 删除候选净额 0（readTarGz/compare_pixel 证伪）、§2.3 逐行补课（282 hits 全剔除+理由）、§2.4 P34 14 条全链入、§2.5 DPP-1 开列、§3 冻结两行绿、§4 双 barrel 快照；LOCKED「照单锁定（推荐）」逐字入档 |
+| PERF-03 | 四门各自 rc/判据（analyzer 零输出、All passed 计数、golden ALL rc=0、sha 15 行 OK） | **过**——35-TRIAGE §3.1 门表 + §3.0 零删除权威声明；审计现场核 `.planning/tmp/35-perf/gates-3502/` 十二份日志在位（golden 末行 ALL rc=0、sha-check 0 非 OK 行、integration All tests passed）；dispose_probe named 例外 rc=1 如实单跑记录（WINDOWS #16 基线，排除出通过判据）；api_freeze 审计现场复跑 +1 All tests passed |
+| PERF-04 | 前后数值对 + 无回归布尔 + 关闭行证据引用 | **过**——35-TRIAGE §7.1 八行裁定零缺行零第三态（L5/L9/L10/L12 关闭 + mpv_kit_video 零行 + 6a/6b/6c）+ §7.2 收口行「no confirmed candidates — zero code change」；35-BASELINE §7.3 C1' A/B（253.6/245.6 med 249.6 对历史 234.0 → 工具链 +15.6 / 仓内 −4.7，恒等式 ✓）+ §8 复测豁免记录；产品面零 diff 审计现场复算（`4f6b270..HEAD` 空、`09fe4f6e..HEAD` 仅注解文件） |
+| PERF-05 | scan id + seal sha256 两字符串 + 差值计数 | **过**——35-SECURITY §1 收据（scan-2026-12-18T13-08-18.064Z-af87736e4683 / seal `1b1f4786…babd`）与本机密封 `seal.json` digest 逐字节一致（审计现场复读）；12 条 finding 身份两轮机械比对 **IDENTITY HASH 相等**（审计现场以密封 findings.json 重derive）——零新增零消失；§3 honesty note 逐字在档；收尾树 golden 复验 `gates-3504/` 两日志在场（ALL rc=0 + 15 行 OK） |
+
+**抽查落点（三行到原文）：** PERF-01 → 35-BASELINE §2/§3/§4/§5.2 + 「Gate 判定」节（数值逐字吻合）；PERF-02 → 35-TRIAGE §1/§2.1/§2.3/§3.0/LOCKED 节（计数 22/4/30 对门槛 14/1/8——LOCKED 计数 2→4 为 LOCKED 块落档后的单调增长，门 ≥1 不受影响）；PERF-04 → 35-TRIAGE §7 + 35-BASELINE §7/§8 + 35-03-SUMMARY 归因表（数值三面一致）。**三行全部落点成功。**
+
+### Manual-Only 两行核对
+
+1. **PERF-01 真机数值判定：** 已结——采集执行 + 方差 PASS + SI FAIL 用户裁定（「SI 读法（严格）」逐字入 35-BASELINE「Gate 判定」节）+ 35-03 必做路径收口链完整；§9 工具链注释 PROVISIONAL 只引用不裁定的边界保留。✅
+2. **台账逐条锁定：** 已结——LOCKED（「照单锁定（推荐）」逐字入 35-TRIAGE）+ 零删除合法收口（§3.0「and nothing else」权威声明）+ 晚发现纪律武装。✅
+
+### Environment-Gated 行核对
+
+hosted 腿 pending 如实在档，交接行在 35-04-SUMMARY；审计现场复核确认注解后树 hosted 零运行（见范围限定声明）。推送状态过时点如实记录，不改变 pending 分类。
+
+### 审计复核命令输出摘要（本次现场执行）
+
+| 命令 | 输出 |
+|------|------|
+| `cd packages/mpv_kit && dart test test/api_freeze_test.dart` | `00:00 +1: All tests passed!` |
+| grep 门（Working Set/CONTEXT-ONLY/Tree、34-REVIEW/LOCKED/export、复测、seal sha256/secure-note、DECISION D35-、@visibleForTesting） | 6/2/1、22/4/30、6、1/2、7、3——全部过门槛 |
+| 两轮密封 findings.json 机械比对 | count 12/12，identity hash `842da7e1…` 相等 → 零新增零消失 |
