@@ -37,7 +37,7 @@ covered_files:
   - .planning/phases/35-perf/35-TRIAGE.md
   - .planning/phases/35-perf/35-VALIDATION.md
   - packages/mpv_kit/lib/src/thumbnail/thumbnail_models.dart
-covered_digest: v4:sha256:992147a3ae9e0702520545129f3db67d825aab4da05e56c2ed22cc00b940b91c
+covered_digest: v4:sha256:a0f3845be841e5a0dffe8a53b01731e5c3374cf2bfb34c99b34dc848ab8a900d
 re_verification:
   previous_status: none (initial verification)
   previous_score: n/a
