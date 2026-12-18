@@ -1,6 +1,6 @@
 ---
 phase: 35-perf
-verified: 2026-12-18T11:32:00Z
+verified: 2026-12-18T13:38:54Z
 status: passed
 score: 5/5 must-haves verified (5 first-hand local evidence face; hosted/§9 两维度 pending)
 overrides_applied: 3
@@ -18,7 +18,6 @@ overrides:
     accepted_by: "user（2026-12-18 逐字）"
     accepted_at: "2026-12-18T11:30:00Z"
 behavior_unverified: 0
-overrides_applied: 0
 covered_files:
   - .planning/phases/35-perf/35-01-PLAN.md
   - .planning/phases/35-perf/35-01-SUMMARY.md
@@ -38,7 +37,7 @@ covered_files:
   - .planning/phases/35-perf/35-TRIAGE.md
   - .planning/phases/35-perf/35-VALIDATION.md
   - packages/mpv_kit/lib/src/thumbnail/thumbnail_models.dart
-covered_digest: "v4:sha256:992147a3ae9e0702520545129f3db67d825aab4d"
+covered_digest: v4:sha256:992147a3ae9e0702520545129f3db67d825aab4da05e56c2ed22cc00b940b91c
 re_verification:
   previous_status: none (initial verification)
   previous_score: n/a

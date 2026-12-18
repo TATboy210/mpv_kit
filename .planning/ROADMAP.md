@@ -697,7 +697,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 36。
 
-**Plans**: 4 plans（2026-12-18 定稿；wave 串行硬链 1/2/3/4——35-01 基线+台账锁定钦定第一）
+**Plans**: 4/4 plans complete（2026-12-18 定稿；wave 串行硬链 1/2/3/4——35-01 基线+台账锁定钦定第一）
 - [x] 35-01-PLAN.md — 基线（PERF-01）+ 分级台账（PERF-02）+ D35-1..5 裁定落档；`autonomous: false`（台账锁定 = blocking-human 检查点）
 - [x] 35-02-PLAN.md — L3 注解落地（D35-3）+ 锁定行删除 + 复绿四门（PERF-03；dispose_probe named-gate 排除）
 - [x] 35-03-PLAN.md — 条件性优化（PERF-04；零候选 = 零改动合法收口）
@@ -753,7 +753,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 6/6 | Complete    | 2026-12-12 |
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete（达成裁定 LIFE-ATTAIN: a——windows/macOS hosted INFRA-UNMEASURED 注记） | 2026-12-12 |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 9/8 | Complete    | 2026-12-18 |
-| 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
+| 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）

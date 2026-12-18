@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
-current_phase: 35
-current_phase_name: PERF 死代码清理与实测效率
+current_phase: 36
+current_phase_name: REL v0.1.10 自动发布
 current_plan: 4 of 4 executed (35-01 baseline+ledger LOCKED → 35-02 annotation+zero-deletion+four gates → 35-03 zero-change close (SI root cause = toolchain drift +15.6) → 35-04 Mimosa rescan+closeout)
 status: closing-out
-stopped_at: Phase 35 local face complete (four SUMMARYs complete, Per-Task Map green); gates/verifier/UAT in flight
-last_updated: "2026-12-18T10:30:00.000Z"
+stopped_at: Phase 35 complete, ready to plan Phase 36
+last_updated: "2026-12-18T13:40:03.031Z"
 last_activity: 2026-12-18
-last_activity_desc: Phase 34 complete, transitioned to Phase 35
-state_head: PENDING-COMMIT
+last_activity_desc: Phase 35 complete, transitioned to Phase 36
+state_head: 65adff471ec6317e54a5b2135a59134ad1c325e9
 progress:
   total_phases: 6
-  completed_phases: 4
-  total_plans: 26
-  completed_plans: 25
-  percent: 67
+  completed_phases: 5
+  total_plans: 30
+  completed_plans: 29
+  percent: 83
 ---
 
 # Project State
@@ -30,12 +30,12 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 35 — PERF 死代码清理与实测效率
+Phase: 36 — REL v0.1.10 自动发布
 Current Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-18 — Phase 34 complete, transitioned to Phase 35
+Last activity: 2026-12-18 — Phase 35 complete, transitioned to Phase 36
 
-Progress: [███████░░░] 67%
+Progress: [████████░░] 83%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
@@ -52,7 +52,7 @@ Progress: [███████░░░] 67%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 102
+- Total plans completed: 106
 - Average duration: ~15 min
 - Total execution time: ~7 hours
 
@@ -83,6 +83,7 @@ Progress: [███████░░░] 67%
 | 32 | 6 | - | - |
 | 33 | 7 | - | - |
 | 34 | 9 | - | - |
+| 35 | 4 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 95 min, 35 min, 58 min (34-01), 58 min (34-04), 46 min (34-05)
@@ -537,7 +538,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-12T22:27:00.000Z
-Stopped at: Phase 34 complete, ready to plan Phase 35
+Stopped at: Phase 35 complete, ready to plan Phase 36
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
