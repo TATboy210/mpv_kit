@@ -3,9 +3,12 @@ phase: "34"
 slug: "thmb-playlist-thumbnails"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
+# validate-phase §6 executed at 34-gates closeout (2026-12-18): sign-off conditions hold
+# (all tasks automated-verify/Wave-0, sampling continuity, Wave-0 delivered, no watch flags,
+# nyquist_compliant=true since f153502) → status validated + wave_0_complete true.
+status: validated
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: "2026-12-13"
 ---
 
