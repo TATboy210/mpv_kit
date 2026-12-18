@@ -44,11 +44,22 @@ if set(linux) == {"ubuntu-24.04", "ubuntu-24.04-arm"}:
 else:
     fail(f"native-verify linux matrix changed: {linux}")
 
-macos = nv["jobs"]["macos"]["strategy"]["matrix"]["runner"]
-if set(macos) == {"macos-15", "macos-15-intel"}:
+macos_entries = nv["jobs"]["macos"]["strategy"]["matrix"]["include"]
+macos = {e["runner"] for e in macos_entries}
+if macos == {"macos-15", "macos-15-intel"}:
     ok("native-verify macos runners (arm64+x64)")
 else:
     fail(f"native-verify macos matrix changed: {macos}")
+# 34-gates row-21: the intel leg is record-only (Homebrew x86_64 Tier 3 —
+# no bottles, brew link structurally broken; GitHub retires Intel macOS with
+# the macos-15 image Fall 2027). The arm64 leg must stay gating.
+_intel = next((e for e in macos_entries if e["runner"] == "macos-15-intel"), {})
+_arm = next((e for e in macos_entries if e["runner"] == "macos-15"), {})
+if _intel.get("record_only") is True and not _arm.get("record_only"):
+    ok("native-verify macos-15-intel record-only (Homebrew x86_64 Tier 3)")
+else:
+    fail("native-verify macos record_only flags drifted: "
+         f"intel={_intel.get('record_only')} arm={_arm.get('record_only')}")
 
 win = nv["jobs"]["windows"]["strategy"]["matrix"]["include"]
 win_msystems = {e["msystem"] for e in win}
@@ -81,10 +92,26 @@ ALLOWED = {
     # Purely informational vulkaninfo tail.
     ("native-verify.yml", "Vulkan loader diagnostics"),
 }
+# Job-level record-only legs (34-gates row-21): the whole job stays visible
+# in the run as a datapoint but cannot gate. Each entry names the job id and
+# the documented external deprecation behind it. NOT failure suppression of
+# steps — the leg's own steps still run and report.
+JOB_LEVEL_ALLOWED = {
+    ("native-verify.yml", "macos"): "macos-15-intel record_only=True "
+    "(Homebrew x86_64 Tier 3 deprecation)",
+}
 
 
 def audit(path, doc):
     for job_id, job in doc["jobs"].items():
+        if "continue-on-error" in job:
+            key = (path.split("/")[-1], job_id)
+            if key in JOB_LEVEL_ALLOWED:
+                ok(f"{path} job '{job_id}' continue-on-error allowed: "
+                   f"{JOB_LEVEL_ALLOWED[key]}")
+            else:
+                fail(f"{path} job '{job_id}' uses job-level continue-on-error "
+                     f"without an allowed exception")
         for step in job.get("steps", []):
             if "continue-on-error" not in step:
                 continue
