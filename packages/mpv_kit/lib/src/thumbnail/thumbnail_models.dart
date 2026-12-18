@@ -27,6 +27,8 @@
 ///   compat facade supplies its own `timeMs: 1000` default (D10/D11).
 library;
 
+import 'package:meta/meta.dart';
+
 import '../player/models.dart';
 
 /// 取帧优先级带（公平性带序：可见区按需 > 光标附近预生成 > 其余背景批）。
@@ -204,6 +206,9 @@ final class ThumbnailProgress {
   final int failed;
 
   /// Returns a copy advanced by one resolved item (success or typed failure).
+  /// Test-only surface per 35-DECISIONS D35-3 (34-REVIEW L3)——生产零消费，
+  /// 未来生产面使用会被 analyzer 标记。
+  @visibleForTesting
   ThumbnailProgress advance({required bool success}) => ThumbnailProgress(
     completed: completed + (success ? 1 : 0),
     total: total,
@@ -211,10 +216,16 @@ final class ThumbnailProgress {
   );
 
   /// Returns a copy with one item cancelled (移出 total 口径——Pitfall 8)。
+  /// Test-only surface per 35-DECISIONS D35-3 (34-REVIEW L3)——生产零消费，
+  /// 未来生产面使用会被 analyzer 标记。
+  @visibleForTesting
   ThumbnailProgress cancelOne() =>
       ThumbnailProgress(completed: completed, total: total - 1, failed: failed);
 
   /// Returns a copy with the given fields replaced.
+  /// Test-only surface per 35-DECISIONS D35-3 (34-REVIEW L3)——生产零消费，
+  /// 未来生产面使用会被 analyzer 标记。
+  @visibleForTesting
   ThumbnailProgress copyWith({int? completed, int? total, int? failed}) =>
       ThumbnailProgress(
         completed: completed ?? this.completed,
