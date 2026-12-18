@@ -148,3 +148,13 @@ GATE: RED
 **候选处置呈报（归用户裁定，非本计划动作）：** (a) row 23 候选注记已有——`thumbnail_test.dart` T0 test-shape hardening（断言 dims + 容忍 duration≤0 走 fallback-path 覆盖）；(b) brew 步加固（`brew link --overwrite` 或样本步容错——release.yml 属 .github 保护面，修复须用户授权变更）；(c) macos-arm64 cancelled 的 runner 面复核；(d) 处置后重走本门（重派授权 = 用户动作；单次派发纪律对每次授权各恰一次）。WINDOWS.md 新行登记（本计划不越权写——deferred 给编排方）。
 
 
+
+## §6 Re-verification cycle (2026-12-19) — RED set resolved, gate conditions now GREEN
+
+Hardening mini-cycle (c5a4422f, coordinator-provisional per auto-advance delegation): T0 duration
+probe hardened to the production contract (tryGetProperty null-tolerant; record-not-assert; D1/A7
+fallback absorbs all three misreport faces) + intel sample steps scoped off Homebrew Tier 3.
+Re-verification attempt=1: native-verify 50358906072 **SUCCESS** (all gating jobs green incl.
+linux-arm64 T0 fix + integration x3); release 50358914686 **SUCCESS — six-target matrix ALL GREEN
+first time** (publish=skipped proof holds). Item ⑨ = RED-user-override per user 「方案 a」 (2026-12-18
+verbatim). **Gate conditions for 36-03 satisfied** — presented at the blocking checkpoint.
