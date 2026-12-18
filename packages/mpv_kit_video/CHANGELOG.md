@@ -11,6 +11,11 @@
   keep returning `no_texture` for unknown ids; the exemption is dispose-only.
 - Channel contract comments are additive only — the wire vocabulary is
   unchanged (no new error codes).
+- Thumbnail convenience layer (Phase 34): the `MpvThumbnails` facade
+  (zero-side-effect constructor, `start()` orchestration, progress
+  passthrough), the `MpvThumbnailProvider` image provider with three-state
+  snapshots and eviction linkage, and the `MpvThumbnailView` widget for
+  playlist thumbnail strips.
 
 ## 0.1.9
 
