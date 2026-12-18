@@ -48,6 +48,8 @@ created: "2026-12-18"
 
 > **36-01 执行回填（2026-12-18）：** REL-03 五门全过（`e1008c0`：wc==434 守恒 + --latest@:433 + Stable release@:434 + 预发布字面 -ci==0 + YAML-OK）；REL-05 bump 半边 green（VERSION-EQUALITY: 3 × 0.1.10 + 三包 0.1.10 节各 1 + README:8 + 一致性门 12 不变量 `CONSISTENCY: all invariants hold`）；REL-04 SI 采样 done——**`36-SI-SAMPLE.md` 收据串 `SI-SAMPLE: FAIL`**（peak WS 240.3 MiB 对 SI 线 238.42 超门 1.88 MiB，7/120 越线；PROVISIONAL，用户裁定面 = 36-03 T1 检查点；36-02 发布门 SI item 红即停）。
 
+> **36-02 执行回填（2026-12-18，候选 HEAD `5aa0b06`+骨架 `51963ff` @ origin）：** REL-04 门禁半边 done——hosted 三面（单次派发 attempt 1，零重跑）：干跑 run `50329059017`（**publish=skipped 断言过**，零 Release 泄漏；六腿 3 success / 1 cancelled 零步 infra / 2 failure → 门禁项 ① **RED**：linux-arm64 T0 lavfi-duration 0.0 = WINDOWS row 23 环境族 + macos-x64 brew link 冲突 = row 22 同族——该腿产品构建面四步全 success）、flutter-plugin `50329068648` 全腿 success（② GREEN——INT-1 d3d11 + INT-2 opengl + ANGLE 审计绿，35-04-SUMMARY:112 hosted 移交行据此闭合）、native 重派 `50329076685` conclusion=failure（③ **RED**：50307077566=failure 不可引用走计划裁定 f else 分支；linux-arm64 同 T0 签名 + macos-15-intel record-only 按设计；7 gating job 绿）。本地门禁全绿：golden ALL rc=0 + sha 15/15 OK + PATCH-DRIFT OK patches=7 + 五期 VERIFICATION status: passed ×5（读账）+ 两树 product-face diff empty + 一致性门 + 互等门。**Verdict = `GATE: RED`**（①③ 新红不在裁定覆盖面；⑨ = RED-user-override 用户裁定「方案 a」逐字在档）+ 停下汇报记录 36-GATE.md §5.2（SC3 快照：零 tag/Release/pin/pub）——**36-03 不启动**（其 T2 前置要求 PASS 或 RED-user-override，本次 RED 不满足）。红项环境归因呈报用户裁定（T0 hardening / brew 加固 / 重派授权），WINDOWS 新行登记 deferred。
+
 ### SC 对照表（Success Criteria → 计划落点）
 
 | SC | 内容（逐字摘要） | 落点 |
@@ -74,7 +76,7 @@ created: "2026-12-18"
 | SI 出货面采样数值判读（发布门 SI item 输入） | REL-04 | 数值达标判定是人工裁定面（35 期 coverage D2 同形）；PROVISIONAL 状态（35-BASELINE §9）待用户确认 | 36-01 T3 采集 + 判定收据串 → 36-02 T3 门禁项 9 聚合 → FAIL 时停下汇报/override 需用户逐字裁定 → **36-03 T1 检查点 = 用户确认点** | ⬜ |
 | 发布链执行授权（go/hold） | REL-04, REL-05 | 发布授权 = 用户本人裁定（不可代理）；GATE: PASS 触发 2026-12-04「门禁全绿即自动发布」授权，但唯一呈报点的 go/hold 是 planner 裁定 g 的检查点（证据呈报 + PROVISIONAL 确认 + 首跑残差知情） | 36-03 T1 checkpoint:decision（gate="blocking-human"）：审阅 GATE 证据 + SI 判定 + 三残差 → go（链自动走完）或 hold（零对外动作）；答案逐字入档 | ⬜ |
 
-**Environment-Gated（pending，非 manual）:** hosted 三面 dispatch（release.yml 干跑 / flutter-plugin 全腿 / native-verify）对候选 HEAD 的运行——分支推送后 dispatch 触发（36-02 T1）；tag run 的 publish 面对候选 HEAD 首跑（36-03 T2）。红腿的 INFRA-UNMEASURED 类例外归类由停下汇报呈报用户裁定（P33 先例），零自主放行。
+**Environment-Gated（pending，非 manual）:** hosted 三面 dispatch（release.yml 干跑 / flutter-plugin 全腿 / native-verify）对候选 HEAD 的运行——**已于 36-02 T1 执行（attempt 1 落档 36-GATE.md §1：50329059017 / 50329068648 / 50329076685；①③ RED → 36-03 不启动）**；tag run 的 publish 面对候选 HEAD 首跑（36-03 T2）在本门 RED 后处于未启动状态。红腿的 INFRA-UNMEASURED 类例外归类由停下汇报呈报用户裁定（P33 先例），零自主放行（36-GATE.md §5.2 呈报在案）。
 
 ---
 
