@@ -77,7 +77,7 @@ created: "2026-12-13"
 
 | Behavior | Requirement | Why Manual | Test Instructions | 状态（2026-12-13 回填） |
 |----------|-------------|------------|-------------------|----------------------|
-| S13 parity 对照（Windows Explorer 同处理器并排） | THMB-01 | Shell 缓存只在本机可取；产物目验字段（非黑/转正/比例/无伪影） | PowerShell `IShellItemImageFactory::GetThumbnail`（~256 档）取系统图 → 与引擎输出并排存 `evidence/parity-windows/`（local-only），逐字段记录 | **已执行（34-05，34-07 全套件逐字段复现）**：图像片六字段双侧通过；视频片 shell 侧 `shell-extract-fail`（`0x8004B200`，各档位与 flag 组合均失败）——引擎侧字段全 pass，shell 侧 n/a；**该机面待用户裁定**（34-05-SUMMARY「Machine face for user adjudication」）；Linux/macOS parity = `pending(hosted)`，记录不门禁 |
+| S13 parity 对照（Windows Explorer 同处理器并排） | THMB-01 | Shell 缓存只在本机可取;产物目验字段（非黑/转正/比例/无伪影） | PowerShell `IShellItemImageFactory::GetThumbnail`（~256 档）取系统图 → 与引擎输出并排存 `evidence/parity-windows/`（local-only），逐字段记录 | **已执行并收口（2026-12-18）**：视频片 shell 侧失败码定性为官方 **`WTS_E_FAILEDEXTRACTION`**（0x8004B200）——Windows Shell 提取器已知脆弱类（下游弃用 Shell 通路的同一码），引擎直接解码不受影响、图像片双侧全过；按用户裁定「记录不门禁」收口（34-DECISIONS §C + deferred-items S13 节）；Linux/macOS parity = `pending(hosted)`，记录不门禁 |
 | Windows 真机数值采样（峰值/丢帧） | THMB-03 | 数值需真机采集（32 期惯例） | 32 期脚本形态：基准 vs 预生成窗口，数值入阶段验收记录 | **已执行，判定 FAIL**（34-07 Task 2，单次采集）——见下方 Numeric Acceptance 附录；D2 未确认，待用户裁定 |
 | example PlaylistSection 人工验证 | THMB-09 | 便捷层验证分层逐字：flutter test + 人工 | 本机 Windows 真播 + 记录入验收 | **代理仪器化核验通过**（34-07 Task 1 run4：16/16 出图、失败行显因不崩、进度 16/16、主播放配对连续性；证据见 34-07-SUMMARY）；**用户亲验待办**（步骤见 34-07-SUMMARY 人工验证指引） |
 
