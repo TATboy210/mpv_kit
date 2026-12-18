@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v0.1.10
 milestone_name: 稳定性加固、播放列表缩略图与效率清算
-current_phase: 34
-current_phase_name: THMB 播放列表缩略图
-current_plan: 9 of 9 executed (34-01..34-09; 34-07 example+numeric, 34-08 D2-R1 fix, 34-09 review fix cycle)
-status: closing-out
-stopped_at: Phase 34 gates done — Nyquist VALIDATED (f153502), security SECURED (8c0bcaf), review 0C/3H/5M/12L → fix cycle 34-09 complete (5bb6cef); WINDOWS #15 workflow fix bfdb72a; next: protection sweep → verifier → push gate (one dispatch: P34 legs + #15 fix) → CI attempt 1 → verify-work → phase complete
-last_updated: "2026-12-18T00:00:00.000Z"
+current_phase: 35
+current_phase_name: PERF 死代码清理与实测效率
+current_plan: Not started
+status: planning
+stopped_at: Phase 34 complete, ready to plan Phase 35
+last_updated: "2026-12-18T06:42:27.973Z"
 last_activity: 2026-12-18
-last_activity_desc: "34-08 D2-R1 numeric fix + re-collection PASS (increment 324,915,200 B < 413,138,944 B budget; worker pins vd-lavc-threads=2); independent gates: Nyquist compliant=true (f153502), security SECURED 7/7 (8c0bcaf), code review 0C/3H/5M/12L (b1ce830) → 34-09 fix cycle fixed H1 (superseded-round guards + memo cross-source pollution) / H2 (compat relay worker pin + shared worker_options.dart, api_freeze untouched) / H3 (D3 statFn wired, memo invalidation linkage) / M1/M2/M5 (14 deferred: M3/M4/L1-L12); WINDOWS #15 ci fix bfdb72a (full-dir DLL staging + delay-import dump, one-dispatch diagnostic)"
-state_head: bfdb72a
+last_activity_desc: Phase 34 complete, transitioned to Phase 35
+state_head: c9b99198a33ecfb7023f1f5aea59e9d1d00c3c20
 progress:
   total_phases: 6
-  completed_phases: 3
-  total_plans: 25
-  completed_plans: 24
-  percent: 50
+  completed_phases: 4
+  total_plans: 26
+  completed_plans: 25
+  percent: 67
 ---
 
 # Project State
@@ -30,12 +30,12 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 34 — THMB 播放列表缩略图
-Current Plan: 6 of 7 executed (34-01/02/03 serial + 34-04 wave 3 + 34-06 wave 3 + 34-05 wave 4 complete; next: 34-07)
-Status: Executing (wave 5 next: 34-07 example integration + numeric gates)
-Last activity: 2026-12-13 — 34-05 compat facade + S13 parity closed (D10 envelope + screenshot-to-file relay + three-guard parity capture)
+Phase: 35 — PERF 死代码清理与实测效率
+Current Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-18 — Phase 34 complete, transitioned to Phase 35
 
-Progress: [█████░░░░░] 50%
+Progress: [███████░░░] 67%
 
 **v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
 
@@ -52,7 +52,7 @@ Progress: [█████░░░░░] 50%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 94
+- Total plans completed: 102
 - Average duration: ~15 min
 - Total execution time: ~7 hours
 
@@ -82,7 +82,7 @@ Progress: [█████░░░░░] 50%
 | 31 | 5 | - | - |
 | 32 | 6 | - | - |
 | 33 | 7 | - | - |
-| 34 | 6 of 7 | ~58 min (34-01) + 27 min (34-03) + 58 min (34-04) + 46 min (34-05); 34-02/34-06 concurrent | ~48 min |
+| 34 | 9 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 95 min, 35 min, 58 min (34-01), 58 min (34-04), 46 min (34-05)
@@ -537,7 +537,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-12T22:27:00.000Z
-Stopped at: Completed 34-05-PLAN.md
+Stopped at: Phase 34 complete, ready to plan Phase 35
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/

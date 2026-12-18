@@ -493,7 +493,7 @@ Plans:
 - [x] **Phase 31: FLKE playlist 测试竞态根因加固** - 查清「coalesced property events」用例的竞态根因并在真实 libmpv 上动态复现；用例对两种调度次序都成立，六目标 CI 一次全绿不靠重跑 (completed 2026-12-11)
 - [x] **Phase 32: LIFE C-#5 `Mpv.dispose()` 异步拆除** - 三平台分段实测后裁定变体，core 拆除不再长时间占用平台线程；阻塞时间以数值验收，关闭次序保持或重新证明 (completed 2026-12-12)
 - [x] **Phase 33: LIFE C-#6 method channel 陈旧句柄守卫** - 通道句柄地址 + lease 守卫；零句柄三平台统一 `bad_args`；陈旧句柄走有类型拒绝路径且 native 零解引用 (completed 2026-12-12)
-- [ ] **Phase 34: THMB 播放列表缩略图** - `mpv_kit` 纯 Dart 引擎（headless `Mpv`、mpv 内缩放、LRU、并发上限、可取消）+ `mpv_kit_video` 便捷层；按需单条 + 整表预生成
+- [x] **Phase 34: THMB 播放列表缩略图** - `mpv_kit` 纯 Dart 引擎（headless `Mpv`、mpv 内缩放、LRU、并发上限、可取消）+ `mpv_kit_video` 便捷层；按需单条 + 整表预生成 (completed 2026-12-18)
 - [ ] **Phase 35: PERF 死代码清理与实测效率** - 最终代码树上的新基线与分级台账；删除有据、保护面零非许可改动；优化只在基线证实后做并附前后数值
 - [ ] **Phase 36: REL v0.1.10 自动发布** - 门禁全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；失败即停、绝不推红
 
@@ -655,7 +655,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 35、36。
 
-**Plans**: 6/7 plans executed（2026-12-13 定稿；wave 结构 1/1/2/3/3/4/5——34-01 spike 钦定第一，34-04 与 34-06 并行 wave 3 均完成，34-05 wave 4 完成）
+**Plans**: 9/8 plans complete（2026-12-13 定稿；wave 结构 1/1/2/3/3/4/5——34-01 spike 钦定第一，34-04 与 34-06 并行 wave 3 均完成，34-05 wave 4 完成）
 
 Plans:
 - [x] 34-01-PLAN.md — THMB-01 spike S1-S12 固化 + 34-DECISIONS §A（D1-D11）定稿（wave 1；完成 2026-12-13：S1 主分支 160x90 实测 + S2a 双变体 + S2c 记录 + S10-S12 兼容包络，结论固化 thumbnail_test.dart 18 测试全绿；§A D1-D11 + §B D12-D15 落盘；lib/ 零 diff；CI 腿待收口派发）
@@ -664,7 +664,7 @@ Plans:
 - [x] 34-04-PLAN.md — THMB-02/03/05/06/08/09 真实 libmpv 引擎（mode-A 取帧/预生成/四路径归零）（wave 3；完成 2026-12-13：MpvWorkerFetchAdapter 接入默认 factory——vf+start 经 loadfile 文件局部选项（实测基准：运行时 vf 在装载间触发 chain-reinit restart + 陈旧 VO 帧竞态；options 面 7/7 确定性）；D9 负路径六类端到端（audioOnly/noVideoTrack(.ass NOTHING_TO_PLAY)/corruptOrDrm×2/networkStream 预检零 loadfile/seekFailure 兜底）+ D11 钳制 + D1 percent 默认解除（duration preread）；THMB-06 混表进度 (1,3,2) + 失败隔离 + cancelled 三态分离；THMB-08 四路径+空闲共五条归零（thmb-dispose-1 ×5）；THMB-05 真实并发峰值==2；37/37 thumbnail 测试全绿 + api_freeze 零漂移 + 保护面零 diff；WINDOWS #17/18/19 关闭）
 - [x] 34-05-PLAN.md — THMB-01/02 兼容门面（D10 bytes relay）+ S13 parity 取证（wave 4；完成 2026-12-13：MpvThumbnailCompat D10 签名逐字落地（thumbnailData({video,maxWidth,maxHeight,timeMs=1000,quality=85,format}) -> Future<Uint8List?> 永不抛）——经公共 workerFactory 缝接入 _CompatRelayWorker（34-04 mode-A 管线出口换 screenshot-to-file 中继，mpv 内建 libjpeg 编码；五出口 try/finally 零残留；魔数+SOF 手写字节校验零新依赖；每 (format,quality) 一引擎吸收 D3 帧身份键与编码变体的语义差）；门面测试 6 条 + S13 parity 三段守卫（非 Windows pending(hosted)/无媒体 pending(no-local-media)——托管 gated 腿结构性 record-only）；Windows 本机取证：引擎侧六字段全过（180x320/320x180 fit 面），Shell 视频抽取器 0x8004B200 机器面记录（图像抽取器同构管线全过 + 拼图——失败隔离到视频抽取器，即 RESEARCH 记载的下游弃用 Shell 抽取的同类脆弱性）；upright covered-by-S6 按计划预授权；44/44 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；evidence/parity-windows/ 本地不入库）
 - [x] 34-06-PLAN.md — THMB-06/07 便捷层（ui.Image/ImageProvider/widget/MpvThumbnails + A2 门）（wave 3）
-- [ ] 34-07-PLAN.md — THMB-03/09 example 接入 + Windows 数值验收 + 保护面四门禁复验（wave 5）
+- [x] 34-07-PLAN.md — THMB-03/09 example 接入 + Windows 数值验收 + 保护面四门禁复验（wave 5）
 
 **UI hint**: yes
 
@@ -748,7 +748,7 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 31. FLKE playlist 测试竞态根因加固 | v0.1.10 | 5/5 | Complete    | 2026-12-11 |
 | 32. LIFE C-#5 `Mpv.dispose()` 异步拆除 | v0.1.10 | 6/6 | Complete    | 2026-12-12 |
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete（达成裁定 LIFE-ATTAIN: a——windows/macOS hosted INFRA-UNMEASURED 注记） | 2026-12-12 |
-| 34. THMB 播放列表缩略图 | v0.1.10 | 5/7 | In Progress | - |
+| 34. THMB 播放列表缩略图 | v0.1.10 | 9/8 | Complete    | 2026-12-18 |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 0/0 | Not started | - |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 0/0 | Not started | - |
 
