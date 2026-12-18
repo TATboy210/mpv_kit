@@ -1,0 +1,17 @@
+# Phase 24 re-freeze (24-01 LCYC-01 baseline re-verification on the v0.1.6-pre bundle, libmpv 0.42.0 client API 2.6); supersedes golden-freeze-17.sha256 (which superseded golden-freeze-14-rcc.sha256 < golden-freeze-14.sha256 < golden-freeze-12).
+# nothing changed across the rebase - full-scope re-pin: all 9 fixtures + 5 golden binaries + harness; the 17 manifest pinned only 5 of these. The 4 golden/fixture rows shared with golden-freeze-17.sha256 are byte-identical (regenerations = 0); the harness row differs because the reviewed 0.1.0-dev.8 commit d8f3009 (2026-11-03) changed FakeInterop::RetainFrame signature AFTER the 17 freeze - see expected-differences.md GAP-H1 (native/tests/ vs c51ab53^ is byte-zero: rebase untouched).
+e332bceeeecd0a2cd43ad81e83dd9ae4a854740f4a652f48078acf89ce7e85a5 *native/tests/renderer_harness.h
+d6a33115ee93662b9effeb46f0fb3334778fbaadfa9b81ef637a0a64f49e2eab *native/tests/video_renderer_golden_sw.cc
+5c2cb3be36701ca06cddddde028a0e45a19c0fa38facbc03c1b8053baf9181c9 *native/tests/video_renderer_golden_vk.cc
+1fddcae3bded8f3a0dced47e4f1485e09a70d4533516fa463b0382ef1ad9131a *native/tests/video_renderer_golden_vk_fallback.cc
+f8dde946fb9f2c705c7e6cd50253069795717e60d1a8972e557aea6cad89c807 *native/tests/video_renderer_golden_vk_retire_twice.cc
+c215f5f05326ef12094ed606b1af1cf5a02a8127fc64b762be2c55a9542f3d2c *native/tests/video_renderer_golden_sw_retire_twice.cc
+4aa10846a71202e2848b376854d3fdf896bbd28fdc3f2f45ada1fd6ff77a1f35 *native/tests/golden/sw.txt
+29267e0b04f297305e10dc33af7efba6916420b50564ec6f54d044333ca65dae *native/tests/golden/vk.txt
+9498cb173dc54feb46d3b8022d2c5679b1b111212676d874f39ba4d56cea5e21 *native/tests/golden/vk_fallback.txt
+308e7858a8dd5cedc8309c9939672a906af71d6d61c49513b07e962c73676314 *native/tests/golden/vk_retire_twice.txt
+76ee4cd6eaafbad917c9f582e5e0e97fd5f9ea8da5c18ff3918054fca4efb545 *native/tests/golden/sw_retire_twice.txt
+5afec909664555c0f64def7eda0b8a6f2869409ee888df03f74f4c07131831b0 *native/tests/golden/chain.txt
+a123d922526daf558138fe321e5549a9e21496c1ac25eeefdc16da84362dd6d3 *native/tests/golden/linux_chain.txt
+13f9ecda10fed74aca4f08cefb2980ed6a07392cc86457deaa67273efe9bd162 *native/tests/golden/api_override.txt
+fa72689eb6a488c098e56e95a90e200f94088091df1a62fb501ceb890b796b0c *native/tests/golden/fault.txt

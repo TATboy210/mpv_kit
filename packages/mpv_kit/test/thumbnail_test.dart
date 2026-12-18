@@ -2175,19 +2175,26 @@ void main() {
     });
 
     test('path 3: after a round timeout, dispose reaches zero', () async {
-      // Inject a request timeout shorter than any real round (core creation
-      // alone exceeds it) — the slot is released with a typed timeout while
-      // the underlying round runs out unobserved; dispose then tears the
-      // core down through the Phase 32 contract.
+      // Inject a request timeout that fires on the next event-loop turn:
+      // Duration.zero makes Future.timeout deterministically win against a
+      // real round on every platform — the round needs cross-thread mpv
+      // command round-trips and cannot complete before the due timer (the
+      // former 5 ms window was beatable on Apple Silicon: run 50104281282's
+      // macos-15 leg finished the whole round inside it and landed
+      // Success). The slot is released with the typed timeout while the
+      // underlying round runs out unobserved (34-09 H1 guards make the
+      // late round harmless); dispose then tears the core down through the
+      // Phase 32 contract.
       final engine = ThumbnailEngine(
-        requestTimeout: const Duration(milliseconds: 5),
+        requestTimeout: Duration.zero,
       );
       addTearDown(engine.dispose);
       final result = await engine
           .fetch(source: _lavfiS1, timeMs: 1000, maxWidth: 160)
           .timeout(_timeout);
       expect(result, isA<MpvThumbnailFailure>(),
-          reason: 'the 5 ms bound must time the round out (got: $result)');
+          reason: 'the zero-length bound must time the round out '
+              '(got: $result)');
       expect((result as MpvThumbnailFailure).reason,
           MpvThumbnailFailureReason.timeout,
           reason: 'the timeout lands as the D9 timeout face');

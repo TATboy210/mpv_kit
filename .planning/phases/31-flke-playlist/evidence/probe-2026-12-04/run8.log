@@ -1,0 +1,17 @@
+00:00 +0: loading probe8_test.dart
+00:00 +0: W occupier item duration
+W n=50
+r=0 tEnq=940 tR1=3584 tR2=3956 tR3=4332 wall=19841
+r=1 tEnq=976 tR1=1153 tR2=1454 tR3=1756 wall=10572
+r=2 tEnq=1208 tR1=1347 tR2=1682 tR3=1838 wall=9778
+r=3 tEnq=840 tR1=1025 tR2=1231 tR3=1496 wall=9646
+r=4 tEnq=717 tR1=783 tR2=994 tR3=1208 wall=10756
+r=5 tEnq=623 tR1=730 tR2=888 tR3=1127 wall=8507
+W n=200
+r=0 tEnq=1998 tR1=2146 tR2=2531 tR3=2805 wall=37287
+r=1 tEnq=1631 tR1=1744 tR2=1987 tR3=2190 wall=46304
+r=2 tEnq=2577 tR1=2733 tR2=3093 tR3=3306 wall=43937
+r=3 tEnq=1622 tR1=1848 tR2=2131 tR3=2380 wall=41748
+r=4 tEnq=1713 tR1=1829 tR2=2052 tR3=2233 wall=44607
+r=5 tEnq=1415 tR1=1635 tR2=2031 tR3=2266 wall=44469
+00:00 +1: All tests passed!

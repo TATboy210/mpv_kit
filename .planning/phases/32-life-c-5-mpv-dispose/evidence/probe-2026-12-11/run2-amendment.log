@@ -1,0 +1,19 @@
+00:00 +0: loading test/dispose_probe_test.dart
+00:00 +0: ten-segment subprocess probe
+C5-PROBE {"schema":"c5-probe-1","segment":"P-prologue","scenario":"bridged-blocked","samplesUs":[4758],"platformThreadBlockedUs":4758,"platformThreadBlockSumUs":4758,"disposeWallUs":4758,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"blocked-readers","samplesUs":[6271],"platformThreadBlockedUs":6271,"platformThreadBlockSumUs":6271,"disposeWallUs":6271,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"idle-bridge","samplesUs":[29],"platformThreadBlockedUs":29,"platformThreadBlockSumUs":29,"disposeWallUs":29,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"idle","samplesUs":[2795],"platformThreadBlockedUs":2795,"platformThreadBlockSumUs":2795,"disposeWallUs":65184,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"idle","samplesUs":[58051],"platformThreadBlockedUs":58051,"platformThreadBlockSumUs":58051,"disposeWallUs":73116,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-残余","scenario":"idle","samplesUs":[2377],"platformThreadBlockedUs":2377,"platformThreadBlockSumUs":2377,"disposeWallUs":58638,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"busy","samplesUs":[1551],"platformThreadBlockedUs":1551,"platformThreadBlockSumUs":1551,"disposeWallUs":25715,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"busy","samplesUs":[9742],"platformThreadBlockedUs":9742,"platformThreadBlockSumUs":9742,"disposeWallUs":25758,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy-after-handshake","samplesUs":[5377],"platformThreadBlockedUs":5377,"platformThreadBlockSumUs":5377,"disposeWallUs":29755,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"idle","samplesUs":[15299,2378,2346,1844,2042,1643,1769,1508,2266,1669],"platformThreadBlockedUs":15299,"platformThreadBlockSumUs":32764,"disposeWallUs":15299,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy","samplesUs":[13790,2646,5619,3804,2591,3645,2993,3715,2551,3371],"platformThreadBlockedUs":13790,"platformThreadBlockSumUs":44725,"disposeWallUs":13790,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-async","scenario":"idle","samplesUs":[62290],"platformThreadBlockedUs":62290,"platformThreadBlockSumUs":62290,"disposeWallUs":62290,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"H-join","scenario":"stuck-source","samplesUs":[20845],"platformThreadBlockedUs":20845,"platformThreadBlockSumUs":20845,"disposeWallUs":20845,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"I-spawn","scenario":"idle","samplesUs":[32970,1341,764,855,1109,945,862,854,869,1402,1037,945,858,707,851,877,747,826,756,954],"platformThreadBlockedUs":32970,"platformThreadBlockSumUs":50529,"disposeWallUs":32970,"helperWallUs":null,"os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:idle","kind":"timeout","exitCode":-9,"stderrTail":"","os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:busy","kind":"crash","exitCode":1,"stderrTail":"ackages/mpv_kit/test/fixtures/c5_probe_cell.dart:255:20) <asynchronous suspension> #2      main (file:///D:/mpv_kit/packages/mpv_kit/test/fixtures/c5_probe_cell.dart:651:5) <asynchronous suspension>  ","os":"windows"}
+05:22 +1: All tests passed!

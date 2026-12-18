@@ -1,0 +1,1 @@
+{"content":"Anime4K perf guidance (official docs): benchmarks on Vega64 with UL variants; Mode C = denoise+upscale CNN (heaviest), A = sharpen-restore + upscale; designed/tested for native-1080p SDR anime; pipelines must reach ~4x upscale for 480p->4K.","source":"web","provider":"websearch","confidence":"MEDIUM","fetched_at":"2026-11-29T10:54:44.990Z","ttl":86400000,"kind":"web"}

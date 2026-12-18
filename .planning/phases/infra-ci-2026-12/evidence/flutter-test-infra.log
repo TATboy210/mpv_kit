@@ -1,0 +1,435 @@
+00:00 +0: loading D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart
+00:00 +0: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoPolicy pure strategy table extractDeviceName parses ADR 0004 head and ignores trails/via
+00:00 +1: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoPolicy pure strategy table table-driven resolution and GPU capability matrix
+00:00 +2: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety D-01 default OFF: zero glsl-shaders writes occur before start()
+00:00 +3: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety start() subscribes to videoParams, selects tier, debounces unchanged ticks, and disables on 4K
+00:00 +4: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety start() subscribes to videoParams, selects tier, debounces unchanged ticks, and disables on 4K
+00:00 +5: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety start() subscribes to videoParams, selects tier, debounces unchanged ticks, and disables on 4K
+00:00 +6: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety start() subscribes to videoParams, selects tier, debounces unchanged ticks, and disables on 4K
+00:00 +7: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety start() subscribes to videoParams, selects tier, debounces unchanged ticks, and disables on 4K
+00:00 +8: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status gate=software (reason first token only) returns typed unsupported and never writes glsl-shaders
+00:00 +9: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status gate=software (reason first token only) returns typed unsupported and never writes glsl-shaders
+00:00 +10: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety external glsl-shaders write permanently disables auto tier and prevents further writes
+00:00 +11: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety external glsl-shaders write permanently disables auto tier and prevents further writes
+00:00 +12: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(a) defaults variant to fast (D-02), verifies assets, writes node-array, and confirms read-back
+00:00 +13: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety stop() clears glsl-shaders when no manual chain existed before start()
+00:00 +14: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety stop() clears glsl-shaders when no manual chain existed before start()
+00:00 +15: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +16: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +17: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +18: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +19: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +20: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +21: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +22: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status enable(b, variant: hq) atomically replaces prior chain with zero residue
+00:00 +23: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety stop() restores exact pre-start manual chain snapshot element-by-element
+00:00 +24: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety stop() restores exact pre-start manual chain snapshot element-by-element
+00:00 +25: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status disable() clears glsl-shaders and returns off status
+00:00 +26: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.parseManifest bundled assets/anime4k/MANIFEST.txt parses and matches disk
+00:00 +27: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.parseManifest bundled assets/anime4k/MANIFEST.txt parses and matches disk
+00:00 +28: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.parseManifest bundled assets/anime4k/MANIFEST.txt parses and matches disk
+00:00 +29: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.parseManifest bundled assets/anime4k/MANIFEST.txt parses and matches disk
+00:00 +30: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety benign swallow: exception during tick is swallowed, keeps subscription alive, and retries next tick
+00:00 +31: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety benign swallow: exception during tick is swallowed, keeps subscription alive, and retries next tick
+00:00 +32: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.ensureAll & verifyCached copies to spaced cache dir with forward-slash paths and skips hits
+00:00 +33: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.ensureAll & verifyCached copies to spaced cache dir with forward-slash paths and skips hits
+00:00 +34: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety stop() during an in-flight async tick waits and rolls back cleanly without partial chain
+00:00 +35: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety stop() during an in-flight async tick waits and rolls back cleanly without partial chain
+00:00 +36: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.ensureAll & verifyCached recopies when a cached file is truncated or corrupted
+00:00 +37: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status status() derives unsupported, off, active, and foreign chain states
+00:00 +38: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status status() derives unsupported, off, active, and foreign chain states
+00:00 +39: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety CR-01: manual disable() after auto apply permanently overrides and next tick never re-enables
+00:00 +40: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_store_test.dart: Anime4kShaderStore.ensureAll & verifyCached cleans up already-written files if a later asset fails to load
+00:00 +41: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status WR-03: enable() superseded by disable() during ensureAll aborts without writing
+00:00 +42: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status WR-03: enable() superseded by disable() during ensureAll aborts without writing
+00:01 +43: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status WR-03: enable() superseded by disable() during ensureAll aborts without writing
+00:01 +44: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety CR-01: stop() does not restore pre-start manual chain over a manual disable()
+00:01 +45: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety CR-01: stop() does not restore pre-start manual chain over a manual disable()
+00:01 +46: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_gate_test.dart: Anime4k facade gating, apply, switch, disable, and status WR-03: slow enable(a) superseded by fast enable(b, hq) does not overwrite Mode B
+00:01 +47: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety CR-02: concurrent manual write during ensureAll is preserved and marks auto overridden
+00:01 +48: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety WR-04: stop() catches MpvException during rollback and still resets state in finally
+00:01 +49: D:/mpv_kit/packages/mpv_kit_video/test/anime4k_auto_tier_test.dart: Anime4kAutoTier orchestration, override, rollback, and safety WR-04/WR-05: stop(rollback: false) stops cleanly without intermediate rollback write
+00:01 +50: D:/mpv_kit/packages/mpv_kit_video/test/video_controller_test.dart: Windows uses LOCALAPPDATA, joined with forward slashes
+00:01 +51: D:/mpv_kit/packages/mpv_kit_video/test/video_controller_test.dart: macOS uses ~/Library/Caches
+00:01 +52: D:/mpv_kit/packages/mpv_kit_video/test/video_controller_test.dart: Linux prefers XDG_CACHE_HOME and falls back to ~/.cache
+00:01 +53: D:/mpv_kit/packages/mpv_kit_video/test/video_controller_test.dart: MpvVideoBackend stays {vulkan, software} (API freeze)
+00:01 +54: D:/mpv_kit/packages/mpv_kit_video/test/mpv_video_test.dart: a video that disappears keeps the Texture and its geometry
+00:01 +55: D:/mpv_kit/packages/mpv_kit_video/test/mpv_video_test.dart: a video that disappears keeps the Texture and its geometry
+00:01 +55: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create passes renderer and symbols, parses the result
+mpv_kit_video: vulkan (vulkan (x))
+00:01 +56: D:/mpv_kit/packages/mpv_kit_video/test/mpv_video_test.dart: a video that disappears keeps the Texture and its geometry
+00:01 +57: D:/mpv_kit/packages/mpv_kit_video/test/mpv_video_test.dart: a video that disappears keeps the Texture and its geometry
+00:01 +58: D:/mpv_kit/packages/mpv_kit_video/test/mpv_video_test.dart: a video that disappears keeps the Texture and its geometry
+mpv_kit_video: vulkan (vulkan (gpu-next) on test)
+00:02 +59: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create rolls back when the player dies mid-create, retry succeeds
+00:02 +59: D:/mpv_kit/packages/mpv_kit_video/test/mpv_video_test.dart: replacing the controller re-requests the current size
+mpv_kit_video: vulkan (vulkan (gpu-next) on test)
+mpv_kit_video: vulkan (vulkan (gpu-next) on test)
+00:02 +60: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create rolls back when the player dies mid-create, retry succeeds
+00:02 +60: D:/mpv_kit/packages/mpv_kit_video/test/mpv_video_test.dart: the render size is capped at the source size
+mpv_kit_video: vulkan (vulkan (gpu-next) on test)
+mpv_kit_video: vulkan (vulkan (gpu-next) on test)
+00:02 +61: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create rolls back when the player dies mid-create, retry succeeds
+mpv_kit_video: vulkan (vulkan (y))
+00:11 +62: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: setSize ignores repeats and invalid sizes
+mpv_kit_video: vulkan (vulkan (x))
+00:11 +63: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: dispose closes events even when the native call throws
+mpv_kit_video: vulkan (vulkan (x))
+00:11 +64: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: resize during dispose does not surface an uncaught error
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +65: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: resize failure on a live controller still throws
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +66: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: resize and dispose interleave 100 rounds without sticking
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +67: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create/dispose cycles do not accumulate hooks
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +68: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: native events are routed and deviceLost marks it broken
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +69: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: display refresh rate follows the window but not a user value
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +70: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: setIccProfile toggles icc-profile-auto
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +71: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: player.dispose disposes the controller exactly once
+mpv_kit_video: vulkan (vulkan (x))
+00:12 +72: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: MpvVideo renders into its whole box before any video size
+mpv_kit_video: vulkan (vulkan (x))
+00:13 +73: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: MpvVideo renders the box and mpv letterboxes the video
+mpv_kit_video: vulkan (vulkan (x))
+00:13 +74: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create maps every private GPU wire name to MpvVideoBackend.vulkan
+mpv_kit_video: d3d11 (d3d11 (gpu-next) on test)
+mpv_kit_video: opengl (opengl (gpu) on test)
+mpv_kit_video: vulkan (vulkan (gpu-next) on test)
+00:13 +75: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: softwareFallback delivery (VER-01) goes to the first listener, which subscribes after create, once
+mpv_kit_video: software (software (sw) on cpu; vulkan/gpu-next unavailable: test)
+00:13 +76: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: softwareFallback delivery (VER-01) is dropped with the stream when no one ever listened
+mpv_kit_video: software (software (sw) on cpu; vulkan/gpu-next unavailable: test)
+00:13 +77: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: unknown backend wire names still throw render_init and release the texture
+00:13 +78: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: concurrent creates validate their own responses independently
+mpv_kit_video: d3d11 (d3d11 (gpu) on test)
+00:13 +79: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: renderer names round-trip
+00:13 +80: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: hwdec c-lite (dev.9) a d3d11 backend prunes the dead vulkan probe while idle
+mpv_kit_video: d3d11 (d3d11 (gpu-next) on test)
+00:13 +81: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: hwdec c-lite (dev.9) a vulkan backend keeps the platform list
+mpv_kit_video: vulkan (vulkan (gpu-next) on test)
+00:13 +82: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: hwdec c-lite (dev.9) a user hwdec override is never rewritten
+mpv_kit_video: d3d11 (d3d11 (gpu-next) on test)
+00:13 +83: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: hwdec c-lite (dev.9) a loaded file is not reinited
+mpv_kit_video: d3d11 (d3d11 (gpu-next) on test)
+00:13 +84: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) exit 1: a successful create leaves the lease cleared
+mpv_kit_video: vulkan (vulkan (x))
+LEASE-PROBE {"schema":"lease-exit-1","exit":"success","outstanding":0,"os":"windows"}
+00:13 +85: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) exit 2: sync dispose during an in-flight create reports, and the create lands typed with a single rollback dispose
+LEASE-PROBE {"schema":"lease-exit-1","exit":"assembly","outstanding":0,"os":"windows"}
+00:13 +86: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) exit 3: every malformed response shape leaves the lease cleared
+LEASE-PROBE {"schema":"lease-exit-1","exit":"protocol","outstanding":0,"os":"windows"}
+00:13 +87: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) exit 4: a native error response passes through the codec and clears the lease
+LEASE-PROBE {"schema":"lease-exit-1","exit":"native-error","outstanding":0,"os":"windows"}
+00:13 +88: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) exit 5: a channel-level failure clears the lease
+LEASE-PROBE {"schema":"lease-exit-1","exit":"channel","outstanding":0,"os":"windows"}
+00:13 +89: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) dispose before the reply lands: the lease wait is satisfied by the release
+LEASE-PROBE {"schema":"lease-exit-1","exit":"wait-satisfied","outstanding":0,"os":"windows"}
+00:13 +90: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) dispose past the bound: the lease wait is discarded and reported
+LEASE-PROBE {"schema":"lease-exit-1","exit":"discard-and-report","outstanding":0,"os":"windows"}
+00:23 +91: D:/mpv_kit/packages/mpv_kit_video/test/controller_channel_test.dart: create lease lifecycle (controlled reply) a create landing inside the dispose-hook drain window fails typed and rolls back (review MD-02)
+LEASE-PROBE {"schema":"lease-exit-1","exit":"drain-window","outstanding":0,"os":"windows"}
+00:23 +92: All tests passed!

@@ -1,0 +1,35 @@
+00:00 +0: loading probe_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: S slow-item candidate durations (sync calls, idle core)
+S get_property(demuxer-lavf-list): avg_us=1850 max_us=3073
+S get_property(options): avg_us=1650 max_us=4061
+00:00 +0 -1: S slow-item candidate durations (sync calls, idle core) [E]
+  MpvException(propertyError @ get_property(option-info)): error accessing property
+  package:mpv_kit/src/core/mpv.dart 899:17  Mpv._check
+  package:mpv_kit/src/core/mpv.dart 445:7   Mpv.getProperty.<fn>
+  package:ffi/src/arena.dart 127:31         using
+  package:mpv_kit/src/core/mpv.dart 443:12  Mpv.getProperty
+  probe_test.dart 100:15                    main.<fn>
+  
+00:00 +0 -1: A sync read right after an un-awaited async burst (Player.mpv)
+A K=500 hist={len=4: 218, len=3: 165, len=2: 98, len=1: 19} burstEnqueue avg_us=74 max_us=3488 syncRead avg_us=60 max_us=812 badAfter=0
+00:00 +1 -1: C removeById as-is right after an un-awaited async burst
+C K=300 outcomes={removed=true after=b.wav,d.wav,c.wav: 248, removed=false after=b.wav,a.wav,c.wav: 43, removed=false after=d.wav,a.wav,c.wav: 9}
+00:01 +2 -1: E ordered (async) read right after an un-awaited async burst
+E K=300 hist={len=4: 300}
+00:01 +3 -1: G Dart cache state right after await Future.wait(burst)
+G K=300 hist={cacheLenAfterBarrier=4: 300}
+00:01 +4 -1: H synchronous burst: Dart cache provably lags; removeById resolves live
+H K=200 hist={cacheLen=1 removed=true after=b.wav,d.wav,c.wav: 200}
+00:01 +5 -1: B2 margin item (async get_property demuxer-lavf-list) + burst + sync read
+B2 K=300 hist={len=1: 300} max_enqueue+read_us=985
+00:01 +6 -1: C2 margin item + burst + removeById (as-is product code)
+C2 K=300 outcomes={removed=true after=b.wav,d.wav,c.wav: 66, removed=false after=b.wav,a.wav,c.wav: 197, removed=false after=d.wav,a.wav,c.wav: 37}
+00:02 +7 -1: (tearDownAll)
+00:02 +7 -1: Some tests failed.
+
+Failing tests:
+  probe_test.dart: S slow-item candidate durations (sync calls, idle core)
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

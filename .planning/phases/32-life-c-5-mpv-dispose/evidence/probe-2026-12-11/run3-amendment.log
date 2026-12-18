@@ -1,0 +1,23 @@
+# run3-amendment.log — 2026-12-12, 32-04 mitigation correction verification (one full-suite run)
+# correction: _CrtSetReportMode/_CrtSetReportFile are debug-CRT-only (error 127); _set_error_mode(_OUT_TO_STDERR) added to every libmpv-loading entry (c5_probe_cell.dart, f2_cell.dart, mpv_test.dart) — orchestrator-authorized under user escalation
+# direct cell check: F2-MITIG crt=unavailable errmode=ok seterrmode=ok
+# suite: 02:52 +245 ~2: All tests passed! (no dialog blocked the run)
+
+C5-PROBE {"schema":"c5-block-1","entry":"disposeAsync","scenario":"idle","platformThreadBlockedUs":2149,"blockSumUs":null,"helperWallUs":null,"targetUs":90000,"os":"windows"}
+C5-PROBE {"schema":"c5-block-1","entry":"disposeAsync","scenario":"busy","platformThreadBlockedUs":33154,"blockSumUs":null,"helperWallUs":null,"targetUs":90000,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-prologue","scenario":"bridged-blocked","samplesUs":[4507],"platformThreadBlockedUs":4507,"platformThreadBlockSumUs":4507,"disposeWallUs":4507,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"blocked-readers","samplesUs":[3521],"platformThreadBlockedUs":3521,"platformThreadBlockSumUs":3521,"disposeWallUs":3521,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"idle-bridge","samplesUs":[33],"platformThreadBlockedUs":33,"platformThreadBlockSumUs":33,"disposeWallUs":33,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"idle","samplesUs":[1535],"platformThreadBlockedUs":1535,"platformThreadBlockSumUs":1535,"disposeWallUs":44224,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"idle","samplesUs":[64964],"platformThreadBlockedUs":64964,"platformThreadBlockSumUs":64964,"disposeWallUs":82200,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-残余","scenario":"idle","samplesUs":[1585],"platformThreadBlockedUs":1585,"platformThreadBlockSumUs":1585,"disposeWallUs":39988,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"busy","samplesUs":[1433],"platformThreadBlockedUs":1433,"platformThreadBlockSumUs":1433,"disposeWallUs":23905,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"busy","samplesUs":[6413],"platformThreadBlockedUs":6413,"platformThreadBlockSumUs":6413,"disposeWallUs":18311,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy-after-handshake","samplesUs":[3519],"platformThreadBlockedUs":3519,"platformThreadBlockSumUs":3519,"disposeWallUs":22265,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"idle","samplesUs":[11585,1465,1089,1438,1199,1126,1086,1566,1321,1384],"platformThreadBlockedUs":11585,"platformThreadBlockSumUs":23259,"disposeWallUs":11585,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy","samplesUs":[10094,2434,2219,2320,1945,2320,2284,2083,1782,2761],"platformThreadBlockedUs":10094,"platformThreadBlockSumUs":30242,"disposeWallUs":10094,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-async","scenario":"idle","samplesUs":[42259],"platformThreadBlockedUs":42259,"platformThreadBlockSumUs":42259,"disposeWallUs":42259,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"H-join","scenario":"stuck-source","samplesUs":[31206],"platformThreadBlockedUs":31206,"platformThreadBlockSumUs":31206,"disposeWallUs":31206,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"I-spawn","scenario":"idle","samplesUs":[22426,939,688,765,781,571,657,681,631,730,662,682,545,553,613,513,567,641,588,592],"platformThreadBlockedUs":22426,"platformThreadBlockSumUs":34825,"disposeWallUs":22426,"helperWallUs":null,"os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:idle","kind":"crash","exitCode":-1073740791,"stderrTail":"Assertion failed: h->canary == CANARY, file ../native/mpv/ta/ta.c, line 291  ","os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:busy","kind":"crash","exitCode":1,"stderrTail":"ackages/mpv_kit/test/fixtures/c5_probe_cell.dart:281:20) <asynchronous suspension> #2      main (file:///D:/mpv_kit/packages/mpv_kit/test/fixtures/c5_probe_cell.dart:680:5) <asynchronous suspension>  ","os":"windows"}

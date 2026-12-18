@@ -1,0 +1,40 @@
+00:00 +0: loading test/playlist_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: PLIST-01 insert and appendPlay (real libmpv) idle player: default play=false queues without starting playback and honors edge indices
+00:00 +1: PLIST-01 insert and appendPlay (real libmpv) active playback: insertAt, insertNext, and insertPrevious place items at expected indices without interrupting current entry
+00:00 +2: PLIST-01 insert and appendPlay (real libmpv) insertAt(play: true) starts playback on idle player
+00:00 +3: PLIST-01 insert and appendPlay (real libmpv) insertNext(play: true) starts playback on idle player
+00:00 +4: PLIST-01 insert and appendPlay (real libmpv) insertPrevious(play: true) starts playback on idle player
+00:00 +5: PLIST-01 insert and appendPlay (real libmpv) appendPlay starts playback on empty idle player
+00:00 +6: PLIST-01 insert and appendPlay (real libmpv) appendPlay starts the appended file on a non-empty idle playlist
+00:00 +7: PLIST-01 insert and appendPlay (real libmpv) appendPlay appends without interrupting active playback
+00:00 +8: PLIST-01 insert and appendPlay (real libmpv) insert methods and appendPlay throw StateError after dispose
+00:00 +9: PLIST-04 MpvPlaylistEntry metadata (real libmpv) populates title, isCurrent, playing, and id while keeping duration honestly null even when Player.duration is non-zero
+00:00 +10: PLIST-03 removeById basics and id scoping (real libmpv) removes the exact middle entry by id and keeps the rest
+00:00 +11: PLIST-03 removeById basics and id scoping (real libmpv) unknown ids return false without throwing
+00:00 +12: PLIST-03 removeById basics and id scoping (real libmpv) a foreign instance id is benign and never removes anything
+00:00 +13: PLIST-03 removeById basics and id scoping (real libmpv) removeById throws StateError after dispose
+00:00 +14: PLIST-03 removeById mpv concurrency races (real libmpv) eof advance: concurrent removals neither throw nor remove wrongly
+00:01 +15: PLIST-03 removeById mpv concurrency races (real libmpv) end-file(redirect): stale m3u entry id is benign and expansion survives; openPlaylist auto-expands too
+00:01 +16: PLIST-03 removeById mpv concurrency races (real libmpv) autocreate-playlist: removal targets the sibling-shifted entry precisely
+00:01 +17: PLIST-03 removeById mpv concurrency races (real libmpv) coalesced property events: removal resolves the live snapshot, not the lagging Dart cache
+00:01 +18: FLKE-02 dispatch scheduling probe (real libmpv) occupier forces the synchronous read ahead of the burst
+FLKE-PROBE {"schema":"flke-probe-1","forced":{"pre":20,"total":20},"occupier":200,"enqueueReadUs":{"min":725,"max":1533},"occupierTotalUs":{"min":36793,"max":60233},"os":"windows"}
+00:02 +19: FLKE-02 dispatch scheduling probe (real libmpv) reply barrier: the burst lands before the removal and the removal still hits the target
+00:02 +20: FLKE-02 dispatch scheduling probe (real libmpv) natural interleaving histogram (log only)
+FLKE-PROBE {"schema":"flke-natural-1","k":100,"len":{"1":2,"2":41,"3":4,"4":53},"os":"windows"}
+00:03 +21: FLKE-04 removeById ordered snapshot (real libmpv) removeById resolves behind the caller's un-awaited burst (occupier forced)
+00:03 +22: FLKE-04 removeById ordered snapshot (real libmpv) removeById twice: the second call is a benign miss
+00:03 +23: FLKE-04 removeById ordered snapshot (real libmpv) removeById racing dispose in the same turn returns false
+00:03 +24: FLKE-04 removeById ordered snapshot (real libmpv) removeById is benign when a listener disposes the handle as the ordered reply arrives
+00:03 +25: FLKE-04 removeById ordered snapshot (real libmpv) ordered-snapshot latency samples (log only)
+FLKE-PROBE {"schema":"flke-latency-1","samples":[636,554,558,623,510,479,535,583,502,544,538,607,552,880,537,518,512,461,503,540],"medianUs":539.0,"maxUs":880,"os":"windows"}
+00:03 +26: SC3 playlistEvents / playlistPlayingIndex two-state (real libmpv) writing playlist-current-pos emits CurrentChanged only; playing-pos stays
+00:03 +27: SC3 playlistEvents / playlistPlayingIndex two-state (real libmpv) idle insert emits EntriesAdded with playing-pos -1; jump emits PlayingChanged with the entry id
+00:04 +28: SC3 playlistEvents / playlistPlayingIndex two-state (real libmpv) m3u redirect expansion emits EntriesRemoved then EntriesAdded
+00:04 +29: SC3 playlistEvents / playlistPlayingIndex two-state (real libmpv) end reason reaches PlayingChanged when playing-pos leaves the window
+00:04 +30: SC3 playlistEvents / playlistPlayingIndex two-state (real libmpv) dispose closes playlistEvents and playlistPlayingIndex
+00:04 +31: PLIST-05 playlist-move paradox live cross-check (real libmpv) mpv actual order matches applyPlaylistMoveForTesting exactly
+00:04 +32: PLIST-02 open() D-01 replace semantics (real libmpv) open replaces the playlist and never auto-scans sibling files
+00:04 +33: (tearDownAll)
+00:04 +33: All tests passed!

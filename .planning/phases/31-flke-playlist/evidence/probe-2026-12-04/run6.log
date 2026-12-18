@@ -1,0 +1,14 @@
+00:00 +0: loading probe6_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: T occupier candidates on raw Mpv
+T shuffle N=2000 sync avg_us=435 max_us=493
+T shuffle N=20000 sync avg_us=3323 max_us=4367
+T shuffle N=100000 sync avg_us=6217 max_us=7074
+T demuxer-lavf-list x20: dartEnqueue avg_us=1477 wall avg_us=30083 (last iteration includes decode)
+T   (decoded) dartEnqueue_us=867 wall_us=9453
+T demuxer-lavf-list x200: dartEnqueue avg_us=3058 wall avg_us=71484 (last iteration includes decode)
+T   (decoded) dartEnqueue_us=4855 wall_us=66617
+00:03 +1: U shuffle-occupier + burst + sync read (raw Mpv, playlist-count)
+U K=20 N=20000 hist={count==n:false occupierDoneAtRead:false: 20} max_enqueue+read_us=8893
+00:03 +2: (tearDownAll)
+00:04 +2: All tests passed!

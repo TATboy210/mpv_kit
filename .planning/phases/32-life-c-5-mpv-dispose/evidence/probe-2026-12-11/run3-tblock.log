@@ -1,0 +1,55 @@
+00:00 +0: loading test/mpv_test.dart
+00:00 +0: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +1: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +2: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +3: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +4: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +5: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +6: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +7: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +8: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +9: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +10: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:00 +11: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +12: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +13: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +14: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +15: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +16: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +17: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +18: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +19: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +20: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +21: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +22: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +23: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:02 +24: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +25: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +26: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:03 +27: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:07 +28: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:07 +28: test/mpv_test.dart: C5 async dispose (real libmpv) disposeAsync completes on an idle core with bounded platform-thread blocking
+C5-PROBE {"schema":"c5-block-1","entry":"disposeAsync","scenario":"idle","platformThreadBlockedUs":1756,"blockSumUs":null,"helperWallUs":null,"targetUs":200000,"os":"windows"}
+00:07 +29: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:07 +30: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:07 +31: test/dispose_probe_test.dart: ten-segment subprocess probe
+00:07 +31: test/mpv_test.dart: C5 async dispose (real libmpv) disposeAsync on a playing core stays within the blocking target
+C5-PROBE {"schema":"c5-block-1","entry":"disposeAsync","scenario":"busy","platformThreadBlockedUs":36370,"blockSumUs":null,"helperWallUs":null,"targetUs":200000,"os":"windows"}
+00:07 +32: test/dispose_probe_test.dart: ten-segment subprocess probe
+C5-PROBE {"schema":"c5-probe-1","segment":"P-prologue","scenario":"bridged-blocked","samplesUs":[2798],"platformThreadBlockedUs":2798,"platformThreadBlockSumUs":2798,"disposeWallUs":2798,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"blocked-readers","samplesUs":[3313],"platformThreadBlockedUs":3313,"platformThreadBlockSumUs":3313,"disposeWallUs":3313,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-shutdown","scenario":"idle-bridge","samplesUs":[15],"platformThreadBlockedUs":15,"platformThreadBlockSumUs":15,"disposeWallUs":15,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"idle","samplesUs":[2330],"platformThreadBlockedUs":2330,"platformThreadBlockSumUs":2330,"disposeWallUs":58096,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"idle","samplesUs":[43313],"platformThreadBlockedUs":43313,"platformThreadBlockSumUs":43313,"disposeWallUs":56511,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-残余","scenario":"idle","samplesUs":[3903],"platformThreadBlockedUs":3903,"platformThreadBlockSumUs":3903,"disposeWallUs":82475,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-quit","scenario":"busy","samplesUs":[1652],"platformThreadBlockedUs":1652,"platformThreadBlockSumUs":1652,"disposeWallUs":22513,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-SHUTDOWN","scenario":"busy","samplesUs":[7028],"platformThreadBlockedUs":7028,"platformThreadBlockSumUs":7028,"disposeWallUs":20139,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy-after-handshake","samplesUs":[4010],"platformThreadBlockedUs":4010,"platformThreadBlockSumUs":4010,"disposeWallUs":18264,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"idle","samplesUs":[14763,2195,1234,1542,1727,1560,1767,1858,2669,1717],"platformThreadBlockedUs":14763,"platformThreadBlockSumUs":31032,"disposeWallUs":14763,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-同步全拆","scenario":"busy","samplesUs":[9437,2140,2119,1844,2097,1759,9637,2270,2314,2911],"platformThreadBlockedUs":9637,"platformThreadBlockSumUs":36528,"disposeWallUs":9637,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"P-async","scenario":"idle","samplesUs":[50697],"platformThreadBlockedUs":50697,"platformThreadBlockSumUs":50697,"disposeWallUs":50697,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"H-join","scenario":"stuck-source","samplesUs":[41187],"platformThreadBlockedUs":41187,"platformThreadBlockSumUs":41187,"disposeWallUs":41187,"helperWallUs":null,"os":"windows"}
+C5-PROBE {"schema":"c5-probe-1","segment":"I-spawn","scenario":"idle","samplesUs":[26754,1309,766,847,728,771,733,641,657,662,582,594,592,558,719,614,601,581,577,638],"platformThreadBlockedUs":26754,"platformThreadBlockSumUs":39924,"disposeWallUs":26754,"helperWallUs":null,"os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:idle","kind":"crash","exitCode":-1073740791,"stderrTail":"Assertion failed: h->canary == CANARY, file ../native/mpv/ta/ta.c, line 291  ","os":"windows"}
+C5-FINDING {"schema":"c5-finding-1","cell":"I-helper:busy","kind":"crash","exitCode":1,"stderrTail":"ackages/mpv_kit/test/fixtures/c5_probe_cell.dart:281:20) <asynchronous suspension> #2      main (file:///D:/mpv_kit/packages/mpv_kit/test/fixtures/c5_probe_cell.dart:680:5) <asynchronous suspension>  ","os":"windows"}
+02:57 +33: All tests passed!

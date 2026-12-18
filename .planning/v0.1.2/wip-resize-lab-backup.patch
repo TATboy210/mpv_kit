@@ -1,0 +1,146 @@
+diff --git a/example/lib/main.dart b/example/lib/main.dart
+index 292c7d2..01d79e8 100644
+--- a/example/lib/main.dart
++++ b/example/lib/main.dart
+@@ -8,11 +8,15 @@ import 'package:desktop_drop/desktop_drop.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'package:mpv_kit_video/mpv_kit_video.dart';
++import 'package:nativeapi/nativeapi.dart' as na;
+ 
+ import 'hud.dart';
++import 'resize_lab.dart';
+ 
+ void main(List<String> args) {
+   runApp(ExampleApp(initialPath: args.isNotEmpty ? args.first : null));
++  // Opt-in resize-drag frame timings (see resize_lab.dart).
++  if (Lab.metrics) ResizeMeter.instance.start();
+ }
+ 
+ class ExampleApp extends StatelessWidget {
+@@ -63,10 +67,20 @@ class _PlayerPageState extends State<PlayerPage> {
+   final hudEvents = HudEventLog();
+   StreamSubscription<MpvVideoEvent>? videoEvents;
+ 
++  /// Set only in MPV_EXAMPLE_FRAMELESS=1 mode (see resize_lab.dart).
++  na.Window? labWindow;
++
+   @override
+   void initState() {
+     super.initState();
+     unawaited(_init());
++    if (Lab.frameless) {
++      // After the first frame the runner window is visible and findable.
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        final window = setUpFramelessWindow();
++        if (window != null && mounted) setState(() => labWindow = window);
++      });
++    }
+   }
+ 
+   Future<void> _init() async {
+@@ -153,6 +167,7 @@ class _PlayerPageState extends State<PlayerPage> {
+       },
+       child: Scaffold(
+         body: Column(children: [
++          if (labWindow case final window?) FramelessTitleBar(window: window),
+           Expanded(
+             child: DropTarget(
+               onDragEntered: (_) => setState(() => dropHovering = true),
+@@ -170,7 +185,7 @@ class _PlayerPageState extends State<PlayerPage> {
+                 child: ColoredBox(
+                   color: Colors.black,
+                   child: Stack(children: [
+-                    if (v != null)
++                    if (v != null && Lab.videoMounted)
+                       Positioned.fill(child: MpvVideo(controller: v)),
+                     if (error != null)
+                       Center(
+diff --git a/example/pubspec.yaml b/example/pubspec.yaml
+index d399626..2a31b54 100644
+--- a/example/pubspec.yaml
++++ b/example/pubspec.yaml
+@@ -40,6 +40,9 @@ dependencies:
+   cupertino_icons: ^1.0.8
+   # Drag a video file onto the window to play it (DND-01).
+   desktop_drop: ^0.7.1
++  # Resize lab (lib/resize_lab.dart): frameless window + runner HWND lookup.
++  nativeapi: ^0.5.10
++  ffi: ^2.1.0
+ 
+ dev_dependencies:
+   flutter_test:
+diff --git a/example/windows/runner/main.cpp b/example/windows/runner/main.cpp
+index 471a4b9..e53a8ca 100644
+--- a/example/windows/runner/main.cpp
++++ b/example/windows/runner/main.cpp
+@@ -68,6 +68,20 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
+   // Power-aware choice of the GPU (see ChooseGpuPreference).
+   project.set_gpu_preference(ChooseGpuPreference());
+ 
++  // Resize lab switches (see lib/resize_lab.dart); unset = stock behavior.
++  //   MPV_EXAMPLE_THREADS=separate  unmerged platform/UI threads
++  //   MPV_EXAMPLE_RENDERER=skia     disable Impeller
++  wchar_t lab[16] = {0};
++  if (::GetEnvironmentVariableW(L"MPV_EXAMPLE_THREADS", lab, 16) > 0 &&
++      wcscmp(lab, L"separate") == 0) {
++    project.set_ui_thread_policy(flutter::UIThreadPolicy::RunOnSeparateThread);
++  }
++  lab[0] = 0;
++  if (::GetEnvironmentVariableW(L"MPV_EXAMPLE_RENDERER", lab, 16) > 0 &&
++      wcscmp(lab, L"skia") == 0) {
++    project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
++  }
++
+   std::vector<std::string> command_line_arguments =
+       GetCommandLineArguments();
+ 
+diff --git a/pubspec.lock b/pubspec.lock
+index 91e516f..97ce4e8 100644
+--- a/pubspec.lock
++++ b/pubspec.lock
+@@ -73,6 +73,14 @@ packages:
+       url: "https://pub.dev"
+     source: hosted
+     version: "1.1.3"
++  cnativeapi:
++    dependency: transitive
++    description:
++      name: cnativeapi
++      sha256: c43703998995e132b0656d2b8a95ed2bedc6b22ccee2c827bcdc075e0330e319
++      url: "https://pub.dev"
++    source: hosted
++    version: "0.5.10"
+   code_assets:
+     dependency: transitive
+     description:
+@@ -319,6 +327,22 @@ packages:
+       url: "https://pub.dev"
+     source: hosted
+     version: "2.1.0"
++  native_toolchain_c:
++    dependency: transitive
++    description:
++      name: native_toolchain_c
++      sha256: "90eaad8059ebc2004a63810a4696ea9acdb02473e47ed3b6b3bafb100ac77e31"
++      url: "https://pub.dev"
++    source: hosted
++    version: "0.19.5"
++  nativeapi:
++    dependency: transitive
++    description:
++      name: nativeapi
++      sha256: "118045bb549cb6fabad472a3a22a537e7310bbf20097350f5027808b4a5853ce"
++      url: "https://pub.dev"
++    source: hosted
++    version: "0.5.10"
+   node_preamble:
+     dependency: transitive
+     description:
+@@ -597,5 +621,5 @@ packages:
+     source: hosted
+     version: "3.1.4"
+ sdks:
+-  dart: ">=3.11.0 <4.0.0"
++  dart: ">=3.13.0 <4.0.0"
+   flutter: ">=3.38.0"

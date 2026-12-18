@@ -1,0 +1,101 @@
+{
+  "status": "unresolvable",
+  "commands": [
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && bash tools/pinned_bundle_identity.sh windows-x64 | grep -c '^PINNED-IDENTITY tag=v0.1.6-pre target=windows-x64 stamp=match archive=match manifest=ok' && grep -c 'All tests passed' .planning/phases/24-lcyc/evidence/t0-local-gates.log && bash build/phase24/goldens/run_all.sh 2>&1 | tail -n 1 | grep -c '^ALL rc=0$' # [VALIDATED: bash -n OK]",
+      "status": "unresolvable",
+      "severity": "warning",
+      "reason": "dynamic_path",
+      "form": "cd",
+      "rawTarget": "\"$(git rev-parse --show-toplevel)\"",
+      "target": null,
+      "manifest": null,
+      "script": null,
+      "sentinel": false,
+      "base": "D:\\mpv_kit",
+      "plan": "24-01-PLAN.md",
+      "task": "Task 1: 真 2.6 dylib 端到端基线证明——身份门 → 本地 Dart 门禁 → golden runner 重建全绿"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && sha256sum -c .planning/phases/24-lcyc/evidence/golden-freeze-24.sha256 | grep -c ': OK$' && grep -cF -f <(grep '^[0-9a-f]\\{64\\} \\*' .planning/milestones/v3.0-phases/17-fallback-hardening-uhd-regression/evidence/golden-freeze-17.sha256) .planning/phases/24-lcyc/evidence/golden-freeze-24.sha256 && test -z \"$(git status --porcelain -- native/tests/)\" && echo native-tests-clean # [VALIDATED: bash -n OK]",
+      "status": "unresolvable",
+      "severity": "warning",
+      "reason": "dynamic_path",
+      "form": "cd",
+      "rawTarget": "\"$(git rev-parse --show-toplevel)\"",
+      "target": null,
+      "manifest": null,
+      "script": null,
+      "sentinel": false,
+      "base": "D:\\mpv_kit",
+      "plan": "24-01-PLAN.md",
+      "task": "Task 2: golden-freeze-24.sha256 再冻结清单——15 文件全范围重钉，与 17 清单共享 5 行字节相等"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c '^workflow=' .planning/phases/24-lcyc/evidence/ci-runs.txt && grep -c 'conclusion=success' .planning/phases/24-lcyc/evidence/ci-runs.txt && grep '^workflow=' .planning/phases/24-lcyc/evidence/ci-runs.txt | sed 's/.*sha=//;s/ .*//' | sort -u | wc -l && grep -c 'BACKEND-MATRIX-SUMMARY' .planning/phases/24-lcyc/evidence/ci-runs.txt && grep -c 'v0.1.6-pre' .planning/phases/24-lcyc/evidence/sc5-shader-cache.md # [VALIDATED: bash -n OK]",
+      "status": "unresolvable",
+      "severity": "warning",
+      "reason": "dynamic_path",
+      "form": "cd",
+      "rawTarget": "\"$(git rev-parse --show-toplevel)\"",
+      "target": null,
+      "manifest": null,
+      "script": null,
+      "sentinel": false,
+      "base": "D:\\mpv_kit",
+      "plan": "24-01-PLAN.md",
+      "task": "Task 3: T1 hosted CI 一轮三 workflow 同 sha 绿 + SC2 矩阵/SC5 双侧证据收口"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c 'result=pass' .planning/phases/24-lcyc/evidence/t2-preflight.log && grep -c 'PINNED-IDENTITY tag=v0.1.6-pre .* app_copy=same' .planning/phases/24-lcyc/evidence/t2-preflight.log && grep -c '^run=mx-.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt && grep -c 'PROBE {\"api\"' .planning/phases/24-lcyc/evidence/t2-preflight.log && grep -c '^run=smoke-60.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt # [VALIDATED: bash -n OK]",
+      "status": "unresolvable",
+      "severity": "warning",
+      "reason": "dynamic_path",
+      "form": "cd",
+      "rawTarget": "\"$(git rev-parse --show-toplevel)\"",
+      "target": null,
+      "manifest": null,
+      "script": null,
+      "sentinel": false,
+      "base": "D:\\mpv_kit",
+      "plan": "24-02-PLAN.md",
+      "task": "Task 1: Phase 24 会话包装器 + T2 预检——gate → app 闭包身份 → 三条矩阵行 → 60 s bench smoke"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c '\"rounds\":100' .planning/phases/24-lcyc/evidence/t3-soak.log && grep -c '\"deviceLost\":0' .planning/phases/24-lcyc/evidence/t3-soak.log && grep -c '\"rssVerdict\":\"flat\"' .planning/phases/24-lcyc/evidence/t3-soak.log && grep -c '^run=soak-.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt # [VALIDATED: bash -n OK]",
+      "status": "unresolvable",
+      "severity": "warning",
+      "reason": "dynamic_path",
+      "form": "cd",
+      "rawTarget": "\"$(git rev-parse --show-toplevel)\"",
+      "target": null,
+      "manifest": null,
+      "script": null,
+      "sentinel": false,
+      "base": "D:\\mpv_kit",
+      "plan": "24-02-PLAN.md",
+      "task": "Task 2: T3 三组 100 轮 soak（d3d11/vulkan/software）——每组恰一次，--vram，hands-off"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c ' BENCH ' .planning/phases/24-lcyc/evidence/t3-endurance.log && grep -c 'HWDEC-REQUIRE' .planning/phases/24-lcyc/evidence/t3-endurance.log && grep -c '^run=uhd4k-.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt && grep -c '^run=hwdec-neg.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt && grep -c 'VER-04' .planning/phases/24-lcyc/evidence/band-comparison.md # [VALIDATED: bash -n OK]",
+      "status": "unresolvable",
+      "severity": "warning",
+      "reason": "dynamic_path",
+      "form": "cd",
+      "rawTarget": "\"$(git rev-parse --show-toplevel)\"",
+      "target": null,
+      "manifest": null,
+      "script": null,
+      "sentinel": false,
+      "base": "D:\\mpv_kit",
+      "plan": "24-02-PLAN.md",
+      "task": "Task 3: T3 4K 耐久每后端恰一次 + hevc 硬解腿 + D-03 带对比与 expected-difference 台账"
+    }
+  ],
+  "counts": {
+    "blocker": 0,
+    "warning": 6,
+    "total": 6
+  },
+  "readError": null
+}

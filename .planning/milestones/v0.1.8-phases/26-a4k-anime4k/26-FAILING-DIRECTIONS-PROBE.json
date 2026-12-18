@@ -1,0 +1,115 @@
+{
+  "status": "ok",
+  "commands": [
+    {
+      "command": "(cd packages/mpv_kit_video/assets/anime4k && glsl_n=$(ls -1 *.glsl | wc -l) && [ \"$glsl_n\" -ge 14 ] && sha256sum -c MANIFEST.txt && [ \"$(grep -c 'Anime4K_' MANIFEST.txt)\" -eq \"$glsl_n\" ] && grep -q 'Anime4K_Restore_CNN_Soft_S.glsl' MANIFEST.txt)",
+      "statement": "目录缺失或 glsl 计数 < 14（[HEAD=absent EXPECT==present @639bfa4]）；sha256sum -c 任一行 FAILED/missing；MANIFEST 内 Anime4K_ 行数 != glsl 文件数；缺少 Anime4K_Restore_CNN_Soft_S.glsl",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-01-PLAN.md",
+      "task": "Task 1: Vendor Anime4K v4.0.1 14-file set + LICENSE + MANIFEST + provenance"
+    },
+    {
+      "command": "(cd packages/mpv_kit_video && flutter test test/anime4k_store_test.dart && test -d lib/src/anime4k && { grep -rqniE \"https?://\" lib/src/anime4k/; rc=$?; [ \"$rc\" -eq 1 ]; } && [ \"$(grep -c 'crypto:' pubspec.yaml)\" -ge 1 ])",
+      "statement": "任一测试失败或 0 tests 运行（路径打错）；lib/src/anime4k 缺失或 http URL 计数 != 0；crypto 计数 == 0",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-01-PLAN.md",
+      "task": "Task 2: shader_store.dart — rootBundle → copy-to-cache with per-file sha256 verify"
+    },
+    {
+      "command": "(cd example && flutter test integration_test/anime4k_smoke_test.dart -d windows)",
+      "statement": "测试任一断言红（reason 前缀不匹配 / read-back 不等 / estimated-vf-fps 为 null 或归零 / disable 后非空 / 日志无加载行 / cache 目录空）；或测试框架报 0 tests / 设备缺失——缺 RTX 4060 是失败不是 skip（structured-protocol 教义）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-01-PLAN.md",
+      "task": "Task 3: Single-backend smoke — asset→cache→mpv-load→disable on vulkan gpu-next"
+    },
+    {
+      "command": "(cd packages/mpv_kit && dart test test/anime4k_chain_test.dart && [ \"$(grep -c \"export 'src/player/anime4k.dart'\" lib/mpv_kit.dart)\" -ge 1 ] && test -f lib/src/player/anime4k.dart && { grep -q \"join(\" lib/src/player/anime4k.dart; rc=$?; [ \"$rc\" -eq 1 ]; })",
+      "statement": "任一测试失败或 0 tests；barrel 计数 == 0；join 计数 != 0",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-02-PLAN.md",
+      "task": "Task 1: anime4k.dart — enums + 12-row const chain table + typed gate function"
+    },
+    {
+      "command": "(cd packages/mpv_kit && dart test test/anime4k_api_test.dart test/api_freeze_test.dart && { grep -rqE \"glsl-shaders-clear|glsl-shader-bind\" lib ../mpv_kit_video/lib; rc=$?; [ \"$rc\" -eq 1 ]; } && { grep -rqE \"setPropertyString\\(.glsl-shaders.\" lib; rc=$?; [ \"$rc\" -eq 1 ]; } && { grep -rq \"glslShaders\" lib/src/player lib/src/core; rc=$?; [ \"$rc\" -eq 1 ]; })",
+      "statement": "read-back/freeze 任一测试红；不存在拼写计数 != 0（[HEAD=0 EXPECT==0 @639bfa4 GUARD MUTATION: 26-02-T2]）；setPropertyString 门计数 != 0（[HEAD=0 EXPECT==0 @639bfa4 GUARD MUTATION: 26-02-T2]）；生成常量引用计数 != 0（[HEAD=0 EXPECT==0 @639bfa4 GUARD MUTATION: 26-02-T2]）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-02-PLAN.md",
+      "task": "Task 2: Player setter 组（node-array 写/清）+ freeze 追加 + headless read-back"
+    },
+    {
+      "command": "(cd packages/mpv_kit_video && flutter test test/anime4k_gate_test.dart test/video_controller_test.dart && [ \"$(grep -c 'src/anime4k' lib/mpv_kit_video.dart)\" -ge 1 ])",
+      "statement": "任一测试失败或 0 tests；冻结枚举断言红（新值混入）；barrel 计数 == 0",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-03-PLAN.md",
+      "task": "Task 1: Anime4k facade — gate → store → apply → read-back，typed unsupported"
+    },
+    {
+      "command": "(cd packages/mpv_kit_video && flutter test test/anime4k_auto_tier_test.dart && test -f ../mpv_kit/lib/src/player/player.dart && { grep -qE \"autoTier|AutoTier\" ../mpv_kit/lib/src/player/player.dart; rc=$?; [ \"$rc\" -eq 1 ]; })",
+      "statement": "任一测试失败或 0 tests；player.dart 缺失或出现 autoTier/AutoTier 引用（grep 退出 0 使 [ $rc -eq 1 ] 失败）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-03-PLAN.md",
+      "task": "Task 2: Anime4kAutoTier — opt-in 纯策略 + 编排 + 独立回滚 + override 永久停用"
+    },
+    {
+      "command": "(cd packages/mpv_kit_video && [ \"$(grep -c '^## 0\\.1\\.8' CHANGELOG.md)\" -ge 1 ] && [ \"$(grep -ci 'anime4k' README.md)\" -ge 1 ] && { grep -qE \"glsl-shaders-clear|glsl-shader-bind\" CHANGELOG.md README.md; rc=$?; [ \"$rc\" -eq 1 ]; })",
+      "statement": "0.1.8 节缺失（计数 0）；README 无 Anime4K 内容；不存在拼写出现（[HEAD=0 EXPECT==0 @639bfa4 GUARD MUTATION: 26-03-T3]）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-03-PLAN.md",
+      "task": "Task 3: 文档 — CHANGELOG 0.1.8 节 + README Anime4K 节（unsupported 约束与 opt-in 语义）"
+    },
+    {
+      "command": "(cd example && flutter test integration_test/anime4k_matrix_test.dart -d windows && MPV_KIT_VIDEO_API=d3d11 MPV_KIT_VIDEO_RENDERER=gpu MPV_KIT_EXPECT_REASON_PREFIX='d3d11 (gpu) on ' flutter test integration_test/anime4k_matrix_test.dart -d windows && MPV_KIT_VIDEO_API=software flutter test integration_test/anime4k_matrix_test.dart -d windows)",
+      "statement": "任一本地腿（vulkan gpu-next 12 链 / d3d11 gpu 12 链 / software 门控）或任一链断言红（read-back 不等 / 日志未见 / fps 归零 / disable 非空 / cache 断言红 / reason 前缀不匹配）；测试框架 0 tests 或设备缺失（失败不是 skip）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-04-PLAN.md",
+      "task": "Task 1: anime4k_matrix_test.dart — env 定腿 + 12 链 + 本机三腿实跑（Vulkan / D3D11 gpu / software）"
+    },
+    {
+      "command": "[ \"$(grep -c 'anime4k_matrix_test' .github/workflows/native-verify.yml)\" -ge 3 ] && [ \"$(grep -c 'MPV_KIT_VIDEO_API: software' .github/workflows/native-verify.yml)\" -ge 2 ] && python3 -I -c \"import yaml; yaml.safe_load(open('.github/workflows/native-verify.yml', encoding='utf-8')); print('yml-ok')\" && head_sha=$(git rev-parse HEAD) && run_id=$(gh run list --workflow native-verify.yml --commit \"$head_sha\" --limit 1 --json databaseId --jq '.[0].databaseId') && [ -n \"$run_id\" ] && jobs_json=$(gh run view \"$run_id\" --json headSha,jobs) && python3 -I -c \"import json,sys; d=json.loads(sys.argv[1]); assert d['headSha']==sys.argv[2], d['headSha']; lj=[j for j in d['jobs'] if 'integration-test' in j['name'] and 'linux' in j['name']]; assert lj and lj[0]['conclusion']=='success', lj; steps={s['name']:s['conclusion'] for s in lj[0].get('steps',[])}; a4k=[k for k in steps if 'A4K' in k]; assert len(a4k)>=3 and all(steps[k]=='success' for k in a4k), steps; print('ci-ok', sys.argv[3], a4k)\" \"$jobs_json\" \"$head_sha\" \"$run_id\"",
+      "statement": "矩阵腿计数 < 3；software 腿计数 < 2；yml 解析失败；HEAD sha 无对应 native-verify.yml run、headSha 不一致、linux integration-test 作业非 success 或三条 A4K 步骤少于 3/任一非 success",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-04-PLAN.md",
+      "task": "Task 2: native-verify.yml 矩阵腿接线 + 阶段内同 SHA workflow_dispatch 实跑（lavapipe / llvmpipe / software）"
+    },
+    {
+      "command": "(cd example && MPV_KIT_VIDEO_API=d3d11 MPV_KIT_VIDEO_RENDERER=gpu MPV_KIT_REQUIRE_HWDEC=d3d11va MPV_KIT_EXPECT_REASON_PREFIX='d3d11 (gpu) on ' A4K_HWDEC_LEG=d3d11 flutter test integration_test/anime4k_hwdec_test.dart -d windows && MPV_KIT_VIDEO_API=vulkan MPV_KIT_VIDEO_RENDERER=gpu-next MPV_KIT_REQUIRE_HWDEC=vulkan MPV_KIT_EXPECT_REASON_PREFIX='vulkan (gpu-next) on ' A4K_HWDEC_LEG=vulkan flutter test integration_test/anime4k_hwdec_test.dart -d windows)",
+      "statement": "任一腿红（reason 前缀错配 / 首帧或窗末 classifyHwdec 非零拷贝 / drops 超预算 / hitch 字段缺失 / JSON 行缺 / 样本缺失）；硬件缺席时静默通过（HWDEC-REQUIRE fail 行缺失）；两腿只跑了其一",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-04-PLAN.md",
+      "task": "Task 3: RTX 4060 hwdec 零拷贝 + shaders — 帧预算/丢帧预算/冷热 hitch 实测"
+    },
+    {
+      "command": "(cd example && flutter test test/anime4k_panel_test.dart && test -f lib/anime4k_panel.dart && test -f test/anime4k_panel_test.dart && { grep -q \"debug_\" lib/anime4k_panel.dart test/anime4k_panel_test.dart; rc=$?; [ \"$rc\" -eq 1 ]; })",
+      "statement": "任一 widget 用例红或 0 tests；面板或测试文件缺失；debug_ 匹配计数 != 0",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-05-PLAN.md",
+      "task": "Task 2: anime4k_panel.dart — 数据层分离的面板 + fabricated widget 测试"
+    },
+    {
+      "command": "(cd example && flutter analyze && flutter test test/ && diff_out=$(git diff --numstat -- lib/main.dart) && [ \"$(printf '%s\\n' \"$diff_out\" | awk '{s+=$1+$2} END {print s+0}')\" -le 30 ] && [ \"$(grep -c 'Anime4kPanel' lib/main.dart)\" -ge 1 ])",
+      "statement": "analyze 报新 issue；任一单测红；git diff 失败或 numstat 行数和 > 30（行尾/format 幻影混入）；Anime4kPanel 未出现（挂载缺失）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "26-05-PLAN.md",
+      "task": "Task 3: 挂载 — main.dart ≤3 处编辑 + hud.dart 状态 key + example 全量单测"
+    }
+  ],
+  "counts": {
+    "blocker": 0,
+    "warning": 0,
+    "total": 13
+  },
+  "readError": null
+}

@@ -1,0 +1,54 @@
+# Phase 29 gate sweep (plan 29-05, 2026-12-03, start HEAD 9321448, post-deletions HEAD-in-flight)
+#
+# D-02 segmentation (claims proven WHERE):
+#   [DEAD-CODE zero-behavior clause — proven HERE by this sweep]
+#     - no golden/snapshot change: run_all.sh 13x rc=0 + golden-freeze-29.sha256 15x OK (fault.txt still the 29-02 deliberate re-freeze)
+#     - suites identical-green: dart test (mpv_kit) / flutter test (mpv_kit_video) at-or-above Phase-26 baselines (216 / 84)
+#     - api_freeze green (barrel surface byte-stable), bundle_test green, PATCH-DRIFT green, analyze clean
+#   [PER-ITEM FIX proofs — plans 02-04, referenced NOT re-argued]
+#     - C-#4: ring-exhaustion fault scenario (29-02 commit 5b63164; scenario 'fallback-ring-exhaustion-skips-frame' runs INSIDE this sweep's fault suite)
+#     - C-#10: injected-null fault tests RED-crash/GREEN (29-03 commit 6ff1025; run inside mpv_kit dart suite)
+#     - C-#12: plugin drain hunks confined 173/174/386/511 (29-03 commit 17908a1)
+#     - WR-01: UPSTREAM.md cell numstat 1 1 (29-03 commit b7f67b4); IN-03: header 817==consts (29-04 commit 4d207d6 — re-run here as gate 7)
+#     - MIM-431: containment cases=16 (29-04 commit e24b870 — re-run here as gate 7); IN-02r: concurrency block (29-04 commit 8f3076c)
+
+## Gate 1: PATCH-DRIFT (bash tools/check_patches.sh)
+rc=0
+CHECK-PATCHES: base b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+CHECK-PATCHES: applied 7 patches
+PATCH-DRIFT OK base=b0841e8c4d156b8403dc1876c4cbd9011eb583f3 patches=7
+
+## Gate 2: API freeze (dart test test/api_freeze_test.dart)
+rc=0
+00:00 +0: public API is frozen to the baseline plus the documented seams
+00:00 +1: All tests passed!
+
+## Gate 3: Bundle (dart test test/bundle_test.dart)
+rc=0
+00:00 +26: parseManifest accepts sha256sum and shasum output
+00:00 +27: All tests passed!
+
+## Gate 4: Full Dart suite (cd packages/mpv_kit && dart test)
+rc=0; result: 00:09 +218 ~15: All tests passed!  (>=216 baseline: PASS at 218 — +2 = 29-03 injected-null fault tests; ~15 = lifecycle tag skipped per house convention)
+
+## Gate 5: Full Flutter suite (cd packages/mpv_kit_video && flutter test)
+rc=0
+00:03 +84: All tests passed!
+
+## Gate 6: Golden gate
+bash build/phase24/goldens/run_all.sh -> rc=0, ALL rc=0 (13 suites: grep rc=0 count 14 = 13 + ALL line; tail: swap_test rc=0 SWAP ok scenarios=10 | fault_test rc=0 GOLDEN ok scenarios=8)
+sha256sum -c .planning/phases/29-bugcln/evidence/golden-freeze-29.sha256 -> rc=0, 15 OK (15x ": OK", 0 failures)
+fault.txt vs 59197f8: numstat 32 0 (ONLY the 29-02 additive ring-exhaustion scenario); diff since 29-05 start HEAD 9321448: EMPTY — zero golden change attributable to dead-code deletion
+
+## Gate 7: Tools
+python tools/check_route_probe.py --self-test -> rc=0, 'ROUTE-PARITY self-test ok cases=16' (MIM-431 containment cases included)
+options header==member count: header (817) == 817 static consts, delta=0 (IN-03 single-caliber, 29-04 gate re-run)
+cd packages/mpv_kit && dart analyze -> rc=0 'No issues found!' (after style(29-05) ec857e8 cleared the 29-03 leftover lint info)
+
+## Gate 8: Protected-surface cumulative proof vs pre-phase 59197f8
+git diff 59197f8 -- packages/mpv_kit_video/src: ONLY video_renderer.cc (15+/2-) = the 29-02 surgical hunks (PickBackBuffer -1 sentinel + RenderOnce SkipFrame degrade); render_backend.h/mpv_api.h/video_renderer.h untouched
+git diff 59197f8 -- native/patches/0*.patch: EMPTY
+git diff 59197f8 -- packages/mpv_kit/lib: events.dart (29-03 C-#10 guards) + library.dart (29-03 C-#11 comment) + options.dart (29-04 IN-03 count line) — all phase-29 approved fix rows, zero sweep deletions inside mpv_kit/lib (DC-1..DC-3 all live outside it: libs tar.dart / tools / example integration_test)
+
+## Environment
+PATCH-DRIFT ran ONLINE via HTTPS_PROXY=http://127.0.0.1:7897 (blobless clone); no environment-blocked items — all 8 gates executed with rc recorded.

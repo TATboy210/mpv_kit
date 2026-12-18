@@ -1,0 +1,34 @@
+=== [2026-11-30T13:52:14Z] T0.2 build/phase24/goldens/build_all.bat (fresh MSVC 14.44 /W4 /WX rebuild, 13 renderer tests) ===
+video_renderer.cc
+vulkan_backend.cc
+BUILT golden_sw
+BUILT golden_vk
+BUILT golden_vk_fallback
+BUILT golden_vk_retire_twice
+BUILT golden_sw_retire_twice
+BUILT sw_hold_front_test
+BUILT api_test
+BUILT affinity_test
+BUILT chain_test
+BUILT linux_chain_test
+BUILT bind_test
+BUILT swap_test
+BUILT fault_test
+BUILD_DONE rc=0
+build exit=0
+=== [2026-11-30T13:52:48Z] T0.3 build/phase24/goldens/run_all.sh (13 tests vs frozen fixtures, fresh phase24 binaries) ===
+sw_hold_front_test rc=0   [sw-hold-retired-front-rapid-resize] acquire index=0 48x27 frame=3|HOLD ok scenarios=3|
+affinity_test rc=0 AFFINITY ok sw|AFFINITY ok vk|
+api_test rc=0 API vk scenarios ok|GOLDEN ok scenarios=10|
+golden_sw rc=0 GOLDEN ok scenarios=12|
+golden_vk rc=0 GOLDEN timing-info scenario=vk-gpu-timeout wait-ms=999 backoff-ms=100 retry-ms=1099|GOLDEN ok scenarios=8|
+golden_vk_fallback rc=0 GOLDEN ok scenarios=1|
+golden_vk_retire_twice rc=0 GOLDEN ok scenarios=1|
+golden_sw_retire_twice rc=0 GOLDEN ok scenarios=1|
+chain_test rc=0 GOLDEN ok scenarios=5|
+linux_chain_test rc=0 GOLDEN ok scenarios=10|LINUX-CHAIN ok|
+bind_test rc=0 BIND ok|
+swap_test rc=0 SWAP ok scenarios=10|
+fault_test rc=0 GOLDEN ok scenarios=7|
+ALL rc=0
+run_all exit=0

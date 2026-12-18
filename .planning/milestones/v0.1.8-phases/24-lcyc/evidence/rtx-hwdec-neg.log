@@ -1,0 +1,47 @@
+2026-12-01T06:41:03.249Z 00:00 +0: loading D:/mpv_kit/example/integration_test/hwdec_zero_copy_test.dart
+2026-12-01T06:41:31.867Z Building Windows application...                                    28.4s
+2026-12-01T06:41:31.919Z √ Built build\windows\x64\runner\Debug\mpv_kit_example.exe
+2026-12-01T06:41:33.694Z 00:00 +0: hwdec zero-copy probe on real samples
+2026-12-01T06:41:34.396Z mpv_kit_video: software (software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software)
+2026-12-01T06:41:34.453Z HWDEC-IDENTITY {"libmpv":"libmpv-2.dll","attempts":{},"backend":"software","reason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software","defaultHwdec":"vulkan,d3d11va,d3d11va-copy,auto-safe"}
+2026-12-01T06:41:34.504Z HWDEC {"schema":"hwdec-1","test":"hwdec_zero_copy","sample":"h264-8bit","at":"first-frame","api":"software","requested":"no","hwdecCurrent":"no","hwdecInterop":null,"pixelformat":"yuv420p","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"software","zeroCopy":false,"reason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software"}
+2026-12-01T06:41:41.621Z HWDEC {"schema":"hwdec-1","test":"hwdec_zero_copy","sample":"h264-8bit","at":"end","api":"software","requested":"no","hwdecCurrent":"no","hwdecInterop":null,"pixelformat":"yuv420p","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"software","zeroCopy":false,"reason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software"}
+2026-12-01T06:41:41.675Z HWDEC-RUN {"schema":"hwdec-run-1","sample":"h264-8bit","api":"software","requested":"no","firstFrameMs":41,"frameChecks":[{"t":0.0,"screenshot":"reference","diff":null},{"t":1.3333,"screenshot":"reference","diff":null},{"t":2.6667,"screenshot":"reference","diff":null}],"flutterFrame":"reference","playedToEnd":true,"hwdecStable":true,"hwdecSeen":["no"],"frameDrops":0,"decoderDrops":0,"voDelayed":0,"renderErrors":0,"deviceLost":0}
+2026-12-01T06:41:41.771Z HWDEC {"schema":"hwdec-1","test":"hwdec_zero_copy","sample":"h264-8bit","at":"first-frame","api":"software","requested":"vulkan,d3d11va,d3d11va-copy,auto-safe","hwdecCurrent":"d3d11va-copy","hwdecInterop":null,"pixelformat":"nv12","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"copy-back","zeroCopy":false,"reason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software"}
+2026-12-01T06:41:48.686Z HWDEC {"schema":"hwdec-1","test":"hwdec_zero_copy","sample":"h264-8bit","at":"end","api":"software","requested":"vulkan,d3d11va,d3d11va-copy,auto-safe","hwdecCurrent":"d3d11va-copy","hwdecInterop":null,"pixelformat":"nv12","hwPixelformat":null,"d3d11vaZeroCopy":false,"outcome":"copy-back","zeroCopy":false,"reason":"software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software"}
+2026-12-01T06:41:48.734Z HWDEC-RUN {"schema":"hwdec-run-1","sample":"h264-8bit","api":"software","requested":"vulkan,d3d11va,d3d11va-copy,auto-safe","firstFrameMs":154,"frameChecks":[{"t":0.0,"screenshot":"software-fallback","diff":0.0},{"t":1.3333,"screenshot":"software-fallback","diff":0.0},{"t":2.6667,"screenshot":"software-fallback","diff":0.0}],"flutterFrame":"match","playedToEnd":true,"hwdecStable":true,"hwdecSeen":["d3d11va-copy"],"frameDrops":0,"decoderDrops":0,"voDelayed":0,"renderErrors":0,"deviceLost":0}
+2026-12-01T06:41:48.779Z HWDEC-REQUIRE {"schema":"hwdec-require-1","required":"d3d11va","test":"hwdec_zero_copy","sample":"h264-8bit","at":"first-frame","api":"software","hwdecCurrent":"d3d11va-copy","outcome":"copy-back","result":"fail","why":"MPV_KIT_REQUIRE_HWDEC=d3d11va not met in hwdec_zero_copy/h264-8bit/first-frame: hwdec-current=d3d11va-copy, outcome=copy-back, pixelformat=nv12, hw-pixelformat=null"}
+2026-12-01T06:41:48.837Z HWDEC-REQUIRE {"schema":"hwdec-require-1","required":"d3d11va","test":"hwdec_zero_copy","sample":"h264-8bit","at":"end","api":"software","hwdecCurrent":"d3d11va-copy","outcome":"copy-back","result":"fail","why":"MPV_KIT_REQUIRE_HWDEC=d3d11va not met in hwdec_zero_copy/h264-8bit/end: hwdec-current=d3d11va-copy, outcome=copy-back, pixelformat=nv12, hw-pixelformat=null"}
+2026-12-01T06:41:48.889Z ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+2026-12-01T06:41:48.941Z The following TestFailure was thrown while running async test code:
+2026-12-01T06:41:48.984Z MPV_KIT_REQUIRE_HWDEC=d3d11va not satisfied (2): MPV_KIT_REQUIRE_HWDEC=d3d11va not met in
+2026-12-01T06:41:49.029Z hwdec_zero_copy/h264-8bit/first-frame: hwdec-current=d3d11va-copy, outcome=copy-back,
+2026-12-01T06:41:49.074Z pixelformat=nv12, hw-pixelformat=null | MPV_KIT_REQUIRE_HWDEC=d3d11va not met in
+2026-12-01T06:41:49.120Z hwdec_zero_copy/h264-8bit/end: hwdec-current=d3d11va-copy, outcome=copy-back, pixelformat=nv12,
+2026-12-01T06:41:49.165Z hw-pixelformat=null
+2026-12-01T06:41:49.212Z 
+2026-12-01T06:41:49.256Z When the exception was thrown, this was the stack:
+2026-12-01T06:41:49.296Z #0      fail (package:matcher/src/expect/expect.dart:187:31)
+2026-12-01T06:41:49.339Z #1      main.<anonymous closure>.<anonymous closure> (file:///D:/mpv_kit/example/integration_test/hwdec_zero_copy_test.dart:783:11)
+2026-12-01T06:41:49.379Z <asynchronous suspension>
+2026-12-01T06:41:49.415Z #2      LiveTestWidgetsFlutterBinding.runAsync (package:flutter_test/src/binding.dart:3172:14)
+2026-12-01T06:41:49.462Z <asynchronous suspension>
+2026-12-01T06:41:49.497Z #3      main.<anonymous closure> (file:///D:/mpv_kit/example/integration_test/hwdec_zero_copy_test.dart:721:5)
+2026-12-01T06:41:49.532Z <asynchronous suspension>
+2026-12-01T06:41:49.565Z #4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+2026-12-01T06:41:49.601Z <asynchronous suspension>
+2026-12-01T06:41:49.635Z #5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+2026-12-01T06:41:49.669Z <asynchronous suspension>
+2026-12-01T06:41:49.707Z <asynchronous suspension>
+2026-12-01T06:41:49.750Z (elided one frame from package:stack_trace)
+2026-12-01T06:41:49.803Z ════════════════════════════════════════════════════════════════════════════════════════════════════
+2026-12-01T06:41:49.838Z 00:15 +0 -1: hwdec zero-copy probe on real samples [E]
+2026-12-01T06:41:49.874Z   Test failed. See exception logs above.
+2026-12-01T06:41:49.919Z   The test description was: hwdec zero-copy probe on real samples
+2026-12-01T06:41:49.965Z   
+2026-12-01T06:41:50.001Z 00:15 +0 -1: (tearDownAll)
+2026-12-01T06:41:50.037Z 00:15 +0 -1: Some tests failed.
+2026-12-01T06:41:50.070Z 
+2026-12-01T06:41:50.103Z Failing tests:
+2026-12-01T06:41:50.152Z   D:/mpv_kit/example/integration_test/hwdec_zero_copy_test.dart: hwdec zero-copy probe on real samples
+2026-12-01T06:41:50.187Z REQUIRE-HWDEC-NEGATIVE ok required=d3d11va api=software exit=1

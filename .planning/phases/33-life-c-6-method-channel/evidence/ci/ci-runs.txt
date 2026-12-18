@@ -1,0 +1,44 @@
+# Phase 33 single dispatch — run verdict FAILURE on the gated leg set (windows x2 red, integration skipped). Honest ledger: data rows below are harvested verbatim from the real hosted run; leg-red facts recorded alongside. NO rerun, NO re-push, NO workflow edit. Attainment ruling for LIFE-07/08/09 routes to the user.
+workflow=native-verify.yml run=48962727631 sha=be649bd029630c88e184074946f6844a8fbfb029 approved=6080ba74ec1655bafd2201471540b0d02434fa7b attempt=1 conclusion=failure url=https://github.com/TATboy210/mpv_kit/actions/runs/48962727631 dispatched=2026-12-12T10:21:53Z purpose=phase33-single-dispatch
+job=patch-drift job_id=150595428555 conclusion=success
+job=linux (ubuntu-24.04) job_id=150595428359 conclusion=success
+job=linux (ubuntu-24.04-arm) job_id=150595428657 conclusion=success
+job=sanitizers job_id=150595428577 conclusion=success
+job=flutter-video-coverage job_id=150597420364 conclusion=success
+job=macos (macos-15) job_id=150595428668 conclusion=success
+job=macos (macos-15-intel) job_id=150595428686 conclusion=failure
+job=windows (windows-2025, CLANG64, x64) job_id=150595428567 conclusion=failure
+job=windows (windows-11-arm, CLANGARM64, arm64) job_id=150595428569 conclusion=failure
+job=hwdec-samples job_id=150595428793 conclusion=success
+job=integration-test job_id=150597422183 conclusion=skipped
+leg-red job=windows (windows-2025, CLANG64, x64) reason=mpv_kit_native_tests:render_vk_smoke FAIL 0.05s (exit status 3221225781 or 0xc0000135) [step "render_vk smoke test (lavapipe)" exit 1; Summary of Failures 8/21 suites FAIL 0xc0000135 STATUS_DLL_NOT_FOUND: render_vk_smoke render_vk_smoke_drm render_vk_smoke_gpu render_vk_smoke_gpu_drm stream_bridge render_d3d11_smoke render_d3d11_smoke_gpu render_d3d11_smoke_cache; Ok 10 / Fail 8 / Skipped 3; native build succeeded; Dart tests NOT reached — zero Dart output, zero lease/X9 rows; runner-image DLL class = WINDOWS #11/#12 deterministic recurrence (48589215323 green on the same workflow; phase 33 touched nothing in native/)]
+leg-red job=windows (windows-11-arm, CLANGARM64, arm64) reason=mpv_kit_native_tests:render_vk_smoke FAIL 0.10s (exit status 3221225781 or 0xc0000135) [step "render_vk smoke test (lavapipe)" exit 1; same 8/21 FAIL 0xc0000135 suite family as windows-2025; Ok 10 / Fail 8 / Skipped 3; Dart tests NOT reached — zero Dart output, zero lease/X9 rows; runner-image DLL class]
+gaph2-datapoint job=macos (macos-15-intel) conclusion=failure reason=##[error]The `brew link` step did not complete successfully [step "Install dependencies" exit 1; zero Dart output — same infra class as 32-06 run 48805988907 macos-15-intel brew python@3.15 link exit 1; macos pool flakiness = the GAP-H2 named limitation; record-only leg, not gated]
+# INTEGRATION {"schema":"stale-handle-1"} rows: 0 — integration-test job skipped (needs windows build success); LIFE-08/LIFE-09 stale-handle hosted rows NOT obtained on this run (both shards). The 33-04 local Windows segment (5 rows, double-green) remains the only stale-handle evidence; hosted pending(hosted) status UNCHANGED.
+# GATED LEG SET OUTCOME: linux x2 success (lease rows below, linux-attributed 8 = 2 legs x 4 scenarios) / windows x2 FAILURE (Dart tests not reached) / integration x2 skipped — gate NOT met; red-leg honest accounting per plan Task 2 step 4: no rerun, attainment ruling routes to the user.
+# macOS-attributed rows below are recorded NOT gated (RULING HOSTED-LEGS: macos hosted pending(GAP-H2)); macos (macos-15) succeeded this run and its rows are real hosted data — VALIDATION hosted-line status update remains a user ruling above this gate.
+job=linux (ubuntu-24.04) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"wait-then-proceed","os":"linux"}
+job=linux (ubuntu-24.04) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"discard-and-report","os":"linux"}
+job=linux (ubuntu-24.04) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"dispose","scenario":"sync-report-proceed","os":"linux"}
+job=linux (ubuntu-24.04) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"player","scenario":"player-barrier-lease","os":"linux"}
+job=linux (ubuntu-24.04-arm) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"wait-then-proceed","os":"linux"}
+job=linux (ubuntu-24.04-arm) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"discard-and-report","os":"linux"}
+job=linux (ubuntu-24.04-arm) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"dispose","scenario":"sync-report-proceed","os":"linux"}
+job=linux (ubuntu-24.04-arm) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"player","scenario":"player-barrier-lease","os":"linux"}
+job=macos (macos-15) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"wait-then-proceed","os":"macos"}
+job=macos (macos-15) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"disposeAsync","scenario":"discard-and-report","os":"macos"}
+job=macos (macos-15) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"dispose","scenario":"sync-report-proceed","os":"macos"}
+job=macos (macos-15) line=LEASE-PROBE {"schema":"lease-entry-1","entry":"player","scenario":"player-barrier-lease","os":"macos"}
+# X9 rows: qualitative cross-platform data points, record-only (RULING X9 known-limitation; no count assertion). Two suite passes visible on the linux legs (two probe pairs); macos-15-intel produced zero rows (brew failure before Dart).
+job=linux (ubuntu-24.04) line=X9-PROBE {"schema":"x9-cell-1","cell":"idle","exitCode":0,"orphanLeaked":true,"os":"linux"}
+job=linux (ubuntu-24.04) line=X9-PROBE {"schema":"x9-cell-1","cell":"playing","exitCode":0,"orphanLeaked":true,"os":"linux"}
+job=linux (ubuntu-24.04) line=X9-PROBE {"schema":"x9-cell-1","cell":"idle","exitCode":0,"orphanLeaked":true,"os":"linux"}
+job=linux (ubuntu-24.04) line=X9-PROBE {"schema":"x9-cell-1","cell":"playing","exitCode":0,"orphanLeaked":true,"os":"linux"}
+job=linux (ubuntu-24.04-arm) line=X9-PROBE {"schema":"x9-cell-1","cell":"idle","exitCode":0,"orphanLeaked":true,"os":"linux"}
+job=linux (ubuntu-24.04-arm) line=X9-PROBE {"schema":"x9-cell-1","cell":"idle","exitCode":0,"orphanLeaked":true,"os":"linux"}
+job=linux (ubuntu-24.04-arm) line=X9-PROBE {"schema":"x9-cell-1","cell":"playing","exitCode":0,"orphanLeaked":true,"os":"linux"}
+job=macos (macos-15) line=X9-PROBE {"schema":"x9-cell-1","cell":"playing","exitCode":0,"orphanLeaked":true,"os":"macos"}
+job=linux (ubuntu-24.04-arm) line=X9-FINDING {"schema":"x9-finding-1","cell":"playing","kind":"crash","exitCode":-6,"stderrTail":" fp 0x0000ffacc67fe880 /home/runner/work/mpv_kit/mpv_kit/prefix/lib/libmpv.so.2+0xc67a8   pc 0x0000ffad1c48580c fp 0x0000ffacc67fe9f0 /lib/aarch64-linux-gnu/libc.so.6+0x8580c -- End of DumpStackTrace ","os":"linux"}
+job=macos (macos-15) line=X9-FINDING {"schema":"x9-finding-1","cell":"idle","kind":"crash","exitCode":-6,"stderrTail":"4f90 fp 0x000000016dbe6fa0 mp_play_files+0xa4   pc 0x000000013a909da8 fp 0x000000016dbe6fc0 core_thread+0x4c   pc 0x000000018f71bbc8 fp 0x000000016dbe6fe0 _pthread_start+0x88 -- End of DumpStackTrace ","os":"macos"}
+verify= run=48962727631 attempt=1 conclusion=failure headSha=be649bd029630c88e184074946f6844a8fbfb029 utc=2026-12-12T12:04:21Z
+remote= refs/heads/feat/mpv-master-upgrade sha=be649bd029630c88e184074946f6844a8fbfb029 utc=2026-12-12T12:04:21Z

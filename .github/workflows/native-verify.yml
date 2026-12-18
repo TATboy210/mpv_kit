@@ -47,6 +47,16 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install dependencies
         run: |
+          # Row-21 mitigation (community-standard; actions/runner-images
+          # #5656 family): the image preinstalls packages.microsoft.com apt
+          # sources whose InRelease transiently 403s ("no longer signed")
+          # and breaks apt-get update for unrelated packages. We install
+          # nothing from that repo — neutralize its sources first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-data.list \
+                     /etc/apt/sources.list.d/mssql-release.list \
+                     /etc/apt/sources.list.d/vscode.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             meson ninja-build pkg-config gcc cmake nasm python3-jinja2 curl xz-utils flex bison autoconf automake libtool \
@@ -165,6 +175,16 @@ jobs:
       # linux job builds against.
       - name: Install libmpv runtime dependencies
         run: |
+          # Row-21 mitigation (community-standard; actions/runner-images
+          # #5656 family): the image preinstalls packages.microsoft.com apt
+          # sources whose InRelease transiently 403s ("no longer signed")
+          # and breaks apt-get update for unrelated packages. We install
+          # nothing from that repo — neutralize its sources first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-data.list \
+                     /etc/apt/sources.list.d/mssql-release.list \
+                     /etc/apt/sources.list.d/vscode.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev \
@@ -203,6 +223,16 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install ffmpeg
         run: |
+          # Row-21 mitigation (community-standard; actions/runner-images
+          # #5656 family): the image preinstalls packages.microsoft.com apt
+          # sources whose InRelease transiently 403s ("no longer signed")
+          # and breaks apt-get update for unrelated packages. We install
+          # nothing from that repo — neutralize its sources first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-data.list \
+                     /etc/apt/sources.list.d/mssql-release.list \
+                     /etc/apt/sources.list.d/vscode.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Generate hwdec samples
@@ -268,6 +298,16 @@ jobs:
       - name: Linux build and runtime dependencies
         if: matrix.target == 'linux'
         run: |
+          # Row-21 mitigation (community-standard; actions/runner-images
+          # #5656 family): the image preinstalls packages.microsoft.com apt
+          # sources whose InRelease transiently 403s ("no longer signed")
+          # and breaks apt-get update for unrelated packages. We install
+          # nothing from that repo — neutralize its sources first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-data.list \
+                     /etc/apt/sources.list.d/mssql-release.list \
+                     /etc/apt/sources.list.d/vscode.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev libepoxy-dev \
@@ -652,6 +692,16 @@ jobs:
         # No libplacebo-dev: the 24.04 distro ships 6.338, but mpv master
         # needs >=7.387.0 — build the pinned stack with deps.sh instead.
         run: |
+          # Row-21 mitigation (community-standard; actions/runner-images
+          # #5656 family): the image preinstalls packages.microsoft.com apt
+          # sources whose InRelease transiently 403s ("no longer signed")
+          # and breaks apt-get update for unrelated packages. We install
+          # nothing from that repo — neutralize its sources first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-data.list \
+                     /etc/apt/sources.list.d/mssql-release.list \
+                     /etc/apt/sources.list.d/vscode.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             meson ninja-build pkg-config gcc cmake nasm python3-jinja2 curl xz-utils flex bison autoconf automake libtool             libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev             libavdevice-dev libswscale-dev libswresample-dev             libass-dev libvulkan-dev libegl-dev libgl-dev             libdrm-dev libx11-dev libwayland-dev wayland-protocols libxkbcommon-dev             mesa-vulkan-drivers vulkan-tools zlib1g-dev libepoxy-dev libegl-mesa0 libgl1-mesa-dri libgles2
       - uses: actions/cache@v4
@@ -689,8 +739,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel]
+        include:
+          - runner: macos-15
+          - runner: macos-15-intel
+            # Homebrew dropped x86_64 macOS to Tier 3 (no bottles; source
+            # builds break brew link — docs.brew.sh/Support-Tiers) and
+            # GitHub retires Intel macOS with the macos-15 image (Fall
+            # 2027). Community migration guidance: arm64 is the supported
+            # mac leg. The intel leg stays as a record-only datapoint.
+            record_only: true
     runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.record_only == true }}
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies

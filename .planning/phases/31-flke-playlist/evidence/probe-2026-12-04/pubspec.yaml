@@ -1,0 +1,11 @@
+# Phase 31 research probe (local-only, lives under the phase directory).
+# Path dependency into the workspace member; nothing here touches packages/*.
+name: flke_probe
+publish_to: none
+environment:
+  sdk: ^3.10.0
+dependencies:
+  mpv_kit:
+    path: ../../../../../packages/mpv_kit
+dev_dependencies:
+  test: ^1.32.0

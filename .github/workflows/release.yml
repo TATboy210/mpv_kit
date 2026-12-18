@@ -40,6 +40,14 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
+          # Row-21 mitigation (community-standard; actions/runner-images
+          # #5656 family): neutralize preinstalled packages.microsoft.com
+          # apt sources — transient InRelease 403s break apt-get update.
+          rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                /etc/apt/sources.list.d/azure-cli.list \
+                /etc/apt/sources.list.d/azure-data.list \
+                /etc/apt/sources.list.d/mssql-release.list \
+                /etc/apt/sources.list.d/vscode.list 2>/dev/null || true
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential pkg-config flex bison autoconf automake libtool python3-pip python3-jinja2 ninja-build \

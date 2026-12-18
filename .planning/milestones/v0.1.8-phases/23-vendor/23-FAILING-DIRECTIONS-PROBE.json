@@ -1,0 +1,219 @@
+{
+  "status": "ok",
+  "commands": [
+    {
+      "command": "test -s .planning/research/resz-evidence/run-37941083740.log && grep -c '\"conclusion\":\"success\"' .planning/research/resz-evidence/run-37941083740.json # [HEAD=error:2 EXPECT>=1 @36748ef — 目标文件由本任务 gh 抓取产生，抓取前 UNVALIDATABLE]",
+      "statement": "log 文件为零字节或不存在（抓取失败），或 json 里打印 0（conclusion 字段不是 success）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-01-PLAN.md",
+      "task": "Task 1: 抓取 run 37941083740 日志、元数据与构建配方 pin"
+    },
+    {
+      "command": "grep -c '\"sha\"' .planning/research/resz-evidence/recipe-commits-2026-10-09.json | grep -qv '^0$' && grep -c 'Not Found\\|not found\\|404' .planning/research/resz-evidence/release-2026-10-09-fd9265a905.purged.txt # [HEAD=error:2 EXPECT>=1 @36748ef — 两文件均由 Task 1 抓取产生，抓取前 UNVALIDATABLE]",
+      "statement": "配方 JSON 打印 0（没有任何提交条目），或 purged transcript 打印 0（居然能看到 release——那意味着资产还在，需要重抓资产清单而不是 404 记录）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-01-PLAN.md",
+      "task": "Task 1: 抓取 run 37941083740 日志、元数据与构建配方 pin"
+    },
+    {
+      "command": "sha256sum \"C:/Users/35490/Downloads/mpv-x86_64-20261009-git-fd9265a905/mpv.exe\" | grep -c \"b9eef8b7bdf6c685c4ef0673388a01005eaa7b697677d439dd89d1589d8999e8\" # [HEAD=1 EXPECT==1 @36748ef GUARD MUTATION: Downloads 本地副本被改动——规划时点实测哈希与 RESZ-01 记录一致]",
+      "statement": "打印 0（哈希与 ROADMAP/RESZ-01 记录的 b9eef8b7…99e8 不一致——本地副本与已记录身份不符）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-01-PLAN.md",
+      "task": "Task 2: mpv.exe 二进制身份归档（哈希 + strings 级版本提取，不执行）"
+    },
+    {
+      "command": "test -s .planning/research/resz-evidence/binary-version-strings.txt && grep -c \"v0.41.0-1113-gfd9265a9\" .planning/research/resz-evidence/binary-version-strings.txt # [HEAD=error:2 EXPECT>=1 @36748ef — 提取产物由本任务产生，提取前 UNVALIDATABLE]",
+      "statement": "版本串文件为空或打印 0（二进制内没有找到任何 v0.41.0-1113-gfd9265a9* 标记——提取模式或文件路径错了）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-01-PLAN.md",
+      "task": "Task 2: mpv.exe 二进制身份归档（哈希 + strings 级版本提取，不执行）"
+    },
+    {
+      "command": "grep -c \"artifact identity\" .planning/research/resz-evidence/README.md && grep -c \"37941083740\" .planning/research/resz-evidence/README.md # [HEAD=error:2 EXPECT>=1 @36748ef — README 由本任务创建]",
+      "statement": "任一 grep 打印 0（索引缺 identity ≠ provenance 限定，或没索引到 run 日志条目）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-01-PLAN.md",
+      "task": "Task 3: 证据索引 README + 时间盒收尾记录"
+    },
+    {
+      "command": "cd D:/mpv_kit && git status --porcelain --untracked-files=no > /tmp/23-01-status.txt && sort /tmp/23-01-status.txt | diff - .planning/research/resz-evidence/dirty-baseline.txt && echo NO-NEW-TRACKED-CHANGES # [HEAD=19 EXPECT==19 @36748ef GUARD MUTATION: 本计划或并发计划改动任何已跟踪文件]",
+      "statement": "diff 报差异（相对执行起点基线新增了已跟踪文件改动——本计划自身只写 .planning/（untracked），任何新条目都违约），或基线文件缺失（Task 1 步骤 0 没跑），或 diff 以非 0 退出",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-01-PLAN.md",
+      "task": "Task 3: 证据索引 README + 时间盒收尾记录"
+    },
+    {
+      "command": "cd D:/mpv_kit && bash tools/check_patches.sh # [UNVALIDATABLE @36748ef: 门只在换基后为绿；HEAD 时 base 为 describe 形态 v0.42.0-228-g35efcf53d，必然失败]",
+      "statement": "exit 非 0，或 stdout 含 CHECK-PATCHES FAIL 行，或成功行的 patches 计数不是 7、base 不是 b0841e8c4d156b8403dc1876c4cbd9011eb583f3",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 1: 官方 0.42.0 整树换入 + 7 补丁恢复 + fixture 同提交翻转（PATCH-DRIFT 恢复绿）"
+    },
+    {
+      "command": "cd D:/mpv_kit && test \"$(cat native/mpv/MPV_VERSION)\" = \"0.42.0\" && grep -c \"MPV_KIT_EXPECT_LIBMPV_API: '2.6'\" .github/workflows/native-verify.yml # [HEAD=error:1 EXPECT==0 @36748ef — HEAD 时 MPV_VERSION=v0.42.0-228-g35efcf53d（test 失败）；'2.6' 计数 HEAD=0 EXPECT>=1]",
+      "statement": "MPV_VERSION 不是恰好 bare 0.42.0（还是 describe 形态），或 grep 打印 0（fixture 未翻转到位）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 1: 官方 0.42.0 整树换入 + 7 补丁恢复 + fixture 同提交翻转（PATCH-DRIFT 恢复绿）"
+    },
+    {
+      "command": "cd D:/mpv_kit && s=\"$(git ls-files -- \"native/patches/0008*\")\" && test -z \"$s\" && git diff --exit-code 2290e99^ -- native/patches/0001-vo_libmpv-add-vulkan-render-backend.patch native/patches/0004-libmpv-gpu-next-render-backend-and-renderer-report.patch && echo PATCHES-RESTORED # [HEAD=error:1 EXPECT==0 @36748ef — HEAD 时 0008 仍被跟踪且 0001/0004 为 forward-rebase 形态（双条件均失败）]",
+      "statement": "0008 路径仍被列出（test 非空失败），或两个恢复补丁相对 2290e99^ 有任何差异（git diff --exit-code 非 0——字节恢复不成立）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 1: 官方 0.42.0 整树换入 + 7 补丁恢复 + fixture 同提交翻转（PATCH-DRIFT 恢复绿）"
+    },
+    {
+      "command": "cd D:/mpv_kit && git diff --exit-code 2290e99^ -- packages/mpv_kit_video/src/include/mpv/ packages/mpv_kit_video/src/vulkan_backend.cc packages/mpv_kit_video/windows/d3d11_backend.cpp packages/mpv_kit_video/linux/opengl_backend.cc && echo HEADERS-GLUE-RESTORED # [HEAD=error:1 EXPECT==0 @36748ef — HEAD 时相对 2290e99^ 有 forward-rebase 差异]",
+      "statement": "命令以 diff 输出退出非 0（headers 或三个 glue 文件相对 2290e99^ 仍有差异——恢复不完整或拼写错路径）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 2: 插件 headers + native glue 回退 0.42 语义（VENDOR-03）"
+    },
+    {
+      "command": "cd D:/mpv_kit && grep -c \"static const renderer\" packages/mpv_kit/lib/src/ffi/bindings.dart ; d=\"$(git diff 2290e99^ -- packages/mpv_kit_video/src/video_renderer.cc)\" && printf '%s\\n' \"$d\" | grep -c \"RENDER\" ; grep -rn \"MPV_RENDER_PARAM_ACTIVE_RENDERER\" packages/mpv_kit_video native/tests | wc -l # [HEAD=1/4/13 EXPECT==0 @36748ef — 三计数实测：renderer 常量 1、video_renderer.cc diff 内 RENDER token 4、ACTIVE_RENDERER 命中 13]",
+      "statement": "第一个计数非 0（23 号参数常量仍在 bindings.dart——0.42-era 形态未恢复），第二个计数非 0（video_renderer.cc 的 diff 里仍含参数名 token——定点回退没做干净），或第三个计数非 0（master-era 私有参数名在 glue/tests 残留）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 2: 插件 headers + native glue 回退 0.42 语义（VENDOR-03）"
+    },
+    {
+      "command": "cd D:/mpv_kit && grep -rn \"MPV_RENDER_PARAM_RENDERER\" packages/mpv_kit/lib/src packages/mpv_kit_video/src packages/mpv_kit_video/linux packages/mpv_kit_video/windows native/tests | wc -l # [HEAD=19 EXPECT==0 @36748ef]",
+      "statement": "打印非 0（上游 23 号参数名在插件源码或 native tests 残留——某个文件没回退）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 2: 插件 headers + native glue 回退 0.42 语义（VENDOR-03）"
+    },
+    {
+      "command": "cd D:/mpv_kit && git diff --exit-code c51ab53^ -- native/tests/ && echo TESTS-BYTE-IDENTICAL # [HEAD=error:1 EXPECT==0 @36748ef — c51ab53 是 native/tests 的前向迁移提交，HEAD 相对其父必有差异]",
+      "statement": "退出非 0（native/tests/ 相对 c51ab53^ 仍有任何差异——包括 golden fixtures 被误动）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 3: native tests 改名回退 + golden 零改动 + API freeze 证明（VENDOR-03/04 收口）"
+    },
+    {
+      "command": "cd D:/mpv_kit && s=\"$(git status --porcelain native/tests/golden/)\" && test -z \"$s\" && cd packages/mpv_kit && dart test test/api_freeze_test.dart # [HEAD=0 EXPECT==0 @36748ef GUARD MUTATION: native/tests/golden/ 出现脏文件——回归守卫；dart test 部分同为回归守卫（规划时点实测 All tests passed）]",
+      "statement": "golden 目录 status 非空（fixtures 出现未提交改动），或 dart test 以非 0 退出/输出 frozen-surface 不匹配",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-02-PLAN.md",
+      "task": "Task 3: native tests 改名回退 + golden 零改动 + API freeze 证明（VENDOR-03/04 收口）"
+    },
+    {
+      "command": "cd D:/mpv_kit && grep -rn \"MPV_KIT_EXPECT_LIBMPV_API\" .github example tools packages 2>/dev/null | grep -v CHANGELOG | wc -l && grep -rc \"'2\\.7'\" .github/workflows/native-verify.yml; grep -rn \"v0\\.42\\.0-228\" .github/workflows/ | wc -l # [HEAD=3/1/0 EXPECT==3/==0/==0 @36748ef — 引用面 3 处（GUARD MUTATION: 引用面漂移）；'2.7' 1 处；workflows 内 describe 0 处（GUARD MUTATION: master describe 重新引入）]",
+      "statement": "第一个计数不是 3（fixture 引用面漂移），或 '2.7' 计数非 0（fixture 未翻转），或第三个计数非 0（workflow 里残留 master 快照版本假设）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-03-PLAN.md",
+      "task": "Task 1: 版本假设清点（VD-3/VD-4 grep-first）+ 推送与六目标 CI 派发"
+    },
+    {
+      "command": "gh run list --workflow native-verify.yml --commit \"$(git rev-parse HEAD)\" --json conclusion --jq '.[0].conclusion' && gh run list --workflow flutter-plugin.yml --commit \"$(git rev-parse HEAD)\" --json conclusion --jq '.[0].conclusion' && gh run list --workflow macos-route.yml --commit \"$(git rev-parse HEAD)\" --json conclusion --jq '.[0].conclusion' # [UNVALIDATABLE @36748ef: 依赖 push 与派发后的远端 CI run]",
+      "statement": "任一输出不是 success（failure/startup_failure/空列表——空说明该 workflow 没在当前 HEAD 上跑过，派发遗漏）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-03-PLAN.md",
+      "task": "Task 1: 版本假设清点（VD-3/VD-4 grep-first）+ 推送与六目标 CI 派发"
+    },
+    {
+      "command": "cd D:/mpv_kit && grep -c -- \"--prerelease\" .github/workflows/release.yml && gh release view v0.1.6-pre --json isPrerelease --jq .isPrerelease # [HEAD=0 EXPECT>=1 @36748ef（--prerelease 计数）；gh 部分 UNVALIDATABLE: release 在本任务执行后才存在]",
+      "statement": "grep 打印 0（--prerelease 未加），或 gh 输出 false（release 被建成正式形态——违反 D-01）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-03-PLAN.md",
+      "task": "Task 2: release.yml 预发布形态 + 打预发布 tag 走发布流水线（D-01）"
+    },
+    {
+      "command": "gh release view v0.1.6-pre --json assets --jq '[.assets[].name] | length' # [UNVALIDATABLE @36748ef: release 资产在本任务 publish job 完成后才存在]",
+      "statement": "打印的资产数小于 8（6 bundle + SHA256SUMS + sources——缺任一说明 publish job 不完整，禁止在此状态上 pin）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-03-PLAN.md",
+      "task": "Task 2: release.yml 预发布形态 + 打预发布 tag 走发布流水线（D-01）"
+    },
+    {
+      "command": "cd D:/mpv_kit && tagc=\"$(git rev-parse v0.1.6-pre^{commit})\" && headc=\"$(git rev-parse HEAD)\" && test -n \"$tagc\" && test \"$tagc\" = \"$headc\" && git show v0.1.6-pre:.github/workflows/release.yml > /tmp/23-03-release.yml && grep -c -- \"--prerelease\" /tmp/23-03-release.yml # [HEAD=error:128 EXPECT>=1 @36748ef — tag 尚不存在（rev-parse 失败即中断）；门在 Task 2 打 tag 后判定]",
+      "statement": "tag 不存在或 rev-parse 失败（还没打 tag），或 tag 所指提交不是当前 HEAD（tag 打在了未含 release.yml --prerelease 改动的提交上——D-01 前置保证被绕过），或该提交里的 release.yml 不含 --prerelease（计数 0——正式发布形态，STOP：删除 tag、把 --prerelease 提交补上后重打）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-03-PLAN.md",
+      "task": "Task 2: release.yml 预发布形态 + 打预发布 tag 走发布流水线（D-01）"
+    },
+    {
+      "command": "cd D:/mpv_kit && grep -c \"v0.1.6-pre\" packages/mpv_kit_libs/lib/src/bundles.dart && dart run tools/pin_bundles.dart --check && cd packages/mpv_kit_libs && dart test test/bundle_test.dart # [HEAD=0 EXPECT>=1 @36748ef（tag 计数——bundles.dart 现钉 v0.1.5）；--check 与 bundle_test UNVALIDATABLE: 依赖 Task 2 的 release 与 SHA256SUMS]",
+      "statement": "tag 字符串计数为 0（pin 未应用），或 --check 以非 0 退出/报 mismatch（bundles.dart 与 release SHA256SUMS 不一致），或 bundle_test 非 0 退出",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-03-PLAN.md",
+      "task": "Task 3: bundle 重新 pin + 新鲜度检查（VENDOR-06 收口）"
+    },
+    {
+      "command": "cd D:/mpv_kit && sha256sum packages/mpv_kit/lib/src/generated/catalog.dart > /tmp/cat-a.sha && dart run tools/gen_catalog.dart && sha256sum packages/mpv_kit/lib/src/generated/catalog.dart > /tmp/cat-b.sha && cmp /tmp/cat-a.sha /tmp/cat-b.sha && echo CATALOG-DETERMINISTIC # [UNVALIDATABLE @36748ef: gen_catalog 重写生成物——只读运行会污染工作树，确定性双跑只能在执行时判定]",
+      "statement": "cmp 报差异（同一输入两次生成结果不同——工具或文档树非确定性，生成物不可信）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-04-PLAN.md",
+      "task": "Task 1: gen_catalog 对 0.42.0 文档树再生成 + diff 审查记录"
+    },
+    {
+      "command": "cd D:/mpv_kit/packages/mpv_kit && dart analyze lib/src/generated/catalog.dart # [HEAD=exit-0（No issues found）EXPECT==0 @36748ef GUARD MUTATION: 生成物语法损坏——规划时点实测通过]",
+      "statement": "analyze 输出任何 error（生成物损坏/语法断裂；info 级提示可记录不阻塞）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-04-PLAN.md",
+      "task": "Task 1: gen_catalog 对 0.42.0 文档树再生成 + diff 审查记录"
+    },
+    {
+      "command": "cd D:/mpv_kit && head -2 packages/mpv_kit/lib/src/generated/options.dart | grep -c \"0.42.0\" # [HEAD=0 EXPECT>=1 @36748ef — 现 stamp 为 v0.41.0-689 陈旧戳]",
+      "statement": "打印 0（stamp 仍不是 0.42.0——生成时 MPV_KIT_LIBMPV_PATH 指到了旧库，或环境回落）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-04-PLAN.md",
+      "task": "Task 2: gen_options 对真实 0.42.0 libmpv 再生成（清除陈旧 stamp）"
+    },
+    {
+      "command": "cd D:/mpv_kit && d=\"$(git diff -- packages/mpv_kit/lib/src/generated/options.dart)\" && printf '%s\\n' \"$d\" | grep -c \"^[+-]\" && cd packages/mpv_kit && dart analyze lib/src/generated/options.dart # [HEAD=0 EXPECT<=2 @36748ef GUARD MUTATION: 再生成后 stamp 外出现未解释的表 diff]",
+      "statement": "diff 行数计数超过 stamp 预算（约 2 行 +/-）且 SUMMARY 没有逐条解释（未解释的表 diff 禁止提交），或 analyze 报 error",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-04-PLAN.md",
+      "task": "Task 2: gen_options 对真实 0.42.0 libmpv 再生成（清除陈旧 stamp）"
+    },
+    {
+      "command": "cd D:/mpv_kit && grep -c \"interface-changes\" native/patches/UPSTREAM.md && grep -c \"give-back\\|给出面\" native/patches/UPSTREAM.md # [HEAD=0/0 EXPECT>=1 @36748ef — 两计数在 HEAD 均为 0，本任务写入后转正]",
+      "statement": "任一计数为 0（give-back 段或 interface-changes 证据没有落进 UPSTREAM.md——23-02 留的占位行没被展开）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-04-PLAN.md",
+      "task": "Task 3: UPSTREAM.md 降级给出面记录（VD-5）+ freeze 终验"
+    },
+    {
+      "command": "cd D:/mpv_kit/packages/mpv_kit && dart test test/api_freeze_test.dart # [HEAD=pass（All tests passed）EXPECT==pass @36748ef GUARD MUTATION: 生成物更新碰了冻结公共签名——规划时点实测通过]",
+      "statement": "以非 0 退出或输出 frozen-surface 不匹配（生成物或目录改动碰了被冻结的公共签名）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "23-04-PLAN.md",
+      "task": "Task 3: UPSTREAM.md 降级给出面记录（VD-5）+ freeze 终验"
+    }
+  ],
+  "counts": {
+    "blocker": 0,
+    "warning": 0,
+    "total": 26
+  },
+  "readError": null
+}

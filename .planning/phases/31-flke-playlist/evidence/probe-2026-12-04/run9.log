@@ -1,0 +1,6 @@
+00:00 +0: loading probe9_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: X T1-barrier: burst, await Future.wait(burst), removeById
+X K=200 outcomes={cache=1 removed=true after=b.wav,d.wav,c.wav: 2, cache=4 removed=true after=b.wav,d.wav,c.wav: 198}
+00:02 +1: (tearDownAll)
+00:02 +1: All tests passed!

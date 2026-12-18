@@ -34,6 +34,15 @@ jobs:
       - name: Linux build dependencies
         if: matrix.target == 'linux'
         run: |
+          # Row-21 mitigation (community-standard; actions/runner-images
+          # #5656 family): neutralize the image's preinstalled
+          # packages.microsoft.com apt sources — their InRelease transiently
+          # 403s and breaks apt-get update for unrelated packages.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-data.list \
+                     /etc/apt/sources.list.d/mssql-release.list \
+                     /etc/apt/sources.list.d/vscode.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev libepoxy-dev \

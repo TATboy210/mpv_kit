@@ -1,0 +1,1794 @@
+{
+ "sweep_date": "2026-12-04",
+ "note": "GitHub REST search/issues via local proxy; sorted by created desc; per_page 20 (batch 1) / 15 (batch 2). bodies+comments of the items actually opened are in opened-items.json",
+ "searches": [
+  {
+   "id": "a1",
+   "query": "repo:mpv-player/mpv MPV_EVENT_PROPERTY_CHANGE",
+   "total_count": 15,
+   "items": [
+    {
+     "number": 16830,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-09-24T14:11:06Z",
+     "closed_at": "2025-09-25T16:49:41Z",
+     "title": "test/libmpv_test_sdh_filter: start test paused and at 1 second",
+     "url": "https://github.com/mpv-player/mpv/pull/16830"
+    },
+    {
+     "number": 15253,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-11-03T21:10:37Z",
+     "closed_at": null,
+     "title": "libmpv is very hard to work with",
+     "url": "https://github.com/mpv-player/mpv/issues/15253"
+    },
+    {
+     "number": 14913,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-09-24T14:21:55Z",
+     "closed_at": null,
+     "title": "libmpv: missing MPV_EVENT_END_FILE event when playing video from yt-dlp_x86",
+     "url": "https://github.com/mpv-player/mpv/issues/14913"
+    },
+    {
+     "number": 12379,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-09-11T07:10:40Z",
+     "closed_at": "2023-09-12T03:21:17Z",
+     "title": "How to listen for libmpv pause status events?",
+     "url": "https://github.com/mpv-player/mpv/issues/12379"
+    },
+    {
+     "number": 12158,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-08-14T03:10:36Z",
+     "closed_at": "2023-08-14T14:21:04Z",
+     "title": "Build fails for MSYS2 ",
+     "url": "https://github.com/mpv-player/mpv/issues/12158"
+    },
+    {
+     "number": 10275,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2022-06-09T08:36:07Z",
+     "closed_at": null,
+     "title": "libmpv: Emit \"input-bindings\" change event immediately when bindings are changed",
+     "url": "https://github.com/mpv-player/mpv/issues/10275"
+    },
+    {
+     "number": 7339,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2020-01-09T16:56:07Z",
+     "closed_at": "2020-01-09T17:16:55Z",
+     "title": "MPV_EVENT_PROPERTY_CHANGE event does not occur with playlist-move",
+     "url": "https://github.com/mpv-player/mpv/issues/7339"
+    },
+    {
+     "number": 7122,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2019-11-04T12:28:28Z",
+     "closed_at": "2020-01-15T12:17:43Z",
+     "title": "libmpv: observing frame based properties with mpv_observe_property is broken",
+     "url": "https://github.com/mpv-player/mpv/issues/7122"
+    },
+    {
+     "number": 5899,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2018-06-08T12:54:37Z",
+     "closed_at": "2018-06-11T22:59:20Z",
+     "title": "Got Error When Compile MPV in MacOS",
+     "url": "https://github.com/mpv-player/mpv/issues/5899"
+    },
+    {
+     "number": 4195,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2017-02-28T14:52:40Z",
+     "closed_at": "2019-09-20T16:47:40Z",
+     "title": "libmpv: playback-time not updated on a frame basis when observing with mpv_observe_property",
+     "url": "https://github.com/mpv-player/mpv/issues/4195"
+    },
+    {
+     "number": 4152,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2017-02-15T18:29:11Z",
+     "closed_at": "2017-02-21T21:11:23Z",
+     "title": "Playback doesn't stop immediately in libmpv",
+     "url": "https://github.com/mpv-player/mpv/issues/4152"
+    },
+    {
+     "number": 3891,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2016-12-10T10:54:48Z",
+     "closed_at": "2016-12-10T15:34:26Z",
+     "title": "mpv sends prop_change volume=100 mute=0 for videos without audio",
+     "url": "https://github.com/mpv-player/mpv/issues/3891"
+    },
+    {
+     "number": 3810,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2016-11-17T12:28:49Z",
+     "closed_at": "2019-09-20T17:32:11Z",
+     "title": "libmpv event hooking in C#",
+     "url": "https://github.com/mpv-player/mpv/issues/3810"
+    },
+    {
+     "number": 1272,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2014-11-18T00:51:26Z",
+     "closed_at": null,
+     "title": "Synchronized playback over a network",
+     "url": "https://github.com/mpv-player/mpv/issues/1272"
+    },
+    {
+     "number": 1253,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2014-11-07T18:17:14Z",
+     "closed_at": "2014-11-08T09:27:29Z",
+     "title": "Ambiguity of notification in client API",
+     "url": "https://github.com/mpv-player/mpv/issues/1253"
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "query": "repo:mpv-player/mpv observe_property duplicate property change",
+   "total_count": 2,
+   "items": [
+    {
+     "number": 11517,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2023-03-29T02:03:13Z",
+     "closed_at": "2023-03-29T13:33:57Z",
+     "title": "auto_profiles: check for non-existent properties",
+     "url": "https://github.com/mpv-player/mpv/pull/11517"
+    },
+    {
+     "number": 1182,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2014-10-14T08:27:22Z",
+     "closed_at": "2014-10-17T18:51:00Z",
+     "title": "WIP: JSON-based IPC",
+     "url": "https://github.com/mpv-player/mpv/pull/1182"
+    }
+   ]
+  },
+  {
+   "id": "a3",
+   "query": "repo:mpv-player/mpv property change event coalesc",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "a4",
+   "query": "repo:mpv-player/mpv mpv_event_property_change",
+   "total_count": 15,
+   "items": [
+    {
+     "number": 16830,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-09-24T14:11:06Z",
+     "closed_at": "2025-09-25T16:49:41Z",
+     "title": "test/libmpv_test_sdh_filter: start test paused and at 1 second",
+     "url": "https://github.com/mpv-player/mpv/pull/16830"
+    },
+    {
+     "number": 15253,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-11-03T21:10:37Z",
+     "closed_at": null,
+     "title": "libmpv is very hard to work with",
+     "url": "https://github.com/mpv-player/mpv/issues/15253"
+    },
+    {
+     "number": 14913,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-09-24T14:21:55Z",
+     "closed_at": null,
+     "title": "libmpv: missing MPV_EVENT_END_FILE event when playing video from yt-dlp_x86",
+     "url": "https://github.com/mpv-player/mpv/issues/14913"
+    },
+    {
+     "number": 12379,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-09-11T07:10:40Z",
+     "closed_at": "2023-09-12T03:21:17Z",
+     "title": "How to listen for libmpv pause status events?",
+     "url": "https://github.com/mpv-player/mpv/issues/12379"
+    },
+    {
+     "number": 12158,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-08-14T03:10:36Z",
+     "closed_at": "2023-08-14T14:21:04Z",
+     "title": "Build fails for MSYS2 ",
+     "url": "https://github.com/mpv-player/mpv/issues/12158"
+    },
+    {
+     "number": 10275,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2022-06-09T08:36:07Z",
+     "closed_at": null,
+     "title": "libmpv: Emit \"input-bindings\" change event immediately when bindings are changed",
+     "url": "https://github.com/mpv-player/mpv/issues/10275"
+    },
+    {
+     "number": 7339,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2020-01-09T16:56:07Z",
+     "closed_at": "2020-01-09T17:16:55Z",
+     "title": "MPV_EVENT_PROPERTY_CHANGE event does not occur with playlist-move",
+     "url": "https://github.com/mpv-player/mpv/issues/7339"
+    },
+    {
+     "number": 7122,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2019-11-04T12:28:28Z",
+     "closed_at": "2020-01-15T12:17:43Z",
+     "title": "libmpv: observing frame based properties with mpv_observe_property is broken",
+     "url": "https://github.com/mpv-player/mpv/issues/7122"
+    },
+    {
+     "number": 5899,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2018-06-08T12:54:37Z",
+     "closed_at": "2018-06-11T22:59:20Z",
+     "title": "Got Error When Compile MPV in MacOS",
+     "url": "https://github.com/mpv-player/mpv/issues/5899"
+    },
+    {
+     "number": 4195,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2017-02-28T14:52:40Z",
+     "closed_at": "2019-09-20T16:47:40Z",
+     "title": "libmpv: playback-time not updated on a frame basis when observing with mpv_observe_property",
+     "url": "https://github.com/mpv-player/mpv/issues/4195"
+    },
+    {
+     "number": 4152,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2017-02-15T18:29:11Z",
+     "closed_at": "2017-02-21T21:11:23Z",
+     "title": "Playback doesn't stop immediately in libmpv",
+     "url": "https://github.com/mpv-player/mpv/issues/4152"
+    },
+    {
+     "number": 3891,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2016-12-10T10:54:48Z",
+     "closed_at": "2016-12-10T15:34:26Z",
+     "title": "mpv sends prop_change volume=100 mute=0 for videos without audio",
+     "url": "https://github.com/mpv-player/mpv/issues/3891"
+    },
+    {
+     "number": 3810,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2016-11-17T12:28:49Z",
+     "closed_at": "2019-09-20T17:32:11Z",
+     "title": "libmpv event hooking in C#",
+     "url": "https://github.com/mpv-player/mpv/issues/3810"
+    },
+    {
+     "number": 1272,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2014-11-18T00:51:26Z",
+     "closed_at": null,
+     "title": "Synchronized playback over a network",
+     "url": "https://github.com/mpv-player/mpv/issues/1272"
+    },
+    {
+     "number": 1253,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2014-11-07T18:17:14Z",
+     "closed_at": "2014-11-08T09:27:29Z",
+     "title": "Ambiguity of notification in client API",
+     "url": "https://github.com/mpv-player/mpv/issues/1253"
+    }
+   ]
+  },
+  {
+   "id": "b1",
+   "query": "repo:mpv-player/mpv mpv_command_async order",
+   "total_count": 2,
+   "items": [
+    {
+     "number": 15253,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-11-03T21:10:37Z",
+     "closed_at": null,
+     "title": "libmpv is very hard to work with",
+     "url": "https://github.com/mpv-player/mpv/issues/15253"
+    },
+    {
+     "number": 4089,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2017-01-31T17:18:18Z",
+     "closed_at": "2017-01-31T17:24:29Z",
+     "title": "(libmpv) incorrect execution order of options in a mpv_command and a following mpv_set_property",
+     "url": "https://github.com/mpv-player/mpv/issues/4089"
+    }
+   ]
+  },
+  {
+   "id": "b2",
+   "query": "repo:mpv-player/mpv mpv_get_property blocks mpv_command_async",
+   "total_count": 1,
+   "items": [
+    {
+     "number": 15253,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-11-03T21:10:37Z",
+     "closed_at": null,
+     "title": "libmpv is very hard to work with",
+     "url": "https://github.com/mpv-player/mpv/issues/15253"
+    }
+   ]
+  },
+  {
+   "id": "b3",
+   "query": "repo:mpv-player/mpv libmpv async command reorder",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "b4",
+   "query": "repo:mpv-player/mpv mpv_wait_event command reply order",
+   "total_count": 1,
+   "items": [
+    {
+     "number": 15253,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-11-03T21:10:37Z",
+     "closed_at": null,
+     "title": "libmpv is very hard to work with",
+     "url": "https://github.com/mpv-player/mpv/issues/15253"
+    }
+   ]
+  },
+  {
+   "id": "b5",
+   "query": "repo:mpv-player/mpv synchronous get_property asynchronous commands order",
+   "total_count": 1,
+   "items": [
+    {
+     "number": 15253,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-11-03T21:10:37Z",
+     "closed_at": null,
+     "title": "libmpv is very hard to work with",
+     "url": "https://github.com/mpv-player/mpv/issues/15253"
+    }
+   ]
+  },
+  {
+   "id": "c1",
+   "query": "repo:mpv-player/mpv playlist property stale",
+   "total_count": 2,
+   "items": [
+    {
+     "number": 8840,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2021-05-18T17:00:55Z",
+     "closed_at": "2021-11-14T19:13:11Z",
+     "title": "build: add meson build support",
+     "url": "https://github.com/mpv-player/mpv/pull/8840"
+    },
+    {
+     "number": 5879,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2018-06-03T02:50:27Z",
+     "closed_at": null,
+     "title": "Pause or quit on I/O errors",
+     "url": "https://github.com/mpv-player/mpv/issues/5879"
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "query": "repo:mpv-player/mpv playlist-remove wrong entry",
+   "total_count": 8,
+   "items": [
+    {
+     "number": 16816,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-09-20T18:12:01Z",
+     "closed_at": "2026-01-25T19:56:43Z",
+     "title": "select.lua: populate the context menu",
+     "url": "https://github.com/mpv-player/mpv/pull/16816"
+    },
+    {
+     "number": 15346,
+     "kind": "PR",
+     "state": "open",
+     "created_at": "2024-11-21T17:03:28Z",
+     "closed_at": null,
+     "title": "various: define builtin options and key bindings for images",
+     "url": "https://github.com/mpv-player/mpv/pull/15346"
+    },
+    {
+     "number": 14555,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-07-15T21:23:48Z",
+     "closed_at": "2024-08-10T21:27:40Z",
+     "title": "demux: add --autocreate-playlist",
+     "url": "https://github.com/mpv-player/mpv/pull/14555"
+    },
+    {
+     "number": 13406,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-02-04T05:29:07Z",
+     "closed_at": "2024-02-26T02:03:21Z",
+     "title": "Add insert-next commands (loadfile, loadlist, drag-and-drop)",
+     "url": "https://github.com/mpv-player/mpv/pull/13406"
+    },
+    {
+     "number": 12505,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2023-09-27T20:02:53Z",
+     "closed_at": "2023-10-21T22:30:22Z",
+     "title": "ytdl_hook: parse the separate cookies field",
+     "url": "https://github.com/mpv-player/mpv/pull/12505"
+    },
+    {
+     "number": 6162,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2018-09-28T22:06:55Z",
+     "closed_at": "2020-06-19T15:45:22Z",
+     "title": "CPU cycles are massively wasted on playlist-pos change in large playlists",
+     "url": "https://github.com/mpv-player/mpv/issues/6162"
+    },
+    {
+     "number": 2334,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2015-09-20T10:18:30Z",
+     "closed_at": "2015-10-10T08:10:15Z",
+     "title": "Different OSX lua script behaviour depending on how binary is run",
+     "url": "https://github.com/mpv-player/mpv/issues/2334"
+    },
+    {
+     "number": 371,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2013-11-27T02:22:36Z",
+     "closed_at": "2015-04-17T21:19:36Z",
+     "title": "Adding directory opening and playlist sorting",
+     "url": "https://github.com/mpv-player/mpv/pull/371"
+    }
+   ]
+  },
+  {
+   "id": "c3",
+   "query": "repo:mpv-player/mpv loadfile playlist property not updated",
+   "total_count": 22,
+   "items": [
+    {
+     "number": 17458,
+     "kind": "PR",
+     "state": "open",
+     "created_at": "2026-02-26T18:44:22Z",
+     "closed_at": null,
+     "title": "player/command: refactor loadfile and loadlist to be more flexible",
+     "url": "https://github.com/mpv-player/mpv/pull/17458"
+    },
+    {
+     "number": 17367,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-02-02T17:58:02Z",
+     "closed_at": "2026-03-21T15:05:38Z",
+     "title": "X11 clipboard selection is being read while `clipboard-monitor` is disabled",
+     "url": "https://github.com/mpv-player/mpv/issues/17367"
+    },
+    {
+     "number": 17305,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2026-01-23T11:06:57Z",
+     "closed_at": "2026-02-24T19:19:25Z",
+     "title": "mp.input: allow async completions and refactor complete handling",
+     "url": "https://github.com/mpv-player/mpv/pull/17305"
+    },
+    {
+     "number": 16816,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-09-20T18:12:01Z",
+     "closed_at": "2026-01-25T19:56:43Z",
+     "title": "select.lua: populate the context menu",
+     "url": "https://github.com/mpv-player/mpv/pull/16816"
+    },
+    {
+     "number": 15828,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-02-08T06:04:00Z",
+     "closed_at": "2025-02-17T16:33:19Z",
+     "title": "player: coalesce option updates and drop redundant ones",
+     "url": "https://github.com/mpv-player/mpv/pull/15828"
+    },
+    {
+     "number": 15655,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-01-05T22:22:56Z",
+     "closed_at": "2025-01-27T17:53:28Z",
+     "title": "select.lua: select from the watch history with g-h",
+     "url": "https://github.com/mpv-player/mpv/pull/15655"
+    },
+    {
+     "number": 14555,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-07-15T21:23:48Z",
+     "closed_at": "2024-08-10T21:27:40Z",
+     "title": "demux: add --autocreate-playlist",
+     "url": "https://github.com/mpv-player/mpv/pull/14555"
+    },
+    {
+     "number": 12566,
+     "kind": "PR",
+     "state": "open",
+     "created_at": "2023-10-05T17:25:21Z",
+     "closed_at": null,
+     "title": "demux/packet_pool: add fast quit mode",
+     "url": "https://github.com/mpv-player/mpv/pull/12566"
+    },
+    {
+     "number": 11739,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-05-29T17:09:41Z",
+     "closed_at": "2024-04-16T19:54:30Z",
+     "title": "Vulkan Video Decoding: Usage Guide and FAQ",
+     "url": "https://github.com/mpv-player/mpv/issues/11739"
+    },
+    {
+     "number": 11020,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2022-12-18T12:00:51Z",
+     "closed_at": "2026-07-02T04:20:33Z",
+     "title": "options: Add watch-later-key",
+     "url": "https://github.com/mpv-player/mpv/pull/11020"
+    },
+    {
+     "number": 10282,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2022-06-11T12:28:52Z",
+     "closed_at": "2024-01-13T02:53:08Z",
+     "title": "scripting: add mp.input",
+     "url": "https://github.com/mpv-player/mpv/pull/10282"
+    },
+    {
+     "number": 9623,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2021-12-20T20:40:18Z",
+     "closed_at": "2022-01-22T09:06:23Z",
+     "title": "Option to disable deletion of watch_later files upon resume playback for non-playlist users[0.34.0]",
+     "url": "https://github.com/mpv-player/mpv/issues/9623"
+    },
+    {
+     "number": 9122,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2021-08-15T11:56:07Z",
+     "closed_at": "2026-07-02T04:15:23Z",
+     "title": "player/loadfile: implement a reliable way to access the external-file",
+     "url": "https://github.com/mpv-player/mpv/pull/9122"
+    },
+    {
+     "number": 8840,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2021-05-18T17:00:55Z",
+     "closed_at": "2021-11-14T19:13:11Z",
+     "title": "build: add meson build support",
+     "url": "https://github.com/mpv-player/mpv/pull/8840"
+    },
+    {
+     "number": 8655,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2021-03-15T10:23:15Z",
+     "closed_at": "2026-02-27T19:18:56Z",
+     "title": "mpv slow download speed?",
+     "url": "https://github.com/mpv-player/mpv/issues/8655"
+    },
+    {
+     "number": 8548,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2021-02-10T20:22:42Z",
+     "closed_at": "2023-02-26T22:56:23Z",
+     "title": "player: if media-title was set return that in playlist/N/title",
+     "url": "https://github.com/mpv-player/mpv/pull/8548"
+    },
+    {
+     "number": 8154,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2020-10-08T13:03:10Z",
+     "closed_at": "2021-04-29T19:57:41Z",
+     "title": "[Q] How do I notify mpv that I have renamed the currently playing file?",
+     "url": "https://github.com/mpv-player/mpv/issues/8154"
+    },
+    {
+     "number": 7524,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2020-03-12T23:18:28Z",
+     "closed_at": "2020-03-22T12:11:16Z",
+     "title": "MPV error 'non monotonically increasing dts' when encoding a dynamically loaded playlist to output stream.",
+     "url": "https://github.com/mpv-player/mpv/issues/7524"
+    },
+    {
+     "number": 3267,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2016-06-20T15:59:32Z",
+     "closed_at": "2016-06-20T19:36:19Z",
+     "title": "playlist-count not updating properly when observed",
+     "url": "https://github.com/mpv-player/mpv/issues/3267"
+    },
+    {
+     "number": 2616,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2015-12-20T01:25:18Z",
+     "closed_at": "2015-12-20T08:55:22Z",
+     "title": "MPV fails to build with vapoursynth (Windows - Mingw64)",
+     "url": "https://github.com/mpv-player/mpv/issues/2616"
+    }
+   ]
+  },
+  {
+   "id": "c4",
+   "query": "repo:mpv-player/mpv playlist-count playlist-pos libmpv",
+   "total_count": 2,
+   "items": [
+    {
+     "number": 18540,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2026-09-29T09:09:02Z",
+     "closed_at": "2026-09-29T22:33:37Z",
+     "title": "vo_gpu: zero the padding lanes of the scaler LUT",
+     "url": "https://github.com/mpv-player/mpv/pull/18540"
+    },
+    {
+     "number": 16816,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-09-20T18:12:01Z",
+     "closed_at": "2026-01-25T19:56:43Z",
+     "title": "select.lua: populate the context menu",
+     "url": "https://github.com/mpv-player/mpv/pull/16816"
+    }
+   ]
+  },
+  {
+   "id": "d1",
+   "query": "repo:mpv-player/mpv mp_dispatch_lock",
+   "total_count": 5,
+   "items": [
+    {
+     "number": 13085,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-12-13T12:28:40Z",
+     "closed_at": "2024-03-01T01:57:30Z",
+     "title": "MPV exists unexpectedly with Bus Error",
+     "url": "https://github.com/mpv-player/mpv/issues/13085"
+    },
+    {
+     "number": 12383,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2023-09-12T13:50:13Z",
+     "closed_at": null,
+     "title": "Segfault playing H264 video with v4l2m2m hw acceleration on QCom Venus decoder even though ffplay works",
+     "url": "https://github.com/mpv-player/mpv/issues/12383"
+    },
+    {
+     "number": 9970,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2022-03-11T04:54:10Z",
+     "closed_at": null,
+     "title": "mpv *might* segfaults when playing DVD",
+     "url": "https://github.com/mpv-player/mpv/issues/9970"
+    },
+    {
+     "number": 9385,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2021-11-03T13:10:20Z",
+     "closed_at": null,
+     "title": "mpv hangs with certain (unusual) FLAC files",
+     "url": "https://github.com/mpv-player/mpv/issues/9385"
+    },
+    {
+     "number": 6015,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2018-07-25T17:40:18Z",
+     "closed_at": "2018-07-25T17:41:05Z",
+     "title": "MPV Quit Unexpectedly on macOS Version 10.14 Beta",
+     "url": "https://github.com/mpv-player/mpv/issues/6015"
+    }
+   ]
+  },
+  {
+   "id": "d2",
+   "query": "repo:mpv-player/mpv mp_dispatch_queue_process",
+   "total_count": 37,
+   "items": [
+    {
+     "number": 17571,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-03-14T11:09:55Z",
+     "closed_at": "2026-03-14T14:22:00Z",
+     "title": "Failed to hardware decode 444 videos",
+     "url": "https://github.com/mpv-player/mpv/issues/17571"
+    },
+    {
+     "number": 16380,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-05-26T11:03:22Z",
+     "closed_at": "2025-05-26T11:14:30Z",
+     "title": "dmabuf-wayland: SIGSEGV on niri on startup in `resize`",
+     "url": "https://github.com/mpv-player/mpv/issues/16380"
+    },
+    {
+     "number": 16202,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-04-07T21:46:49Z",
+     "closed_at": "2025-04-08T22:15:59Z",
+     "title": "Segfault in dmabuf-wayland",
+     "url": "https://github.com/mpv-player/mpv/issues/16202"
+    },
+    {
+     "number": 15491,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2024-12-11T19:42:20Z",
+     "closed_at": "2024-12-11T19:50:15Z",
+     "title": "segmetation fault when running with `osc=no` on `intel-media-driver`",
+     "url": "https://github.com/mpv-player/mpv/issues/15491"
+    },
+    {
+     "number": 15471,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-12-09T15:25:13Z",
+     "closed_at": "2024-12-09T18:20:52Z",
+     "title": "w32_common: guard recursive call to mp_dispatch_queue_process",
+     "url": "https://github.com/mpv-player/mpv/pull/15471"
+    },
+    {
+     "number": 14973,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-10-01T19:36:44Z",
+     "closed_at": "2026-06-17T08:47:17Z",
+     "title": "subprocess-posix: use `clone` in Linux and `rfork_thread` in FreeBSD",
+     "url": "https://github.com/mpv-player/mpv/pull/14973"
+    },
+    {
+     "number": 14956,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2024-09-30T17:38:15Z",
+     "closed_at": "2024-10-11T23:36:46Z",
+     "title": "Segfault with mpv 0.39, vaapi and radeon",
+     "url": "https://github.com/mpv-player/mpv/issues/14956"
+    },
+    {
+     "number": 14028,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-04-30T11:33:02Z",
+     "closed_at": "2024-05-06T22:34:46Z",
+     "title": "Avoid gpu wakeup in hwdec_cuda by deferring cuInit",
+     "url": "https://github.com/mpv-player/mpv/pull/14028"
+    },
+    {
+     "number": 13641,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-03-05T15:04:00Z",
+     "closed_at": null,
+     "title": "Hang with fuzzed file when `--ao=null --ao-null-untimed` is set",
+     "url": "https://github.com/mpv-player/mpv/issues/13641"
+    },
+    {
+     "number": 13434,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-02-07T17:44:36Z",
+     "closed_at": "2024-02-13T07:48:41Z",
+     "title": "ao_wasapi: various fixes and improvements",
+     "url": "https://github.com/mpv-player/mpv/pull/13434"
+    },
+    {
+     "number": 13106,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-12-15T18:52:31Z",
+     "closed_at": "2023-12-15T22:24:36Z",
+     "title": "Segfault on files with `hdmv_text_subtitle` stream",
+     "url": "https://github.com/mpv-player/mpv/issues/13106"
+    },
+    {
+     "number": 13085,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-12-13T12:28:40Z",
+     "closed_at": "2024-03-01T01:57:30Z",
+     "title": "MPV exists unexpectedly with Bus Error",
+     "url": "https://github.com/mpv-player/mpv/issues/13085"
+    },
+    {
+     "number": 12444,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2023-09-20T22:53:26Z",
+     "closed_at": "2023-09-29T20:25:50Z",
+     "title": "playloop: make chapter property more accurate when chapter-seeking",
+     "url": "https://github.com/mpv-player/mpv/pull/12444"
+    },
+    {
+     "number": 11604,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2023-04-20T07:18:00Z",
+     "closed_at": null,
+     "title": "mpv vaapi decode and video output gpu (--vo=gpu) unable to render YUYV format decoded image or video, shows blue screen ",
+     "url": "https://github.com/mpv-player/mpv/issues/11604"
+    },
+    {
+     "number": 11082,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2023-01-03T00:21:05Z",
+     "closed_at": "2023-01-03T00:48:25Z",
+     "title": "vo: hwdec: fix drmGetDeviceNameFromFd2() related memory leak",
+     "url": "https://github.com/mpv-player/mpv/pull/11082"
+    },
+    {
+     "number": 11075,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2023-01-01T22:27:26Z",
+     "closed_at": "2023-01-02T18:46:08Z",
+     "title": "hwdec_drmprime: fix memory leak",
+     "url": "https://github.com/mpv-player/mpv/pull/11075"
+    },
+    {
+     "number": 10986,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2022-12-09T23:19:31Z",
+     "closed_at": "2023-11-24T21:59:30Z",
+     "title": "Rare crash in gleUnbindDeleteHashNamesAndObjects during shutdown",
+     "url": "https://github.com/mpv-player/mpv/issues/10986"
+    },
+    {
+     "number": 9970,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2022-03-11T04:54:10Z",
+     "closed_at": null,
+     "title": "mpv *might* segfaults when playing DVD",
+     "url": "https://github.com/mpv-player/mpv/issues/9970"
+    },
+    {
+     "number": 9888,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2022-02-19T12:00:25Z",
+     "closed_at": "2022-02-19T12:50:40Z",
+     "title": "terminal-unix: use atomics for getch2_active and tio_orig_set",
+     "url": "https://github.com/mpv-player/mpv/pull/9888"
+    },
+    {
+     "number": 8509,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2021-01-24T03:28:46Z",
+     "closed_at": "2021-01-26T20:42:49Z",
+     "title": "libmpv: mpv_render_context_free crash",
+     "url": "https://github.com/mpv-player/mpv/issues/8509"
+    }
+   ]
+  },
+  {
+   "id": "d3",
+   "query": "repo:mpv-player/mpv libmpv deadlock get_property idle",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "e1",
+   "query": "repo:actions/runner-images macos slow performance",
+   "total_count": 71,
+   "items": [
+    {
+     "number": 15204,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-10-31T21:45:36Z",
+     "closed_at": null,
+     "title": "windows-11*-arm images have real-time (virus) protection enabled",
+     "url": "https://github.com/actions/runner-images/issues/15204"
+    },
+    {
+     "number": 14822,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-09-30T16:25:24Z",
+     "closed_at": "2026-11-12T16:02:16Z",
+     "title": "High CPU usage from CompatTelRunner.exe on Windows hosted runners",
+     "url": "https://github.com/actions/runner-images/issues/14822"
+    },
+    {
+     "number": 14774,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-09-23T07:49:24Z",
+     "closed_at": "2026-09-29T10:35:31Z",
+     "title": "[Windows-2025] CodeQL-instrumented MSVC build takes ~61 minutes vs ~33 minutes on Windows 2022",
+     "url": "https://github.com/actions/runner-images/issues/14774"
+    },
+    {
+     "number": 14181,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-06-03T19:19:10Z",
+     "closed_at": "2026-06-30T08:51:53Z",
+     "title": "macos-15-arm64 20260527.0100.1 — large performance regression in test execution vs 20260520.0085.1",
+     "url": "https://github.com/actions/runner-images/issues/14181"
+    },
+    {
+     "number": 14096,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-05-14T00:11:44Z",
+     "closed_at": "2026-08-19T08:39:24Z",
+     "title": "`windows-latest` runner's g++ first compilation is extremely slow and unstable(4s to 60s)",
+     "url": "https://github.com/actions/runner-images/issues/14096"
+    },
+    {
+     "number": 13770,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-03-06T17:43:26Z",
+     "closed_at": "2026-09-11T11:12:09Z",
+     "title": "ubuntu-latest: builds hanging in 20260302.42.1 runner image",
+     "url": "https://github.com/actions/runner-images/issues/13770"
+    },
+    {
+     "number": 13568,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-01-21T13:30:59Z",
+     "closed_at": "2026-01-22T11:25:48Z",
+     "title": "macOS-latest (macOS 26 Arm64) (Xcode 26.2) builds take significantly longer and frequently time out in Azure DevOps pipeline",
+     "url": "https://github.com/actions/runner-images/issues/13568"
+    },
+    {
+     "number": 13437,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-12-15T21:23:20Z",
+     "closed_at": "2026-01-09T17:17:45Z",
+     "title": "Preinstall latest dependabot-updater-core docker image into ubuntu-2404",
+     "url": "https://github.com/actions/runner-images/pull/13437"
+    },
+    {
+     "number": 13421,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-12-11T16:54:26Z",
+     "closed_at": "2025-12-12T17:15:35Z",
+     "title": "Windows 2022 build has not succeeded in a long time",
+     "url": "https://github.com/actions/runner-images/issues/13421"
+    },
+    {
+     "number": 13358,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-26T14:07:47Z",
+     "closed_at": "2025-12-15T13:47:22Z",
+     "title": "macos-15-intel slow, always 100% CPU?",
+     "url": "https://github.com/actions/runner-images/issues/13358"
+    },
+    {
+     "number": 13302,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-13T15:39:23Z",
+     "closed_at": "2025-11-14T12:12:38Z",
+     "title": "[macOS] macos-15 (very slow more than 3h and failed)",
+     "url": "https://github.com/actions/runner-images/issues/13302"
+    },
+    {
+     "number": 13275,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-07T20:17:46Z",
+     "closed_at": "2025-11-28T22:22:38Z",
+     "title": "macOS 15 / Xcode 26.1: iOS 26.1 platform not installed",
+     "url": "https://github.com/actions/runner-images/issues/13275"
+    },
+    {
+     "number": 13264,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-05T16:15:42Z",
+     "closed_at": "2025-11-06T11:40:41Z",
+     "title": "Xcode 26.0.1 / 26.1 RC hanging on both `macos-15-arm64` and `macos-26-xlarge`",
+     "url": "https://github.com/actions/runner-images/issues/13264"
+    },
+    {
+     "number": 13096,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-29T06:54:12Z",
+     "closed_at": "2026-10-08T08:42:06Z",
+     "title": "[Xcode 26] Build time regression in Azure pipeline: 15 mins → 40+ mins with xcode@5",
+     "url": "https://github.com/actions/runner-images/issues/13096"
+    },
+    {
+     "number": 13046,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-19T16:27:00Z",
+     "closed_at": "2025-12-16T17:14:10Z",
+     "title": "[macOS] The macOS 13 Ventura based runner images will begin deprecation on September 22nd and will be fully unsupported by December 4th for GitHub and ADO",
+     "url": "https://github.com/actions/runner-images/issues/13046"
+    },
+    {
+     "number": 12991,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-09T18:26:59Z",
+     "closed_at": "2025-09-25T22:42:59Z",
+     "title": "Update/Add Xcode 26 Release",
+     "url": "https://github.com/actions/runner-images/issues/12991"
+    },
+    {
+     "number": 12949,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-03T14:34:44Z",
+     "closed_at": "2025-09-04T07:50:07Z",
+     "title": "Downloading from http://azure.archive.ubuntu.com/ubuntu is sometimes very slow",
+     "url": "https://github.com/actions/runner-images/issues/12949"
+    },
+    {
+     "number": 12777,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2025-08-18T07:50:03Z",
+     "closed_at": null,
+     "title": "iOS test simulators fail to start on 20250811 macOS-15 build",
+     "url": "https://github.com/actions/runner-images/issues/12777"
+    },
+    {
+     "number": 12647,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-07-24T11:23:08Z",
+     "closed_at": "2025-07-28T08:21:32Z",
+     "title": "[Windows-2025] Our tests have got slower, possibly after the removal of D: drive",
+     "url": "https://github.com/actions/runner-images/issues/12647"
+    },
+    {
+     "number": 12545,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2025-07-08T20:11:45Z",
+     "closed_at": null,
+     "title": "[macOS] macos-15 (x86) runner is excruciatingly slow",
+     "url": "https://github.com/actions/runner-images/issues/12545"
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "query": "repo:actions/runner-images macos-15-intel performance",
+   "total_count": 14,
+   "items": [
+    {
+     "number": 15252,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-11-04T18:05:12Z",
+     "closed_at": null,
+     "title": "macOS15 Arm64: intermittent post-boot Simulator keyboard-service launch delay (Xcode26.3)",
+     "url": "https://github.com/actions/runner-images/issues/15252"
+    },
+    {
+     "number": 15251,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-11-04T16:06:38Z",
+     "closed_at": null,
+     "title": "[macos-15-intel] plain SwiftUI Canvas aborts in MTLLoader: Target device architecture is nil",
+     "url": "https://github.com/actions/runner-images/issues/15251"
+    },
+    {
+     "number": 13545,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-01-17T14:56:26Z",
+     "closed_at": "2026-01-18T14:02:05Z",
+     "title": "Add architecture-specific macOS runner label aliases (e.g., macos-15-arm, macos-14-large-intel)",
+     "url": "https://github.com/actions/runner-images/issues/13545"
+    },
+    {
+     "number": 13358,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-26T14:07:47Z",
+     "closed_at": "2025-12-15T13:47:22Z",
+     "title": "macos-15-intel slow, always 100% CPU?",
+     "url": "https://github.com/actions/runner-images/issues/13358"
+    },
+    {
+     "number": 13347,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-25T09:20:42Z",
+     "closed_at": "2025-11-25T09:45:45Z",
+     "title": "Trying to build with xcode 26.1 .NET 10",
+     "url": "https://github.com/actions/runner-images/issues/13347"
+    },
+    {
+     "number": 13096,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-29T06:54:12Z",
+     "closed_at": "2026-10-08T08:42:06Z",
+     "title": "[Xcode 26] Build time regression in Azure pipeline: 15 mins → 40+ mins with xcode@5",
+     "url": "https://github.com/actions/runner-images/issues/13096"
+    },
+    {
+     "number": 13046,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-19T16:27:00Z",
+     "closed_at": "2025-12-16T17:14:10Z",
+     "title": "[macOS] The macOS 13 Ventura based runner images will begin deprecation on September 22nd and will be fully unsupported by December 4th for GitHub and ADO",
+     "url": "https://github.com/actions/runner-images/issues/13046"
+    },
+    {
+     "number": 13008,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-11T21:51:56Z",
+     "closed_at": "2026-02-26T17:28:31Z",
+     "title": "macOS 26 (Tahoe) is now available as a public beta in GitHub Actions",
+     "url": "https://github.com/actions/runner-images/issues/13008"
+    },
+    {
+     "number": 12991,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-09-09T18:26:59Z",
+     "closed_at": "2025-09-25T22:42:59Z",
+     "title": "Update/Add Xcode 26 Release",
+     "url": "https://github.com/actions/runner-images/issues/12991"
+    },
+    {
+     "number": 12777,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2025-08-18T07:50:03Z",
+     "closed_at": null,
+     "title": "iOS test simulators fail to start on 20250811 macOS-15 build",
+     "url": "https://github.com/actions/runner-images/issues/12777"
+    },
+    {
+     "number": 12545,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2025-07-08T20:11:45Z",
+     "closed_at": null,
+     "title": "[macOS] macos-15 (x86) runner is excruciatingly slow",
+     "url": "https://github.com/actions/runner-images/issues/12545"
+    },
+    {
+     "number": 11683,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-02-27T23:50:25Z",
+     "closed_at": "2025-04-10T17:08:05Z",
+     "title": "macOS - 20250226.755 - Missing iOS Platform",
+     "url": "https://github.com/actions/runner-images/issues/11683"
+    },
+    {
+     "number": 11486,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-01-27T13:22:43Z",
+     "closed_at": "2025-04-14T15:36:47Z",
+     "title": "macOS 15 (Sequoia) will be generally available in GitHub Actions and Azure DevOps from April, 10",
+     "url": "https://github.com/actions/runner-images/issues/11486"
+    },
+    {
+     "number": 11257,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2024-12-31T17:15:22Z",
+     "closed_at": "2026-06-08T07:44:21Z",
+     "title": "MacOS Sequoia support for VoiceOver AppleScript automation",
+     "url": "https://github.com/actions/runner-images/issues/11257"
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "query": "org:actions runner-images macos timing flaky tests slow",
+   "total_count": 2,
+   "items": [
+    {
+     "number": 9591,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2024-03-29T16:48:40Z",
+     "closed_at": "2024-07-11T08:44:59Z",
+     "title": "iOS Simulators no longer launching",
+     "url": "https://github.com/actions/runner-images/issues/9591"
+    },
+    {
+     "number": 675,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2020-04-04T16:57:40Z",
+     "closed_at": "2020-04-13T09:44:49Z",
+     "title": "Unable to connect to azure.archive.ubuntu.com flaky failure on ubuntu-latest",
+     "url": "https://github.com/actions/runner-images/issues/675"
+    }
+   ]
+  },
+  {
+   "id": "b6",
+   "query": "repo:mpv-player/mpv libmpv async synchronous reordered",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "b7",
+   "query": "repo:mpv-player/mpv mpv_command_node_async blocking synchronous",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "b8",
+   "query": "repo:mpv-player/mpv command-reply order libmpv",
+   "total_count": 3,
+   "items": [
+    {
+     "number": 15253,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2024-11-03T21:10:37Z",
+     "closed_at": null,
+     "title": "libmpv is very hard to work with",
+     "url": "https://github.com/mpv-player/mpv/issues/15253"
+    },
+    {
+     "number": 14245,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2024-05-27T10:42:48Z",
+     "closed_at": "2024-06-06T04:08:09Z",
+     "title": "Random dropped frames but `stats.lua` doesn't pick it up",
+     "url": "https://github.com/mpv-player/mpv/issues/14245"
+    },
+    {
+     "number": 97,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2013-05-25T15:32:23Z",
+     "closed_at": "2014-02-10T21:24:48Z",
+     "title": "Provide libmpv / new slave mode",
+     "url": "https://github.com/mpv-player/mpv/issues/97"
+    }
+   ]
+  },
+  {
+   "id": "c5",
+   "query": "repo:mpv-player/mpv playlist remove by id",
+   "total_count": 55,
+   "items": [
+    {
+     "number": 18937,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-12-02T20:58:30Z",
+     "closed_at": null,
+     "title": "Android: Dolby Vision profile 7 with hwdec=mediacodec never shows video and stalls the core (BL/EL pairing starves the MediaCodec decoder)",
+     "url": "https://github.com/mpv-player/mpv/issues/18937"
+    },
+    {
+     "number": 18676,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-10-24T04:43:51Z",
+     "closed_at": null,
+     "title": "External PGS (.sup): after a seek, the subtitle that should be on screen is not shown until the next one",
+     "url": "https://github.com/mpv-player/mpv/issues/18676"
+    },
+    {
+     "number": 18270,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-07-16T06:34:58Z",
+     "closed_at": "2026-07-17T02:49:30Z",
+     "title": "`hwdec=nvdec` +  `gpu-api=vulkan` crashes on 94335ab",
+     "url": "https://github.com/mpv-player/mpv/issues/18270"
+    },
+    {
+     "number": 18267,
+     "kind": "PR",
+     "state": "open",
+     "created_at": "2026-07-15T01:21:36Z",
+     "closed_at": null,
+     "title": "command: add support for using playlist entry id for several playlist management commands",
+     "url": "https://github.com/mpv-player/mpv/pull/18267"
+    },
+    {
+     "number": 17621,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-03-22T13:59:06Z",
+     "closed_at": "2026-03-23T09:39:55Z",
+     "title": "ytdl provides non seekable audio stream using libmpv",
+     "url": "https://github.com/mpv-player/mpv/issues/17621"
+    },
+    {
+     "number": 17518,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2026-03-07T14:15:44Z",
+     "closed_at": "2026-04-17T18:36:49Z",
+     "title": "osc: define and add support for \"thumbnailer\" api",
+     "url": "https://github.com/mpv-player/mpv/pull/17518"
+    },
+    {
+     "number": 17447,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-02-23T23:08:35Z",
+     "closed_at": null,
+     "title": "Raspberry Pi 5: vo=gpu + gpu-context=drm + gpu-api=opengl drops frames on 4K display (even with FHD content)",
+     "url": "https://github.com/mpv-player/mpv/issues/17447"
+    },
+    {
+     "number": 17367,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-02-02T17:58:02Z",
+     "closed_at": "2026-03-21T15:05:38Z",
+     "title": "X11 clipboard selection is being read while `clipboard-monitor` is disabled",
+     "url": "https://github.com/mpv-player/mpv/issues/17367"
+    },
+    {
+     "number": 17305,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2026-01-23T11:06:57Z",
+     "closed_at": "2026-02-24T19:19:25Z",
+     "title": "mp.input: allow async completions and refactor complete handling",
+     "url": "https://github.com/mpv-player/mpv/pull/17305"
+    },
+    {
+     "number": 16589,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-07-27T01:46:27Z",
+     "closed_at": "2025-07-30T18:02:40Z",
+     "title": "\"EDL: Could not open source file\" occurs when playing Bilibili or YouTube after 60 videos",
+     "url": "https://github.com/mpv-player/mpv/issues/16589"
+    },
+    {
+     "number": 16302,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2025-05-03T09:06:21Z",
+     "closed_at": null,
+     "title": "Audio channels mixup after seeking",
+     "url": "https://github.com/mpv-player/mpv/issues/16302"
+    },
+    {
+     "number": 15975,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-02-27T06:40:46Z",
+     "closed_at": "2025-02-27T17:35:28Z",
+     "title": "default.lua: gc overlays created with create_osd_overlay",
+     "url": "https://github.com/mpv-player/mpv/pull/15975"
+    },
+    {
+     "number": 15711,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-01-19T21:11:05Z",
+     "closed_at": "2025-02-17T16:35:44Z",
+     "title": "console.lua: update the select layout",
+     "url": "https://github.com/mpv-player/mpv/pull/15711"
+    },
+    {
+     "number": 15307,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2024-11-14T00:08:42Z",
+     "closed_at": "2024-11-14T00:44:00Z",
+     "title": "Race condition in `end-file` event?",
+     "url": "https://github.com/mpv-player/mpv/issues/15307"
+    },
+    {
+     "number": 15098,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2024-10-15T09:02:20Z",
+     "closed_at": "2024-10-26T17:59:26Z",
+     "title": "ytdl_hook.lua: support playlist_title",
+     "url": "https://github.com/mpv-player/mpv/pull/15098"
+    }
+   ]
+  },
+  {
+   "id": "c6",
+   "query": "repo:mpv-player/mpv libmpv race condition playlist",
+   "total_count": 7,
+   "items": [
+    {
+     "number": 17518,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2026-03-07T14:15:44Z",
+     "closed_at": "2026-04-17T18:36:49Z",
+     "title": "osc: define and add support for \"thumbnailer\" api",
+     "url": "https://github.com/mpv-player/mpv/pull/17518"
+    },
+    {
+     "number": 16816,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2025-09-20T18:12:01Z",
+     "closed_at": "2026-01-25T19:56:43Z",
+     "title": "select.lua: populate the context menu",
+     "url": "https://github.com/mpv-player/mpv/pull/16816"
+    },
+    {
+     "number": 15845,
+     "kind": "PR",
+     "state": "open",
+     "created_at": "2025-02-10T09:12:50Z",
+     "closed_at": null,
+     "title": "player/dialog/file_dialog: add file dialog for macOS, Windows and Linux",
+     "url": "https://github.com/mpv-player/mpv/pull/15845"
+    },
+    {
+     "number": 13085,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2023-12-13T12:28:40Z",
+     "closed_at": "2024-03-01T01:57:30Z",
+     "title": "MPV exists unexpectedly with Bus Error",
+     "url": "https://github.com/mpv-player/mpv/issues/13085"
+    },
+    {
+     "number": 10634,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2022-09-11T20:17:07Z",
+     "closed_at": null,
+     "title": "Stop interferes with quit causing position to not be saved",
+     "url": "https://github.com/mpv-player/mpv/issues/10634"
+    },
+    {
+     "number": 7989,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2020-08-09T22:57:39Z",
+     "closed_at": "2020-08-22T12:22:55Z",
+     "title": "Images on screen are occasionally out of sync with playlist",
+     "url": "https://github.com/mpv-player/mpv/issues/7989"
+    },
+    {
+     "number": 7247,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2019-12-12T15:40:29Z",
+     "closed_at": "2020-01-19T19:37:31Z",
+     "title": "Next playlist image doesn't always get updated",
+     "url": "https://github.com/mpv-player/mpv/issues/7247"
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "query": "repo:mpv-player/mpv observe_property not notified",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "d4",
+   "query": "repo:mpv-player/mpv \"mp_dispatch_lock\" hang",
+   "total_count": 1,
+   "items": [
+    {
+     "number": 9385,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2021-11-03T13:10:20Z",
+     "closed_at": null,
+     "title": "mpv hangs with certain (unusual) FLAC files",
+     "url": "https://github.com/mpv-player/mpv/issues/9385"
+    }
+   ]
+  },
+  {
+   "id": "d5",
+   "query": "repo:mpv-player/mpv mpv_get_property hangs libmpv",
+   "total_count": 1,
+   "items": [
+    {
+     "number": 9385,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2021-11-03T13:10:20Z",
+     "closed_at": null,
+     "title": "mpv hangs with certain (unusual) FLAC files",
+     "url": "https://github.com/mpv-player/mpv/issues/9385"
+    }
+   ]
+  },
+  {
+   "id": "d6",
+   "query": "repo:mpv-player/mpv dispatch queue starvation",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "d7",
+   "query": "repo:mpv-player/mpv libmpv freeze synchronous call",
+   "total_count": 1,
+   "items": [
+    {
+     "number": 97,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2013-05-25T15:32:23Z",
+     "closed_at": "2014-02-10T21:24:48Z",
+     "title": "Provide libmpv / new slave mode",
+     "url": "https://github.com/mpv-player/mpv/issues/97"
+    }
+   ]
+  },
+  {
+   "id": "a5",
+   "query": "repo:mpv-player/mpv observe_property event missed",
+   "total_count": 0,
+   "items": []
+  },
+  {
+   "id": "a6",
+   "query": "repo:mpv-player/mpv property notification delayed libmpv",
+   "total_count": 1,
+   "items": [
+    {
+     "number": 17518,
+     "kind": "PR",
+     "state": "closed",
+     "created_at": "2026-03-07T14:15:44Z",
+     "closed_at": "2026-04-17T18:36:49Z",
+     "title": "osc: define and add support for \"thumbnailer\" api",
+     "url": "https://github.com/mpv-player/mpv/pull/17518"
+    }
+   ]
+  },
+  {
+   "id": "e4",
+   "query": "repo:actions/runner-images macos-15-arm64 performance regression test",
+   "total_count": 45,
+   "items": [
+    {
+     "number": 15252,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-11-04T18:05:12Z",
+     "closed_at": null,
+     "title": "macOS15 Arm64: intermittent post-boot Simulator keyboard-service launch delay (Xcode26.3)",
+     "url": "https://github.com/actions/runner-images/issues/15252"
+    },
+    {
+     "number": 15204,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-10-31T21:45:36Z",
+     "closed_at": null,
+     "title": "windows-11*-arm images have real-time (virus) protection enabled",
+     "url": "https://github.com/actions/runner-images/issues/15204"
+    },
+    {
+     "number": 14822,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-09-30T16:25:24Z",
+     "closed_at": "2026-11-12T16:02:16Z",
+     "title": "High CPU usage from CompatTelRunner.exe on Windows hosted runners",
+     "url": "https://github.com/actions/runner-images/issues/14822"
+    },
+    {
+     "number": 14774,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-09-23T07:49:24Z",
+     "closed_at": "2026-09-29T10:35:31Z",
+     "title": "[Windows-2025] CodeQL-instrumented MSVC build takes ~61 minutes vs ~33 minutes on Windows 2022",
+     "url": "https://github.com/actions/runner-images/issues/14774"
+    },
+    {
+     "number": 14181,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-06-03T19:19:10Z",
+     "closed_at": "2026-06-30T08:51:53Z",
+     "title": "macos-15-arm64 20260527.0100.1 — large performance regression in test execution vs 20260520.0085.1",
+     "url": "https://github.com/actions/runner-images/issues/14181"
+    },
+    {
+     "number": 14096,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-05-14T00:11:44Z",
+     "closed_at": "2026-08-19T08:39:24Z",
+     "title": "`windows-latest` runner's g++ first compilation is extremely slow and unstable(4s to 60s)",
+     "url": "https://github.com/actions/runner-images/issues/14096"
+    },
+    {
+     "number": 13770,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2026-03-06T17:43:26Z",
+     "closed_at": "2026-09-11T11:12:09Z",
+     "title": "ubuntu-latest: builds hanging in 20260302.42.1 runner image",
+     "url": "https://github.com/actions/runner-images/issues/13770"
+    },
+    {
+     "number": 13668,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2026-02-13T14:19:08Z",
+     "closed_at": null,
+     "title": "Null Audio Device Not Initialised on Startup",
+     "url": "https://github.com/actions/runner-images/issues/13668"
+    },
+    {
+     "number": 13459,
+     "kind": "issue",
+     "state": "open",
+     "created_at": "2025-12-18T22:48:40Z",
+     "closed_at": null,
+     "title": "Unable to connect to simulator",
+     "url": "https://github.com/actions/runner-images/issues/13459"
+    },
+    {
+     "number": 13421,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-12-11T16:54:26Z",
+     "closed_at": "2025-12-12T17:15:35Z",
+     "title": "Windows 2022 build has not succeeded in a long time",
+     "url": "https://github.com/actions/runner-images/issues/13421"
+    },
+    {
+     "number": 13358,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-26T14:07:47Z",
+     "closed_at": "2025-12-15T13:47:22Z",
+     "title": "macos-15-intel slow, always 100% CPU?",
+     "url": "https://github.com/actions/runner-images/issues/13358"
+    },
+    {
+     "number": 13349,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-25T14:06:37Z",
+     "closed_at": "2025-12-25T17:02:51Z",
+     "title": "Performance has degraded",
+     "url": "https://github.com/actions/runner-images/issues/13349"
+    },
+    {
+     "number": 13302,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-13T15:39:23Z",
+     "closed_at": "2025-11-14T12:12:38Z",
+     "title": "[macOS] macos-15 (very slow more than 3h and failed)",
+     "url": "https://github.com/actions/runner-images/issues/13302"
+    },
+    {
+     "number": 13275,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-07T20:17:46Z",
+     "closed_at": "2025-11-28T22:22:38Z",
+     "title": "macOS 15 / Xcode 26.1: iOS 26.1 platform not installed",
+     "url": "https://github.com/actions/runner-images/issues/13275"
+    },
+    {
+     "number": 13264,
+     "kind": "issue",
+     "state": "closed",
+     "created_at": "2025-11-05T16:15:42Z",
+     "closed_at": "2025-11-06T11:40:41Z",
+     "title": "Xcode 26.0.1 / 26.1 RC hanging on both `macos-15-arm64` and `macos-26-xlarge`",
+     "url": "https://github.com/actions/runner-images/issues/13264"
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "query": "org:actions discussions macos runner slower flaky timing",
+   "total_count": 0,
+   "items": []
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+# Phase 24 (24-01) T1 hosted CI ledger — never-overwrite, append-only
+# push authorization: USER AUTHORIZED push-green-only + dispatch (checkpoint return 2026-11-30T14:01Z;
+#   23-03 push-green-only precedent). GAP-H1 (17-manifest harness row drift, reviewed d8f3009) and the
+#   local example dirty deltas (example/lib/main.dart, example/pubspec.yaml + untracked debug_*.dart)
+#   accepted as reported; example deltas stay LOCAL, NOT pushed.
+# push: origin/feat/mpv-master-upgrade fast-forward 0754bc9..04392c9, no force, immediately before the
+#   14:06:19Z dispatch (push exit=0, one session).
+# sha record (dispatch): origin tip == local HEAD = 04392c9e98d75db87a384775d9bdd094030ae5dc
+#   diff --stat conclusion: product surfaces (native/tests/, packages/, .github/, tools/) clean vs HEAD;
+#   remaining working-tree deltas are gitignored local evidence (.planning/, build/) plus the
+#   pre-existing example dirty baseline — all excluded from the push per authorization.
+# dispatch: 3 workflows via workflow_dispatch on the sha above at 2026-11-30T14:06:19Z;
+#   dynamic equality gate: all 3 run headSha verified EQUAL to dispatch-time HEAD before polling.
+# ---------------------------------------------------------------- results (2026-11-30)
+# note: native-verify was rerun once after its attempt-1 failure (user-side retry); attempt-2 final
+# state below. Attempt-1 completed/failure seen 14:30:55Z (poller); attempt-2 macOS job cancel 15:59:43Z.
+workflow=native-verify run=46435264798 sha=04392c9e98d75db87a384775d9bdd094030ae5dc conclusion=failure url=https://github.com/TATboy210/mpv_kit/actions/runs/46435264798
+#   12/13 jobs SUCCESS on 04392c9: patch-drift, six verify targets (ubuntu-24.04, ubuntu-24.04-arm,
+#   macos-15, macos-15-intel, windows-2025, windows-11-arm - all ran the native golden/fault/chain
+#   suites GREEN), sanitizers, flutter-video-coverage, hwdec-samples, integration-test windows
+#   (libmpv-2.dll, BACKEND-MATRIX-SUMMARY cells=3 ok=3), integration-test linux (libmpv.so.2, cells=3 ok=3).
+#   GAP (infra, not a test failure): integration-test (macos-15) CANCELLED twice by the hosted runner
+#   pool - attempt-2 job 141971256224: runner_name="", steps=0, started 2026-11-30T15:44:42Z,
+#   cancelled 15:59:43Z (never provisioned; same signature as attempt 1). Retry escalation rule
+#   (2 consecutive cancels) met -> retrying stopped. macOS matrix cell + the macOS first-run
+#   v0.1.6-pre consumption cell (W10) are PENDING hosted-infra: open gap, recorded in
+#   expected-differences.md GAP-H2; never masked by editing tests/product code.
+workflow=flutter-plugin run=46435278844 sha=04392c9e98d75db87a384775d9bdd094030ae5dc conclusion=success url=https://github.com/TATboy210/mpv_kit/actions/runs/46435278844
+workflow=macos-route run=46435292738 sha=04392c9e98d75db87a384775d9bdd094030ae5dc conclusion=success url=https://github.com/TATboy210/mpv_kit/actions/runs/46435292738
+# distinct sha count = 1 (dynamic equality gate: every run headSha == dispatch-time `git rev-parse HEAD` = 04392c9e98d75db87a384775d9bdd094030ae5dc; verified before polling)
+# BACKEND-MATRIX-SUMMARY platform=windows cells=3 ok=3  (integration-test windows job 141971257789: d3d11 render ok / software render ok / vulkan unavailable-as-asserted ok)
+# BACKEND-MATRIX-SUMMARY platform=linux cells=3 ok=3    (integration-test linux job 141971258285: opengl / vulkan / software all render ok)
+# BACKEND-MATRIX-SUMMARY platform=macos - ABSENT (job infra-cancelled x2; see GAP row above; ok=0 never occurred anywhere)
+# windows verify job 141971257443: 17/21 render_d3d11_smoke OK 0.71s | 18/21 render_d3d11_smoke_gpu OK 0.52s | 19/21 render_d3d11_smoke_cache OK 0.78s
+#   cache contract: pass 1 wrote 4 cache files; pass 2 left 4 cache files; pass 2 cache hits (cache_load_obj, size > 0) = 4; first frame: cold 11 ms, warm 11 ms
+# GOLDEN ok lines on all six verify targets incl. macOS (macos-15 job 141971358421: scenarios=1,1,8,1,10,5,10,7,12 all ok) - SC1 CI meson side green on 6/6
+# flutter-plugin: PINNED-IDENTITY tag=v0.1.6-pre target=windows-x64 ... libs=44 app_copy=same libmpv_sha256=387bda7e... (INT-1 d3d11);
+#   PINNED-IDENTITY tag=v0.1.6-pre target=linux-x64 ... libs=35 app_copy=same (INT-2 opengl); PROBE {"api":"opengl","reason":"opengl (gpu) on llvmpipe (LLVM 20.1.2, 256 bits); vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=opengl","nonBlackRatio":1.0,...};
+#   "36 tests passed." x3 jobs (zero-skip spot check: only flutter-action tooling 'skipped' noise, no test skips);
+#   macos-15 build job consumed the PINNED v0.1.6-pre macos-arm64 dylib (MPV_KIT_LIBMPV_PATH=.../v0.1.6-pre/macos-arm64/lib/libmpv.2.dylib, MPV_KIT_REQUIRE_LIBMPV=1, 36 tests passed)
+# macos-route: ROUTE-IDENTITY {"tree":"head","libmpv":"@rpath/mpv.2.framework/mpv.2","backend":"vulkan","reason":"vulkan (gpu-next) on Apple Paravirtual device via MoltenVK","defaultHwdec":["videotoolbox","auto-safe"]}; ROUTE-SC2 pixel=proven channel=toImage

@@ -1,0 +1,6 @@
+00:00 +0: loading probe2_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: D lone synchronous read latency on an idle core
+D K=20 loneSyncReadOnIdleCore avg_us=125 max_us=204
+00:04 +1: (tearDownAll)
+00:04 +1: All tests passed!

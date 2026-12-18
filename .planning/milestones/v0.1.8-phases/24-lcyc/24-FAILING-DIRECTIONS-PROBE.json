@@ -1,0 +1,59 @@
+{
+  "status": "ok",
+  "commands": [
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && bash tools/pinned_bundle_identity.sh windows-x64 | grep -c '^PINNED-IDENTITY tag=v0.1.6-pre target=windows-x64 stamp=match archive=match manifest=ok' && grep -c 'All tests passed' .planning/phases/24-lcyc/evidence/t0-local-gates.log && bash build/phase24/goldens/run_all.sh 2>&1 | tail -n 1 | grep -c '^ALL rc=0$' # [VALIDATED: bash -n OK]",
+      "statement": "身份门打印 PINNED-IDENTITY FAIL…reason=…（exit 1）或 grep 计 0；t0-local-gates.log 的 'All tests passed' 计数 < 4（四组套件 summary：api_freeze / 全套件 / failure_injection / lifecycle soak）；build_all.bat 输出 BUILD_DONE rc=1 或任何 BUILD FAILED 行；run_all.sh 任一行出现 rc=1 或末行不是 ALL rc=0（例如 ALL rc=1）；任一 dart test 以非零退出或输出 Some tests failed；lifecycle soak 的 RSS gate（64 MiB）触发",
+      "status": "ok",
+      "severity": "none",
+      "plan": "24-01-PLAN.md",
+      "task": "Task 1: 真 2.6 dylib 端到端基线证明——身份门 → 本地 Dart 门禁 → golden runner 重建全绿"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && sha256sum -c .planning/phases/24-lcyc/evidence/golden-freeze-24.sha256 | grep -c ': OK$' && grep -cF -f <(grep '^[0-9a-f]\\{64\\} \\*' .planning/milestones/v3.0-phases/17-fallback-hardening-uhd-regression/evidence/golden-freeze-17.sha256) .planning/phases/24-lcyc/evidence/golden-freeze-24.sha256 && test -z \"$(git status --porcelain -- native/tests/)\" && echo native-tests-clean # [VALIDATED: bash -n OK]",
+      "statement": "sha256sum -c 出现任何 ': FAILED' 行或 OK 计数 ≠ 15；与 17 清单的共享行匹配计数 ≠ 5（任一共享文件哈希漂移即 LCYC-01 冻结被触碰）；git status 显示 native/tests/ 出现任何改动行（计数 > 0）",
+      "status": "ok",
+      "severity": "none",
+      "plan": "24-01-PLAN.md",
+      "task": "Task 2: golden-freeze-24.sha256 再冻结清单——15 文件全范围重钉，与 17 清单共享 5 行字节相等"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c '^workflow=' .planning/phases/24-lcyc/evidence/ci-runs.txt && grep -c 'conclusion=success' .planning/phases/24-lcyc/evidence/ci-runs.txt && grep '^workflow=' .planning/phases/24-lcyc/evidence/ci-runs.txt | sed 's/.*sha=//;s/ .*//' | sort -u | wc -l && grep -c 'BACKEND-MATRIX-SUMMARY' .planning/phases/24-lcyc/evidence/ci-runs.txt && grep -c 'v0.1.6-pre' .planning/phases/24-lcyc/evidence/sc5-shader-cache.md # [VALIDATED: bash -n OK]",
+      "statement": "ci-runs.txt 中 workflow= 行 ≠ 3；任一 conclusion=failure；distinct sha 计数 ≠ 1 或任一 run 的 sha ≠ 派发时 git rev-parse HEAD（动态相等门，不写死具体 sha）；BACKEND-MATRIX-SUMMARY 行 < 3 或任一行 ok=0；sc5-shader-cache.md 缺 v0.1.6-pre 证据引用；检查点清单之外仍存在未推送的产品代码 delta",
+      "status": "ok",
+      "severity": "none",
+      "plan": "24-01-PLAN.md",
+      "task": "Task 3: T1 hosted CI 一轮三 workflow 同 sha 绿 + SC2 矩阵/SC5 双侧证据收口"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c 'result=pass' .planning/phases/24-lcyc/evidence/t2-preflight.log && grep -c 'PINNED-IDENTITY tag=v0.1.6-pre .* app_copy=same' .planning/phases/24-lcyc/evidence/t2-preflight.log && grep -c '^run=mx-.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt && grep -c 'PROBE {\"api\"' .planning/phases/24-lcyc/evidence/t2-preflight.log && grep -c '^run=smoke-60.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt # [VALIDATED: bash -n OK]",
+      "statement": "gate 行打印 result=FAIL（exit 3，未启动任何 run）；身份行 app_copy 不是 same（出现 mismatch/skipped）；mx- 台账行 ≠ 3 或任一 exit≠0；PROBE 行 ≠ 3 或任一 reason 与 prep 注册期望不逐字节相等（expect_match≠yes）；smoke-60 行缺席或 exit≠0 或 BENCH 行 rendered=false",
+      "status": "ok",
+      "severity": "none",
+      "plan": "24-02-PLAN.md",
+      "task": "Task 1: Phase 24 会话包装器 + T2 预检——gate → app 闭包身份 → 三条矩阵行 → 60 s bench smoke"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c '\"rounds\":100' .planning/phases/24-lcyc/evidence/t3-soak.log && grep -c '\"deviceLost\":0' .planning/phases/24-lcyc/evidence/t3-soak.log && grep -c '\"rssVerdict\":\"flat\"' .planning/phases/24-lcyc/evidence/t3-soak.log && grep -c '^run=soak-.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt # [VALIDATED: bash -n OK]",
+      "statement": "SOAK 行 ≠ 3 或任一 rounds≠100；任一 deviceLost≠0、renderErrors≥10、idleSoak≠0、apiMismatches≠0；任一 rssVerdict 字段打印非 flat 值（insufficient 视为数据不足、growth 视为增长——均如实记 expected-difference 并上报，不得重跑凑绿）；VRAM verdict 非 flat；soak- 台账行 ≠ 3 或任一 exit≠0；出现重复 run id",
+      "status": "ok",
+      "severity": "none",
+      "plan": "24-02-PLAN.md",
+      "task": "Task 2: T3 三组 100 轮 soak（d3d11/vulkan/software）——每组恰一次，--vram，hands-off"
+    },
+    {
+      "command": "cd \"$(git rev-parse --show-toplevel)\" && grep -c ' BENCH ' .planning/phases/24-lcyc/evidence/t3-endurance.log && grep -c 'HWDEC-REQUIRE' .planning/phases/24-lcyc/evidence/t3-endurance.log && grep -c '^run=uhd4k-.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt && grep -c '^run=hwdec-neg.* exit=0' .planning/phases/24-lcyc/evidence/rtx-runs.txt && grep -c 'VER-04' .planning/phases/24-lcyc/evidence/band-comparison.md # [VALIDATED: bash -n OK]",
+      "statement": "BENCH 行 ≠ 3 或任一耐久门禁失败（harness 断言触发即台账 exit≠0——零 VO/decoder 丢帧被破坏，缺陷路径上报）；HWDEC-REQUIRE 行 < 2（正反两腿不齐）；uhd4k- 台账行 ≠ 3 或存在重复 run id 或未走 --attempt 的重复；hwdec-neg 行缺席或 exit≠0；band-comparison.md 无 VER-04 引用或缺 vintage 三行（W1/W2/W3）；发现偏离而 expected-differences.md 无对应条目",
+      "status": "ok",
+      "severity": "none",
+      "plan": "24-02-PLAN.md",
+      "task": "Task 3: T3 4K 耐久每后端恰一次 + hevc 硬解腿 + D-03 带对比与 expected-difference 台账"
+    }
+  ],
+  "counts": {
+    "blocker": 0,
+    "warning": 0,
+    "total": 6
+  },
+  "readError": null
+}

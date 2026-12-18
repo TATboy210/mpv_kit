@@ -1,0 +1,1 @@
+NO Drop in lib.rs

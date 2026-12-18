@@ -1,0 +1,19 @@
+sha=04392c9e98d75db87a384775d9bdd094030ae5dc
+libmpv_sha256=387bda7ebc50904d23ad2fc8b1c6161a55a10e61562c2c3629bcf74430fd2896
+archive_pin=41c28eaecf2ca5dc12add03a58bd0b47aeabf2925799b1332c86e6b642e7f798
+bundle_tag=v0.1.6-pre
+libs=44
+device_name=NVIDIA GeForce RTX 4060 Laptop GPU
+driver=617.42 (32.0.16.1742, same as the Phase 17 band — no driver delta, W3)
+flutter=Flutter 3.50.1 • channel stable • https://github.com/flutter/flutter.git (band 3.47.8 — W1)
+dart=3.14.0
+chain_order=vulkan,d3d11 (kWindowsApiOrder unchanged since Phase 14/17)
+expect_reason_d3d11=d3d11 (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=d3d11
+expect_reason_vulkan=vulkan (gpu-next) on NVIDIA GeForce RTX 4060 Laptop GPU
+expect_reason_software=software (sw) on cpu; vulkan/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu-next unavailable: excluded by MPV_KIT_VIDEO_API=software; vulkan/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software; d3d11/gpu unavailable: excluded by MPV_KIT_VIDEO_API=software
+expect_source=expect_reason_* copied VERBATIM from the Phase 17 registered expectations (.planning/milestones/v3.0-phases/17-fallback-hardening-uhd-regression/evidence/rtx-prep.txt, VER-02 rows); chain_note there: candidates follow vulkan/gpu-next, d3d11/gpu-next, vulkan/gpu, d3d11/gpu; a forced api keeps an excluded trail only for candidates ahead of its own gpu-next entry
+native_pathspec=gate native_equal runs: git diff --quiet <sha> -- packages example/lib example/integration_test native ':(exclude)**/.claude/**' ':(exclude)example/lib/main.dart' — the two excludes are user-authorized local-only deltas (3 tracked packages/*/.claude/state/runtime-reactive.jsonl hook-state files + the example debug cockpit delta; no integration test imports example/lib; exclusion pathset verified clean vs 04392c9e on 2026-12-01)
+samples=example/integration_test/route_samples/{h264-8bit,hevc-8bit,hevc-10bit,hevc-10bit-2160p}.mp4 sha256 identical to the native-verify run 40989693698 artifacts (h264-8bit 2f411952cf81, hevc-8bit 1986f81f9346, hevc-10bit 7b04a39e3e81, hevc-10bit-2160p 25df40656af2; re-verified 2026-12-01)
+media_source_hevc=D:/mpv_kit/example/integration_test/route_samples/hevc-10bit-2160p.mp4 (4K HEVC Main10; same source family as the 17 band hevc row)
+session_opened=2026-12-01T03:29:07Z (overnight 2026-11-30 paused by user FULL STOP before any run; this session restarts from scratch)
+band_base=Phase 17 VER-04 rows (docs/perf/fallback-uhd-regression.md:128-156) — like-for-like rendered comparison base per RESEARCH open question 4
