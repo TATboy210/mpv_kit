@@ -260,3 +260,28 @@ export 'src/video_controller.dart';
 **用户锁定答案（逐字）：「照单锁定（推荐）」** —— §1 十五行处置 + §2 删除候选空表全部按表定案；
 35-02 据此执行：L3 注解路线（D35-3）+ 复绿四门；删除清单为空 = 零删除合法收口。
 晚发现纪律武装：锁定后新发现死符号 = 只注记不删（29-TRIAGE :136 形态）。
+
+## 7. PERF-04 优化裁定附录（plan 35-03，2026-12-18 —— SI FAIL 必做路径收口）
+
+计划编号说明：计划文本称「§5 优化裁定附录」；本台账 §5 已被检查点记录占用（35-01 落档），裁定附录按单调节号落 **§7**（35-VALIDATION 的 verify grep 门不受影响——节头含 `## 7` 且 PERF-04 计数已 ≥3）。
+
+**背景（mandating 事实）：** 35-BASELINE §4 用户裁定 SI 读法（250 MB = 238.42 MiB）→ 基线三 run 峰值 244.5/248.2/244.9 全部超门（超 6.1/9.8/6.5 MiB）→ 判定 FAIL 入档 → 35-03 优化从条件性升格必做，目标 ≥10 MiB 峰值 WS 削减。裁定依据的归因窗数值全部落 35-BASELINE §7（本节每行引用其数值行）。裁定纪律 = D35-4 执行三重门 + `.planning/v0.1.1/PLAN.md:89` 逐字（「只做 P0 证实的项；不做"看起来更整洁"的重写」）。
+
+### 7.1 候选裁定行（零缺行、零第三态）
+
+| 候选 | 裁定 | 证据（引用 35-BASELINE §7 数值行） |
+|------|------|-----------------------------------|
+| **L5** 引擎 dispose 后关闭 cache 仍接受晚到 `_put`（死引擎私有 map 滞留字节） | **关闭 —— 不作用于本基线场景（零代码改动）** | 基线场景纯播放、零缩略图引擎操作（35-BASELINE §5.3 逐字 + 本节 B3 行）；引擎仅经 `MpvThumbnails.start`/compat 路径构造，example 基线窗 debug 面板（F10）`if (debugOpen)` 门控不打开（example/lib/main.dart:252）；回放机器面实测 −1.9 MiB（B3 play−import：当前 116.1 vs v0.1.1 118.0——当前树更轻）→ 该面对基线峰值无可测效应。「not a meaningful memory lever for this scenario — zero code change」（v0.1.1 BASELINE §2.4 措辞形状）。 |
+| **L9** 门面 `_providers`/`_providersByEngineKey` 无界增长 | **关闭 —— 不作用于本基线场景（零代码改动）** | 门面 map 仅经 `providerFor`/`start` 填充（mpv_thumbnails.dart:219-234 登记注释自证单一归属）；基线窗零调用；同 B3/§5.3 证据链。零代码改动。 |
+| **L10** 越界显式时间共享钳制帧但按不同键缓存（重复解码+budget） | **关闭 —— 不作用于本基线场景（零代码改动）** | 引擎运行时 fetch 面（thumbnail_engine.dart），基线窗零引擎操作；同 B3/§5.3 证据链。零代码改动。 |
+| **L12** parent-close 门面永久失聪、无 restart 面、自有引擎不排空 | **关闭 —— 不作用于本基线场景（零代码改动）** | 门面生命周期面，基线窗门面从未 start；同 B3/§5.3 证据链。restart/ownership 设计问题维持 §1 既有登记（关闭→后续阶段），本计划不扩面。零代码改动。 |
+| **mpv_kit_video 外科级行**（35-02 转来消费面） | **消费完成 —— 零行可裁定（零代码改动）** | 台账 §2.3 bucket 结论逐字：「the 外科级 vocabulary remains available to 35-03 (PERF-04 surgical fixes with fault-injection + golden reverify) but **no candidate requires it in this ledger**」——零外科行带来；35-03 未触及 RenderBackend 生命周期/平台原生图形后端/golden 架构（保护面 S0 零非许可改动，git diff 复核见 35-03-SUMMARY）。故障注入测试与 golden 重验因此无对象（无外科动作即无验证义务）。 |
+| **归因窗发现 6a：工具链面**（Flutter/Dart 3.50.2→3.50.3，含捆绑引擎与 AOT 运行时） | **证实为 SI FAIL 根因面 —— 非代码优化候选（不执行；升级裁定面呈报用户）** | C1' A/B 对照（35-BASELINE §7.3）：v0.1.1 树（sha `dd58bfa`）× 当前工具链 × dev.9 DLL 字节（pin sha 校验 `036ed371…` = 历史 234.0 app 同一 DLL）→ 峰值 253.6/245.6（med 249.6）对历史同配置 234.0 = **工具链面 +15.6 MiB（median 基准；run 逐个 +19.6/+11.6）**。量级 ≫ 目标 ≥10 MiB，且回收手段（工具链回退/钉版）在本计划优化授权范围外 = 用户决策面。 |
+| **归因窗发现 6b：JIT 静态类装载面 +10.3 MiB**（P31-34 barrel 增量的 JIT 上限形状） | **未证实为 app 级杠杆 —— 不执行** | headless import 对照（当前 242.5 vs v0.1.1 232.2，§7.2 表）；但 AOT app 级复合对照为**负**（当前树 med 244.9 vs 同工具链旧树 med 249.6 = **−4.7 MiB**，§7.3）——AOT tree-shaking + 未触页使该静态面不在 app 峰值显形（app.so 磁盘 +2.05 MB 仅磁盘形状）。无 ≥10 MiB 杠杆可言，零代码改动。 |
+| **归因窗发现 6c：回放接线/调参面** | **无回归 —— 无候选（零代码改动）** | B3 play−import：当前 116.1 vs v0.1.1 118.0（−1.9 MiB）；两树 OPENED 行调参状态一致（d3d11va-copy / extra-frames=2 / threads=4，§7.2）——v0.1.1 修复完整保留，无缺陷级外科对象。 |
+
+### 7.2 收口行
+
+**no confirmed candidates — zero code change**（零改动收口合法形态——v0.1.1 BASELINE §2.4 直系先例「not a meaningful memory lever … Do not implement it」+ D35-4 `unconfirmed-candidates=closed-zero-code-change`）。
+
+裁定面结论（数字如实）：证实削减量 **0 MiB**；对 SI 门（238.42 MiB）的目标缺口 **≥10 MiB 期望未达成**（基线峰值超门 6.1-9.8 MiB 的根因 = 工具链面 +15.6 MiB，本仓自 v0.1.1 全部改动合计 −4.7 MiB 为负贡献——即 **SI 门在当前树不可达的根因面不在本仓产品代码内**）。根因面呈报协调方转用户裁定（工具链回退/钉版或门读法重议均属用户决策面）。本计划未为凑数做任何未证实改动、未放宽任何口径（S2 红线：零重跑择优；D35-1/D35-2 沿用）。35-04 末次重扫照常在当前树执行（产品面零变化，重扫前提成立）。
