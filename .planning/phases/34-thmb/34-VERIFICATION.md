@@ -1,6 +1,6 @@
 ---
 phase: 34-thmb
-verified: 2026-12-17T16:38:28Z
+verified: 2026-12-18T06:36:18Z
 status: human_needed
 score: 10/10 must-haves verified (8 first-hand, 2 evidence-verified)
 covered_files:
@@ -39,12 +39,12 @@ covered_files:
   - packages/mpv_kit_video/lib/src/thumbnail/thumbnail_provider.dart
   - packages/mpv_kit_video/lib/src/thumbnail/thumbnail_widget.dart
   - packages/mpv_kit_video/test/thumbnail_video_test.dart
-covered_digest: "v4:sha256:23514c0a687ae920c9ab3d9324b9b6b39d9726b6c8868b87b3ac730ac2afb170"
+covered_digest: "v4:sha256:7b7e40819c604dee8da55e55792644d302be9236989a4dfd4a910a0bd895558a"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: none
-  previous_score: none
+  previous_status: human_needed
+  previous_score: 10/10 (8 first-hand, 2 evidence-verified)
   gaps_closed: []
   gaps_remaining: []
   regressions: []
@@ -138,7 +138,36 @@ REQUIREMENTS.md THMB-01..10 全部映射 Phase 34、无孤儿（ROADMAP.md:490 �
 
 **结论行：PASSED-WITH-PENDING** — Phase 34 目标在本机证据面全部达成（10/10 需求，0 缺口，0 behavior-unverified）；发布链（P36 门禁全绿）前置的 hosted 取证与用户亲验待单次派发/人工执行。
 
+
+## Re-verification (34-gates refresh, 2026-12-18)
+
+**Trigger:** 工具拒绝 phase complete——VERIFICATION.md 过期（`packages/mpv_kit/test/thumbnail_test.dart` 在 verifier 上次运行后变更）。**锚点：** 原验证锚 badd4a9（2026-12-17T16:38:28Z）→ 本次 HEAD `022118a`（分支 feat/mpv-master-upgrade；编排面引用的 d229074 为 HEAD 的前一提交，同为 docs-only）。本节仅做刷新，不改判原报告任何判定。
+
+### Delta 范围核实（第一手）
+
+- `git diff 9548812..HEAD --stat -- packages/ example/` → **仅 1 文件**：`packages/mpv_kit/test/thumbnail_test.dart`（+13/−6）= THMB-08 path-3 超时窗修复：`requestTimeout: const Duration(milliseconds: 5)` → `Duration.zero`（run 50104281282 macos-15 腿在 5ms 窗内完成整回合赢竞速落 Success；zero-duration timer 下一事件循环轮即触发，跨线程回合不可能先完成，超时路径跨平台确定性生效）。diff 逐行核对与该描述一致，无其他改动混入。
+- 区间全量 delta 分布：`.planning` 338 文件 + `.github` 3 文件（CI 缓解）+ `packages` 1 文件——产品面（packages/ + example/）确为仅此一处。
+- covered_files 18 个实现面文件逐一 `git diff badd4a9..HEAD` 核对：**仅 thumbnail_test.dart 变更**——digest 变化完全归因于该测试修复，零实现面漂移。
+
+### 第一手核验（单跑，本机 Windows，2026-12-18 14:3x）
+
+| # | 命令 | 结果 | 摘要行 |
+| --- | --- | --- | --- |
+| 1 | `cd packages/mpv_kit && dart test test/thumbnail_test.dart` | **All tests passed (rc=0)** | `00:07 +49: All tests passed!`（全文件 49/49，含修改后 path-3） |
+| 2 | 同文件 named-run：`dart test test/thumbnail_test.dart --plain-name "path 3: after a round timeout, dispose reaches zero"` | **All tests passed (rc=0)** | `THMB-PROBE {"schema":"thmb-dispose-1","path":"timeout-dispose","aliveAfter":0,"verdict":"zero-survivors","os":"windows"}` → `00:00 +1: All tests passed!`（零时长超时窗下超时路径确定性生效，活 worker 归零） |
+| 3 | `cd packages/mpv_kit && dart test test/api_freeze_test.dart` | **All tests passed (rc=0)** | `00:00 +1: All tests passed!`（THMB-10 api_freeze 零漂移不受测试面修复影响） |
+
+**未重跑项（按指令，只读引用）：** golden sweep / 全套件 / 数值采集均有单跑证据，引用 `.planning/tmp/thmb-03/gates-3409/`（gate-summary.txt：G1a/G1b/G2a/G3a/G4/G5/G6a/G6b rc=0；G2b rc=1 = dispose_probe = WINDOWS #16 既有基线，named-gate 协议不计账）与原报告 §第一手核验 三行记录。原报告 THMB-03/THMB-09 数值与 run5 引用不变。
+
+### Digest 刷新
+
+`verification.fingerprint` 重算（同 covered_files 输入；34-01..34-09 PLAN/SUMMARY 17 文件自动并入，清单与原文件逐项一致）：`covered_digest: v4:sha256:23514c0a…` → **`v4:sha256:7b7e40819c604dee8da55e55792644d302be9236989a4dfd4a910a0bd895558a`**。
+
+### 结论
+
+**结论不变：PASSED-WITH-PENDING（status: human_needed），10/10 必达项、0 缺口、0 回归、0 behavior-unverified；pending 面不变（hosted CI 单次派发 / 用户亲验 THMB-09 / S13 parity hosted 取证）。** 测试面修复不触碰任何实现文件；hosted 腿对修复后 path-3 的复核仍由单次派发承载（原 human_verification 第 1 项不变）。
+
 ---
 
-_Verified: 2026-12-17T16:38:28Z (本机 2026-12-18 00:38)_
+_Verified: 2026-12-18T06:36:18Z (本机 2026-12-18 14:36) — 34-gates refresh_
 _Verifier: Claude (gsd-verifier)_
