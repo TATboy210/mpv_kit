@@ -733,7 +733,7 @@ Plans:
 
 **Plans**: 3 plans（2026-12-18 定稿；wave 串行硬链 1/2/3——S1 结构性强制：门禁全绿在 tag 前，tag→Release→pin→pub 顺序无裁量）
 - [x] 36-01-PLAN.md — REL-03 release.yml 双位点修复（显式 --latest + stable 姿态 notes，:431-:434 原位）+ REL-05 bump 集（三包 0.1.10 + CHANGELOG ×3 含 libs 新节 + README）+ SI 出货面采样（35-BASELINE §9 执行半边，PROVISIONAL）（完成 2026-12-18：e1008c0 五门全过 + f2bcd6d 互等/一致性门绿 + f62ffd5——**SI-SAMPLE: FAIL** peak 240.3 MiB 对 SI 线 238.42 超门 1.88 MiB（7/120），PROVISIONAL 等用户裁定（36-03 T1）；overrides 前提偏离如实记录（workspace 成员路径解析免 overrides）；36-02 不启动直至裁定）
-- [ ] 36-02-PLAN.md — 发布门：分支推送 + hosted 三面 dispatch（release.yml 干跑 publish=skipped + flutter-plugin 全腿 + native 面）+ golden 两门 + PATCH-DRIFT + 五期 VERIFICATION 读账 + verdict（SI 并入，红即停）
+- [x] 36-02-PLAN.md — 发布门：分支推送 + hosted 三面 dispatch（release.yml 干跑 publish=skipped + flutter-plugin 全腿 + native 面）+ golden 两门 + PATCH-DRIFT + 五期 VERIFICATION 读账 + verdict（SI 并入，红即停）（完成 2026-12-18：推送 6933e0d..51963ff（候选 HEAD 5aa0b06 + 骨架至 origin，push 零触发面实证）；hosted attempt-1 零重跑——干跑 50329059017 **publish=skipped 断言成立零 Release 泄漏**但六腿 3 success/1 cancelled 零步 infra/2 failure、flutter-plugin 50329068648 全腿绿（35-04:112 hosted 移交行闭合）、native 重派 50329076685 conclusion=failure（50307077566=failure 不可引用走裁定 f else 分支）；本地门禁全绿（golden ALL rc=0 + sha 15/15 + PATCH-DRIFT OK patches=7 + 五期 VERIFICATION passed ×5 + 两树 product-face diff 空 + 一致性 + 互等 3×0.1.10）；**verdict = GATE: RED**（36-GATE.md §4：①③ 新红在 SI 裁定覆盖面外 + ⑨ = RED-user-override「方案 a」逐字在档）——停下汇报记录 §5.2（linux-arm64 thumbnail_test T0 lavfi-duration 0.0 = WINDOWS row 23 同签名族 ×2 run + macos-x64 brew link 冲突 row 22 同族产品构建面全绿 + macos-arm64 零步取消，attempt 1 零重跑零自主放行；SC3 快照零 tag/Release/pin/pub），9f9764d；**36-03 不启动**（T2 前置 :138 要求 PASS/RED-user-override，RED 不满足）——红项处置（T0 hardening/brew 加固/runner 复核）+ 重派授权 = 用户裁定面；WINDOWS 新行登记 deferred）
 - [ ] 36-03-PLAN.md — checkpoint:decision（唯一呈报点，go/hold）+ 发布链：annotated tag → Release（stable+Latest+SHA256SUMS/digest）→ bundle pin（工具重写+prose+SC-3 随 pin）→ pub.dev 三包 0.1.10（依赖顺序 ×3）——每步运行记录；`autonomous: false`
 
 ## Progress
@@ -757,6 +757,6 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete（达成裁定 LIFE-ATTAIN: a——windows/macOS hosted INFRA-UNMEASURED 注记） | 2026-12-12 |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 9/8 | Complete    | 2026-12-18 |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
-| 36. REL v0.1.10 自动发布 | v0.1.10 | 1/3 | In progress | - |
+| 36. REL v0.1.10 自动发布 | v0.1.10 | 2/3 | In progress（36-02 发布门 **GATE: RED**——36-03 不启动待用户红项裁定） | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）
