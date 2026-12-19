@@ -167,3 +167,12 @@ verbatim). **Gate conditions for 36-03 satisfied** — presented at the blocking
 经方案 a 裁定（RED-user-override）确认为已知态；三残差呈报已知（REL-03 publish 面首跑 /
 SI DLL 面 = v0.1.9 pin 字节 / SC-1/2/5 戳陈旧维持）。回退面已知：tag/Release/pin 可撤，pub 不可撤；
 链中途任何红仍停下汇报（T-36-09）。
+
+## §3 Chain A — RELEASE VERIFIED (Task 2, 2026-12-19)
+
+`RELEASE VERIFIED v0.1.10 stable latest assets=8 sha256=7/7 digest=7/7`
+
+- **tag run**: `50407706610` @ `4cae09e`（candidate HEAD，annotated tag v0.1.10）— **7/7 jobs success**（6 构建腿 + **publish=success 首次真实执行**——REL-03 编辑发布面验证兑现，残差 (i) 闭合）
+- **Release 四件**：a. isPrerelease=false + Latest 标记（`releases/latest` API → v0.1.10）✓；b. 资产 8（6 bundle tar.gz + SHA256SUMS + sources-v0.1.10.tar.gz）✓；c. SHA256SUMS ↔ API assets[].digest **7/7 bit-for-bit**（六 bundle + sources 逐行对照全等，现场下载比对）✓；d. body 含 `Stable release.`、零预发布宣告 ✓
+- published_at: 2026-12-19T00:03:33Z（注：API UTC 时间戳）
+- 36-VALIDATION REL-04 链 A 行：回填见后续提交
