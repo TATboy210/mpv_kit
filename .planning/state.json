@@ -71,7 +71,7 @@
     {
       "number": "36",
       "name": "REL v0.1.10 自动发布",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "next": {
@@ -79,5 +79,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-18T14:48:09.445Z"
+  "updated_at": "2026-12-19T00:28:59.426Z"
 }

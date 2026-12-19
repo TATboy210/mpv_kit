@@ -135,9 +135,9 @@
 
 ### REL v0.1.10 发布
 
-- [ ] **REL-03**: `release.yml` 的 publish job 去掉无条件 `--prerelease`，stable + Latest 不再依赖手工转正
-- [ ] **REL-04**: 逐步门控发布链：六目标 CI + golden / 门禁 + 各阶段 VERIFICATION 全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；任何失败立即停下汇报，绝不推红
-- [ ] **REL-05**: `SECURITY.md` 的 SC-3 行随 bundle pin 更新（当前仍写 `v0.1.8`）；三包版本号与 CHANGELOG 0.1.9 → 0.1.10
+- [x] **REL-03**: `release.yml` 的 publish job 去掉无条件 `--prerelease`，stable + Latest 不再依赖手工转正
+- [x] **REL-04**: 逐步门控发布链：六目标 CI + golden / 门禁 + 各阶段 VERIFICATION 全绿 → tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包 0.1.10；任何失败立即停下汇报，绝不推红
+- [x] **REL-05**: `SECURITY.md` 的 SC-3 行随 bundle pin 更新（当前仍写 `v0.1.8`）；三包版本号与 CHANGELOG 0.1.9 → 0.1.10
 
 ## Future Requirements
 
@@ -235,8 +235,8 @@
 | PERF-03 | Phase 35 | Complete |
 | PERF-04 | Phase 35 | Complete |
 | PERF-05 | Phase 35 | Complete |
-| REL-03 | Phase 36 | Pending |
-| REL-04 | Phase 36 | Pending |
-| REL-05 | Phase 36 | Pending |
+| REL-03 | Phase 36 | Complete |
+| REL-04 | Phase 36 | Complete |
+| REL-05 | Phase 36 | Complete |
 
 **Coverage:** v0.1.8：27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。v0.1.9：4/4 mapped（Phase 29 x2、Phase 30 x2）。v0.1.10：33/33 mapped（Phase 31 x5、Phase 32 x6、Phase 33 x4、Phase 34 x10、Phase 35 x5、Phase 36 x3；33 条 = FLKE x5、LIFE x10、THMB x10、PERF x5、REL x3，无孤儿、无重复；路线图 2026-12-04）。
