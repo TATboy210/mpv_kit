@@ -176,3 +176,14 @@ SI DLL 面 = v0.1.9 pin 字节 / SC-1/2/5 戳陈旧维持）。回退面已知�
 - **Release 四件**：a. isPrerelease=false + Latest 标记（`releases/latest` API → v0.1.10）✓；b. 资产 8（6 bundle tar.gz + SHA256SUMS + sources-v0.1.10.tar.gz）✓；c. SHA256SUMS ↔ API assets[].digest **7/7 bit-for-bit**（六 bundle + sources 逐行对照全等，现场下载比对）✓；d. body 含 `Stable release.`、零预发布宣告 ✓
 - published_at: 2026-12-19T00:03:33Z（注：API UTC 时间戳）
 - 36-VALIDATION REL-04 链 A 行：回填见后续提交
+PIN-PUSHED-BEFORE-PUB: c34cdfe40ad955130076094a62764dd076a299c4 @2026-12-19T00:10:24Z
+
+## §4 Chain B — PUB PUBLISHED (Task 3, 2026-12-19)
+
+`PUB PUBLISHED 0.1.10 order=mpv_kit->mpv_kit_libs->mpv_kit_video`
+
+- **PIN-PUSHED-BEFORE-PUB: c34cdfe40ad955130076094a62764dd076a299c4 @2026-12-19T00:10:24Z**（pin 提交先于 pub 时间戳收据——ROADMAP:726 + 28-VERIFICATION:141 形态）
+- **12 项门前清单**（当面重验 2026-12-19T00:11-00:12Z）：①六目标 CI+publish = tag run 50407706610 7/7 success 引 §3；②golden 引 §2；③五期 VERIFICATION+hosted 引 §1/§2/§6；④SHA256SUMS vs digest 7/7 引 §3；⑤pin --check `PINS OK tag=v0.1.10 targets=6`（当日）；⑥bundle_test 27/27（当日）；⑦pin 提交祖先+时间戳（PIN-PUSHED 收据）；⑧pub dry-run ×3 = 0 warnings ×3；⑨反向核对 3 × latest==0.1.9（证明未发过）；⑩doc greps（三 CHANGELOG 顶节 0.1.10 + README 0.1.10）；⑪CONSISTENCY all invariants hold；⑫3 × 0.1.10 互等 — **全绿**
+- **pub ×3 依赖顺序**（~00:11-00:12Z）：mpv_kit（317 KB）→ mpv_kit_libs（16 KB）→ mpv_kit_video（720 KB）— 三包 Successfully uploaded，零失败
+- **live 验证**：3 × latest.version == 0.1.10（API 轮询 try1 即达）；published 时间戳顺序 mpv_kit 00:12:08 → libs 00:12:16 → video 00:12:27 = 依赖顺序一致（28-VERIFICATION:164 形态）
+- §5 停下汇报记录：**无——链一次走完，零停下汇报**
