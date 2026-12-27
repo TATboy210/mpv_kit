@@ -170,12 +170,12 @@
 
 ### ROUT GSD 任务路由 Skill
 
-- [ ] **ROUT-01**: 项目内 Skill（`.claude/skills/gsd-task-router/`，名称阶段内定稿）：路由表 = 任务类型 → skill + agent + 工具 + **执行者**。GSD 阶段 agent（executor / planner / researcher）没有 MCP 工具：code-review-graph / gh 社区取证 / Mimosa 的结果由编排者执行并写进 agent 提示词，子 agent 回退到读源码；code-review-graph 查询限定 `packages/` 范围（vendored mpv 会淹没结果），FFI 边解析不到时以源码直读为准
-- [ ] **ROUT-02**: 内置「关键技术细节必须提问」门：需停下的清单（补丁阶梯第 ③ 级、内存副作用停点、保护面改动授权、不可逆发布 go）与停点呈报格式（问题 / 已核实事实 / 可选方案与后果 / 建议）
-- [ ] **ROUT-03**: 内置「先验证再修」门：每个社区问题或缺陷先写可在真实 bundle 上运行的复现探针，命中才修；证据标注 VERIFIED / CLAIMED / UNVERIFIED；结论必须定位到 file:line
-- [ ] **ROUT-04**: 安全与合规路由：第三方二进制先查许可证（PotPlayer 禁止逆向）；第三方脚本先人工审查、再在独立空目录用 `python -I` 运行且脚本不入库；外部下载只进隔离目录、只读方式查看；Mimosa 结论不完整时不得宣称项目安全；`gh` 经本地代理
-- [ ] **ROUT-05**: 测试卫生路由：真实 bundle（bundle lib 目录前置 PATH + `MPV_KIT_LIBMPV_PATH`）、keep-open 在 EOF 置用户 pause 标志的规避、字幕断言用属性值而非 golden、失败的 integration test 后清理挂起的 flutter_tools 与应用进程
-- [ ] **ROUT-06**: 后续每个阶段（Phase 38 起）的计划文档含「路由」行，记录该阶段各任务路由到的 skill / agent / 工具 / 执行者；改动前对将改动的文件跑一次 code-review-graph 影响面查询并留痕
+- [x] **ROUT-01**: 项目内 Skill（`.claude/skills/gsd-task-router/`，名称阶段内定稿）：路由表 = 任务类型 → skill + agent + 工具 + **执行者**。GSD 阶段 agent（executor / planner / researcher）没有 MCP 工具：code-review-graph / gh 社区取证 / Mimosa 的结果由编排者执行并写进 agent 提示词，子 agent 回退到读源码；code-review-graph 查询限定 `packages/` 范围（vendored mpv 会淹没结果），FFI 边解析不到时以源码直读为准
+- [x] **ROUT-02**: 内置「关键技术细节必须提问」门：需停下的清单（补丁阶梯第 ③ 级、内存副作用停点、保护面改动授权、不可逆发布 go）与停点呈报格式（问题 / 已核实事实 / 可选方案与后果 / 建议）
+- [x] **ROUT-03**: 内置「先验证再修」门：每个社区问题或缺陷先写可在真实 bundle 上运行的复现探针，命中才修；证据标注 VERIFIED / CLAIMED / UNVERIFIED；结论必须定位到 file:line
+- [x] **ROUT-04**: 安全与合规路由：第三方二进制先查许可证（PotPlayer 禁止逆向）；第三方脚本先人工审查、再在独立空目录用 `python -I` 运行且脚本不入库；外部下载只进隔离目录、只读方式查看；Mimosa 结论不完整时不得宣称项目安全；`gh` 经本地代理
+- [x] **ROUT-05**: 测试卫生路由：真实 bundle（bundle lib 目录前置 PATH + `MPV_KIT_LIBMPV_PATH`）、keep-open 在 EOF 置用户 pause 标志的规避、字幕断言用属性值而非 golden、失败的 integration test 后清理挂起的 flutter_tools 与应用进程
+- [x] **ROUT-06**: 后续每个阶段（Phase 38 起）的计划文档含「路由」行，记录该阶段各任务路由到的 skill / agent / 工具 / 执行者；改动前对将改动的文件跑一次 code-review-graph 影响面查询并留痕
 
 ### SUBI 社区字幕问题验证与根治
 
@@ -411,12 +411,12 @@
 | REL-03 | Phase 36 | Complete |
 | REL-04 | Phase 36 | Complete |
 | REL-05 | Phase 36 | Complete |
-| ROUT-01 | Phase 37 | Pending |
-| ROUT-02 | Phase 37 | Pending |
-| ROUT-03 | Phase 37 | Pending |
-| ROUT-04 | Phase 37 | Pending |
-| ROUT-05 | Phase 37 | Pending |
-| ROUT-06 | Phase 37 | Pending |
+| ROUT-01 | Phase 37 | Complete |
+| ROUT-02 | Phase 37 | Complete |
+| ROUT-03 | Phase 37 | Complete |
+| ROUT-04 | Phase 37 | Complete |
+| ROUT-05 | Phase 37 | Complete |
+| ROUT-06 | Phase 37 | Complete |
 | SUBI-01 | Phase 38 | Pending |
 | SUBI-02 | Phase 38 | Pending |
 | SUBI-03 | Phase 38 | Pending |
