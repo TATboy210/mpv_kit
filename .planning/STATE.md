@@ -1,21 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v0.1.10
-milestone_name: 稳定性加固、播放列表缩略图与效率清算
-current_phase: 36
-current_plan: Not started
-status: completed
-stopped_at: Phase 36 complete — all phases complete
-last_updated: "2026-12-19T00:28:59.188Z"
-last_activity: 2026-12-19
-last_activity_desc: Phase 36 complete
-state_head: d3daad1a62f33f6122459ff3352d7c08043f373a
+milestone: v0.1.11
+milestone_name: 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算
+status: planning
+last_updated: "2026-12-27T08:48:32.879Z"
+last_activity: 2026-12-27
 progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 33
-  completed_plans: 32
-  percent: 97
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -29,24 +24,10 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 36
-Current Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-19 — Phase 36 complete
-
-Progress: [█████████░] 97%
-
-**v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
-
-- [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
-- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：6/6 计划已执行，LIFE-01..06 全部 Complete（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘 + re-target 修正（blockTargetUs=200000us factor=25，d137322）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 完成 2026-12-12——红腿 run 48805988907（attempt=1 failure：Linux ×2 全绿 + macOS datum 108780µs 触发重定 + Windows DLL/brew infra 红）→ 修复回路（T-BLOCK 重定 200000×25 + 常量落地 588e25e）→ 闸门 C 重走批准 @05e3f9e（e6c0a39）→ 授权后续派发 run 48841230651（attempt=1 failure：macos-15-intel 首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿；macos-15 infra 取消、windows ×2 DLL 漂移确定性复现——零 Dart，WINDOWS #11/#12）；两段台账 145 行本地在案；**达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**（RULING LIFE-EVIDENCE 落盘 §C；REQUIREMENTS Complete + 注记；Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）——待 verify-work 验收）**
-- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07；33-07 完成 2026-12-12——推送闸门批准（用户原话「approved 6080ba7（推荐）」）→ RULING PUSH @6080ba7 落盘 §B + be649bd → 快进推送 e6c0a39..be649bd → 唯一一次派发 run 48962727631（attempt=1 failure）：linux ×2 绿（LIFE-07 租约 8 行）、macos-15 首次绿（4 行红利记录不门禁）、windows ×2 原生 0xc0000135 红（WINDOWS #11/#12 复发）、integration 跳过（stale-handle 托管行 = 0）——达成裁定 2026-12-12（用户原话「推荐」）：RULING LIFE-ATTAIN: a（LIFE-07/08/09 Complete with hosted-pending annotations）+ RULING INFRA: defer（修复归未来授权变更，WINDOWS #14 在案））**
-- [ ] 34 — THMB 播放列表缩略图 ← **当前：6/7 计划已执行（34-01 完成——spike S1-S12 固化 + 34-DECISIONS §A/§B；34-02 并行完成——THMB-10 screenshot format 参数；34-03 完成——纯 Dart 原语 engine/cache/models 33 测试；34-06 并行完成——便捷层 ui.Image/provider/widget/MpvThumbnails；34-04 完成 2026-12-13——真实 libmpv 引擎：MpvWorkerFetchAdapter 接入默认 factory（vf+start 经 loadfile 文件局部选项——实测基准：运行时 vf 装载间竞态）；D9 负路径六类端到端 + D11 钳制 + D1 percent 默认解除；THMB-06 混表 (1,3,2) + cancelled 三态分离；THMB-08 四路径+空闲五条归零；THMB-05 真实并发峰值==2；37/37 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；WINDOWS #17/18/19 关闭，#16 dispose_probe 基线维持排除；34-05 完成 2026-12-13——D10 兼容门面 MpvThumbnailCompat 签名逐字（永不抛 null 转换 + lastFailure 观测口 + 每 (format,quality) 一引擎经公共 workerFactory 缝 + _CompatRelayWorker：mode-A 出口换 screenshot-to-file 中继、五出口 try/finally 零残留、魔数+SOF 手写校验零新依赖）；S13 parity 三段守卫（托管 gated 腿结构性 record-only）+ Windows 本机取证（引擎六字段全过 180x320/320x180；Shell 视频抽取器 0x8004B200 机器面记录——图像 sanity 六字段双侧全过 + 拼图，失败隔离到视频抽取器；upright covered-by-S6 预授权）；44/44 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；evidence/parity-windows/ 本地不入库）——待 verify-work 验收）**
-- [ ] 35 — PERF 死代码清理与实测效率
-- [ ] 36 — REL v0.1.10 自动发布 ← **当前：2/3 计划已执行（36-01 完成 2026-12-18：REL-03 release.yml :433/:434 双位点原位编辑（显式 --latest + Stable release. notes，434 行守恒，五门全过，e1008c0）+ REL-05 bump 集（三包 0.1.10 互等 + libs CHANGELOG 新节 + mk/mkv 追写 Phase 34 缩略图条目 + README:8 + 一致性门 12 不变量绿，f2bcd6d）+ SI 出货面采样（单次采集 peak WS 240.3 MiB 超 SI 线 1.88 MiB → SI-SAMPLE: FAIL，f62ffd5；**用户裁定 2026-12-18「方案 a」入档 5aa0b06：工具链归因已知态，门禁项 9 = RED-user-override，发布链照走**）；36-02 完成 2026-12-18——发布门 **GATE: RED**（51963ff 推送 5aa0b06+骨架至 origin 51963ff，push 零触发面实证；hosted attempt-1 零重跑：干跑 50329059017 六腿 3 success/1 cancelled 零步 infra/2 failure——publish=skipped 断言成立零 Release 泄漏、flutter-plugin 50329068648 3/3 腿全绿（35-04:112 hosted 移交行闭合）、native 重派 50329076685 conclusion=failure（50307077566=failure 不可引用走裁定 f else 分支）；本地门禁全绿（golden ALL rc=0 + sha 15/15 + PATCH-DRIFT OK patches=7 + 五期 VERIFICATION passed ×5 + 两树 product-face diff 空 + 一致性 + 互等）；十项聚合 ②④⑤⑥⑦⑧⑩ GREEN + ⑨ RED-user-override + **①③ RED** → 停下汇报 36-GATE.md §5.2（linux-arm64 T0 lavfi 0.0 = WINDOWS row 23 同签名族 ×2 + macos-x64 brew link 冲突 row 22 同族产品构建面全绿 + macos-arm64 零步取消；环境归因呈报不自主放行），9f9764d）——36-03 不启动（T2 前置要求 PASS/RED-user-override，RED 不满足）；红项处置 + WINDOWS 新行登记 + 重派授权 = 用户面）**
-
-执行顺序 31 → 32 → 33 → 34 → 35 → 36（32 软依赖 31；33 硬依赖 32；34 硬依赖 32、软依赖 31 / 33；35 的基线须在最终代码树上；36 依赖全部前序阶段）。
-
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-12-27 — Milestone v0.1.11 started
 
 ## Performance Metrics
 
@@ -214,6 +195,18 @@ Progress: [█████████░] 97%
 | Phase 34 P05 | 46 min (one session) | 2 tasks | 3 files (thumbnail_compat.dart new + barrel + thumbnail_test.dart +7 tests); 2 commits (654fb85, 9deef01); S13 evidence local-only (evidence/parity-windows/) |
 
 ## Accumulated Context
+
+- Current Plan: Not started
+
+**v0.1.10 阶段列表**（全库编号接续 v0.1.9 的 Phase 30；详情见 `.planning/ROADMAP.md` 的 v0.1.10 节）：
+- [ ] 31 — FLKE playlist 测试竞态根因加固（5/5 计划已执行，FLKE-01..05 全部 Complete（31-05 于 2026-12-11 经批准推送完成取证：run 48589215323 attempt=1 全绿）；待 verify-work 验收）
+- [ ] 32 — LIFE C-#5 `Mpv.dispose()` 异步拆除 ← **当前：6/6 计划已执行，LIFE-01..06 全部 Complete（32-01 完成：F2 (b) 分类 + F3 可复现发现 + 授权重采 14/16 细胞；32-02 按 Plan A 关闭——hosted 探针腿并入 32-06 单次派发（75eb746）；32-03 完成——四条 RULING 落盘 + re-target 修正（blockTargetUs=200000us factor=25，d137322）；32-04 完成——v1+v3 载体落地、阻塞门由红转绿、LIFE-05/06 Complete；32-05 完成——dispose 期故障注入组五用例全绿 + golden 复验 + 全套件与 soak 绿，LIFE-03/04 Complete；32-06 完成 2026-12-12——红腿 run 48805988907（attempt=1 failure：Linux ×2 全绿 + macOS datum 108780µs 触发重定 + Windows DLL/brew infra 红）→ 修复回路（T-BLOCK 重定 200000×25 + 常量落地 588e25e）→ 闸门 C 重走批准 @05e3f9e（e6c0a39）→ 授权后续派发 run 48841230651（attempt=1 failure：macos-15-intel 首批 macOS 阻塞数据点 idle 1735µs / busy 34850µs PASS + linux ×2 全绿；macos-15 infra 取消、windows ×2 DLL 漂移确定性复现——零 Dart，WINDOWS #11/#12）；两段台账 145 行本地在案；**达成裁定「a」（2026-12-12）：LIFE-01/02 achieved-on-3-of-6-legs**（RULING LIFE-EVIDENCE 落盘 §C；REQUIREMENTS Complete + 注记；Windows ×2 / macOS-15 infra 未取证，补齐 = runners 恢复后的后续派发；.github 修复选项属保护面交用户）——待 verify-work 验收）**
+- [ ] 33 — LIFE C-#6 method channel 陈旧句柄守卫（规划时需要 `--research-phase`）← **当前：6/7 计划已执行（33-01 完成——lease 原语 + D1-D5 定稿；33-02 完成——受控回包出口覆盖 + 矩阵测试 + waitIdle 缺陷红转绿 78e2033；33-03 完成 2026-12-12——native 半边落地 5321793/4217317：Windows 零句柄守卫（ToInt 归一后 cast 前，bad_args "symbols/handle" 逐字同文）+ 三平台 dispose 豁免（闸门内仅 dispose → Success，no_texture 精度保持）+ 契约注释只增 + Windows 本机编译门绿；33-04 完成 2026-12-12——stale_handle 真实插件三防线 integration 本机 Windows 双绿 01e1a8c + workflow 现役两腿加行 f67e60e + 授权根因修复 6bb69b9（create-lease 等待改 10 s create 量纲界）+ D3-ADDENDUM/RESIDUAL 落盘；33-05 完成 2026-12-12——X9 孤儿核复现仪器 693a1f2 + 两细胞存活 + 用户裁定 known-limitation（RULING X9）9a17f74；33-06 完成 2026-12-12——文档门禁四件套 941820e/bb71a06：两包 CHANGELOG 0.1.10 只增条目（裁定词汇 D2/D3/D4）、README 两句小改、CONCERNS C-#6 fixed（双防线定性 + 六提交号）、VALIDATION 六行回填（hosted two-shard 对齐 + pending(hosted)/pending(GAP-H2)），golden ALL rc=0 + sha256 全 15 OK + mpv_kit 全套件 +260 ~2（api_freeze 零变化）+ mpv_kit_video +91 + soak +1 全绿，证据本地零入库；LIFE-10 Complete，LIFE-08/09 保持 Pending 共享 ID 门 33-07；33-07 完成 2026-12-12——推送闸门批准（用户原话「approved 6080ba7（推荐）」）→ RULING PUSH @6080ba7 落盘 §B + be649bd → 快进推送 e6c0a39..be649bd → 唯一一次派发 run 48962727631（attempt=1 failure）：linux ×2 绿（LIFE-07 租约 8 行）、macos-15 首次绿（4 行红利记录不门禁）、windows ×2 原生 0xc0000135 红（WINDOWS #11/#12 复发）、integration 跳过（stale-handle 托管行 = 0）——达成裁定 2026-12-12（用户原话「推荐」）：RULING LIFE-ATTAIN: a（LIFE-07/08/09 Complete with hosted-pending annotations）+ RULING INFRA: defer（修复归未来授权变更，WINDOWS #14 在案））**
+- [ ] 34 — THMB 播放列表缩略图 ← **当前：6/7 计划已执行（34-01 完成——spike S1-S12 固化 + 34-DECISIONS §A/§B；34-02 并行完成——THMB-10 screenshot format 参数；34-03 完成——纯 Dart 原语 engine/cache/models 33 测试；34-06 并行完成——便捷层 ui.Image/provider/widget/MpvThumbnails；34-04 完成 2026-12-13——真实 libmpv 引擎：MpvWorkerFetchAdapter 接入默认 factory（vf+start 经 loadfile 文件局部选项——实测基准：运行时 vf 装载间竞态）；D9 负路径六类端到端 + D11 钳制 + D1 percent 默认解除；THMB-06 混表 (1,3,2) + cancelled 三态分离；THMB-08 四路径+空闲五条归零；THMB-05 真实并发峰值==2；37/37 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；WINDOWS #17/18/19 关闭，#16 dispose_probe 基线维持排除；34-05 完成 2026-12-13——D10 兼容门面 MpvThumbnailCompat 签名逐字（永不抛 null 转换 + lastFailure 观测口 + 每 (format,quality) 一引擎经公共 workerFactory 缝 + _CompatRelayWorker：mode-A 出口换 screenshot-to-file 中继、五出口 try/finally 零残留、魔数+SOF 手写校验零新依赖）；S13 parity 三段守卫（托管 gated 腿结构性 record-only）+ Windows 本机取证（引擎六字段全过 180x320/320x180；Shell 视频抽取器 0x8004B200 机器面记录——图像 sanity 六字段双侧全过 + 拼图，失败隔离到视频抽取器；upright covered-by-S6 预授权）；44/44 thumbnail 测试 + api_freeze 零漂移 + 保护面零 diff；evidence/parity-windows/ 本地不入库）——待 verify-work 验收）**
+- [ ] 35 — PERF 死代码清理与实测效率
+- [ ] 36 — REL v0.1.10 自动发布 ← **当前：2/3 计划已执行（36-01 完成 2026-12-18：REL-03 release.yml :433/:434 双位点原位编辑（显式 --latest + Stable release. notes，434 行守恒，五门全过，e1008c0）+ REL-05 bump 集（三包 0.1.10 互等 + libs CHANGELOG 新节 + mk/mkv 追写 Phase 34 缩略图条目 + README:8 + 一致性门 12 不变量绿，f2bcd6d）+ SI 出货面采样（单次采集 peak WS 240.3 MiB 超 SI 线 1.88 MiB → SI-SAMPLE: FAIL，f62ffd5；**用户裁定 2026-12-18「方案 a」入档 5aa0b06：工具链归因已知态，门禁项 9 = RED-user-override，发布链照走**）；36-02 完成 2026-12-18——发布门 **GATE: RED**（51963ff 推送 5aa0b06+骨架至 origin 51963ff，push 零触发面实证；hosted attempt-1 零重跑：干跑 50329059017 六腿 3 success/1 cancelled 零步 infra/2 failure——publish=skipped 断言成立零 Release 泄漏、flutter-plugin 50329068648 3/3 腿全绿（35-04:112 hosted 移交行闭合）、native 重派 50329076685 conclusion=failure（50307077566=failure 不可引用走裁定 f else 分支）；本地门禁全绿（golden ALL rc=0 + sha 15/15 + PATCH-DRIFT OK patches=7 + 五期 VERIFICATION passed ×5 + 两树 product-face diff 空 + 一致性 + 互等）；十项聚合 ②④⑤⑥⑦⑧⑩ GREEN + ⑨ RED-user-override + **①③ RED** → 停下汇报 36-GATE.md §5.2（linux-arm64 T0 lavfi 0.0 = WINDOWS row 23 同签名族 ×2 + macos-x64 brew link 冲突 row 22 同族产品构建面全绿 + macos-arm64 零步取消；环境归因呈报不自主放行），9f9764d）——36-03 不启动（T2 前置要求 PASS/RED-user-override，RED 不满足）；红项处置 + WINDOWS 新行登记 + 重派授权 = 用户面）**
+
+执行顺序 31 → 32 → 33 → 34 → 35 → 36（32 软依赖 31；33 硬依赖 32；34 硬依赖 32、软依赖 31 / 33；35 的基线须在最终代码树上；36 依赖全部前序阶段）。
 
 ### Decisions
 

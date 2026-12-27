@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v0.1.10 — 稳定性加固、播放列表缩略图与效率清算",
+  "milestone": "v0.1.11",
   "phases": [
     {
       "number": "23",
@@ -79,5 +79,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-19T00:28:59.426Z"
+  "updated_at": "2026-12-27T08:48:32.906Z"
 }

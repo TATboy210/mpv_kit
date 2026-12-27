@@ -8,24 +8,35 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 
 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
 
-## Current Milestone: v0.1.10 稳定性加固、播放列表缩略图与效率清算
+## Current Milestone: v0.1.11 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算
 
-**Goal:** 清掉 v0.1.9 遗留的两类稳定性债务（playlist 测试竞态 flake、C-#5/C-#6 生命周期缺陷），交付 Flutter 可直接调用的播放列表缩略图能力，并用「先测量、后删除/优化、全程标注」的清理阶段降低运行占用；全部门禁转绿后自动发布 v0.1.10。
+**Goal:** 不主动造码、只做代码之间的基础拼接：把 mpv 0.42.0 的原生字幕能力以薄拼接 API 暴露给 Flutter（mpv_kit 是 Flutter 依赖，开放 API 即可），字幕开启状态下运存 < 250 MiB；社区反馈的字幕问题先验证是否存在、命中才修；简化现有字幕相关代码；门禁全绿后发布 v0.1.11 并把 pub 页面完善到诚实上限。
 
 **Target features:**
-- **FLKE playlist flake 根因加固**：查清 `packages/mpv_kit/test/playlist_test.dart`「coalesced property events」用例（PLIST-03，约 579–611 行）的竞态根因——对照 mpv 上游对属性事件合并与命令回复顺序的社区反馈，消除对「调度队列 FIFO」的隐式假设；禁止 sleep/重试式掩盖；在最慢的 macOS CI 腿上给出可重复证据
-- **LIFE C-#5 dispose 异步拆除**：`Mpv.dispose()` 的 `mpv_terminate_destroy`（`packages/mpv_kit/lib/src/core/mpv.dart`）不再长时间阻塞平台线程；流桥关闭顺序（null wakeup → shutdown 每座桥 → terminate_destroy → 关闭 NativeCallable）保持或重新证明；故障注入测试 + golden 复验
-- **LIFE C-#6 method channel 守卫**：`MpvVideoController.create` 继续经 method channel 传递 mpv 句柄与 9 个符号地址（插件不链接 libmpv，裸地址无法彻底移除——用户 2026-12-04 裁定），但在途期间持有 lease：`Mpv.dispose()`（含公开的 `player.mpv.dispose()` 路径）在 lease 未清零时按拆除契约处理；三平台统一拒绝零句柄；dispose / hot restart 后的陈旧句柄走有类型的拒绝路径（故障测试证明）；热重启孤儿 core 先复现定性，确认是缺陷才做最小外科修复
-- **THMB 播放列表缩略图**：`mpv_kit` 纯 Dart 引擎（后台解码指定时间点并缩放、LRU 缓存、并发上限、可取消）+ `mpv_kit_video` 便捷层（`ui.Image` / `ImageProvider` 与现成 widget）；按需单条 + 整表预生成与进度流；真实 libmpv 三平台依赖测试；基座为既有 `Player.screenshot()`（`screenshot-raw`）与 `MpvScreenshot`
-- **PERF 清理与效率**：死代码 / 无用代码清除并写入标注台账（删除项、理由、证据）；效率与内存优化只在基线测量证实后进行，改完复测（沿用 v0.1.1 P0–P2「先测量后动手」方法，硬门禁 Working Set < 250 MB 沿用）
-- **REL v0.1.10 发布**：tag → GitHub Release（Releases 页面，stable + Latest）→ bundle pin → pub.dev 三包 0.1.10
+- **ROUT GSD 任务路由 Skill**：结合现有 skill 与 GSD agent 设计项目内专用任务路由（按任务类型路由 skill + agent + 工具：code-review-graph / gh 社区取证 / 文档级行为观察 / Context7），内置「关键技术细节必须提问」与「先验证再修」两道门；安排为首阶段首个任务并在后续阶段实际使用
+- **SUBI 社区字幕问题验证与根治**：逐项验证 mpv#19022（暂停时改 sub-ass-override 丢 ASS 事件）/ #16580（sub-reload 移动 sid）/ #18676（外挂 PGS seek 后不显示）/ #19053（sub-lines 空列表 qsort）/ #15172（WebVTT 元数据 cue 漏画面）/ HDR 叠加色域 / libass 0.17.5 模糊临时内存——命中才修，优先采用社区已验证的方案，安全前提下入库
+- **SUBT 轨道管理与双字幕**：MpvTrack 补 forced / image / external-filename；sub-add 带 title / lang / 标志位（含 memory:// 内存字幕）；sub-remove / sub-reload / rescan-external-files；二级字幕（secondary-sid 及 delay / pos / scale / visibility）
+- **SUBS 同步与导航（向 PotPlayer 字幕功能看齐，Tier 1 对齐目标；范围待需求阶段确认）**：sub-delay / sub-speed；sub-step / sub-seek；绑定 sub-start / sub-end / sub-lines 时间线状态；sub-text 与 sub-text/ass 供复制与 App 侧翻译接入
+- **SUBY 样式 + 加载策略 + 过滤器**：零逻辑 `SubtitleStyle` 值对象映射到 sub-* 选项；sub-ass-override 四档；启动期类型化配置 sub-auto / sub-file-paths / slang / subs-fallback / sub-codepage；SDH 过滤（regex 仅非 Windows）
+- **CLEAN 现有字幕代码简化**：生成选项表中的已废弃 / 已替换别名、`selectTrack` 的 unknown→sid 映射等——先验证问题存在，再在不改变功能的前提下精简
+- **MEM 250MB 字幕开启硬门**：1080p + SRT 与 ASS 两场景 Working Set 与 Private Bytes 均 < 250 MiB；PGS 位图字幕单独记录增量；只用 mpv 原生旋钮（sub-glyph-limit / sub-bitmap-max-size / sub-ass-prune-delay / embeddedfonts）调优，不写新代码
+- **REL v0.1.11 发布 + pub 页面**：三包描述 ≤180 字符、各加 example、`dart format`、mpv_kit_video 依赖下界改为真实最低版 → mpv_kit / mpv_kit_libs 160 分，mpv_kit_video 诚实 150 分；tag → Release stable + Latest → bundle pin → pub.dev 三包 0.1.11
 
-**Milestone constraints（v0.1.10，用户 2026-12-04 确认）：**
-- 保护面（v3.0 统一 `RenderBackend` 生命周期 + 平台原生图形后端 + golden 测试）：延续 Phase 29 外科修复许可——架构与状态机不变，缺陷级外科改动每项配故障测试 + golden 重新验证；公共 API 只增不破
-- 依赖策略：优先零新增第三方依赖（缩略图用自带 libmpv 后台解码）；任何外部代码先查社区反馈，过许可核对 + 安全审查后再入库
-- 依赖测试：新用到的每条 libmpv 命令 / 属性都要在真实 v0.42.0 bundle 上、三平台 CI 中实测，mock 不能替代
-- 执行方式：优先专业 skill agent（flutter-expert、dart-add-unit-test、seeded-determinism-and-golden-vectors、security-review、dependency-hygiene 等）
-- 发布：门禁全绿后自动执行；任何失败立即停下汇报，绝不推红（pub.dev 发布不可撤回）
+**Milestone constraints（v0.1.11，用户 2026-12-27 裁定）：**
+- PotPlayer 净室边界 = **仅可观测行为面**：只读语言 ini / 命令行文档 / 扩展 API 文档 / 目录结构；`D:\PotPlayer\License.txt:513` 明文禁止逆向 / 反汇编 / 反编译，REA 不用于任何 PotPlayer 二进制
+- API 厚度 = **薄拼接 + 值对象**：只补裸选项表达不了的缺口 + 一个零逻辑 `SubtitleStyle`；其余走已有 `MpvOptions`（延续 D-01 先例）
+- 250MB 口径 = **字幕开启硬门**（双指标 Working Set + Private Bytes）；超预算只调 mpv 原生选项
+- **构建配方不改**（native/build/deps.sh + build.sh）：`sub-filter-jsre`（MuJS）与 SRV3 / YouTube 字幕（subrandr）不可用，文档标注即可
+- pub 分数 = **诚实上限**：mpv_kit_video 不加 Android / iOS 空壳声明（150 分），移动端渲染后端另立里程碑
+- 范围排除：在线字幕搜索 / 翻译 / Whisper（Tier 3，所有播放器都做在 App 侧）；字幕浏览器 / 编辑器 / TTS / 合并字幕（mpv 无对应能力，需外挂解析器）
+- 保护面（v3.0 统一 `RenderBackend` 生命周期 + 平台原生图形后端 + golden 测试）只读；公共 API 只增不破
+- 发布：门禁全绿后走发布链，但不可逆链（tag → Release → pin → pub.dev）启动前照例停下要用户 go；任何失败立即停下汇报，绝不推红
+
+## Previous Milestone: v0.1.10 稳定性加固、播放列表缩略图与效率清算（shipped 2026-12-19）
+
+**Goal:** 清掉 v0.1.9 遗留的两类稳定性债务（playlist 测试竞态 flake、C-#5 / C-#6 生命周期缺陷），交付 Flutter 可直接调用的播放列表缩略图，并用清理阶段降低运行占用；全部门禁转绿后发布 v0.1.10。
+
+**Delivered:** Phase 31（FLKE playlist flake 根因加固，verified 7/7）、Phase 32（LIFE C-#5 dispose 异步拆除，`Mpv.disposeAsync()` + create lease）、Phase 33（LIFE C-#6 method channel 陈旧句柄守卫 + vulkan 确定性崩溃根因修复）、Phase 34（THMB 缩略图引擎 + 便捷层 + 兼容门面；SI 门 FAIL 根因为 worker 16 线程解码，钉死 `vd-lavc-threads=2`）、Phase 35（PERF 基线 + 归因：SI 根因 = 工具链漂移，零删除）、Phase 36（REL v0.1.10：tag `4cae09e`、Release stable + Latest + 8 资产 + SHA256SUMS 7/7、pin `c34cdfe`、pub.dev 三包 0.1.10）。**未做（v0.1.11 不承接）：** SI 出货面采样 FAIL 以用户裁定「方案 a」记为工具链归因已知态；dispose_probe WINDOWS #16（本机环境）、macos-15-intel record-only、example 缩略图亲验（个人项）。
 
 ## Previous Milestone: v0.1.9 死代码清算与 Context7 安全验证（shipped 2026-12-04）
 
@@ -171,16 +182,25 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - ✓ Context7 影响面证据链 + 外部数据面完整性核验；SECURITY.md 公开入仓 threats_open=0 — CTX7SEC-01..02 / Phase 30
 - ✓ Release v0.1.9 stable + Latest + pin + pub.dev 三包 0.1.9 — 2026-12-04
 
+### Validated in v0.1.10
+
+- ✓ playlist 测试竞态 flake 根因加固 — FLKE-01..05 / Phase 31
+- ✓ C-#5 dispose 异步拆除（`Mpv.disposeAsync()` 有界拆除 + create lease）— LIFE-01..06 / Phase 32
+- ✓ C-#6 method channel 陈旧句柄守卫（零句柄三防线 + vulkan 崩溃根因修复）— LIFE-07..10 / Phase 33
+- ✓ 播放列表缩略图：`mpv_kit` 引擎 + `mpv_kit_video` 便捷层 + 兼容门面 — THMB-01..08 / Phase 34
+- ✓ 死代码 / 无用代码清理台账 + 基线实测（零删除合法关闭；SI 根因归因 = 工具链漂移）— PERF-01..05 / Phase 35
+- ✓ Release v0.1.10：GitHub Release stable + Latest + pin + pub.dev 三包 0.1.10 — REL-01..05 / Phase 36
+
 ### Active
 
-<!-- v0.1.10 范围：详见 REQUIREMENTS.md。 -->
+<!-- v0.1.11 范围：详见 REQUIREMENTS.md。 -->
 
-- [ ] playlist 测试竞态 flake 根因加固（v0.1.10）
-- [ ] C-#5 dispose 异步拆除——平台线程有界阻塞，关闭顺序保持或重新证明（v0.1.10，外科修复许可）
-- [ ] C-#6 method channel 陈旧句柄守卫——保留地址 + lease 守卫 + 三平台零句柄防线（v0.1.10，外科修复许可；详见 REQUIREMENTS.md LIFE-07..10）
-- [ ] 播放列表缩略图：`mpv_kit` 引擎 + `mpv_kit_video` 便捷层，按需 + 整表预生成（v0.1.10）
-- [ ] 死代码 / 无用代码清理 + 标注台账 + 基线证实的效率/内存优化（v0.1.10）
-- [ ] Release v0.1.10：GitHub Release + pin + pub.dev 三包（门禁全绿后自动）（v0.1.10）
+- [ ] GSD 任务路由 Skill（项目内，全阶段使用）（v0.1.11）
+- [ ] 社区字幕问题逐项验证 → 命中才修（v0.1.11）
+- [ ] 字幕薄拼接 API：轨道管理与双字幕 / 同步与导航 / 样式值对象 / 加载策略 / 过滤器（v0.1.11）
+- [ ] 现有字幕代码简化（先验证再精简）（v0.1.11）
+- [ ] 250MB 字幕开启硬门（仅原生选项调优）（v0.1.11）
+- [ ] Release v0.1.11 + pub 页面完善（mpv_kit / mpv_kit_libs 160，mpv_kit_video 150）（v0.1.11）
 
 <!-- 历史 v3.1 Active 已被 v0.1.1（P0-P5）取代交付；更早候选见下方旧列表。 -->
 
@@ -211,7 +231,11 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - **移动端（Android/iOS/web）** — 本阶段明确不做；渲染互操作与 bundle 目标都未覆盖。
 - **破坏性公共 API** — 所有改动必须向后兼容；v3.1 经用户决定（2026-11-01）允许只增不破的新增 API。
 - ~~版本发布节点、CHANGELOG、pub 发布流程~~ — 已被取代：v3.0 的 Phase 17.1 经用户明确决定发布 GitHub Release `v0.1.0-dev.4` 并将三包发布到 pub.dev（2026-10-30/31）。后续版本发布仍须用户逐次明确批准。
-- **display-sync/vsync 回报、HDR、字幕等新功能** — 暂缓到后续里程碑（播放列表已于 v0.1.8 交付，播放列表缩略图属 v0.1.10 范围）。
+- **display-sync/vsync 回报、HDR** — 继续暂缓（播放列表 v0.1.8、缩略图 v0.1.10 已交付；字幕纳入 v0.1.11 范围）。
+- **在线字幕搜索 / 翻译 / Whisper 自动字幕（v0.1.11）** — 所有播放器都做在 App 侧 HTTP/ML，不属于渲染引擎；mpv_kit 只以 `sub-add memory://` 提供 App 侧接入点。
+- **字幕浏览器 / 编辑器 / TTS 朗读 / 合并字幕 / 两点同步（v0.1.11）** — mpv 0.42.0 只暴露当前与前瞻窗口事件，这些功能需要外挂解析器与 UI，违背「不主动造码」。
+- **mpv_kit_video 的 Android / iOS 平台声明（v0.1.11）** — 不为 pub 分数加空壳实现；移动端渲染后端另立里程碑（诚实上限 150 分）。
+- **libmpv bundle 构建配方改动（v0.1.11）** — 不改 `native/build/*`；`sub-filter-jsre` 与 SRV3 字幕因此不可用，文档标注即可。
 - **新增第三方依赖（v0.1.10 默认）** — 缩略图优先用自带 libmpv 后台解码，保持许可与供应链面不变；确需引入时先过许可核对 + 安全审查再议。
 - **DRM 解密组件（libdvdcss / libaacs / libbdplus）** — 法律风险最高的三类组件，禁止进入 bundle（LEGAL-01 立场）。
 - **构建体积优化（strip 复核 / LTO / gc-sections）** — v0.1.10 清理阶段聚焦运行期效率与内存占用；体积方向用户未选，留待后续。
@@ -239,6 +263,7 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - **example 接入点与 Flutter 层先例**：`PlaylistSection`（`example/lib/debug_playback_sections.dart:452`，逐条目循环约 487–494 行）；`mpv_kit_video` 的 Flutter 层功能先例是 `Anime4kAutoTier`（`packages/mpv_kit_video/lib/src/anime4k/anime4k.dart`）。
 - **效率与死代码的既有结论**：v0.1.1 留下 1080p Working Set 基线与 < 250 MB 硬门禁（`.planning/v0.1.1/BASELINE.md`、`docs/perf/2026-11-07-1080p-memory.md`）；Phase 29 的死代码扫描把 `mpv_kit_video` 整体当保护面排除、未分类，产品代码内 TODO/FIXME 为零。
 - **发布流程残留**：`release.yml` 的 publish job 仍无条件 `--prerelease`，转正须手工 `gh release edit <tag> --prerelease=false --latest`；`SECURITY.md` 的 SC-3 行仍写 `v0.1.8` pin（v0.1.10 发布阶段随 pin 一并更新）。
+- **v0.1.11 起点（2026-12-27）**：v0.1.10 已发布（tag `4cae09e`、pin `c34cdfe`、pub.dev 三包 0.1.10，`phase complete --phase 36` → is_last_phase）；阶段目录 31–36 归档到 `.planning/milestones/v0.1.10-phases/`。字幕面现状：`Player` 只有 `subtitleTrack / subtitleText / subtitlesVisible / subtitleDelay / selectTrack / addSubtitle / setSubtitlesVisible / setSubtitleDelay`；`MpvTrack` 缺 `forced / image / external-filename`；生成的 `MpvOptions` 已含 92 个 `sub-*` / `secondary-sub-*` / `slang` / `subs-*` 常量。bundle 配方（`native/build/deps.sh`）：libass 0.17.5 + harfbuzz 14.6 + freetype 2.14.3 + uchardet 0.0.8，字体 DirectWrite / CoreText / fontconfig；`-Djavascript=disabled`、`-Dsubrandr=disabled`；mpv 0.42.0 的 `sub-filter-regex` 在 Windows 不编译（`meson.build:332 posix = not win32`）。内存旋钮（原生，无需代码）：`sub-glyph-limit` / `sub-bitmap-max-size`（`sd_ass.c:290 ass_set_cache_limits`）、`sub-ass-prune-delay`（默认 -1 = 整个 ASS track 驻留）。无字幕基线 244.5–248.2 MiB（P35）。预研文档（本地，不入库）：`.planning/tmp/v0111-pre/` 三份——mpv 0.42.0 字幕源码全图、社区字幕 issue 研究（mpv#19022 / #16580 / #18676 / #19053 / #15172 等）、PotPlayer 字幕行为规格（78 项，Tier 1=27 / 2=23 / 3=23；仅来自 `D:\PotPlayer\Language\*.ini`、`CmdLine64.txt`、`Extension/api.txt` 等纯文本资源，零二进制分析）。pub 分数：mpv_kit_video 100/160（描述过长 −10、无 example −10、格式化 −10、依赖下界 `^0.1.2` 降级分析 82 错 −20、Android/iOS 未声明 −10）；mpv_kit / mpv_kit_libs 130/160（各差描述 / example / 格式化）。
 
 ## Constraints
 
@@ -301,13 +326,21 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 | RESZ 平滑分辨率切换只调查不实现：RE 派生代码不进发布产物，证据目录永不入库 | 合规红线 + 用户决定；实测移到 RESZ-F1 | ✓ v0.1.8 |
 | 死代码清算遇保护面：授予缺陷级外科修复许可，每项配故障测试 + golden 重新验证 | 最有价值的缺陷多在保护面内；行为不变须由 golden 重新证明 | ✓ v0.1.9 |
 | SECURITY.md 公开入仓（纯事实供应链声明）；RE 姿态文档仅本地 | 两者性质不同：事实声明 vs RE 活动描述 | ✓ v0.1.9 |
-| v0.1.10：延续外科修复许可处理 C-#5 / C-#6，架构与状态机不变 | 两项缺陷都在受保护的 dispose 生命周期与通道契约内 | — Pending |
-| v0.1.10：C-#5 变体先实测再裁定（libmpv 握手 / 一次性 helper isolate / 有界等待）；验收指标是「平台线程最长连续阻塞时间」数值 | 各段耗时从未测量，握手能否把阻塞压到有界只是推断；「dispose 变成了 Future」不是可观测证据 | — Pending |
-| v0.1.10：C-#6 保留通道句柄地址 + lease 守卫，不改为不透明 id 注册表（用户 2026-12-04 裁定） | 插件不链接 libmpv，没有 native 侧能把 id 解析回句柄；lease 能保证地址被解引用那一刻有效 | — Pending |
-| v0.1.10：热重启孤儿 core 先复现定性，确认是缺陷才做最小外科修复（用户 2026-12-04 裁定） | 「孤儿 core 的 wakeup 回调指向已死 isolate」只是未验证假设；清扫会触及插件 dispose 路径 | — Pending |
-| v0.1.10：缩略图 = 按需 + 整表预生成；引擎在 `mpv_kit`，便捷层在 `mpv_kit_video` | 纯 Dart 引擎可在现有真 libmpv CI 中测试；Flutter 层只做图像转换与 widget | — Pending |
-| v0.1.10：清理阶段 = 死代码 + 实测效率优化，先基线后动手 | 性能改动必须先有基准数据（既有决策） | — Pending |
-| v0.1.10：门禁全绿后自动发布，任何失败即停、绝不推红 | 用户 2026-12-04 授权，取代「逐次批准」规则；pub.dev 发布不可撤回 | — Pending |
+| v0.1.10：延续外科修复许可处理 C-#5 / C-#6，架构与状态机不变 | 两项缺陷都在受保护的 dispose 生命周期与通道契约内 | ✓ Phase 32 / 33 |
+| v0.1.10：C-#5 变体先实测再裁定（libmpv 握手 / 一次性 helper isolate / 有界等待）；验收指标是「平台线程最长连续阻塞时间」数值 | 各段耗时从未测量，握手能否把阻塞压到有界只是推断；「dispose 变成了 Future」不是可观测证据 | ✓ Phase 32（Plan A：`Mpv.disposeAsync()` 有界拆除；LIFE-01/02 achieved-on-3-of-6-legs 裁定 a） |
+| v0.1.10：C-#6 保留通道句柄地址 + lease 守卫，不改为不透明 id 注册表（用户 2026-12-04 裁定） | 插件不链接 libmpv，没有 native 侧能把 id 解析回句柄；lease 能保证地址被解引用那一刻有效 | ✓ Phase 33 |
+| v0.1.10：热重启孤儿 core 先复现定性，确认是缺陷才做最小外科修复（用户 2026-12-04 裁定） | 「孤儿 core 的 wakeup 回调指向已死 isolate」只是未验证假设；清扫会触及插件 dispose 路径 | ✓ Phase 33（X9 孤儿核：known-limitation，RULING X9） |
+| v0.1.10：缩略图 = 按需 + 整表预生成；引擎在 `mpv_kit`，便捷层在 `mpv_kit_video` | 纯 Dart 引擎可在现有真 libmpv CI 中测试；Flutter 层只做图像转换与 widget | ✓ Phase 34（+ 兼容门面 D10） |
+| v0.1.10：清理阶段 = 死代码 + 实测效率优化，先基线后动手 | 性能改动必须先有基准数据（既有决策） | ✓ Phase 35（零删除合法关闭；SI 根因 = 工具链漂移） |
+| v0.1.10：门禁全绿后自动发布，任何失败即停、绝不推红 | 用户 2026-12-04 授权，取代「逐次批准」规则；pub.dev 发布不可撤回 | ✓ Phase 36（v0.1.10 已发布；不可逆链启动前经用户 go） |
+
+| v0.1.11：PotPlayer 净室边界 = 仅可观测行为面，REA 不用于任何 PotPlayer 二进制（用户 2026-12-27 裁定） | `D:\PotPlayer\License.txt:513` 明文禁止逆向 / 反汇编 / 反编译；纯文本资源已产出 78 项行为规格 | — Pending |
+| v0.1.11：字幕 API = 薄拼接 + 值对象（只补裸选项表达不了的缺口 + 零逻辑 `SubtitleStyle`） | 延续 D-01 先例：mpv 选项能表达的，不另开 API 参数；用户要求不主动造码 | — Pending |
+| v0.1.11：250MB 口径 = 字幕开启硬门（SRT + ASS 双场景，Working Set + Private Bytes 双指标）；超预算只调 mpv 原生选项 | 无字幕基线已到 244.5–248.2 MiB，字幕开启是真实风险面 | — Pending |
+| v0.1.11：libmpv bundle 构建配方不改 | 现有配方已含 libass 0.17.5 + uchardet；改动会触发六目标重建 + 供应链门 + 保护面全量复验 | — Pending |
+| v0.1.11：pub 分数取诚实上限（mpv_kit_video 150，不加 Android / iOS 空壳声明） | 为分数生成的空壳代码违背「不画蛇添足」 | — Pending |
+| v0.1.11：GSD 任务路由 Skill 项目内安装（`.claude/skills/`）、全阶段使用 | 随仓库版本化；首任务创建，后续阶段回写改进 | — Pending |
+| v0.1.11：范围以 PotPlayer 字幕清单的 Tier 1（mpv 可直接交付）为对齐目标；在线搜索 / 翻译 / Whisper 排除 | Tier 3 需要外部服务 / ML，不属于渲染引擎 API | — Pending |
 
 ## Evolution
 
@@ -327,4 +360,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-04 after v0.1.10 requirements and roadmap (Phases 31–36)*
+*Last updated: 2026-12-27 at v0.1.11 milestone start (pre-research complete; requirements and roadmap pending)*
