@@ -811,10 +811,10 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 38、39、40、41、42、43（硬——每个阶段的计划文档都带「路由」行并使用两道门）。
 
-**Plans**: 1 plan（wave 1，autonomous）
+**Plans**: 1/1 plans executed（wave 1，autonomous）
 
 Plans:
-- [ ] 37-01-PLAN.md — 写出 `.claude/skills/mpv-kit-task-router/SKILL.md`（LOCAL-ONLY，不提交；用户裁定 U37-1…U37-6 见 PLAN 的 decisions 块）：Tracer 任务用 Write 工具落盘全文（路由表 11 行四列含执行者 / 门 1 四停点 + 四段呈报格式 / 门 2 七条清单 + 阶梯逐字 / 安全合规 6 行 / 测试卫生 4 行 / ROUT-06 规则 + 两条附则 / Phase 38 四个示例路由行 / 证据标注三档）；任务 2 跑 local-only（V-07）、零产品 diff（V-08）、制品门（V-09）、封存门（V-10）并留痕；17 条确定性检查内联（含 V-12 / V-12b 行号锚点门与 V-13 逐字比对门，2026-12-27 按 checker 反馈修订）、6 项人工审阅阶段末统一进 UAT；零逐任务提交（SUMMARY `commits: 0`）
+- [x] 37-01-PLAN.md — 写出 `.claude/skills/mpv-kit-task-router/SKILL.md`（LOCAL-ONLY，不提交；用户裁定 U37-1…U37-6 见 PLAN 的 decisions 块）：Tracer 任务用 Write 工具落盘全文（路由表 11 行四列含执行者 / 门 1 四停点 + 四段呈报格式 / 门 2 七条清单 + 阶梯逐字 / 安全合规 6 行 / 测试卫生 4 行 / ROUT-06 规则 + 两条附则 / Phase 38 四个示例路由行 / 证据标注三档）；任务 2 跑 local-only（V-07）、零产品 diff（V-08）、制品门（V-09）、封存门（V-10）并留痕；17 条确定性检查内联（含 V-12 / V-12b 行号锚点门与 V-13 逐字比对门，2026-12-27 按 checker 反馈修订）、6 项人工审阅阶段末统一进 UAT；零逐任务提交（SUMMARY `commits: 0`）
 
 ### Phase 38: SUBI 社区字幕问题验证与根治
 
@@ -1050,7 +1050,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 34. THMB 播放列表缩略图 | v0.1.10 | 9/8 | Complete    | 2026-12-18 |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
-| 37. ROUT GSD 任务路由 Skill | v0.1.11 | 0/0 | Not started | - |
+| 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | In Progress | - |
 | 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 0/0 | Not started | - |
 | 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
