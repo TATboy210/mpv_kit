@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-27)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** v0.1.11 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算——路线图 Phase 37–43（2026-12-27 创建，60/60 需求映射，待用户批准）：37 ROUT 任务路由 Skill → 38 SUBI 社区字幕问题验证与根治 → 39 SUBT 轨道管理与同步导航（SUBS 并入、CLEAN 结案）→ 40 SUBY 样式 + 加载策略 → 41 MEM 250 MiB 字幕开启硬门 → 42 SPM macOS SwiftPM 可行性验证 → 43 REL v0.1.11 发布 + pub 页面。下一步：/gsd-discuss-phase 37
+**Current focus:** v0.1.11 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算——路线图 Phase 37–43（2026-12-27 创建，60/60 需求映射，用户 2026-12-27 批准）：37 ROUT 任务路由 Skill → 38 SUBI 社区字幕问题验证与根治 → 39 SUBT 轨道管理与同步导航（SUBS 并入、CLEAN 结案）→ 40 SUBY 样式 + 加载策略 → 41 MEM 250 MiB 字幕开启硬门 → 42 SPM macOS SwiftPM 可行性验证 → 43 REL v0.1.11 发布 + pub 页面。下一步：/gsd-discuss-phase 37
 
 ## Current Position
 
 Phase: 37 (not started)
 Plan: —
 Status: Ready to plan
-Last activity: 2026-12-27 — v0.1.11 roadmap created（Phases 37–43，60/60 需求映射；待用户批准路线图）
+Last activity: 2026-12-27 — v0.1.11 roadmap created（Phases 37–43，60/60 需求映射；用户 2026-12-27 批准路线图，commit `37a8279`）
 
 ## Performance Metrics
 
@@ -540,7 +540,7 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 ## Operator Next Steps
 
 
-- **v0.1.11 路线图已创建（2026-12-27，Phase 37–43，60/60 需求映射）——待用户批准**；下一步：`/gsd-discuss-phase 37`（ROUT 任务路由 Skill；标准模式，无需 `--research-phase`；Skill 名称在阶段内定稿）
+- **v0.1.11 路线图已获用户批准（2026-12-27，Phase 37–43，60/60 需求映射，commit `37a8279`）**；下一步：`/gsd-discuss-phase 37`（ROUT 任务路由 Skill；标准模式，无需 `--research-phase`；Skill 名称在阶段内定稿）
 - 规划时需要 `--research-phase`：Phase 38（SUBI 复现方法学 / #19053 平台行为 / PGS 样本 / 上游状态复核）、Phase 41（MEM 地板与旋钮零实测）、Phase 42（SPM-01 强制）；Phase 39 / 40 / 43 为标准模式
 - 硬顺序提醒：Phase 38 首项任务 = SUBI-01 独立纯格式化提交（先于任何 `lib/` 功能改动）；Phase 39 硬依赖 Phase 38 的 #16580 探针结论，Phase 40 硬依赖 #19022 结论；Phase 41 的 MEM-07 不达标则 Phase 42 / 43 不启动；Phase 43 的发布链启动前停下要用户 go
 - 以下为 v0.1.10 时期（Phase 31–36）的后续步骤记录，已随 2026-12-19 发布完成而取代，保留为历史
