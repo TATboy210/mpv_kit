@@ -3,7 +3,7 @@ phase: "37"
 slug: "rout-gsd-skill"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-# validated by validate-phase §6 on 2026-12-28: PARTIAL (17/17 deterministic checks re-run green at HEAD ebc0f70; 6 semantic items stay manual-only, end-of-phase UAT per U37-6)
+# validated by validate-phase §6 on 2026-12-28: PARTIAL (17/17 deterministic checks re-run green at HEAD ebc0f70; 6 semantic items stay manual-only, end-of-phase UAT per U37-6); revision round 1 (2026-12-28, user ruling “adopt all 8 review findings”): SKILL.md rewritten from the revised skill_text (commit c2dfa1d) and all 17 checks re-run green again at HEAD c2dfa1d — V-12b widened from 13 to 15 cited-line anchors (n = 15)
 status: validated
 nyquist_compliant: false
 wave_0_complete: true
@@ -60,7 +60,7 @@ created: "2026-12-27"
 | V-10 | 封存门 | `node $T check api-coverage.verify-pre 37 --raw` | `block: false`，且消息为「matrix not required」（而非「overriding N detected signal(s)」） | 检出集成信号且无声明 |
 | V-11a / V-11b | 文本检测器（硬门） | `node C:/Users/REDACTED/.zcode/gsd-core/bin/lib/api-coverage.cjs --json < "$S"` 与 `node C:/Users/REDACTED/.zcode/gsd-core/bin/lib/assumption-delta.cjs --json < "$S"`，各接 `node -e` 断言 `detected===false` | 两者 exit 0（`detected:false`） | 检测器输出 `detected` 为 true（Skill 散文触发外部接入 / 假设变更信号）、输出 skipped，或文件读不到导致 JSON 解析抛错 |
 | V-12 | 条文行号锚点（ROADMAP） | PLAN 任务 1 verify 第 11 条：`awk 'NR==744 && /^\*\*[^*]+\*\*$/'` 对 `.planning/ROADMAP.md` 非空，且 20 个被引行（:746…:847）各含其 ASCII 锚点（`awk -v n=行号 'NR==n'` 管道给 `grep -qF`） | exit 0（n = 20） | 任一被引行不再含其锚点——行号漂移 |
-| V-12b | 条文行号锚点（其他被引文档） | PLAN 任务 1 verify 第 12 条：REQUIREMENTS.md、`.planning/research/SUMMARY.md`、`.planning/research/ADVISORY-patch-ladder.md`、34-08-SUMMARY.md、根 `CLAUDE.md`、`README.md` 共 13 个被引行各含其 ASCII 锚点 | exit 0（n = 13） | 任一被引行不再含其锚点——行号漂移 |
+| V-12b | 条文行号锚点（其他被引文档） | PLAN 任务 1 verify 第 12 条：REQUIREMENTS.md（:22、:23、:164、:182、:183、:188）、`.planning/research/SUMMARY.md`（:10、:153）、`.planning/research/ADVISORY-patch-ladder.md`（:5、:35）、34-08-SUMMARY.md:130、根 `CLAUDE.md:24`、`README.md`（:89、:101）、`native/mpv/DOCS/man/input.rst:2625` 共 15 个被引行各含其 ASCII 锚点（修订轮次 1 由 13 个扩到 15 个：新增 `.planning/REQUIREMENTS.md:164` 裁定 ⑧ 与 `input.rst:2625` 的 `core-idle` 属性语义） | exit 0（n = 15；修订轮次 1 在 HEAD `c2dfa1d` 由执行器与编排者各自现场复跑；扩展后的变异实测未重做） | 任一被引行不再含其锚点——行号漂移 |
 | V-13 | 正本逐字一致 | PLAN 任务 1 verify 第 13 条：PLAN `skill_text` 围栏内容（去 CR）与 SKILL.md（去 CR）经 `diff` 无差异，且 SKILL.md 无 BOM、无 CR、末尾恰好一个 LF | exit 0 | 漏行 / 改字 / 改数字、文件缺失、CRLF、BOM、末尾空行或缺换行 |
 
 ---
