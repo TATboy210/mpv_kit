@@ -411,65 +411,65 @@
 | REL-03 | Phase 36 | Complete |
 | REL-04 | Phase 36 | Complete |
 | REL-05 | Phase 36 | Complete |
-| ROUT-01 | — | Pending |
-| ROUT-02 | — | Pending |
-| ROUT-03 | — | Pending |
-| ROUT-04 | — | Pending |
-| ROUT-05 | — | Pending |
-| ROUT-06 | — | Pending |
-| SUBI-01 | — | Pending |
-| SUBI-02 | — | Pending |
-| SUBI-03 | — | Pending |
-| SUBI-04 | — | Pending |
-| SUBI-05 | — | Pending |
-| SUBI-06 | — | Pending |
-| SUBI-07 | — | Pending |
-| SUBI-08 | — | Pending |
-| SUBT-01 | — | Pending |
-| SUBT-02 | — | Pending |
-| SUBT-03 | — | Pending |
-| SUBT-04 | — | Pending |
-| SUBT-05 | — | Pending |
-| SUBT-06 | — | Pending |
-| SUBT-07 | — | Pending |
-| SUBT-08 | — | Pending |
-| SUBT-09 | — | Pending |
-| SUBS-01 | — | Pending |
-| SUBS-02 | — | Pending |
-| SUBS-03 | — | Pending |
-| SUBS-04 | — | Pending |
-| SUBY-01 | — | Pending |
-| SUBY-02 | — | Pending |
-| SUBY-03 | — | Pending |
-| SUBY-04 | — | Pending |
-| SUBY-05 | — | Pending |
-| SUBY-06 | — | Pending |
-| SUBY-07 | — | Pending |
-| SUBY-08 | — | Pending |
-| SUBY-09 | — | Pending |
-| SUBY-10 | — | Pending |
-| SUBY-11 | — | Pending |
-| SUBY-12 | — | Pending |
-| SUBY-13 | — | Pending |
-| SUBY-14 | — | Pending |
-| SUBY-15 | — | Pending |
-| MEM-01 | — | Pending |
-| MEM-02 | — | Pending |
-| MEM-03 | — | Pending |
-| MEM-04 | — | Pending |
-| MEM-05 | — | Pending |
-| MEM-06 | — | Pending |
-| MEM-07 | — | Pending |
-| SPM-01 | — | Pending |
-| SPM-02 | — | Pending |
-| SPM-03 | — | Pending |
-| REL-06 | — | Pending |
-| REL-07 | — | Pending |
-| REL-08 | — | Pending |
-| REL-09 | — | Pending |
-| REL-10 | — | Pending |
-| REL-11 | — | Pending |
-| REL-12 | — | Pending |
-| REL-13 | — | Pending |
+| ROUT-01 | Phase 37 | Pending |
+| ROUT-02 | Phase 37 | Pending |
+| ROUT-03 | Phase 37 | Pending |
+| ROUT-04 | Phase 37 | Pending |
+| ROUT-05 | Phase 37 | Pending |
+| ROUT-06 | Phase 37 | Pending |
+| SUBI-01 | Phase 38 | Pending |
+| SUBI-02 | Phase 38 | Pending |
+| SUBI-03 | Phase 38 | Pending |
+| SUBI-04 | Phase 38 | Pending |
+| SUBI-05 | Phase 38 | Pending |
+| SUBI-06 | Phase 38 | Pending |
+| SUBI-07 | Phase 38 | Pending |
+| SUBI-08 | Phase 38 | Pending |
+| SUBT-01 | Phase 39 | Pending |
+| SUBT-02 | Phase 39 | Pending |
+| SUBT-03 | Phase 39 | Pending |
+| SUBT-04 | Phase 39 | Pending |
+| SUBT-05 | Phase 39 | Pending |
+| SUBT-06 | Phase 39 | Pending |
+| SUBT-07 | Phase 39 | Pending |
+| SUBT-08 | Phase 39 | Pending |
+| SUBT-09 | Phase 39 | Pending |
+| SUBS-01 | Phase 39 | Pending |
+| SUBS-02 | Phase 39 | Pending |
+| SUBS-03 | Phase 39 | Pending |
+| SUBS-04 | Phase 39 | Pending |
+| SUBY-01 | Phase 40 | Pending |
+| SUBY-02 | Phase 40 | Pending |
+| SUBY-03 | Phase 40 | Pending |
+| SUBY-04 | Phase 40 | Pending |
+| SUBY-05 | Phase 40 | Pending |
+| SUBY-06 | Phase 40 | Pending |
+| SUBY-07 | Phase 40 | Pending |
+| SUBY-08 | Phase 40 | Pending |
+| SUBY-09 | Phase 40 | Pending |
+| SUBY-10 | Phase 40 | Pending |
+| SUBY-11 | Phase 40 | Pending |
+| SUBY-12 | Phase 40 | Pending |
+| SUBY-13 | Phase 40 | Pending |
+| SUBY-14 | Phase 40 | Pending |
+| SUBY-15 | Phase 40 | Pending |
+| MEM-01 | Phase 41 | Pending |
+| MEM-02 | Phase 41 | Pending |
+| MEM-03 | Phase 41 | Pending |
+| MEM-04 | Phase 41 | Pending |
+| MEM-05 | Phase 41 | Pending |
+| MEM-06 | Phase 41 | Pending |
+| MEM-07 | Phase 41 | Pending |
+| SPM-01 | Phase 42 | Pending |
+| SPM-02 | Phase 42 | Pending |
+| SPM-03 | Phase 42 | Pending |
+| REL-06 | Phase 43 | Pending |
+| REL-07 | Phase 43 | Pending |
+| REL-08 | Phase 43 | Pending |
+| REL-09 | Phase 43 | Pending |
+| REL-10 | Phase 43 | Pending |
+| REL-11 | Phase 43 | Pending |
+| REL-12 | Phase 43 | Pending |
+| REL-13 | Phase 43 | Pending |
 
-**Coverage:** v0.1.8：27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。v0.1.9：4/4 mapped（Phase 29 x2、Phase 30 x2）。v0.1.10：33/33 mapped（Phase 31 x5、Phase 32 x6、Phase 33 x4、Phase 34 x10、Phase 35 x5、Phase 36 x3；33 条 = FLKE x5、LIFE x10、THMB x10、PERF x5、REL x3，无孤儿、无重复；路线图 2026-12-04）。
+**Coverage:** v0.1.8：27/27 v1 requirements mapped（Phase 23 x7、Phase 24 x2、Phase 25 x5、Phase 26 x5、Phase 27 x3、Phase 28 x5）。RESZ-01 是 Phase 23 的并行轨道（证据抢救不等 vendor 替换）；RESZ-02..04 在 Phase 27（需要重基后的新基线，RESZ-04 报告为最后一个技术收尾）。v0.1.9：4/4 mapped（Phase 29 x2、Phase 30 x2）。v0.1.10：33/33 mapped（Phase 31 x5、Phase 32 x6、Phase 33 x4、Phase 34 x10、Phase 35 x5、Phase 36 x3；33 条 = FLKE x5、LIFE x10、THMB x10、PERF x5、REL x3，无孤儿、无重复；路线图 2026-12-04）。v0.1.11：60/60 mapped（Phase 37 x6、Phase 38 x8、Phase 39 x13、Phase 40 x15、Phase 41 x7、Phase 42 x3、Phase 43 x8；60 条 = ROUT x6、SUBI x8、SUBT x9、SUBS x4、SUBY x15、MEM x7、SPM x3、REL x8，无孤儿、无重复；SUBS 并入 Phase 39、CLEAN 并入 SUBT（同在 Phase 39）；路线图 2026-12-27）。

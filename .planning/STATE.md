@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v0.1.11
 milestone_name: 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算
 status: planning
-last_updated: "2026-12-27T08:48:32.879Z"
+last_updated: "2026-12-27T12:00:46.000Z"
 last_activity: 2026-12-27
 progress:
-  total_phases: 0
+  total_phases: 7
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -17,17 +17,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-27)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** Phase 36（executing：36-01 完成 + SI 裁定「方案 a」入档（5aa0b06）；36-02 发布门完成——**GATE: RED**（hosted attempt-1 新红 ①③ 在裁定覆盖面外 + 本地门禁全绿 + ⑨ SI = RED-user-override）；停下汇报 36-GATE.md §5.2；36-03 不启动——红项处置（T0 hardening / brew 加固 / macos-arm64 runner 复核）与重派授权 = 用户裁定面）
+**Current focus:** v0.1.11 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算——路线图 Phase 37–43（2026-12-27 创建，60/60 需求映射，待用户批准）：37 ROUT 任务路由 Skill → 38 SUBI 社区字幕问题验证与根治 → 39 SUBT 轨道管理与同步导航（SUBS 并入、CLEAN 结案）→ 40 SUBY 样式 + 加载策略 → 41 MEM 250 MiB 字幕开启硬门 → 42 SPM macOS SwiftPM 可行性验证 → 43 REL v0.1.11 发布 + pub 页面。下一步：/gsd-discuss-phase 37
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 37 (not started)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-12-27 — Milestone v0.1.11 started
+Status: Ready to plan
+Last activity: 2026-12-27 — v0.1.11 roadmap created（Phases 37–43，60/60 需求映射；待用户批准路线图）
 
 ## Performance Metrics
 
@@ -499,6 +499,7 @@ Recent decisions affecting current work:
 
 - v3.1 roadmap created 2026-11-01: Phases 18-22 (基线与问题验证 / Dart 层内存优化 / 构建体积优化 / 依赖功能 API 增补 / 发布 0.1.0-dev.5), numbering continues from Phase 17.1.
 - v0.1.8 roadmap created 2026-11-29: Phases 23-28 (23 VENDOR 换基座含 RESZ-01 并行轨道 / 24 LCYC 基线重验 / 25 PLIST 播放列表 / 26 A4K Anime4K / 27 RESZ 平滑分辨率切换调查 / 28 LEGAL 合规与发布), numbering skips past v3.1's declared-but-never-executed Phases 18-22 (superseded by v0.1.1, retained as history). 27/27 requirements mapped; Phase 26 carries a UI hint (A4K-05 example 面板).
+- v0.1.11 roadmap created 2026-12-27: Phases 37-43（37 ROUT 任务路由 Skill / 38 SUBI 社区字幕问题验证与根治 / 39 SUBT 轨道管理与同步导航——SUBS 并入、CLEAN 结案 / 40 SUBY 样式 + 加载策略 / 41 MEM 250 MiB 字幕开启硬门 / 42 SPM macOS SwiftPM 可行性验证（`--research-phase`）/ 43 REL v0.1.11 发布 + pub 页面）, numbering continues from Phase 36. 60/60 requirements mapped, no orphans, no duplicates; no UI phase. 裁定不在此重复——见 REQUIREMENTS.md 头部 ①–⑬、SUBT 节 D-EXT-1..8 与严格补丁阶梯（research/ADVISORY-patch-ladder.md）；四个停点（补丁阶梯 ③ / 内存副作用 / 保护面授权 / 发布 go）分属 Phase 38 / 41 / 42 / 43，呈报格式固定「问题 / 已核实事实 / 可选方案与后果 / 建议」。
 - Phase 17.1 inserted after Phase 17: Close gap INT-1/INT-2: release and pin a libmpv bundle with the D3D11 and OpenGL backends (milestone audit v3.0 INT-1/INT-2) (URGENT)
 
 ## Deferred Items
@@ -530,8 +531,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T22:27:00.000Z
-Stopped at: Phase 36 complete — all phases complete
+Last session: 2026-12-27T12:00:46.000Z
+Stopped at: v0.1.11 roadmap created（Phases 37–43）— Phase 37（ROUT）not started, ready to plan
 Resume file: None
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
@@ -539,7 +540,10 @@ Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-ph
 ## Operator Next Steps
 
 
-- **路线图已获用户批准（2026-12-04，Phase 31 规划时确认）**：Phase 31–36 的顺序与范围有效；后续阶段在各自规划前仍可调整
+- **v0.1.11 路线图已创建（2026-12-27，Phase 37–43，60/60 需求映射）——待用户批准**；下一步：`/gsd-discuss-phase 37`（ROUT 任务路由 Skill；标准模式，无需 `--research-phase`；Skill 名称在阶段内定稿）
+- 规划时需要 `--research-phase`：Phase 38（SUBI 复现方法学 / #19053 平台行为 / PGS 样本 / 上游状态复核）、Phase 41（MEM 地板与旋钮零实测）、Phase 42（SPM-01 强制）；Phase 39 / 40 / 43 为标准模式
+- 硬顺序提醒：Phase 38 首项任务 = SUBI-01 独立纯格式化提交（先于任何 `lib/` 功能改动）；Phase 39 硬依赖 Phase 38 的 #16580 探针结论，Phase 40 硬依赖 #19022 结论；Phase 41 的 MEM-07 不达标则 Phase 42 / 43 不启动；Phase 43 的发布链启动前停下要用户 go
+- 以下为 v0.1.10 时期（Phase 31–36）的后续步骤记录，已随 2026-12-19 发布完成而取代，保留为历史
 - Phase 31 执行中（2026-12-05：31-01、31-02、31-03 已完成；2026-12-05/10：31-04 完成——FLKE-05 本机一半达成：`evidence/local-100/runs.txt` 提交 `f4b8f44`，attempt=1 @ `95472fe`，100 行全部 exit=0、零非零行，约 15 分 45 秒；全套件在真实 libmpv 上 239 通过、2 个既有跳过。推送闸门答复：**RULING PUSH = hold**（用户 2026-12-10：「暂缓推动，把gsd任务全部完成，并检查可运行与安全后再考虑推送」）——本阶段未推送、未派发任何 workflow；`31-DECISIONS.md` C 节记录了清单、本地门禁数字与裁定。FLKE-05 的 CI 一半与 FLKE-02 的 macOS 腿证据保持未采集）——下一步：2026-12-11 用户批准 `approved @f4b8f44`（提交 `9c74e55`）后 31-05 已完整执行：前置断言复检全绿 → 快进推送 `886bb35..9c74e55` 一次 → 派发 `native-verify.yml` 一次 → run 48589215323 attempt=1、conclusion=success、12 个 job 全部 success（六个 Dart 测试腿全绿、无 rerun）→ 台账 `evidence/ci/ci-runs.txt`（提交 `1d3c017` + `4bca24f`）逐字入账两条 macOS 腿的 `flke-probe-1`（`"pre":20,"total":20`）与六条腿全部 FLKE-PROBE 摘录及 `verify=` / `remote=` 对账；FLKE-01..05 全部 Complete，分支已推送（origin == `9c74e55`），Phase 31 待 verify-work 验收
 - Phase 32 修复回路进行中（2026-12-12）：32-01..32-06 已全部执行（6/6）；32-03 裁定闸门（用户逐字委托「全都选择你推荐的吧」，f9c63df：D1=v1+v3 / D2 adopt 120000us coreDisposed / D3 disposeAsync / T-BLOCK 90000×10）+ 检查点纪律留档（无答复自动推进请求被拒，裁定只在用户原文到达后落盘）；闸门 C 首派发 run 48805988907 红腿收口后，macOS 108780µs 数据点触发 **T-BLOCK 越行重定已落地**：`- RULING T-BLOCK (re-target): blockTargetUs=200000us factor=25`（用户逐字「解决问题」；d137322；最后一条生效，90000×10 为历史）→ VALIDATION 回填 re-target 值（4abc971）→ 32-04 Task 6 常量 `_blockTargetUs=200000`（588e25e，本机 c5-block-1 idle 1756µs / busy 36370µs 绿）。**下一步**：重走闸门 C（新尖端重新呈报 + 批准永不跨尖端携带）→ 新一次派发（attempt=1 对新 run 重置）；windows .github 修复选项属保护面须用户批准
 - Phase 33 / 34 规划时仍需 `--research-phase`（通道线格式与错误码未定稿 / 缩略图前提未实测）；Phase 32 的规划与裁定均已收口（C-#5 变体已由 32-03 RULING D1 定为 v1+v3）；Phase 34 的第一个目标是三平台真实 bundle spike（THMB-01）

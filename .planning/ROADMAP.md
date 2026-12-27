@@ -9,7 +9,8 @@
 - ✅ **v0.1.1 简化与低内存** — Phases P0-P5 (shipped 2026-11-07; GitHub Release `v0.1.1`; pub.dev 0.1.1; 详见 `.planning/v0.1.1/PLAN.md`)
 - ✅ **v0.1.8 mpv 0.42.0 重基、Anime4K 与平滑分辨率切换调查** — Phases 23-28 (shipped 2026-12-03; GitHub Release v0.1.8, pub.dev 0.1.8)
 - ✅ **v0.1.9 死代码清算与 Context7 安全验证** — Phases 29-30 (shipped 2026-12-04; GitHub Release v0.1.9 stable + Latest, pub.dev 0.1.9)
-- 🚧 **v0.1.10 稳定性加固、播放列表缩略图与效率清算** — Phases 31-36 (roadmapped 2026-12-04; 33/33 requirements mapped; 目标：门禁全绿后自动发布 GitHub Release v0.1.10 stable + Latest、bundle pin、pub.dev 三包 0.1.10)
+- ✅ **v0.1.10 稳定性加固、播放列表缩略图与效率清算** — Phases 31-36 (shipped 2026-12-19; GitHub Release v0.1.10 stable + Latest, pub.dev 0.1.10)
+- 🚧 **v0.1.11 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算** — Phases 37-43 (roadmapped 2026-12-27; 60/60 requirements mapped; 目标：字幕薄拼接 API（轨道 / 同步导航 / 样式 / 加载策略 / 语言表）+ 社区问题先验证命中才修 + 字幕开启运存 < 250 MiB；门禁全绿并经用户 go 后发布 GitHub Release v0.1.11 stable + Latest、bundle pin、pub.dev 三包 0.1.11)
 
 ## ✅ v0.1.1 简化与低内存（已发布 2026-11-07）
 
@@ -468,7 +469,7 @@ Plans:
 **Wave 4** *(blocked on Wave 3 completion)*
 - [x] 28-04-PLAN.md — REL-02：验证 REL-01 pin 前置 + 三包 `dart pub publish --dry-run` → 按依赖顺序（`mpv_kit` → `mpv_kit_libs` → `mpv_kit_video`）逐包单独批准发布至 pub.dev
 
-## 🚧 v0.1.10 稳定性加固、播放列表缩略图与效率清算（进行中，路线图创建 2026-12-04，用户批准 2026-12-04）
+## ✅ v0.1.10 稳定性加固、播放列表缩略图与效率清算（已发布 2026-12-19；路线图创建 2026-12-04，用户批准 2026-12-04）
 
 **Milestone Goal:** 清掉 v0.1.9 遗留的两类稳定性债务（playlist 测试竞态 flake、C-#5/C-#6 生命周期缺陷），交付 Flutter 可直接调用的播放列表缩略图能力，并用「先测量、后删除/优化、全程标注」的清理阶段降低运行占用；全部门禁转绿后自动发布 v0.1.10（tag → GitHub Release stable + Latest → bundle pin → pub.dev 三包 0.1.10）。
 
@@ -736,11 +737,299 @@ Plans:
 - [x] 36-02-PLAN.md — 发布门：分支推送 + hosted 三面 dispatch（release.yml 干跑 publish=skipped + flutter-plugin 全腿 + native 面）+ golden 两门 + PATCH-DRIFT + 五期 VERIFICATION 读账 + verdict（SI 并入，红即停）（完成 2026-12-18：推送 6933e0d..51963ff（候选 HEAD 5aa0b06 + 骨架至 origin，push 零触发面实证）；hosted attempt-1 零重跑——干跑 50329059017 **publish=skipped 断言成立零 Release 泄漏**但六腿 3 success/1 cancelled 零步 infra/2 failure、flutter-plugin 50329068648 全腿绿（35-04:112 hosted 移交行闭合）、native 重派 50329076685 conclusion=failure（50307077566=failure 不可引用走裁定 f else 分支）；本地门禁全绿（golden ALL rc=0 + sha 15/15 + PATCH-DRIFT OK patches=7 + 五期 VERIFICATION passed ×5 + 两树 product-face diff 空 + 一致性 + 互等 3×0.1.10）；**verdict = GATE: RED**（36-GATE.md §4：①③ 新红在 SI 裁定覆盖面外 + ⑨ = RED-user-override「方案 a」逐字在档）——停下汇报记录 §5.2（linux-arm64 thumbnail_test T0 lavfi-duration 0.0 = WINDOWS row 23 同签名族 ×2 run + macos-x64 brew link 冲突 row 22 同族产品构建面全绿 + macos-arm64 零步取消，attempt 1 零重跑零自主放行；SC3 快照零 tag/Release/pin/pub），9f9764d；**36-03 不启动**（T2 前置 :138 要求 PASS/RED-user-override，RED 不满足）——红项处置（T0 hardening/brew 加固/runner 复核）+ 重派授权 = 用户裁定面；WINDOWS 新行登记 deferred）
 - [x] 36-03-PLAN.md — checkpoint:decision（唯一呈报点，go/hold）+ 发布链：annotated tag → Release（stable+Latest+SHA256SUMS/digest）→ bundle pin（工具重写+prose+SC-3 随 pin）→ pub.dev 三包 0.1.10（依赖顺序 ×3）——每步运行记录；`autonomous: false`
 
+## 🚧 v0.1.11 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算（进行中，路线图创建 2026-12-27）
+
+**Milestone Goal:** 不主动造码、只做代码之间的基础拼接：把 mpv 0.42.0 的原生字幕能力以薄拼接 API 暴露给 Flutter——轨道管理（含 `memory://` 内存字幕与 `cached` 一点即切换）、同步与逐条导航、零逻辑 `SubtitleStyle` 值对象、启动期加载策略（`sub-auto=fuzzy` + 按系统语言带别名的 `slang`）、覆盖界面 8 种语言的字幕语言表；社区反馈的字幕问题先在真实 v0.42.0 bundle 上验证、命中才修，处置按严格补丁阶梯；字幕开启状态运存 < 250 MiB（Working Set + Private Bytes 双指标，只用 mpv 原生旋钮）；门禁全绿并经用户 go 后发布 v0.1.11，pub 页面完善到诚实上限。
+
+**里程碑约束（对每个阶段都成立）：**
+- **薄拼接 + 唯一值对象**：只做 mpv 原语与 Dart API 之间的基础拼接，字幕的解析 / 排版 / 光栅化 / 合成全部留在 mpv 内部；API 厚度 = 薄拼接 + 唯一的零逻辑 `SubtitleStyle`，其余走已有 `MpvOptions`；启动期类型化配置 = 枚举 + 选项映射（先例 `MpvReplayGain`），不新增值对象；`mpv_kit_video` 与 `native/` 零改动（macOS SwiftPM 布局除外，见 Phase 42）。
+- **保护面只读**：v3.0 统一 `RenderBackend` 生命周期、平台原生图形后端与 golden 测试不得删除、不得改架构与状态机；唯一例外 = 用户授权的两份保护面 Dart 文件纯格式化（`packages/mpv_kit/lib/src/core/mpv.dart`、`packages/mpv_kit_video/lib/src/video_controller.dart`，零语义，独立提交、先于任何 `lib/` 功能改动）。golden 只能在行为审查后重新生成；本地 golden 门禁：`bash build/phase24/goldens/run_all.sh` + `sha256sum -c` 对 `.planning/milestones/v0.1.9-phases/29-bugcln/evidence/golden-freeze-29.sha256`。
+- **严格补丁阶梯（FINAL，用户 2026-12-27 定稿）**：① Dart 规避优先 → ② 上游**已合并**提交才可 backport（且本仓库真实 bundle 探针实测命中，两个条件同时满足）为 `native/patches/0013-*.patch`（GNU patch 生成、无 CRLF、更新 `UPSTREAM.md`、六目标 CI + sanitizers 全绿）→ ③ 未合并的上游 PR **一律不携带**，命中且 Dart 规避不了时停下问用户 → ④ libass 层只调旋钮 + 文档。PATCH-DRIFT 字节级门禁（`PATCH-DRIFT OK base=b0841e8… patches=7`，GNU patch -p1）与 sha256+MANIFEST bundle 流程不变。
+- **先验证再修**：每个社区问题或缺陷先写可在真实 v0.42.0 bundle 上运行的复现探针，命中才修；证据标注 VERIFIED / CLAIMED / UNVERIFIED；结论必须定位到 file:line；上游 issue / PR 状态在每个阶段启动日复核。`research/SUMMARY.md`（2026-12-27）的结论全部为源码级（零真机运行），每条需求落地前须在真实 bundle 上实测。
+- **四个停点与呈报格式**：(a) 补丁阶梯第 ③ 级「唯一修复是未合并上游 PR」（Phase 38，SUBI-05）；(b) 内存副作用（Phase 41：MEM-06 缩略图 worker 需 `sid=no` / MEM-07 推荐配方不达标或旋钮副作用不可接受）；(c) 保护面内需授权的改动（Phase 38 纯格式化之外的任何触碰、Phase 42 SwiftPM）；(d) 不可逆发布 go（Phase 43，REL-12）。每个停点的呈报格式固定为：**问题 / 已核实事实 / 可选方案与后果 / 建议**；停点不自行放行，关键技术细节必须先问用户。
+- **零新增第三方依赖、构建配方不改**（`native/build/deps.sh` + `build.sh`）：mpv 0.42.0 / libass 0.17.5 / harfbuzz 14.6.0 / freetype 2.14.3 / FriBidi 1.0.17 / FFmpeg 8.1.3 / uchardet 0.0.8 全部冻结；`sub-filter-jsre`（`-Djavascript=disabled`）与 SRV3 / YouTube 字幕（`-Dsubrandr=disabled`）不可用，Windows 上 `sub-filter-regex` 被接受但静默无效（`meson.build:332 posix = not win32`）——只做文档标注。升级任一依赖 = 改 pin = 需用户重新裁定。任何外部代码先过许可核对 + 安全审查。
+- **公共 API 只增不破**：新成员登记 `api_freeze_test` 基线（只增不删不改），顶层类过 `api_surface_test`；ADR 0004 reason 语法与公共 `MpvVideoBackend` 枚举冻结；不手改生成文件（`options.dart` / `catalog.dart` 只经 `tools/gen_options.dart` / `gen_catalog.dart`）。
+- **250 MiB 口径 = 字幕开启硬门**：Working Set + Private Bytes 双指标，1080p + SRT 与 1080p + ASS 两场景，Windows 真机为硬门（CI 只作相对参考，沿用 PERF-01）；超预算只调 mpv 原生旋钮；旋钮只写文档配方由 App 按需开启、不进 `Player` 默认 options；硬门只针对不带外置字体目录的配置；不达标或副作用不可接受 → 停下交副作用表，不自行放宽。
+- **PotPlayer 净室边界 = 仅可观测行为面**：只读 `D:\PotPlayer\Language\*.ini`、`CmdLine64.txt`、`Extension/api.txt` 等纯文本资源；`D:\PotPlayer\License.txt:513` 明文禁止逆向 / 反汇编 / 反编译，REA 不用于任何 PotPlayer 二进制。第三方脚本先人工审查、再在独立空目录用 `python -I` 运行且脚本不入库；外部下载只进隔离目录、只读查看。
+- **测试卫生**：真实 bundle（bundle lib 目录前置 PATH + `MPV_KIT_LIBMPV_PATH`）；keep-open 在 EOF 置用户 pause 标志的规避先实测钉死（`keep-open-pause: no` 或长片段 + loop）；字幕断言用属性值（固定时间点 exact seek + 等 playback-restart）而非 golden；新用到的每条 libmpv 命令 / 属性在真实 bundle 三平台 CI 实测，mock 不能替代；失败的 integration test 后清理挂起的 flutter_tools 与应用进程。
+- **执行方式**：Phase 38 起每个阶段经 Phase 37 的路由 Skill——计划文档含「路由」行（任务 → skill / agent / 工具 / 执行者），改动前对将改动的文件跑一次 code-review-graph 影响面查询并留痕（查询限定 `packages/`）。GSD 阶段 agent（executor / planner / researcher）没有 MCP 工具：code-review-graph / `gh` 社区取证 / Mimosa 由编排者执行并写进 agent 提示词，子 agent 回退到读源码；Mimosa 结论不完整时不得宣称项目安全；`gh` 经本地代理。
+- **禁止掩盖**：不得用 sleep / retry / 重跑直到绿；验证结论区分「测过且通过」与「因环境没跑」。
+- **发布**：门禁全绿后走发布链；不可逆链（tag → Release → pin → pub.dev）启动前**停下要用户 go**；任何失败立即停下汇报，绝不推红；pub.dev 发布不可撤回。
+- **收尾要求（用户 2026-12-27）**：整个任务完成后清除过程产生的临时文件；新版本技术细节完整写入长期记忆，信息不失真。
+- **范围外（Out of Scope）**：双字幕（`secondary-sid`、`MpvTrack.mainSelection`，SUBT-F1）、全量字幕清单 getter（`sub-lines` 是整轨属性且挂在 `MPV_EVENT_TICK` 更新名单上，SUBS-F1）、`sub-start` / `sub-end` 状态绑定（SUBS-F2）、`sub-speed` 绑定（SUBS-F3）、SDH / regex 过滤器（SUBY-F1）、字幕选择面板（App 侧，SUBT-F3——本库只提供数据、API 与语言名常量表）、字体包 / 视频旁字体文件夹自动加载、Dart 侧字幕解析或 Flutter 自绘字幕层、在线字幕搜索 / 翻译 / Whisper、字幕编辑器 / TTS / 合并字幕 / 两点同步、为 pub 分数添加 Android / iOS 空壳声明、升级 libass / harfbuzz / freetype / FFmpeg / mpv、携带未合并上游 PR、手改生成文件、对 PotPlayer 二进制的任何逆向。
+
+**用户已裁定（2026-12-27，不再重开；原文见 REQUIREMENTS.md 头部 ①–⑬ 与 SUBT 节 D-EXT-1..8）：** ① 纳入轨道管理、同步与导航 Tier 1、`SubtitleStyle`、`sub-text/ass` 按需读取，不纳入双字幕 / `sub-lines` getter / SDH / regex 过滤器 / `sub-start` / `sub-end`；② 启动期类型化配置 = 枚举 + 选项映射，不新增值对象；③ CLEAN 并入 SUBT + 结案报告（两个原候选前提已被研究证伪）；④ macOS SwiftPM = REL 前先做可行性验证，托管 macOS runner 全绿才采用，否则回到 150 分；⑤ 授权两份保护面文件纯格式化（含 `mpv.dart` 两处尾逗号增删）；⑥⑩ 补丁阶梯 = 严格阶梯，未合并 PR 一律不携带；⑦ 内存旋钮只写文档配方、不进 `Player` 默认 options；⑧ PGS 样本 = 人工审查社区脚本后在独立空目录 `python -I` 运行，脚本不入库、合成样本入库；⑨ 字幕选择面板属 App 侧，留到软件规划阶段；⑪ 样式 / 过滤器 / 时间边界保留原选择；⑫⑬ 第三方外挂字幕：默认 `sub-auto=fuzzy`（D-EXT-1）、`Player` 默认按系统语言带全部别名写 `slang`（D-EXT-2 / D-EXT-7）、字幕语言表覆盖界面 8 种语言并做全（D-EXT-3，Out of Scope「Dart 侧智能逻辑」的唯一例外）、字体包不做（D-EXT-4）、`subs-fallback` 保持 `default`（D-EXT-5）、`subs-with-matching-audio` 保持 `yes`（D-EXT-6）、每种语言完整验证（D-EXT-8）、250 MiB 硬门只针对不带外置字体目录的配置。ROUT Skill 的名称在 Phase 37 内定稿。
+
+**Showstoppers（任一出现，立即停下汇报）：** 探针命中、但唯一修复是携带未合并的上游 PR 且不存在 Dart 规避；必须新增第三方依赖、改构建配方或升级 libass / mpv 才能继续；必须改 `RenderBackend` 架构 / 状态机，或保护面内出现纯格式化之外的改动才能继续；golden 复验出现非预期变动；推荐配方下字幕开启内存仍 ≥ 250 MiB，或达标所需旋钮有不可接受的可见副作用（MEM-07）；缩略图 worker 需要改冻结的 `mpvPinnedWorkerOptions`（MEM-06）；SwiftPM 采用要求改原生代码语义；唯一可行的「修复」是 sleep / retry / 重跑直到绿；任何门禁为红。
+
+**Phase Numbering:** 接续 v0.1.10 的 Phase 36，v0.1.11 从 **Phase 37** 开始；小数阶段（如 39.1）为计划后的紧急插入。`research/SUMMARY.md`「Implications for Roadmap」的基线是 37 ROUT · 38 SUBI · 39 SUBT · 40 SUBS · 41 SUBY · 42 MEM ·（条件 SPM）· 43 REL；本路线图把 SUBS 并入 Phase 39，其后顺移：SUBY = 40、MEM = 41、SPM = 42、REL = 43。本里程碑**没有 UI 阶段**（字幕选择面板属 App 侧）。
+
+**Coverage:** 60/60 v0.1.11 需求映射（Phase 37 x6、Phase 38 x8、Phase 39 x13、Phase 40 x15、Phase 41 x7、Phase 42 x3、Phase 43 x8），无孤儿、无重复。
+
+**Phases:**
+- [ ] **Phase 37: ROUT GSD 任务路由 Skill** - 项目内任务路由 Skill（任务类型 → skill + agent + 工具 + 执行者），内置「关键技术细节必须提问」与「先验证再修」两道门；Phase 38 起每个阶段经它路由
+- [ ] **Phase 38: SUBI 社区字幕问题验证与根治** - 两份保护面文件独立纯格式化提交先行；mpv#19022 / #16580 / #18676 等逐项真实 bundle 探针，命中才修，处置按严格补丁阶梯
+- [ ] **Phase 39: SUBT 轨道管理与同步导航** - `MpvTrack` 补 forced / image / externalFilename；`addSubtitle` 带 title / lang / `cached`（含 `memory://`）；sub-remove / sub-reload / rescan；sub-delay / sub-seek / sub-step / sub-text/ass；CLEAN 结案
+- [ ] **Phase 40: SUBY 样式 + 加载策略** - 零逻辑 `SubtitleStyle` + `sub-ass-override` 档位；启动期枚举配置（`sub-auto=fuzzy`、按系统语言带别名的 `slang`）；界面 8 种语言的字幕语言表；特效字幕保真验证
+- [ ] **Phase 41: MEM 250 MiB 字幕开启硬门** - 先测不可约地板，再按序评估 mpv 原生旋钮并入副作用表；1080p + SRT / ASS 双指标 < 250 MiB；不达标或副作用不可接受 → 停下交副作用表
+- [ ] **Phase 42: SPM macOS SwiftPM 可行性验证** - 托管 macOS runner 上做可行性验证（`--research-phase`），全绿才采用，否则回到 150 分；CocoaPods 与 SwiftPM 双通道可用
+- [ ] **Phase 43: REL v0.1.11 发布 + pub 页面** - 描述 / example / 格式门禁 / 依赖下界 → pana 预评分；门禁全绿 → 停下要用户 go → tag → Release → pin → pub.dev 三包 0.1.11；收尾清临时文件 + 写入长期记忆
+
+**执行顺序：** 37 → 38 → 39 → 40 → 41 → 42 → 43。
+- **38 硬依赖 37**：Phase 38 的计划文档起就要带「路由」行（ROUT-06），两道门（先验证再修、补丁阶梯停点）在 Phase 38 第一次实际使用；ROUT 是用户要求的第一个任务。
+- **39 硬依赖 38**：SUBI-02 的 #16580 探针结论定 `reloadSubtitle` 的形态（SUBT-05）；SUBI-01 的纯格式化提交必须先于任何 `lib/` 功能改动。SUBI-03（#19053）明确不阻塞。
+- **40 硬依赖 38 与 39**：SUBI-02 的 #19022 探针结论定应用策略（SUBY-03）；SUBT-01 的 `MpvTrack.externalFilename` / `forced` / `image` 供 SUBY-11 / 12 / 14，SUBT-02 的 `cached` 是「一点即切换」的原语；40 与 39 都改 `player.dart` 构造函数与 `api_freeze` 基线，串行、同一执行者。
+- **41 硬依赖 40**：MEM 测的是最终 API 路径与默认选项（`sub-auto=fuzzy`、`slang`）定型后的内存；MEM-03 复用 SUBY-08 的内嵌字体 ASS 样本；PGS 样本来自 SUBI-07（Phase 38）。
+- **42 软依赖 41、硬先于 43**：SPM 是发布准备（用户裁定 ④「REL 前先做可行性验证」），排在 MEM 之后是为了不在 MEM 停点未过时做发布准备；与字幕代码无耦合。
+- **43 硬依赖全部前序**：各阶段 VERIFICATION 全绿是发布链的第一道门；MEM-07 不达标则 REL 不得启动；REL-10 的 pana 目标取决于 Phase 42 的 SPM 裁定。
+
+### Phase 37: ROUT GSD 任务路由 Skill
+
+**Goal**: 项目内有一个任务路由 Skill，把「任务类型 → skill + agent + 工具 + 执行者」写成路由表，并内置「关键技术细节必须提问」与「先验证再修」两道门；Phase 38 起的每个阶段都经它路由，子 agent 没有 MCP 工具这一执行现实被显式处理，不再靠临场判断。
+
+**Depends on**: Nothing（v0.1.11 首个阶段；基于 v0.1.10 发布后的代码树）
+
+**Requirements**: ROUT-01, ROUT-02, ROUT-03, ROUT-04, ROUT-05, ROUT-06
+
+**Success Criteria** (what must be TRUE):
+  1. `.claude/skills/` 下出现项目内路由 Skill（名称阶段内定稿），其路由表对每类任务写明 skill + agent + 工具 + **执行者**；GSD 阶段 agent（executor / planner / researcher）没有 MCP 工具这一事实被路由表显式处理——code-review-graph / `gh` 社区取证 / Mimosa 由编排者执行并写进 agent 提示词，子 agent 回退到读源码；code-review-graph 查询限定 `packages/`（vendored mpv 会淹没结果），FFI 边解析不到时以源码直读为准。
+  2. 「关键技术细节必须提问」门可照清单执行：停点清单 = 补丁阶梯第 ③ 级、内存副作用停点、保护面改动授权、不可逆发布 go；每个停点的呈报格式固定为「问题 / 已核实事实 / 可选方案与后果 / 建议」。
+  3. 「先验证再修」门可照清单执行：每个社区问题或缺陷先写可在真实 bundle 上运行的复现探针，命中才修；证据标注 VERIFIED / CLAIMED / UNVERIFIED；结论必须定位到 file:line。
+  4. 安全与合规路由写明：第三方二进制先查许可证（PotPlayer 禁止逆向）；第三方脚本先人工审查、再在独立空目录用 `python -I` 运行且脚本不入库；外部下载只进隔离目录、只读方式查看；Mimosa 结论不完整时不得宣称项目安全；`gh` 经本地代理。
+  5. 测试卫生路由写明真实 bundle 的解析方法（bundle lib 目录前置 PATH + `MPV_KIT_LIBMPV_PATH`）、keep-open 在 EOF 置用户 pause 标志的规避、字幕断言用属性值而非 golden、失败的 integration test 后清理挂起的 flutter_tools 与应用进程；Skill 内置 ROUT-06 规则（Phase 38 起每个阶段计划文档含「路由」行，改动前对将改动的文件跑一次 code-review-graph 影响面查询并留痕），并已用 Phase 38 的首批任务（纯格式化提交、三项探针）试走一遍路由表、留下示例路由行。
+
+**验证分层**: Skill 文件与路由表为仓库内文档（`.claude/skills/`，先例 4 个：`debug-issue` / `explore-codebase` / `refactor-safely` / `review-changes`），审阅即可验证；两道门逐条对照 ROUT-02 / ROUT-03 的清单核对；试走路由行以 Phase 38 首批任务为样本；本阶段 `packages/`、`native/`、`.github/` 零 diff。
+
+**Research flag**: 轻量定向补查，**无需 `--research-phase`**——材料已齐（4 个项目内 skill 先例、执行者事实 = SUMMARY 核实 7），裁定 I 已随 ROUT-01 定稿（路由表写明执行者，不另建包装 skill）。阶段内只需核对 `.claude/skills/` 现有 4 个 skill 的实际结构。
+
+**阶段注意**:
+- Skill 名称阶段内定稿（ROUT-01），本路线图不预设名字；候选目录 `.claude/skills/gsd-task-router/`。
+- 停点清单（ROUT-02）= 本里程碑的四个停点：(a) 补丁阶梯第 ③ 级（Phase 38，SUBI-05）；(b) 内存副作用（Phase 41，MEM-06 / MEM-07）；(c) 保护面改动授权；(d) 不可逆发布 go（Phase 43，REL-12）。呈报格式固定为「问题 / 已核实事实 / 可选方案与后果 / 建议」，后续每个阶段都引用它。
+- 执行现实：GSD 阶段 agent 没有 MCP 工具；本机不存在名为 `code-review-graph` 的 skill（来源未核实，STACK UNVERIFIED）——不另建项目内包装 skill，写明由编排者执行、结果写进提示词。Mimosa 预提交扫描结论可能不完整（`scanner_enobufs`，编排者实测）；`gh` 经本地代理 `https_proxy=http://127.0.0.1:7897`。
+- 零产品代码改动：本阶段只写 `.claude/skills/` 下的 Skill 文件。
+- 后续回写：Phase 38 实际使用后可回写改进路由表（PROJECT.md「后续阶段回写改进」）。
+
+**被依赖（硬 / 软）**: Phase 38、39、40、41、42、43（硬——每个阶段的计划文档都带「路由」行并使用两道门）。
+
+**Plans**: TBD
+
+### Phase 38: SUBI 社区字幕问题验证与根治
+
+**Goal**: 社区报告的每一个字幕问题都在真实 v0.42.0 bundle 上先验证、命中才修：每项有「命中 / 不复现 + 证据 + file:line」结论，处置按严格补丁阶梯执行并留证；第一个落地的改动是两份保护面文件的独立纯格式化提交，先于任何 `lib/` 功能改动。本阶段的探针结论直接决定 Phase 39 的 `reloadSubtitle` 形态与 Phase 40 的样式应用策略。
+
+**Depends on**: Phase 37
+
+**Requirements**: SUBI-01, SUBI-02, SUBI-03, SUBI-04, SUBI-05, SUBI-06, SUBI-07, SUBI-08
+
+**Success Criteria** (what must be TRUE):
+  1. 第一项落地是独立纯格式化提交：仅 `packages/mpv_kit/lib/src/core/mpv.dart` 与 `packages/mpv_kit_video/lib/src/video_controller.dart` 的 `dart format` 结果（零语义，含 `mpv.dart` 两处尾逗号增删），提交信息注明「纯格式化」，先于任何 `lib/` 功能改动；golden 全量与三平台 CI 复验绿。
+  2. 探针先行三项各有可在真实 bundle 上运行的复现探针测试，结论表写明「命中 / 不复现 + 证据 + 问题方位（file:line）」：mpv#19022（改「重建字幕轨」的选项后同屏重叠事件丢失）、#16580（`sub-reload` 移动 sid）、#18676（外挂 PGS seek 后当前字幕不显示）。
+  3. 其余项逐项有探针记录与归宿：#19053（空轨读 `sub-lines` 的 `qsort(NULL, 0)`）在 Linux CI sanitizers 上记录各平台行为，结论只用于文档、不阻塞；#15172（WebVTT 元数据 cue 漏画面）、HDR 叠加色域（#18286——只做默认 SDR 路径回归确认，不作为待修缺陷）、libass 0.17.5 模糊临时内存、Windows DirectWrite 引用泄漏（Private Bytes 是否随渲染线性增长）各有探针；#19050 随 #19022 结论，#19009 只记录不处置。
+  4. 每项处置按严格阶梯执行并留证：Dart 层规避 → 文档化已知限制 → 上游**已合并**提交 backport 为 `native/patches/0013-*.patch`（GNU patch 生成、无 CRLF、更新 `UPSTREAM.md`、六目标 CI + sanitizers 全绿）→ 修复只在**未合并** PR 时停下呈报等用户定 → libass 层只调旋钮 + 文档；仓库里零未合并 PR 补丁，PATCH-DRIFT 保持绿。
+  5. 已知不受影响项（#18532 / #18856 仅 FFmpeg 9、#18286 默认 SDR 路径）有回归守卫；PGS 位图字幕样本可用且来源合规——人工审查 `make-sup.py` 后在独立空目录用 `python -I` 运行、脚本不入库、合成的小体积 `.sup` 作为 fixture 入库；`tools/check_patches.sh` 的本地 PATCH-DRIFT 误报已消除并跑出 `PATCH-DRIFT OK base=b0841e8… patches=7` 留证。
+
+**验证分层**: 探针测试在真实 v0.42.0 bundle 上（本机 Windows + hosted CI 三平台；bundle lib 目录前置 PATH + `MPV_KIT_LIBMPV_PATH`）；#19053 在 Linux CI sanitizers；纯格式化提交的 golden 全量 + 三平台 CI；DirectWrite 泄漏的 Private Bytes 观察在 Windows 真机；backport（若有）走 PATCH-DRIFT + 六目标 CI + sanitizers。
+
+**Research flag**: **需要 `--research-phase`**——各项的复现方法学（fixture 与观测点）、#19053 的平台行为、`keep-open-pause: no` 与「同位置 exact seek 轻推」的实际效果、PGS 样本（裁定 J 已裁 A）全部 UNVERIFIED；上游 issue / PR 状态须在启动日复核（2026-12-27 三个修复 PR #19054 / #19057 / #18911 全部 open、零维护者评审、上游 CI 从未运行）。本阶段的 sweep 查询：`sub-reload` 对 `secondary-sid` 的行为；#15172 在本 bundle 是否仍可复现；libass 0.17.5 模糊临时内存的量级。
+
+**阶段注意**:
+- **首项任务 = SUBI-01 独立纯格式化提交**，先于任何 `lib/` 功能改动。两文件在保护面内，用户 2026-12-27 授权（裁定 ⑤）；提交信息注明「纯格式化」；golden 全量 + 三平台 CI 复验。33-01 的先例：`video_controller.dart` 基线即 format-dirty、偏差在通道严格校验区内——格式化后必须重跑 `mpv_kit_video` 通道套件。
+- **探针排在最前**：#19022 / #16580 / #18676 三个探针（SUBI-02）是 Phase 39 `reloadSubtitle`（SUBT-05）与 Phase 40 应用策略（SUBY-03）的输入；#19053（SUBI-03）只用于文档、不阻塞后续阶段。
+- **停点 (a)——补丁阶梯第 ③ 级**：修复只存在于**未合并**上游 PR（#19054 修 #19022 / #19050、#19057 修 #19053、#18911 修 #18676）→ 停下呈报，由用户逐次决定，本仓库从不自行携带。呈报格式：问题 / 已核实事实 / 可选方案与后果 / 建议。依据（`research/ADVISORY-patch-ladder.md`）：3 个 PR 均为外部首次贡献者提交、零维护者评审、上游 CI 从未运行；`native/tests` 没有任何字幕测试，「CI 全绿」不能证明字幕补丁正确；IINA / Homebrew / Flathub / mpv-android 均不携带未合并补丁。
+- backport 须同时满足「上游已正式合并」与「本仓库真实 bundle 探针实测命中」。PR #18991（packer 池化，维护者本人提交，2026-12-14 已合并、未进 0.42.0）只在 Phase 41 实测命中其针对的问题时才 backport；届时编号 `0013-*.patch`，GNU patch 生成、无 CRLF、更新 `UPSTREAM.md`（补丁数写死处：`UPSTREAM.md:60`、`SECURITY.md:38`、`.claude/CLAUDE.md:52,309`）、六目标 CI + sanitizers 全绿。
+- 逐项路线（调研给出，执行以探针结论为准）：#19053 = 不暴露 `sub-lines`，已规避；#16580 = 上游无修复 PR，只能 Dart 规避（SUBT-05）；#19022 / #19050 = 先探针，Dart 侧「只写变化项、重建字幕轨的选项先写、样式尽量在加载前设」；#18676 = 先探针，文档配方「拖动后 `sub-reload`」，不带未合并的 PR #18911（该 PR 对真实蓝光 .sup 是否有效存疑、有第三方质疑）。
+- PGS 样本（SUBI-07，用户裁定 A）：`make-sup.py` 内嵌于 mpv#18676 正文（35 行，仅 `import struct`，在当前目录写 `sub.sup`，编排者已通读）；在独立空目录用 `python -I` 运行，脚本不入库，合成的小体积 `.sup` 作为 fixture 入库。样本局限：该脚本生成的 DTS = 0，与真实蓝光 .sup 不同，记录在案。
+- libass 层问题（模糊临时内存、DirectWrite 引用泄漏）因配方冻结只能旋钮 + 文档 + 跟踪 0.17.6（升级 = 改 `deps.sh` pin = 需用户重新裁定）。
+- SUBI-08：`tools/check_patches.sh:75` 的 `diff -r` 只排除 `.git` / `.gitignore`，Mimosa 钩子生成的 `native/mpv/.mimosa/`（约 5 KB）导致本地误报 "Only in native/mpv: .mimosa"；处置 = 增加 `--exclude=.mimosa`（不改门禁语义）；各目录 `.mimosa/` 是否清理归 Phase 43（REL-13）。
+- 探针前提先钉死（ROUT-05）：`keep-open-pause: no`、`vo=null` 下 `sub-text` 是否随 TICK 更新均 UNVERIFIED；字幕断言用属性值不用 golden。
+- 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；改动前对两份保护面文件跑一次 code-review-graph 影响面查询并留痕。
+
+**被依赖（硬 / 软）**: Phase 39（硬——#16580 结论定 SUBT-05）、Phase 40（硬——#19022 结论定 SUBY-03）、Phase 41（硬——PGS 样本供 MEM-03）、Phase 43（UPSTREAM.md / 补丁数同步，若落补丁）。
+
+**Plans**: TBD
+
+### Phase 39: SUBT 轨道管理与同步导航
+
+**Goal**: Flutter 应用能用薄拼接 API 完整管理字幕轨道并逐条导航：`MpvTrack` 带齐 forced / image / externalFilename，`addSubtitle` 带 title / lang 与 mpv 原生 `cached` 标志（含 `memory://` 内存字幕），移除 / 重载 / 重扫不丢用户的选中状态，`sub-delay` / `sub-seek` / `sub-step` / `sub-text/ass` 可用且无轨时不静默；现有字幕代码的 CLEAN 以结案报告收口，公共 API 只增不破。
+
+**Depends on**: Phase 37, Phase 38
+
+**Requirements**: SUBT-01, SUBT-02, SUBT-03, SUBT-04, SUBT-05, SUBT-06, SUBT-07, SUBT-08, SUBT-09, SUBS-01, SUBS-02, SUBS-03, SUBS-04
+
+**Success Criteria** (what must be TRUE):
+  1. `MpvTrack` 新增 `forced` / `image` / `externalFilename` 三个可选字段（命名参数、默认 `false` / `null`、构造保持 `const`、`fromNode` 缺键不抛）；真实 bundle 上内嵌轨与外挂轨的标志位与外挂文件名读回正确。
+  2. `addSubtitle(url, {select, title, lang, …})` 只增命名参数且现有调用零变化；flags 采用 mpv 原生三档 `select` / `auto` / `cached`——同名外挂已加载时 `cached` 直接选中、不重复加载；`memory://` 内存字幕可用，载荷上限 / 无扩展名时的内容探测 / 非 ASCII 字节 / 命令回复时序由 spike 钉死并固化为测试 + 文档（标注为受信输入）。
+  3. `removeSubtitle(id)` 移除后 `subtitleTrack` 等状态一致；`reloadSubtitle([id])` 按 `externalFilename` 认领重载后的新轨并恢复原选中状态（#16580 守卫，形态由 SUBI-02 结论定）；`rescanExternalFiles({keepSelection = true})` 恒传 `keep-selection`，不切走用户手选的轨。
+  4. 同步与导航可用：`sub-delay` 符号约定与「延迟跨 `open()` 是否自动保持」有实测结论并写入文档；`seekToSubtitle(count)`（`sub-seek`，跳到第 N 条起点）与 `stepSubtitle(count)`（`sub-step`，只挪字幕时间、画面不动）在无字幕轨或无 PTS 时返回明确结果而不是静默无操作；`sub-text/ass` 按需 getter（不绑定）可取当前字幕的 ASS 原文，`subtitleText` 供复制与 App 侧翻译接入的用法写入文档。
+  5. 新成员登记 `api_freeze_test` 基线（只增不删不改），`MpvTrack` 变更过 `models_test` / `api_surface_test`；真实 bundle 测试覆盖含空格 / 中文 / `%` 的外挂路径（可 seek 的 WAV + `memory://` SRT，固定时间点 exact seek + 等 playback-restart 后断言属性值），三平台 CI 实测，dispose / `open()` 过渡期调用不崩溃；CLEAN 结案报告落盘——两个已证伪候选的证据加 `addSubtitle` flags 简化前后对照，零公共成员删除。
+
+**验证分层**: `dart test`（`packages/mpv_kit`，真实 libmpv）+ CI 覆盖率门禁（不低于 80%）；外挂路径（空格 / 中文 / `%`）、`memory://`、`sub-seek` / `sub-step`、`sub-reload` 守卫在三平台 CI 实测，mock 不替代；api_freeze / api_surface / models 为反射与单元测试；`sub-delay` 跨 `open()` 行为在真实 bundle 实测。
+
+**Research flag**: 标准模式，**无需 `--research-phase`**——仓库内先例齐全（`selectTrack` / `addSubtitle` / `setSubtitleDelay` 既有包装、`_bind` / `commandAsync`），能力 → 原语映射已 VERIFIED（`DOCS/man/input.rst:687-705, 745-753, 788-801`）。但第一个目标是两个 spike：`memory://`（载荷 / 探测 / 时序全部 UNVERIFIED，`stream/stream_memory.c:21-40` 不解码 `%`）与外挂路径。本阶段的 sweep 查询：`sub-add` 异步回复与 `track-list` 更新的先后；Windows 上 mpv 对反斜杠 / Unicode 路径的处理。
+
+**阶段注意**:
+- 硬依赖 Phase 38 的探针结论：`reloadSubtitle([id])` 的 #16580 守卫形态由 SUBI-02 定；本阶段不得早于 SUBI-01 的纯格式化提交。
+- `sub-add` / `sub-reload` / `rescan-external-files` 都带隐式选择副作用且 `sub-add` 不返回轨道 id：`sub-add` 默认切主 `sid`、三条模式标志互斥（`auto+cached` 落回 `select`）；`sub-reload` 删除后重加并强制切主轨；rescan 默认 `reselect` 会切走用户手选的轨 → API 恒传 `keep-selection`。
+- 三条命令都是异步命令：`await` ≠ 完成，App 需等 `track-list` 变更事件后再高亮新轨；dispose / `open()` 过渡期调用不崩溃（SUBT-09）。
+- `MpvTrack` 构造保持 `const`、`fromNode` 缺键不抛；`mainSelection` 不做（双字幕未纳入，SUBT-F1）。
+- `sub-seek` ≠ `sub-step`；无字幕轨或无 PTS 时 mpv 静默无操作（`player/command.c:6390-6438`）→ API 先检查并返回明确结果（名称与返回形态阶段内定）。`sub-ass-prune-delay`（Phase 41 的 MEM 旋钮）会使 `sub-seek` 失效——文档交叉引用。
+- `sub-text/ass` 只做按需 getter、永不绑定（已绑定的 TICK 属性总数 ≤ 5）。
+- CLEAN（用户裁定 ③，不重开）：两个原候选前提已被研究证伪——4 个别名（`subAssForceStyle` / `subAssHinting` / `subAssLineSpacing` / `subAssShaper`）是 mpv 仍生效的 `OPT_REPLACED` 别名且位于生成文件（公共 API，只增不破）；`selectTrack` 的 unknown→sid 映射（`player.dart:1260`）被 `api_surface_test.dart:184-186` 钉住。剩余 = `addSubtitle` 的 flags 一行简化（`player.dart:1264-1265`，与签名扩展是同一处代码）+ 结案报告。
+- 测试 fixture：可 seek 的 WAV + `memory://` SRT（lavfi 不可精确 seek）；keep-open 规避先实测钉死；字幕断言用属性值不用 golden。
+- 阶段级待裁定：`seekToSubtitle` / `stepSubtitle` 的名称与返回形态；`memory://` 的载荷上限定多少写进文档。
+- 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；`player.dart` / `models.dart` 改动前跑一次 code-review-graph 影响面查询并留痕。
+
+**被依赖（硬 / 软）**: Phase 40（硬——`MpvTrack.externalFilename` / `forced` / `image` 与 `cached` 原语供 SUBY-11 / 12 / 14）、Phase 41（硬——MEM 测的是本阶段定型的 API 路径）。
+
+**Plans**: TBD
+
+### Phase 40: SUBY 样式 + 加载策略
+
+**Goal**: 字幕组的特效字幕在默认配置下保真，第三方外挂字幕「点开即用」：零逻辑 `SubtitleStyle` 值对象与 `sub-ass-override` 档位枚举只下发用户显式设置的字段；启动期类型化配置默认 `sub-auto=fuzzy`、按系统语言带别名写 `slang`；覆盖界面 8 种语言的字幕语言表只提供纯数据与查表函数——不改 mpv、不做字体包、不覆盖字幕自带设计。
+
+**Depends on**: Phase 37, Phase 38, Phase 39
+
+**Requirements**: SUBY-01, SUBY-02, SUBY-03, SUBY-04, SUBY-05, SUBY-06, SUBY-07, SUBY-08, SUBY-09, SUBY-10, SUBY-11, SUBY-12, SUBY-13, SUBY-14, SUBY-15
+
+**Success Criteria** (what must be TRUE):
+  1. **样式面**：`SubtitleStyle` 是唯一的零逻辑值对象（`const` 构造 + `final` 字段 + `Map<String, String> toOptions()`，对齐 `MpvResumeOptions`，无 copyWith / `==`，不引入 `dart:ui`），字段一一映射 `sub-*` 选项名、不含 `sub-delay` / `sub-visibility`；`sub-ass-override` 档位枚举覆盖 mpv 五档 no / yes / scale / force / strip 并附与 PotPlayer 四档的映射文档；应用策略——构造期与 `resume?.toOptions()` 同一次序注入、raw options 后置覆盖、运行期只写 diff 且「重建字幕轨」的选项先写（最终形态由 SUBI-02 的 #19022 结论定）、`sub-font-provider` / `sub-fonts-dir` 只放启动选项；no / yes / scale / force × SRT / ASS 组合矩阵在真实 bundle 上通过。
+  2. **启动期策略**：`sub-auto` / `subs-fallback` 枚举 + 选项映射（先例 `MpvReplayGain`），`slang` / `sub-file-paths` / `sub-codepage` 走既有 `options` map；默认 `sub-auto` → `fuzzy`（有意偏离 mpv 默认 `exact`，差异与副作用写入文档）、`subs-fallback` 保持 `default`、`subs-with-matching-audio` 保持 `yes`；`Player` 默认按系统语言（`Platform.localeName`）写 `slang` = 规范写法 + 该语言全部别名，App 显式传 `slang` 时不覆盖；真实 bundle 上「jpn(default) + chi」内嵌样本与「chs + eng」外挂样本按语言被自动选中。
+  3. **字幕语言表**：一张纯数据常量表覆盖界面 8 种语言（中文简 / 繁 / 未标明、英语、西班牙语、法语、日语、韩语、马来语、越南语）的四类别名（标准代码 / 非标准英文写法 / 本地文字与中英文名 / 双语组合）与三种语言名写法（中文名 / 英文名 / 本地文字），SUBY-12 / SUBY-14 共用；配套只有纯函数——别名 → 语言记录、文件名 → 语言（从末尾分段查表、大小写不敏感、NFC / NFD 并收）、`MpvTrack` → 显示语言（外挂轨优先按 `externalFilename` 解析）；一致性单测钉死「每个别名只属于一个语言 / 变体」，未收录的后缀与语言码原样返回；零逻辑、零依赖、不改 mpv、不做文件扫描。
+  4. **特效保真 + 字体 + 编码**：默认配置不覆盖字幕自带设计（`sub-ass-override=scale`、`embeddedfonts=yes`、`sub-hinting=none`、`sub-ass-use-video-data` 默认），`SubtitleStyle` 只下发显式设置的字段；含 `[Fonts]` 内嵌字体（系统未安装的独立改名字体）与典型特效（移动、缩放、旋转、模糊、裁剪、矢量绘图）的 ASS 样本在真实 bundle 上证实内嵌字体被真正使用；`Player` 不设置 `sub-fonts-dir`、不做字体包，文档写清字体来源三点与 `sub-fonts-dir` 的内存代价；六目标各验一次 GBK / Big5 自动识别与 `sub-codepage` 强制覆盖。
+  5. **诚实边界 + 调研裁定 + 多语言验证矩阵**：文档标注 `sub-filter-jsre`、SRV3 / YouTube 字幕不可用与 Windows 上 `sub-filter-regex` 静默无效，不提供过滤器 API；「成熟播放器字幕体验与技术细节」调研结论已落 `research/ADVISORY-players-subtitle-ux.md` 并逐项裁定哪些缺口由文档 / example 默认值弥补；界面 8 种语言各一组完整验证（文件名识别 / 自动发现与挑选 / 旧编码 / 文字取回 / 出图）留证据，只增加测试与样本。
+
+**验证分层**: 纯 Dart 单测（语言表一致性、`SubtitleStyle.toOptions()`、枚举映射、`MpvTrack` → 显示语言）；组合矩阵、自动挑选、特效保真样本、编码识别在真实 bundle 六目标 CI；内嵌字体「被真正使用」的证明手段阶段内定（libass 字体选择日志，或与去掉 `[Fonts]` 段的同一样本截图对照）；出图的 Linux 腿记录所用字体并写进文档；Windows / macOS 用系统自带字体。
+
+**Research flag**: 标准模式，**无需 `--research-phase`**——仓库内先例齐全（`MpvResumeOptions`、`MpvReplayGain`），能力 → 原语映射与 mpv 默认值已 VERIFIED（`options/options.c`、`DOCS/man/options.rst`、`player/loadfile.c:668-745`），`research/ADVISORY-players-subtitle-ux.md` 已落盘（SUBY-09 的调研半边完成，只剩逐项裁定）。本阶段的 sweep 查询：Windows bundle 的 iconv 来源与码表覆盖（gap #5）；`GetUserPreferredUILanguages` 在真实 zh-CN Windows 上的返回形态；CI hosted runner 的 CJK 字体情况。
+
+**阶段注意**:
+- 硬依赖 Phase 38 的 #19022 结论（应用策略，SUBY-03）与 Phase 39 的 `MpvTrack.externalFilename`（语言表解析，SUBY-12 / 14）。
+- **保真红线（默认不触碰）**：`sub-ass-override`（默认 `scale`，绝不默认 `force` / `strip`）、`embeddedfonts=yes`、`sub-ass-use-video-data=all`、`sub-ass-vsfilter-color-compat=basic`、`sub-hinting=none`、`sub-ass-scale-with-window=no`；IINA 面板警告「Setting style options for ASS subtitles may break rendering」原样进文档。不要设置 `blend-subtitles`（默认 no；mpv#19042 旋转错位，CLAIMED）。
+- HARD 项完整清单（`options/options.c`，运行期写入会重建字幕轨 = #19022 / #19050）：`sub-ass` :318、`embeddedfonts` :332、`sub-ass-style-overrides` :333-334、`sub-ass-styles` :335-336、`sub-lavc-o` :352、`sub-ass-override` :390-396、`secondary-sub-ass-override` :397-403。
+- 弱设备「关闭特效」逃生口 `strip` 只写文档配方，不做默认、不做单独 API（调研结论：无成熟播放器默认覆盖 ASS 样式）；「只覆盖字体名」= force + `sub-ass-style-overrides` 仅含 FontName，走文档配方。
+- 启动期类型化配置 = 枚举 + 选项映射，不新增值对象（用户裁定 ②）；`sub-auto=fuzzy` 是有意偏离 mpv 默认 `exact`（D-EXT-1）——副作用：同名沾边的字幕也会成为轨并在面板中列出，文档写明。
+- `slang` 默认清单（D-EXT-2 / D-EXT-7）：系统语言的规范写法 + 表里全部别名；非 ASCII 别名在 `slang` 里不产生匹配（mpv 文件名猜测只出 ASCII，`misc/language.c:301-386`），保留无害；系统语言 → 表记录的对应关系是表里的数据不是分支逻辑（`zh_TW` / `zh_Hant` → 繁体，未标明取简体；`es_419` → 西班牙语）。
+- 字幕语言表是用户明确授权的「Dart 侧智能逻辑」唯一例外（裁定 ⑫ ⑬）：只加纯数据表、查表函数与测试，不改 mpv、不做文件扫描；别名清单用户 2026-12-27 已审（REQUIREMENTS SUBY-12 附录）；执行中发现漏了常见写法按纯数据加行，不算范围变更；歧义项（`us` / `uk` / `cn` / `tw` / `hk` / `mo` / `sc` / `bahasa` / `日本`）按已审清单执行；有意未收 `lat` / `la`、`id` / `ind`。
+- `subs-fallback` / `subs-with-matching-audio` 保持 mpv 默认（D-EXT-5 / 6，不重开）；字体包不做（D-EXT-4）；`sub-fonts-dir` 只留文档配方——libass 加载字体目录不递归、目录内每个文件（除 `.` 开头）完整读入内存并永久保留、无去重 → 增量 ≈ 目录内全部文件大小之和（`libass/ass_fontselect.c:163-187` → `libass/ass_library.c:106-128`）；中文路径可用（`libass/ass_filesystem.c:271-276, 291-326`）。
+- SUBY-09：调研已落盘，本阶段只做「逐项裁定哪些缺口由文档 / example 默认值弥补」；其中标注「超出薄拼接边界」的项（在线字幕搜索、文件改动自动重载、`sub-lines`）已被用户裁定不纳入 / 推迟，不重开。
+- 编码：`--sub-codepage` 默认 `auto`，判定顺序 = 显式 `+` → UTF-8 探测 → 指定码表 → uchardet → `UTF-8-BROKEN`（`DOCS/man/options.rst:2932-2945`）；uchardet 0.0.8 已编入全部目标；只补测试与文档、不改构建。其它界面语言的旧编码样本（Shift_JIS / EUC-JP / EUC-KR / CP949 / Windows-1258 / Windows-1252）随 SUBY-15。
+- Windows 上 `sub-filter-regex` 选项被接受但静默无效——API 不得把「设置成功」当「生效」。
+- HiDPI 清晰度由宿主帧缓冲的物理像素决定（渲染分辨率 = FBO 物理像素尺寸，`opengl/libmpv_gl.c:70,81` → `vo_gpu_next.c:1904-1907`），无需额外选项，文档注明。
+- 15 条需求偏重：规划时按波次拆分（样式值对象与档位 → 启动期配置 → 字幕语言表 → 特效保真样本 → 编码与多语言验证矩阵 → 文档与调研裁定）；全部共享 `player.dart` 构造函数与 `api_freeze` 基线，串行、同一执行者。
+- 阶段级待裁定：`SubtitleStyle` 的字段清单；example 默认值是否演示 `slang` / `sub-auto`。
+- 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；`player.dart` / 新文件改动前跑一次 code-review-graph 影响面查询并留痕。
+
+**被依赖（硬 / 软）**: Phase 41（硬——MEM-03 复用 SUBY-08 内嵌字体样本；默认选项定型后才能测内存）。
+
+**Plans**: TBD
+
+### Phase 41: MEM 250 MiB 字幕开启硬门
+
+**Goal**: 字幕开启状态下的运行内存有可信数字与可复现配方：先测不可约地板，再按序评估 mpv 原生旋钮并把副作用入表；1080p + SRT 与 1080p + ASS 按文档推荐配方时 Working Set 与 Private Bytes 均 < 250 MiB；旋钮只写文档配方、不进 `Player` 默认 options；推荐配方不达标或旋钮副作用不可接受时停下交副作用表，发布不启动。
+
+**Depends on**: Phase 37, Phase 38, Phase 40
+
+**Requirements**: MEM-01, MEM-02, MEM-03, MEM-04, MEM-05, MEM-06, MEM-07
+
+**Success Criteria** (what must be TRUE):
+  1. 不可约地板已测并落盘：libass + 字体 provider 初始化 + 最小 SRT 在 pin 的 bundle、默认 GPU 后端上的 Working Set / Private Bytes（软件渲染回退单独记录并注明 `RenderBackend`），与无字幕基线（244.5–248.2 MiB，Phase 35）的差值有数。
+  2. 两场景 1080p + SRT、1080p + ASS 按文档推荐配方配置时 Working Set 与 Private Bytes 均 < 250 MiB（Windows 真机为硬门，CI 数值只作相对参考，沿用 PERF-01 口径）；默认配置的实测值同时记录。
+  3. PGS 位图字幕、重特效 ASS（大量动画 / 模糊 / 矢量绘图）、内嵌字体的 ASS / MKV（复用 SUBY-08 同一份样本）三种场景的内存增量单独记录、不设门；硬门口径明确只针对不带外置字体目录的配置，`sub-fonts-dir` 的增量（≈ 目录内全部文件大小之和）只写文档。
+  4. 旋钮按序评估并入副作用表，每项附前后数值：① `sub-ass-prune-delay` ② `sub-glyph-limit` / `sub-bitmap-max-size`（连同 OSD 对应项）③ `embeddedfonts=no` ④ blur / gauss = 0；基线 = libass 缓存默认值（10000 字形 / 128 MiB 位图 / 64 MiB 合成，`libass/ass_render.h:43-47`，经 `sub/sd_ass.c:290` 的 `ass_set_cache_limits` 生效）；推荐配方只写文档、由 App 按需开启，`Player` 默认 options 零改动。
+  5. 测量窗口卫生成立（窗口内 `pause == false && core-idle == false`；keep-open 规避先实测钉死）；缩略图 worker（34-09 冻结的 `mpvPinnedWorkerOptions`）是否解码字幕轨有实测记录；两个停点被遵守——证实需要 `sid=no` 则停下问用户（MEM-06）；推荐配方下仍不达标或达标所需旋钮有不可接受的可见副作用 → 停下交副作用表（MEM-07），不自行放宽口径，Phase 42 / 43 不启动。
+
+**验证分层**: Windows x64 真机为硬门（唯一真机，pin 的 bundle，默认 GPU 后端，双指标）；CI 数值只作相对参考；软件渲染回退单独记录并注明 `RenderBackend`；缩略图 worker 的字幕轨解码为只测记录；副作用表以可见效果描述 + 前后数值呈现。
+
+**Research flag**: **需要 `--research-phase`**——地板、各旋钮收益与副作用、PGS 增量、sw 回退增量均无数据；1080p fixture 来源待定（gap #24）；方法可借 v0.1.1 P0–P2「先测量后动手」先例与 Phase 35 的 PERF-01 口径。本阶段的 sweep 查询：mpv / libass issue tracker 中 `sub-ass-prune-delay` / `sub-glyph-limit` 的使用报告；libass master 的内存相关修复（0.17.6 跟踪，只记录不升级）。
+
+**阶段注意**:
+- **先测后调**：第一步测不可约地板（MEM-01），再按序评估旋钮。无字幕基线 244.5–248.2 MiB → 余量仅 1.8–5.5 MiB；libass 默认位图缓存 128 MiB + 合成缓存 64 MiB、字形 10000；研究判断「大概率旋钮救不回来」但零实测——不得预设结论。
+- **停点 (b)——内存副作用**：(i) MEM-06 缩略图 worker 被证实解码默认字幕轨且需要 `sid=no` → 停下问用户（34-09 冻结纪律）；(ii) MEM-07 推荐配方下仍不达标，或达标所需旋钮有不可接受的可见副作用 → 停下交副作用表，REL 不得启动。呈报格式：问题 / 已核实事实 / 可选方案与后果 / 建议。
+- 旋钮的可见副作用（供副作用表）：`sub-bitmap-max-size` / `sub-glyph-limit` 调小 → 缓存驱逐、重栅格化 CPU 升高（不丢字）；`sub-ass-prune-delay` → 反向播放 / 回退 seek 到已修剪事件的渲染与 `sub-seek` 失效（`libass/ass_render.c:3439-3440`）；`embeddedfonts=no` → 引用内嵌字体的样式回退系统字体；`sub-font-provider=none` → 缺字 / 方块。
+- 用户裁定 ⑦：旋钮只写文档配方、由 App 按需开启，不进 `Player` 默认 options。
+- 测量窗口卫生：keep-open 在 EOF 写的是用户 pause 标志且后续 `loadfile` 不清 → `keep-open-pause: no`（CLAIMED 待实测）或长片段 + loop 先实测钉死；`sub-visibility=no` 不是内存旋钮（释放须 `sid=no`）；`sub-auto=all` 让每条外挂文本轨整文件驻留；`demuxer-max-bytes` 只记录不轻动；MEM 场景保持 `sub-ass=yes`；失败的 integration test 留挂起进程 → 清理。
+- 软件渲染回退链下字幕走 CPU 混合（`osd_draw_on_image`），内存画像与 GPU overlay 不同 → sw 单独记录并注明 `RenderBackend`。
+- PR #18991（packer 池化，已合并、未进 0.42.0）只在实测命中其针对的问题（晚帧每帧整幅拷贝）时按严格阶梯 backport 为 `0013-*.patch`——走 Phase 38 SUBI-05 的 backport 路径（GNU patch 生成、无 CRLF、`UPSTREAM.md`、六目标 CI + sanitizers 全绿）；不命中就不带。
+- MEM-03 复用 SUBY-08 的内嵌字体 ASS 样本；PGS 样本来自 SUBI-07 的入库 fixture（DTS = 0 的合成样本，记录局限）。
+- libass master 的未发布修复只跟踪（0.17.6），不升级。
+- 阶段级待裁定：1080p fixture 来源；推荐配方最终取哪几档；副作用的「不可接受」判据由用户在停点裁定。
+- 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；本阶段预期零 `lib/` 改动（只加测量脚本与文档），若需要改代码即偏离「只调原生旋钮」，先停。
+
+**被依赖（硬 / 软）**: Phase 42（软——MEM 停点未过不做发布准备）、Phase 43（硬——MEM-07 不达标则 REL 不得启动）。
+
+**Plans**: TBD
+
+### Phase 42: SPM macOS SwiftPM 可行性验证
+
+**Goal**: `mpv_kit_video` 的 macOS 插件是否加 SwiftPM 支持，由托管 macOS runner 上的一次可行性验证决定：SwiftPM 包目录 + `Package.swift` + 共享渲染器头文件搜索路径，不改任何原生代码语义；全绿才采用（pub 平台分 10 → 20），任一不绿则回到 150 分并记录原因；CocoaPods 与 SwiftPM 双通道保持可用。
+
+**Depends on**: Phase 37, Phase 41
+
+**Requirements**: SPM-01, SPM-02, SPM-03
+
+**Success Criteria** (what must be TRUE):
+  1. SwiftPM 包目录 + `Package.swift` + 共享渲染器头文件搜索路径在托管 macOS runner 上完成可行性验证（阶段 `--research-phase`），原生代码语义零改动，podspec 未删除。
+  2. 采用条件逐条判定并记录：macOS 两条 CI 腿（macos-15 gating、macos-15-intel）+ macOS 集成测试 + 其余平台 CI 全绿才采用；任一不绿 → 回退到 150 分并在文档记录原因，不带病发布。
+  3. 阶段结论是一份明确的「采用 / 不采用」裁定记录，每条判定都能定位到托管 runner 的一手日志（用户本机无法验证）；Phase 43 的 pana 目标（mpv_kit_video 150 或 160）直接引用它。
+
+**验证分层**: 托管 macOS runner 一手日志（macos-15 gating、macos-15-intel）+ macOS 集成测试 + 其余平台 CI；golden 复验（macOS 原生插件在保护面内）；用户本机为 Windows，无法验证。
+
+**Research flag**: **必须 `--research-phase`**（SPM-01）——macOS SwiftPM 支持的可行性与工作量完全未研究；Flutter 当前版本对无 SwiftPM 的 macOS 插件是否仍要求 CocoaPods 未核实（gap #13）。本阶段的 sweep 查询：Flutter 插件 SwiftPM 迁移的官方指引与已知坑；IINA / media-kit 的 `libmpv-darwin-build` 在 SwiftPM 下的先例。
+
+**阶段注意**:
+- 用户裁定 ④：REL 前先做可行性验证，托管 macOS runner 全绿才采用，否则回到 150 分；授权范围 = 「macOS SwiftPM 仅做可行性验证、全绿才采用」。
+- pana 平台分三档——无平台 0；`(hasWebPlatform && !isWasmReady) || isDarwinLegacyNativeBuild` → 10；其余 20（`multi_platform.dart:172-186`，tag 0.23.19），与平台数量无关；mpv_kit_video 10/20 的成因 = macOS 插件没有 `macos/mpv_kit_video/Package.swift`；补 Android / iOS 声明不改变分数（Out of Scope）。
+- 触碰 macOS 原生构建布局（`macos/Classes/` → SwiftPM 包目录、共享渲染器头文件搜索路径、`Package.swift` 链接设置）——macOS 原生插件在保护面内：**不改原生代码语义的布局调整在授权内；任何需要改渲染代码语义 / `RenderBackend` 生命周期的改动 → 停点 (c)，停下要用户授权**。呈报格式：问题 / 已核实事实 / 可选方案与后果 / 建议。
+- macOS hosted 腿的已知 infra 风险：macos-15 零步取消（WINDOWS #4/#5 签名）、macos-15-intel brew link 失败（32-06 #11 同类）——infra 红不是「不绿」，按既有先例如实记录并交用户裁定，不 rerun 到绿。
+- 不带病发布：任一不绿 → 回退 150 并在文档记录原因（SPM-02）；不删除 podspec（SPM-03）。
+- 排在 Phase 41 之后是软顺序（MEM 停点未过则不做发布准备）；硬约束只有「先于 Phase 43」。
+- 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；`macos/` 布局改动前跑一次 code-review-graph 影响面查询并留痕。
+
+**被依赖（硬 / 软）**: Phase 43（硬——REL-10 的 pana 目标取决于 SPM 裁定）。
+
+**Plans**: TBD
+
+### Phase 43: REL v0.1.11 发布 + pub 页面
+
+**Goal**: 三包以 0.1.11 到达消费者，pub 页面完善到诚实上限：描述 ≤180 字符、各包 example、`dart format` 全量 + CI 格式门禁、依赖下界改真实最低版、本地 pana 预评分达标；门禁全绿后停下要用户 go，再走 tag → GitHub Release（stable + Latest）→ bundle pin → pub.dev 三包；收尾清除过程产生的临时文件并把新版本技术细节完整写入长期记忆。
+
+**Depends on**: Phase 37, Phase 38, Phase 39, Phase 40, Phase 41, Phase 42
+
+**Requirements**: REL-06, REL-07, REL-08, REL-09, REL-10, REL-11, REL-12, REL-13
+
+**Success Criteria** (what must be TRUE):
+  1. 三包版本 0.1.11 + CHANGELOG（`tools/check_consistency.dart` 通过）；description 缩到 60–180 字符（现 213 / 191 / 202）；各包根目录 `example/` 诚实可运行、`dart analyze` 零错、进入发布归档；`dart format` 全量落地（保护面两文件已在 Phase 38 完成）并加 CI 格式门禁（`dart format --output=none --set-exit-if-changed`）。
+  2. 依赖下界以实测定稿：`mpv_kit_video` 对 `mpv_kit` 改为真实最低版（`^0.1.10` 或 `^0.1.11`，以 `flutter pub downgrade && flutter analyze` 实测），`mpv_kit_libs` 下界按 bundle pin；本地 pana 预评分达到 mpv_kit / mpv_kit_libs 160、mpv_kit_video 150（Phase 42 采用 SwiftPM 则 160），发布当日复核 pana 口径。
+  3. 文档同步完成：`SECURITY.md` SC-3 随 bundle pin 更新、`UPSTREAM.md`（如有新补丁及其写死计数处）、README 字幕章节与诚实边界——pub 页面文档与实际能力一致，不声称 SRV3 / YouTube 字幕、`sub-filter-jsre`、Windows regex。
+  4. 发布链逐步门控且有运行记录：六目标 CI + golden + 各阶段 VERIFICATION 全绿 → **停下要用户 go** → tag → GitHub Release（stable + Latest，创建即带 `--latest`）→ bundle pin（先 push 再发 libs）→ pub.dev 三包 0.1.11（顺序 mpv_kit → mpv_kit_libs → mpv_kit_video，每包先 `--dry-run`）；任何失败立即停下汇报，绝不推红；未获 go 的发布动作一个都没有发生。
+  5. 里程碑收尾完成：过程产生的临时文件（`.planning/tmp/v0111-pre/` 下的下载、格式化模拟、评分与 issue 缓存、`adv-ladder/` 隔离取证目录、各 `.mimosa/` 等）先列清单并确认无规划文档 / 证据台账引用，再删除并汇报删了什么；新版本技术细节（裁定与日期、已核实事实及 file:line、坑、未做事项及原因）完整写入长期记忆，信息不失真。
+
+**验证分层**: 本地 pana（pana 会修改被分析目录，须先拷贝再 `dart pub global run pana <目录副本>`）、`flutter pub downgrade && flutter analyze`、`dart format --output=none --set-exit-if-changed`；发布链每步的运行记录（workflow run id、Release 资产 SHA256SUMS 自证、`dart run tools/pin_bundles.dart --check`、pub.dev 版本页）；不为演练「失败即停」而制造真实失败或真实发布。
+
+**Research flag**: 标准模式，**无需 `--research-phase`**——pana 机制已 VERIFIED（源码 tag 0.23.19 与实时页面对账）；example 形态与依赖下界在阶段内定。阶段从读取 `.github/workflows/release.yml`（v0.1.10 的 `--latest` 双位点修复已在）与三包 `pubspec.yaml` 开始。本阶段的 sweep 查询：pub.dev 当日实际部署的 pana 版本与评分口径。
+
+**阶段注意**:
+- **停点 (d)——不可逆发布 go**：六目标 CI + golden + 各阶段 VERIFICATION 全绿后**停下要用户 go**，之后才 tag → Release → pin → pub.dev；呈报格式：问题 / 已核实事实 / 可选方案与后果 / 建议。批准路线图不等于批准发布；MEM-07 不达标则本阶段不启动。
+- 发布顺序硬约束（`36-GATE.md:183,187-188` 先例）：mpv_kit → mpv_kit_libs → mpv_kit_video；pin 提交先 push 再发 libs；每包先 `--dry-run`；Release 创建即带 `--latest`；`git push <target>` 会带上全部祖先；任何失败立即停、绝不推红；pub.dev 版本号不可复用。
+- `dart format` 全量：研究测算影响 mpv_kit 21 个文件（lib 8 / test 13）、mpv_kit_video 10 个（lib 5 / test 5）、mpv_kit_libs 2 个；保护面内两文件已在 Phase 38（SUBI-01）格式化，本阶段只做其余文件 + CI 格式门禁；生成文件（`options.dart` / `catalog.dart`）经 `gen + format` 双跑字节一致，不手改。pana 未计入 `test/` 下格式问题的原因未核实（三包均无 `.pubignore`）——阶段内核对。
+- 依赖下界：`mpv_kit` 至少 `^0.1.10`（Anime4K 自 0.1.8、`ThumbnailEngine` 自 0.1.10）；若 0.1.11 的 example 用到新字幕 API 则 `^0.1.11`——以 `flutter pub downgrade && flutter analyze` 实测定稿；`mpv_kit` 必须先于 `mpv_kit_video` 发布。
+- example 形态（单文件 vs 嵌套 Flutter 应用、是否加入 workspace；`mpv_kit_libs` 作为 hooks 包的「诚实示例」形态）阶段内定。
+- `UPSTREAM.md` 同步：若 Phase 38 / 41 落了 `0013-*.patch`，补丁数写死处一并更新（`UPSTREAM.md:60`、`SECURITY.md:38`、`.claude/CLAUDE.md:52,309`）。
+- REL-13 收尾（用户 2026-12-27 要求）：① 临时文件先列清单（`.planning/tmp/v0111-pre/` 下的下载、格式化模拟、评分与 issue 缓存、`adv-ladder/` 隔离取证目录、SUBI-08 留下的各 `.mimosa/`）并确认无规划文档 / 证据台账引用，再删除并汇报删了什么；② 技术细节写入长期记忆：裁定与日期、已核实事实及 file:line、坑、未做事项及原因——信息不失真。
+- 不为 pub 分数添加 Android / iOS 空壳声明（pana 平台分与平台数量无关）；移动端渲染后端另立里程碑。
+- `SECURITY.md` SC-3 行随 bundle pin 更新；`bundles.dart` 只经 `dart run tools/pin_bundles.dart` 重写（不手改）。
+- 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；pubspec / workflow 改动前跑一次 code-review-graph 影响面查询并留痕。
+
+**被依赖（硬 / 软）**: 无（里程碑收尾）。
+
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
 v0.1.8: 23（内含 RESZ-01 并行轨道）→ 24 → {25, 26 可互换} → 27 → 28（已发布 2026-12-03）；v0.1.9: 29 → 30 → 发布（已发布 2026-12-04）
-v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，33 硬依赖 32，34 硬依赖 32、软依赖 31 / 33，35 依赖 31–34，36 依赖全部前序阶段）
+v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（已发布 2026-12-19；32 软依赖 31，33 硬依赖 32，34 硬依赖 32、软依赖 31 / 33，35 依赖 31–34，36 依赖全部前序阶段）
+v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖 37，39 硬依赖 38，40 硬依赖 38 / 39，41 硬依赖 40，42 软依赖 41、硬先于 43，43 依赖全部前序阶段；MEM-07 不达标则 42 / 43 不启动）
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -757,6 +1046,13 @@ v0.1.10: 31 → 32 → 33 → 34 → 35 → 36（进行中；32 软依赖 31，3
 | 33. LIFE C-#6 method channel 陈旧句柄守卫 | v0.1.10 | 7/7 | Complete（达成裁定 LIFE-ATTAIN: a——windows/macOS hosted INFRA-UNMEASURED 注记） | 2026-12-12 |
 | 34. THMB 播放列表缩略图 | v0.1.10 | 9/8 | Complete    | 2026-12-18 |
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
-| 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门 **GATE: RED**——36-03 不启动待用户红项裁定） | 2026-12-19 |
+| 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
+| 37. ROUT GSD 任务路由 Skill | v0.1.11 | 0/0 | Not started | - |
+| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 0/0 | Not started | - |
+| 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
+| 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
+| 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |
+| 42. SPM macOS SwiftPM 可行性验证 | v0.1.11 | 0/0 | Not started | - |
+| 43. REL v0.1.11 发布 + pub 页面 | v0.1.11 | 0/0 | Not started | - |
 
 （v3.1 的 Phase 18-22 已被 v0.1.1 取代，从未执行，见上方 ⛔ 历史节。）
