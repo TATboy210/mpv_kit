@@ -3,9 +3,10 @@ phase: "37"
 slug: "rout-gsd-skill"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
+# validated by validate-phase §6 on 2026-12-28: PARTIAL (17/17 deterministic checks re-run green at HEAD ebc0f70; 6 semantic items stay manual-only, end-of-phase UAT per U37-6)
+status: validated
 nyquist_compliant: false
-wave_0_complete: false
+wave_0_complete: true
 created: "2026-12-27"
 ---
 
@@ -67,17 +68,19 @@ created: "2026-12-27"
 ## Per-Task Verification Map
 
 > 来自 37-RESEARCH.md § Validation Architecture 的需求 → 检查映射；Status 列由 executor / verifier 回填。
+>
+> 回填记录（validate-phase 审计，2026-12-28）：执行器按 U37-2 只把原始输出留在 `37-01-SUMMARY.md`「硬门留痕」、未改本文件；审计在 HEAD `ebc0f70` 把 PLAN 的 17 条 `<automated>` 命令原样复跑一遍——V-00 / V-01 / V-02 / V-03 / V-04 / V-05 / V-05b / V-06 / V-11a / V-11b / V-12 / V-12b / V-13 / V-07 / V-08 / V-09 / V-10 全部 exit 0（跟踪提交 `5f469d9` 与需求标记提交 `ebc0f70` 之后，行号锚点门仍绿）。缺口判定：U37-2、U37-5 COVERED；ROUT-01…06 PARTIAL——结构面由确定性检查覆盖，语义面（路由去向是否合理 / 门的话是否与条文一致 / 合规与卫生条目有无遗漏 / 样本行是否与 Phase 38 一致）无法写成检查，按 U37-6 留待阶段末 UAT，不生成测试（生成不出来；且会违反本阶段零额外文件的约束）。
 
 | Req ID | Behavior | Test Type | Automated Command | 可观测的通过信号 | 环境 | File Exists? | Status |
 |--------|----------|-----------|-------------------|-------------------|------|--------------|--------|
-| ROUT-01 | 路由表 = 任务类型 → skill + agent + 工具 + **执行者**；子 agent 是否持有 MCP 工具不得假定（需 MCP 的步骤执行者 = 编排者） | 确定性检查 | V-01、V-03（Routing Table）、V-04 | manifest 列出该 skill；四列齐全、≥ 10 类任务 | 本机 | ❌（任务产出） | ⬜ pending |
+| ROUT-01 | 路由表 = 任务类型 → skill + agent + 工具 + **执行者**；子 agent 是否持有 MCP 工具不得假定（需 MCP 的步骤执行者 = 编排者） | 确定性检查 | V-01、V-03（Routing Table）、V-04 | manifest 列出该 skill；四列齐全、≥ 10 类任务 | 本机 | ✅ | ✅ green（自动检查，2026-12-28 现场复跑）· 人工对照 pending（见 Manual-Only） |
 | ROUT-02 | 门 1「关键技术细节必须提问」：四个停点 + 呈报格式（问题 / 已核实事实 / 可选方案与后果 / 建议） | 确定性检查 + 人工条文对照 | V-03（Gate 1）、V-05 | 四停点 + 四段格式齐全且逐字一致 | 本机 | ❌ | ⬜ pending |
 | ROUT-03 | 门 2「先验证再修」：复现探针 → 命中才修 → VERIFIED / CLAIMED / UNVERIFIED → `file:line` | 确定性检查 + 人工流程走查 | V-03（Gate 2）、V-05 | 探针 / 命中才修 / 三档标签 / file:line / 阶梯 / 启动日复核齐全 | 本机 | ❌ | ⬜ pending |
 | ROUT-04 | 安全与合规路由：许可证（PotPlayer 禁止逆向）/ 脚本审查 + `python -I` / 隔离目录只读 / Mimosa 结论不完整不宣称安全 / `gh` 经代理 | 确定性检查 + 人工条文对照 | V-03（Security and Compliance）、V-05b | 五项齐全 | 本机 | ❌ | ⬜ pending |
 | ROUT-05 | 测试卫生路由：真实 bundle / keep-open EOF pause 规避 / 字幕断言用属性值 / 失败 integration test 后清理挂起进程 | 确定性检查 + 人工条文对照 | V-03（Test Hygiene）、V-05、V-05b | 四项齐全；未实测项标 UNVERIFIED | 本机 | ❌ | ⬜ pending |
 | ROUT-06 | ROUT-06 规则（每个阶段计划含「路由」行 + 改动前 code-review-graph 影响面查询留痕，含两条附则）+ 四个 Phase 38 样本行 | 确定性检查 + 人工样本对照 | V-03（ROUT-06 Rule、Worked Examples）、V-06 | 规则 + 两条附则 + 四个样本行 | 本机 | ❌ | ⬜ pending |
-| U37-2 | Skill 保留本地、不入库（用户裁定 2026-12-27） | 确定性检查 | V-07 | 未跟踪、未暂存、`.claude/skills` 无提交历史 | 本机 | — | ⬜ pending |
-| U37-5 | 零产品代码改动（`packages/`、`native/`、`.github/`） | 确定性检查 | V-08 | 排除宿主状态后零 diff | 本机 | — | ⬜ pending |
+| U37-2 | Skill 保留本地、不入库（用户裁定 2026-12-27） | 确定性检查 | V-07 | 未跟踪、未暂存、`.claude/skills` 无提交历史 | 本机 | — | ✅ green（2026-12-28 现场复跑） |
+| U37-5 | 零产品代码改动（`packages/`、`native/`、`.github/`） | 确定性检查 | V-08 | 排除宿主状态后零 diff | 本机 | — | ✅ green（2026-12-28 现场复跑） |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -122,11 +125,19 @@ created: "2026-12-27"
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 10s
-- [ ] `nyquist_compliant: true` set in frontmatter（由 `validate-phase` 在人工项登记后判定；本阶段 6 项人工审阅——上表第 7 行属 Phase 38 事项，不计入——预期结论为 VALIDATED (PARTIAL)——纯文档阶段的正常形态）
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies（任务 1：13 条；任务 2：4 条 + 复跑 3 条）
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify（共 2 个任务，都有）
+- [x] Wave 0 covers all MISSING references（无 MISSING 引用——Wave 0 为空）
+- [x] No watch-mode flags
+- [x] Feedback latency < 10s（17 条现场复跑合计数秒）
+- [ ] `nyquist_compliant: true` set in frontmatter（未置 true——由 `validate-phase` 在人工项登记后判定；本阶段 6 项人工审阅——上表第 7 行属 Phase 38 事项，不计入——结论为 **VALIDATED (PARTIAL)**——纯文档阶段的正常形态）
 
-**Approval:** pending
+**Approval:** validated (PARTIAL) —— 2026-12-28，validate-phase §6（自动模式下的钩子派发；人工项按 U37-6 留待阶段末 UAT，未自动生成测试）。
+
+## Validation Audit 2026-12-27
+
+| Metric | Count |
+|---|---|
+| Gaps found | 6 |
+| Resolved | 0 |
+| Escalated | 6 |
