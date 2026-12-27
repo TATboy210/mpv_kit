@@ -3,6 +3,7 @@
 **Researched:** 2026-12-27
 **Domain:** 纯文档阶段——在 `.claude/skills/` 下新增一个项目内任务路由 Skill（一个 `SKILL.md`），零产品代码改动；研究重点是 GSD 1.25.0 的执行 / 验证机制、项目 Skill 的加载路径、封存期检测器，以及路由 Skill 必须编码的两道门与测试卫生事实
 **Confidence:** HIGH（本仓库文件、GSD 源码与命令输出均本会话亲手读到 / 跑到；少数运行期行为与运行时工具集显式标 UNVERIFIED）
+> **勘误（2026-12-27，修订期补记；正文未改写）**：本文引用的 `.planning/ROADMAP.md` 行号 ≥ 816 均在提交 `29a03a9` 的路线图上测得；自 `d512282` 起（Phase 37 的 Plans 行由一行变四行）这些行号一律 +3（例：原 :825 = 现 :828，原 :836 = 现 :839，原 :841 = 现 :844，原 :844 = 现 :847）；行号 < 816 的引用不受影响。以 `.planning/phases/37-rout-gsd-skill/37-01-PLAN.md` 及其 `skill_text` 的行号为准（执行日由该 PLAN 的 V-12 复核锚点）。
 
 > **证据标注（本阶段统一沿用 ROADMAP.md:748 / SUMMARY.md:10 / ADVISORY-patch-ladder.md:5 的三档）：**
 > **VERIFIED** = 本次调研亲手读到文件行或亲手跑出命令输出（标注 `path:line` 或命令输出；编排者本会话观察到的标「编排者观察」）；

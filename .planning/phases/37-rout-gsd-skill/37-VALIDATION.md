@@ -22,11 +22,11 @@ created: "2026-12-27"
 |----------|-------|
 | **Framework** | 确定性检查：Git Bash + `node` v26.12.1 + `gsd-tools.cjs` 1.25.0 + `git` 2.54.0.windows.1（无单元测试框架——纯文档阶段） |
 | **Config file** | none — 检查内联在 `37-01-PLAN.md` 的 `<verify><automated>`（先例 30-01-PLAN.md:153-158） |
-| **Quick run command** | V-00…V-08（见下表；串在一条 `bash -c` 里） |
+| **Quick run command** | V-00…V-08、V-12、V-12b、V-13（见下表；每条单行、在仓库根的 Git Bash 里原样运行） |
 | **Full suite command** | Quick run + V-09 + V-10 |
 | **Estimated runtime** | ~10 秒 |
 
-**基线事实（VERIFIED · 2026-12-27，HEAD `55a702d`）**：`git diff --stat -- packages native .github` 在阶段开始前就**非空**——3 个已跟踪的宿主状态文件 `packages/mpv_kit/.claude/state/runtime-reactive.jsonl`、`packages/mpv_kit_libs/.claude/state/runtime-reactive.jsonl`、`packages/mpv_kit_video/.claude/state/runtime-reactive.jsonl` 已有改动（ZCode 运行时在每个 agent 工作过的目录下持续写 `.claude/state/`），产品目录下另有既有的未跟踪 `.mimosa/` 与 `.claude/` 目录。所以「零产品 diff」检查**必须排除宿主状态**（V-08），否则基线即红。
+**基线事实（VERIFIED · 2026-12-27；首次实测于 HEAD `55a702d`，修订期在 HEAD `d512282` 复测结论不变——V-08 的基线提交钉在 `29a03a9`，三者产品树与保护文件相同）**：`git diff --stat -- packages native .github` 在阶段开始前就**非空**——3 个已跟踪的宿主状态文件 `packages/mpv_kit/.claude/state/runtime-reactive.jsonl`、`packages/mpv_kit_libs/.claude/state/runtime-reactive.jsonl`、`packages/mpv_kit_video/.claude/state/runtime-reactive.jsonl` 已有改动（ZCode 运行时在每个 agent 工作过的目录下持续写 `.claude/state/`），产品目录下另有既有的未跟踪 `.mimosa/` 与 `.claude/` 目录。所以「零产品 diff」检查**必须排除宿主状态**（V-08），否则基线即红。
 
 ---
 
@@ -39,9 +39,9 @@ created: "2026-12-27"
 
 ---
 
-## 确定性检查（V-00…V-11）
+## 确定性检查（V-00…V-13）
 
-记 `S=.claude/skills/mpv-kit-task-router/SKILL.md`，`T=C:/Users/REDACTED/.claude/gsd-core/bin/gsd-tools.cjs`。PLAN 的 `<verify><automated>` 直接采用，每条配 `<fails_when>`。
+记 `S=.claude/skills/mpv-kit-task-router/SKILL.md`，`T=C:/Users/REDACTED/.zcode/gsd-core/bin/gsd-tools.cjs`（PLAN 命令所用路径；`.claude/gsd-core` 下的同名文件与之字节相同）。PLAN 的 `<verify><automated>` 直接采用，每条配 `<fails_when>`。
 
 | ID | 检查 | 命令 | 通过判据 | fails_when |
 |----|------|------|----------|------------|
@@ -49,14 +49,18 @@ created: "2026-12-27"
 | V-01 | manifest 列出 | `node $T skill-manifest --skills-dir .claude/skills \| node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const m=JSON.parse(s);const e=m.skills.find(x=>x.name==="mpv-kit-task-router");process.exit(e&&e.file_path==="mpv-kit-task-router/SKILL.md"&&e.triggers.length>0?0:1)})'` | exit 0 | `name` / `file_path` 不符或 `triggers` 为空（`TRIGGER when:` 行不在第 0 列） |
 | V-02 | frontmatter | `head -3 "$S" \| grep -c '^name: mpv-kit-task-router$'` = 1；`grep -c '^description: ' "$S"` = 1；description 长度 ≤ 1024 | 三项同时成立 | `name` 错、description 多行 / 超长 / 缺失 |
 | V-03 | 必备章节 | 对 `Routing Table`、`Gate 1`、`Gate 2`、`Security and Compliance`、`Test Hygiene`、`ROUT-06 Rule`、`Worked Examples`、`Evidence Labels` 各跑 `grep -q "^## .*$h" "$S"` | 8 项全 exit 0 | 任一章节缺失（标题须含英文括注） |
-| V-04 | 路由表列与行数 | awk 取 `Routing Table` 标题到下一 `^## ` 之间的行：表头含 `Skill`、`Agent`、`Tool`、`Executor`；数据行（以 `\|` 开头且非分隔行）≥ 10 | exit 0 | 四列不齐或任务类型不足 10 类 |
+| V-04 | 路由表列与行数 | awk 取 `Routing Table` 标题到下一 `^## ` 之间的行：表头含 `Skill`、`Agent`、`Tool`、`Executor`；以 `\| ` 开头的表行（含表头）≥ 11，即数据行 ≥ 10（定稿 11 行，由 V-13 逐字一致门钉住） | exit 0 | 四列不齐或表行（含表头）不足 11 |
 | V-05 | 两道门的内容 | `grep -c 'SUBI-05' "$S"` ≥ 1、`MEM-06`、`MEM-07`、`REL-12`、`ROADMAP.md:749`、`ROADMAP.md:747`、`ROADMAP.md:748`、`Verified facts`（呈报格式英文括注）、`0013-`、`UPSTREAM.md`、`file:line`、`CLAIMED`、`UNVERIFIED` 各 ≥ 1 | 全部成立 | 任一停点 / 阶梯要素 / 标签缺失 |
+| V-05b | 安全合规 / 测试卫生 / ROUT-06 锚点 | 对 `python -I`、`License.txt:513`、`127.0.0.1:7897`、`MPV_KIT_LIBMPV_PATH`、`keep-open-pause`、`playback-restart`、`flutter_tools`、`build_or_update_graph_tool`、`stale_graph`、`get_impact_radius_tool`、`scanner_enobufs`、`Recommendation` 各跑 `grep -qF -- "$t" "$S"` | 12 项全命中（n = 12） | n 小于 12：任一安全合规 / 测试卫生 / ROUT-06 锚点缺失 |
 | V-06 | 四个样本行 | awk 取 `Worked Examples` 节：以 `\|` 开头的数据行 ≥ 4；`grep -c 'SUBI-01'`、`19022`、`16580`、`18676` 各 ≥ 1 | exit 0 | 样本不足四个或缺少某一探针 |
 | V-07 | 未跟踪 | `test "$(git ls-files -- "$S" \| wc -l)" -eq 0`；`git status --porcelain -- "$S" \| grep -q '^??'`；`git diff --cached --name-only \| grep -c 'mpv-kit-task-router'` = 0；`git log --oneline -5 -- .claude/skills` 为空 | 四项同时成立（先例形式 30-01-PLAN.md:157） | 文件被暂存 / 提交，或 `.claude/skills` 出现在提交历史 |
-| V-08 | 零产品 diff | `test -z "$(git diff --name-only -- packages native .github ':(exclude)**/.claude/**')"`；`git status --porcelain -- packages native .github \| grep '^??' \| grep -v -E '(\.mimosa/\|\.claude/)'` 无输出；`test -z "$(git diff --name-only -- native/patches native/tests .gitignore)"` | 三项同时成立（基线已实测通过） | `packages/`、`native/`、`.github/` 出现非宿主状态改动，或新增产品文件，或 `.gitignore` / 补丁 / golden 被改 |
+| V-08 | 零产品 diff | `test -z "$(git diff --name-only 29a03a9 -- packages native .github ':(exclude)**/.claude/**')"`；`git status --porcelain -- packages native .github \| grep '^??' \| grep -v -E '(\.mimosa/\|\.claude/)'` 无输出；`test -z "$(git diff --name-only 29a03a9 -- native/patches native/tests .gitignore .claude/CLAUDE.md)"` | 三项同时成立（基线已实测通过） | `packages/`、`native/`、`.github/` 出现非宿主状态改动，或新增产品文件，或 `.gitignore` / 补丁 / golden / `.claude/CLAUDE.md` 被改 |
 | V-09 | must_haves 制品 | `node $T query verify.artifacts "<PLAN 路径>"` | `all_passed: true`（`exists` + `min_lines` + `contains`） | 文件缺失或被判 STUB |
 | V-10 | 封存门 | `node $T check api-coverage.verify-pre 37 --raw` | `block: false`，且消息为「matrix not required」（而非「overriding N detected signal(s)」） | 检出集成信号且无声明 |
-| V-11 | 信息性 | `node C:/Users/REDACTED/.zcode/gsd-core/bin/lib/api-coverage.cjs --json < "$S"`；`node …/assumption-delta.cjs --json < "$S"` | 两者 `detected:false` | 仅提示：Skill 文本若被复制进 PLAN 散文会触发门禁 |
+| V-11a / V-11b | 文本检测器（硬门） | `node C:/Users/REDACTED/.zcode/gsd-core/bin/lib/api-coverage.cjs --json < "$S"` 与 `node C:/Users/REDACTED/.zcode/gsd-core/bin/lib/assumption-delta.cjs --json < "$S"`，各接 `node -e` 断言 `detected===false` | 两者 exit 0（`detected:false`） | 检测器输出 `detected` 为 true（Skill 散文触发外部接入 / 假设变更信号）、输出 skipped，或文件读不到导致 JSON 解析抛错 |
+| V-12 | 条文行号锚点（ROADMAP） | PLAN 任务 1 verify 第 11 条：`awk 'NR==744 && /^\*\*[^*]+\*\*$/'` 对 `.planning/ROADMAP.md` 非空，且 20 个被引行（:746…:847）各含其 ASCII 锚点（`awk -v n=行号 'NR==n'` 管道给 `grep -qF`） | exit 0（n = 20） | 任一被引行不再含其锚点——行号漂移 |
+| V-12b | 条文行号锚点（其他被引文档） | PLAN 任务 1 verify 第 12 条：REQUIREMENTS.md、`.planning/research/SUMMARY.md`、`.planning/research/ADVISORY-patch-ladder.md`、34-08-SUMMARY.md、根 `CLAUDE.md`、`README.md` 共 13 个被引行各含其 ASCII 锚点 | exit 0（n = 13） | 任一被引行不再含其锚点——行号漂移 |
+| V-13 | 正本逐字一致 | PLAN 任务 1 verify 第 13 条：PLAN `skill_text` 围栏内容（去 CR）与 SKILL.md（去 CR）经 `diff` 无差异，且 SKILL.md 无 BOM、无 CR、末尾恰好一个 LF | exit 0 | 漏行 / 改字 / 改数字、文件缺失、CRLF、BOM、末尾空行或缺换行 |
 
 ---
 
@@ -66,11 +70,11 @@ created: "2026-12-27"
 
 | Req ID | Behavior | Test Type | Automated Command | 可观测的通过信号 | 环境 | File Exists? | Status |
 |--------|----------|-----------|-------------------|-------------------|------|--------------|--------|
-| ROUT-01 | 路由表 = 任务类型 → skill + agent + 工具 + **执行者**；子 agent 无 MCP 工具这一执行现实被显式处理 | 确定性检查 | V-01、V-03（Routing Table）、V-04 | manifest 列出该 skill；四列齐全、≥ 10 类任务 | 本机 | ❌（任务产出） | ⬜ pending |
+| ROUT-01 | 路由表 = 任务类型 → skill + agent + 工具 + **执行者**；子 agent 是否持有 MCP 工具不得假定（需 MCP 的步骤执行者 = 编排者） | 确定性检查 | V-01、V-03（Routing Table）、V-04 | manifest 列出该 skill；四列齐全、≥ 10 类任务 | 本机 | ❌（任务产出） | ⬜ pending |
 | ROUT-02 | 门 1「关键技术细节必须提问」：四个停点 + 呈报格式（问题 / 已核实事实 / 可选方案与后果 / 建议） | 确定性检查 + 人工条文对照 | V-03（Gate 1）、V-05 | 四停点 + 四段格式齐全且逐字一致 | 本机 | ❌ | ⬜ pending |
 | ROUT-03 | 门 2「先验证再修」：复现探针 → 命中才修 → VERIFIED / CLAIMED / UNVERIFIED → `file:line` | 确定性检查 + 人工流程走查 | V-03（Gate 2）、V-05 | 探针 / 命中才修 / 三档标签 / file:line / 阶梯 / 启动日复核齐全 | 本机 | ❌ | ⬜ pending |
-| ROUT-04 | 安全与合规路由：许可证（PotPlayer 禁止逆向）/ 脚本审查 + `python -I` / 隔离目录只读 / Mimosa 结论不完整不宣称安全 / `gh` 经代理 | 确定性检查 + 人工条文对照 | V-03（Security and Compliance） | 五项齐全 | 本机 | ❌ | ⬜ pending |
-| ROUT-05 | 测试卫生路由：真实 bundle / keep-open EOF pause 规避 / 字幕断言用属性值 / 失败 integration test 后清理挂起进程 | 确定性检查 + 人工条文对照 | V-03（Test Hygiene）、V-05 | 四项齐全；未实测项标 UNVERIFIED | 本机 | ❌ | ⬜ pending |
+| ROUT-04 | 安全与合规路由：许可证（PotPlayer 禁止逆向）/ 脚本审查 + `python -I` / 隔离目录只读 / Mimosa 结论不完整不宣称安全 / `gh` 经代理 | 确定性检查 + 人工条文对照 | V-03（Security and Compliance）、V-05b | 五项齐全 | 本机 | ❌ | ⬜ pending |
+| ROUT-05 | 测试卫生路由：真实 bundle / keep-open EOF pause 规避 / 字幕断言用属性值 / 失败 integration test 后清理挂起进程 | 确定性检查 + 人工条文对照 | V-03（Test Hygiene）、V-05、V-05b | 四项齐全；未实测项标 UNVERIFIED | 本机 | ❌ | ⬜ pending |
 | ROUT-06 | ROUT-06 规则（每个阶段计划含「路由」行 + 改动前 code-review-graph 影响面查询留痕，含两条附则）+ 四个 Phase 38 样本行 | 确定性检查 + 人工样本对照 | V-03（ROUT-06 Rule、Worked Examples）、V-06 | 规则 + 两条附则 + 四个样本行 | 本机 | ❌ | ⬜ pending |
 | U37-2 | Skill 保留本地、不入库（用户裁定 2026-12-27） | 确定性检查 | V-07 | 未跟踪、未暂存、`.claude/skills` 无提交历史 | 本机 | — | ⬜ pending |
 | U37-5 | 零产品代码改动（`packages/`、`native/`、`.github/`） | 确定性检查 | V-08 | 排除宿主状态后零 diff | 本机 | — | ⬜ pending |
@@ -95,9 +99,9 @@ created: "2026-12-27"
 | 门 1 清单 = 四个停点 + 四段呈报格式，逐字与 ROUT-02 / ROADMAP.md:749 一致 | ROUT-02 | 条文一致性需人读 | 对照 REQUIREMENTS.md:174 与 ROADMAP.md:747-749 逐条核对 |
 | 门 2 清单可照着执行（探针 → 命中才修 → 三档标签 → `file:line` → 启动日复核 → 阶梯留证） | ROUT-03 | 流程可执行性需人判断 | 拿 Phase 38 的 #19022 样本走一遍 |
 | 安全合规五项与测试卫生四项无遗漏、无与 ROUT-04 / ROUT-05 相悖的表述 | ROUT-04, ROUT-05 | 条文一致性 | 对照 REQUIREMENTS.md:176-177 |
-| 四个样本行与 Phase 38 的需求一致，停点列正确 | ROUT-06、SC5 | 需结合上下文判断 | 对照 ROADMAP.md:825-826、:836-845 |
+| 四个样本行与 Phase 38 的需求一致，停点列正确 | ROUT-06、SC5 | 需结合上下文判断 | 对照 ROADMAP.md:828-829（Success Criteria 1–2）与 :839-848（阶段注意全组；行号按 HEAD `d512282` 复测） |
 | `description` 能让 agent 在正确时机加载 | ROUT-01 | 触发是模型判断 | 看 manifest 输出的前 250 字符是否含「何时用」 |
-| Phase 38 起每个 PLAN 含「路由」行且带 `<read_first>` | ROUT-06 | 属未来阶段 | 在 Phase 38 规划时复核（本阶段只能留规则 + 样本） |
+| Phase 38 起每个 PLAN 含「路由」行且带 `<read_first>` | ROUT-06 | 属未来阶段 | 在 Phase 38 规划时复核（本阶段只能留规则 + 样本；不计入本阶段的人工审阅） |
 
 ---
 
@@ -108,8 +112,8 @@ created: "2026-12-27"
 | ROUT-01 | V-01、V-03（Routing Table）、V-04 | 路由表逐行 | manifest 列出；四列齐全、≥10 类任务；执行者列与工具事实一致 |
 | ROUT-02 | V-03（Gate 1）、V-05 | 条文对照 | 四停点 + 四段格式齐全且逐字一致 |
 | ROUT-03 | V-03（Gate 2）、V-05 | 流程走查 | 探针 / 命中才修 / 三档标签 / file:line / 阶梯 / 启动日复核齐全 |
-| ROUT-04 | V-03（Security and Compliance） | 条文对照 | 五项齐全 |
-| ROUT-05 | V-03（Test Hygiene）、V-05 | 条文对照 + UNVERIFIED 标注诚实 | 四项齐全；未实测项标 UNVERIFIED |
+| ROUT-04 | V-03（Security and Compliance）、V-05b | 条文对照 | 五项齐全 |
+| ROUT-05 | V-03（Test Hygiene）、V-05、V-05b | 条文对照 + UNVERIFIED 标注诚实 | 四项齐全；未实测项标 UNVERIFIED |
 | ROUT-06 | V-03（ROUT-06 Rule、Worked Examples）、V-06 | 样本行对照 | 规则 + 两条附则 + 四个样本行 |
 | U37-2（不提交） | V-07 | — | 未跟踪、未暂存、无提交历史 |
 | U37-5（零产品 diff） | V-08 | — | 排除宿主状态后零 diff |
@@ -123,6 +127,6 @@ created: "2026-12-27"
 - [ ] Wave 0 covers all MISSING references
 - [ ] No watch-mode flags
 - [ ] Feedback latency < 10s
-- [ ] `nyquist_compliant: true` set in frontmatter（由 `validate-phase` 在人工项登记后判定；本阶段 7 项人工审阅，预期结论为 VALIDATED (PARTIAL)——纯文档阶段的正常形态）
+- [ ] `nyquist_compliant: true` set in frontmatter（由 `validate-phase` 在人工项登记后判定；本阶段 6 项人工审阅——上表第 7 行属 Phase 38 事项，不计入——预期结论为 VALIDATED (PARTIAL)——纯文档阶段的正常形态）
 
 **Approval:** pending
