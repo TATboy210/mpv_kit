@@ -14,21 +14,26 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 
 **Target features:**
 - **ROUT GSD 任务路由 Skill**：结合现有 skill 与 GSD agent 设计项目内专用任务路由（按任务类型路由 skill + agent + 工具：code-review-graph / gh 社区取证 / 文档级行为观察 / Context7），内置「关键技术细节必须提问」与「先验证再修」两道门；安排为首阶段首个任务并在后续阶段实际使用
-- **SUBI 社区字幕问题验证与根治**：逐项验证 mpv#19022（暂停时改 sub-ass-override 丢 ASS 事件）/ #16580（sub-reload 移动 sid）/ #18676（外挂 PGS seek 后不显示）/ #19053（sub-lines 空列表 qsort）/ #15172（WebVTT 元数据 cue 漏画面）/ HDR 叠加色域 / libass 0.17.5 模糊临时内存——命中才修，优先采用社区已验证的方案，安全前提下入库
-- **SUBT 轨道管理与双字幕**：MpvTrack 补 forced / image / external-filename / main-selection（编排者核实：主、次字幕轨的 `selected` 同为 true，须靠 `main-selection` 区分）；sub-add 带 title / lang / 标志位（含 memory:// 内存字幕）；sub-remove / sub-reload / rescan-external-files；二级字幕（secondary-sid 及 delay / pos / scale / visibility）
-- **SUBS 同步与导航（向 PotPlayer 字幕功能看齐，Tier 1 对齐目标；范围待需求阶段确认）**：sub-delay / sub-speed；sub-step / sub-seek；sub-start / sub-end 作为可空状态（按需懒绑定）；`sub-lines` 时间线——编排者核实它是**整轨**属性且挂在 `MPV_EVENT_TICK` 的属性更新名单上（`player/command.c:4936-4944`），只能做显式 getter、永不绑定，是否纳入待裁定；sub-text 与 sub-text/ass 供复制与 App 侧翻译接入（按需 getter）
-- **SUBY 样式 + 加载策略 + 过滤器**：零逻辑 `SubtitleStyle` 值对象映射到 sub-* 选项；sub-ass-override 档位枚举（mpv 五档 no / yes / scale / force / strip，与 PotPlayer 四档的映射见文档）；启动期类型化配置 sub-auto / sub-file-paths / slang / subs-fallback / sub-codepage；SDH 过滤（regex 仅非 Windows）
-- **CLEAN 现有字幕代码简化**：原候选「生成选项表中的已废弃 / 已替换别名」与「`selectTrack` 的 unknown→sid 映射」的前提已被研究证伪（2026-12-27，编排者核实）——4 个别名是 mpv 仍生效的 `OPT_REPLACED` 别名且位于生成文件（公共 API，只增不破）；unknown→sid 被 `api_surface_test.dart:184-186` 钉住，改动即行为变更。剩余可做项 = `addSubtitle` 的 flags 一行（与 SUBT 的签名扩展是同一处代码）；CLEAN 是否单列阶段待裁定
-- **MEM 250MB 字幕开启硬门**：1080p + SRT 与 ASS 两场景 Working Set 与 Private Bytes 均 < 250 MiB；PGS 位图字幕单独记录增量；只用 mpv 原生旋钮（sub-glyph-limit / sub-bitmap-max-size / sub-ass-prune-delay / embeddedfonts）调优，不写新代码
-- **REL v0.1.11 发布 + pub 页面**：三包描述 ≤180 字符、各加 example、`dart format`、mpv_kit_video 依赖下界改为真实最低版 → 分数为条件值（待裁定）：mpv_kit 160 需授权纯格式化保护面内 `core/mpv.dart`（否则 150）；mpv_kit_video 150 需授权纯格式化保护面内 `video_controller.dart`（否则 140），150→160 的唯一杠杆是 macOS SwiftPM 支持（需授权改 macOS 原生构建布局）；mpv_kit_libs 160；tag → Release stable + Latest → bundle pin → pub.dev 三包 0.1.11
+- **SUBI 社区字幕问题验证与根治**：逐项验证 mpv#19022（暂停时改 sub-ass-override 丢 ASS 事件）/ #16580（sub-reload 移动 sid）/ #18676（外挂 PGS seek 后不显示）/ #19053（sub-lines 空列表 qsort）/ #15172（WebVTT 元数据 cue 漏画面）/ HDR 叠加色域 / libass 0.17.5 模糊临时内存——命中才修，优先采用社区已验证的方案，安全前提下入库；处置按补丁阶梯（见里程碑约束）；每个问题定位到 file:line
+- **SUBT 轨道管理**（2026-12-27 用户裁定：双字幕不纳入、推迟到 Future）：MpvTrack 补 forced / image / external-filename；sub-add 带 title / lang / 标志位（含 memory:// 内存字幕）；sub-remove / sub-reload / rescan-external-files；CLEAN 并入本组 + 结案报告；字幕选择面板**不在本库范围**（属 App 侧，用户 2026-12-27 裁定留到软件规划阶段考虑；本库只提供其所需的数据与 API 及语言名常量表）
+- **SUBS 同步与导航（Tier 1；2026-12-27 用户裁定纳入）**：sub-delay（符号约定 + 跨 open 保持行为实测）；sub-step / sub-seek 逐条导航；sub-text 与 sub-text/ass 按需读取供复制与 App 侧翻译接入。**不纳入**（推迟）：sub-speed 状态绑定、sub-start / sub-end 时间边界、`sub-lines` 全量清单 getter（编排者核实它是**整轨**属性且挂在 `MPV_EVENT_TICK` 的属性更新名单上——只能显式 getter、永不绑定）
+- **SUBY 样式 + 加载策略**：零逻辑 `SubtitleStyle` 值对象映射到 sub-* 选项；sub-ass-override 档位枚举（mpv 五档 no / yes / scale / force / strip，与 PotPlayer 四档的映射见文档）；启动期类型化配置 sub-auto / subs-fallback 用枚举 + 选项映射、slang / sub-file-paths / sub-codepage 走既有 options（2026-12-27 用户裁定）；过滤器不纳入（SDH / regex 推迟；Windows 上 regex 静默无效只做文档标注）；特效字幕保真：默认配置不覆盖字幕自带设计（vendored 0.42.0 默认 `sub-ass-override=scale`、内嵌字体开、hinting 关），`SubtitleStyle` 只下发显式设置的字段；**第三方外挂字幕支持**（2026-12-27 源码核实 + 用户裁定）：默认 `sub-auto=fuzzy`（mpv 默认是 `exact`，中文命名后缀找不到）、`Player` 默认按系统语言写 `slang` 并带上该语言的全部别名（mpv 自动挑选也认 `chs` / `jp` / `kr` 这类后缀）、**字幕语言表覆盖界面 8 种语言做全**（中文简 / 繁、英语、西班牙语、法语、日语、韩语、马来语、越南语，与 Simple Player 界面语言一致；后缀别名 + 中文名 / 英文名 / 本地文字；用户明确授权，属「Dart 侧智能逻辑」唯一例外）、每种语言完整验证（文件名识别 / 自动挑选 / 旧编码 / 文字取回 / 出图，只加测试不改 mpv）；`subs-fallback` / `subs-with-matching-audio` 保持 mpv 默认；字体包不做（用户裁定「不需要单独的字体包，直接读取 .ass 文件即可」——mpv 默认已自动读取 `.ass` 内嵌字体与 MKV 附件字体；`sub-fonts-dir` 只留文档配方）
+- **CLEAN 现有字幕代码简化**：原候选「生成选项表中的已废弃 / 已替换别名」与「`selectTrack` 的 unknown→sid 映射」的前提已被研究证伪（2026-12-27，编排者核实）——4 个别名是 mpv 仍生效的 `OPT_REPLACED` 别名且位于生成文件（公共 API，只增不破）；unknown→sid 被 `api_surface_test.dart:184-186` 钉住，改动即行为变更。剩余可做项 = `addSubtitle` 的 flags 一行（与 SUBT 的签名扩展是同一处代码）；2026-12-27 用户裁定：并入 SUBT + 结案报告，不单列阶段
+- **MEM 250MB 字幕开启硬门**：1080p + SRT 与 ASS 两场景 Working Set 与 Private Bytes 均 < 250 MiB；PGS 位图字幕、重特效 ASS、内嵌字体的 ASS / MKV 三种场景单独记录增量（不设门）；250MiB 硬门只针对不带外置字体目录的配置（2026-12-27 用户裁定）；只用 mpv 原生旋钮（sub-glyph-limit / sub-bitmap-max-size / sub-ass-prune-delay / embeddedfonts）调优，不写新代码；旋钮只写文档配方由 App 按需开启、不进 Player 默认 options；推荐配方下仍不达标或副作用不可接受 → 停下交副作用表（2026-12-27 用户裁定）
+- **REL v0.1.11 发布 + pub 页面**：三包描述 ≤180 字符、各加 example、`dart format`、mpv_kit_video 依赖下界改为真实最低版 → 分数目标（2026-12-27 用户裁定）：mpv_kit 160 / mpv_kit_libs 160（已授权对保护面内 `core/mpv.dart`、`video_controller.dart` 做纯格式化，独立提交先于功能改动）；mpv_kit_video 150，macOS SwiftPM 先做可行性验证、托管 macOS runner 全绿才采用（→ 160）否则回到 150；tag → Release stable + Latest → bundle pin → pub.dev 三包 0.1.11
 
 **Milestone constraints（v0.1.11，用户 2026-12-27 裁定）：**
 - PotPlayer 净室边界 = **仅可观测行为面**：只读语言 ini / 命令行文档 / 扩展 API 文档 / 目录结构；`D:\PotPlayer\License.txt:513` 明文禁止逆向 / 反汇编 / 反编译，REA 不用于任何 PotPlayer 二进制
 - API 厚度 = **薄拼接 + 值对象**：只补裸选项表达不了的缺口 + 一个零逻辑 `SubtitleStyle`；其余走已有 `MpvOptions`（延续 D-01 先例）
 - 250MB 口径 = **字幕开启硬门**（双指标 Working Set + Private Bytes）；超预算只调 mpv 原生选项
 - **构建配方不改**（native/build/deps.sh + build.sh）：`sub-filter-jsre`（MuJS）与 SRV3 / YouTube 字幕（subrandr）不可用，文档标注即可
-- pub 分数 = **诚实上限**：mpv_kit_video 不加 Android / iOS 空壳声明，移动端渲染后端另立里程碑（编排者核实：pana 平台分是 0 / 10 / 20 三档、与平台数量无关，mpv_kit_video 10/20 的成因是 macOS 插件没有 SwiftPM 而非 Android / iOS 未声明——原「诚实上限 150」的成因表述作废，上限本身取决于 SwiftPM 与保护面格式化两项裁定）
-- 范围排除：在线字幕搜索 / 翻译 / Whisper（Tier 3，所有播放器都做在 App 侧）；字幕编辑器 / TTS / 合并字幕 / 两点同步（mpv 无对应能力，需外挂解析与写入）；只读的字幕全量清单可由 `sub-lines` 提供，是否纳入待裁定
+- pub 分数 = **诚实上限**：mpv_kit_video 不加 Android / iOS 空壳声明，移动端渲染后端另立里程碑（编排者核实：pana 平台分是 0 / 10 / 20 三档、与平台数量无关，mpv_kit_video 10/20 的成因是 macOS 插件没有 SwiftPM 而非 Android / iOS 未声明——原「诚实上限 150」的成因表述作废，2026-12-27 裁定：保护面两文件授权格式化、SwiftPM 先做可行性验证全绿才采用）
+- 范围裁定（2026-12-27）：纳入轨道管理、同步与导航 Tier 1、`SubtitleStyle`、sub-text/ass 按需读取；不纳入双字幕、全量清单 getter（`sub-lines`）、SDH / regex 过滤器、sub-start / sub-end 状态（推迟到 Future）
+- vendored mpv 补丁阶梯（2026-12-27 **定稿 = 严格阶梯**，专项调研 `.planning/research/ADVISORY-patch-ladder.md` 后与用户详细讨论裁定）：Dart 规避优先 → 上游已合并提交 backport（且本仓库探针实测命中）→ 未合并 PR 一律不携带、命中且 Dart 规避不了时停下问用户 → libass 层只调旋钮 + 文档
+- 产品方向（2026-12-27，用户原话要点，已入长期记忆）：点开即用、像游戏主机一样丝滑；看电影时画面只显示一条字幕——选语言或选外挂、一点即切换；字幕组特效字幕必须保真；专门的字幕选择面板属 App 侧、留到软件规划阶段考虑（不在本库范围）
+- 收尾要求（2026-12-27）：整个任务完成后清除过程产生的临时文件；新版本技术细节完整写入长期记忆，信息不失真
+- 保护面唯一例外（2026-12-27 授权）：`core/mpv.dart` 与 `video_controller.dart` 纯格式化（零语义）；macOS SwiftPM 仅做可行性验证、全绿才采用
+- 范围排除：在线字幕搜索 / 翻译 / Whisper（Tier 3，所有播放器都做在 App 侧）；字幕编辑器 / TTS / 合并字幕 / 两点同步（mpv 无对应能力，需外挂解析与写入）；只读的字幕全量清单（`sub-lines`）2026-12-27 裁定不纳入、推迟
 - 保护面（v3.0 统一 `RenderBackend` 生命周期 + 平台原生图形后端 + golden 测试）只读；公共 API 只增不破
 - 发布：门禁全绿后走发布链，但不可逆链（tag → Release → pin → pub.dev）启动前照例停下要用户 go；任何失败立即停下汇报，绝不推红
 
