@@ -1,394 +1,357 @@
-Replaces the v0.1.8-era PITFALLS.md (dated 2026-11-29)
+Replaces the v0.1.10-era PITFALLS.md (dated 2026-12-04)
 
 # Pitfalls Research
 
-**Domain:** 在既有 Flutter/libmpv 插件（mpv_kit，里程碑 v0.1.10）上新增播放列表缩略图、加固生命周期（C-#5 异步拆除、C-#6 method channel 守卫）、修复测试 flake，并做「先测量后清理」
-**Researched:** 2026-12-04
-**Confidence:** 本地源码结论 HIGH（逐行读取 vendored mpv v0.42.0 与仓库代码）；社区事故 MEDIUM-LOW（检索通道受限，仅 thumbfast 源码与 Dart 官方 API 文档为直接读取，见文末 Sources 与「未完成」）
+**Domain:** 在既有已发布 Flutter 桌面 libmpv 插件（mpv_kit / mpv_kit_video / mpv_kit_libs，mpv 0.42.0 + FFmpeg 8.1.3 + libass 0.17.5）上新增一等字幕 API（SUBT / SUBS / SUBY / SUBI / CLEAN / MEM / REL）
+**Researched:** 2026-12-27
+**Confidence:** MEDIUM — 根因与语义均为本地 vendored 源码 file:line 直读（VERIFIED）或 gh API 返回的一手 issue/PR 正文与 diff；零真机运行，内存地板与规避效果未实测。GSD `classify-confidence --provider web` 分层为 LOW：凡仅依赖 issue 文本的状态/日期结论，均已尽量用本地源码复核根因。
 
-**标注约定：** VERIFIED = 本次直接读到源码/文档；CLAIMED = 第三方报告或仓库文档转述；UNVERIFIED = 未能确认，阶段内必须实测。
-**里程碑区域缩写：** THMB（缩略图）/ FLKE（playlist flake）/ C-#5（dispose 异步拆除）/ C-#6（method channel 守卫）/ CLN（清理与效率）。
-
----
+> 证据标注：**VERIFIED** = 本轮直接读到一手来源（只表示「读到了」，未在真实 bundle 上跑过）；**CLAIMED** = 由已核实事实推断、未实测；**UNVERIFIED** = 未核实；**继承** = 来自预研文档 / PROJECT.md；**编排者实测** = 编排者在既往 milestone 实测。路径未注明时相对 `native/mpv/`；`libass/…` 指 libass 0.17.5 tag 源码。
 
 ## Critical Pitfalls
 
-### THMB-1: `screenshot-raw` 只会给全分辨率帧，整帧在 mpv 与 Dart 之间被复制多份
+### Pitfall 1: 改任何「重建字幕轨」的选项会丢掉同屏重叠事件（mpv#19022 / #19050）——SUBI 首要命中项、SUBY 的直接触发源
 
 **What goes wrong:**
-`cmd_screenshot_raw` 返回 `stride * height` 字节（`native/mpv/player/screenshot.c:563-594`，VERIFIED），没有任何缩小参数。4K 一份就是 3840×2160×4 ≈ 31.6 MiB，8K ≈ 126 MiB。链路上至少有：mpv 内的转换后 `mp_image` → 命令结果 node → 事件内 node 拷贝 → Dart 侧 `Uint8List.fromList(...)`（`packages/mpv_kit/lib/src/core/node.dart:43-45`，VERIFIED 为一次完整拷贝）→ Flutter 层的通道交换与新 `Uint8List` → `ui.ImmutableBuffer`。按 5–6 份估算，单个 4K 缩略图瞬时占用 150–190 MiB，并发 4 个即 600–750 MiB；8K 再乘 4。这会直接击穿 < 250 MB Working Set 门禁，并重演 v1 Phase 4 的提交内存耗尽（PROJECT.md）。
-
+运行中改 `sub-ass-override`（或 `sub-ass`、`embeddedfonts`、`sub-ass-style-overrides`、`sub-font-provider`、`sub-fonts-dir`、SDH / regex 过滤器选项等）后，同屏多条重叠字幕只剩最新一条，其余在下次 seek 前不再出现；暂停态改 `sub-ass-override no→force` 时内嵌 ASS 事件整体消失（#19022 作者实测：对同位置做 absolute+exact seek 即恢复，web/LOW）。
 **Why it happens:**
-`Player.screenshot()` 是现成基座，最省事的实现就是对第二个实例直接调用它。mpv 也没有内建缩略图机制：v0.42.0 手册里 `thumbnail` 只出现在 OSC 的「thumbnailer script」协议中（`DOCS/man/osc.rst:772-799`，VERIFIED），没有原生缩略图命令。社区最常用的 thumbfast 走的是编码输出（`--ovc=rawvideo --of=image2 --o=<file>`，VERIFIED），而 `encode_lavc_init` 只在 CLI 前端 `player/main.c:434` 被调用（VERIFIED，全树仅此一处初始化），libmpv 嵌入方用不了这条路。
-
+这类选项带 `UPDATE_SUB_HARD`（`options/options.c:390-403`）→ `sub/sd_ass.c:1101-1106` 直接 `assobjects_destroy + assobjects_init` 重建空的 ass_track，再由 `player/command.c:8455-8466` 重放缓存包；但 `sub/dec_sub.c:325-330` 的 `update_pkt_cache` 在「下一条开始」时就释放上一包（即使其字幕仍可见），而重放从 `cached_pkt_pos` 开始（`dec_sub.c:410-420`）→ 只有最新一条被重新解码。内嵌轨的 demuxer 非 `fully_read`，不走 `player/sub.c:118-123` 的整轨 preload，暂停时又无新包 → 事件全丢。
 **How to avoid:**
-- 缩小必须发生在 mpv 内部、帧离开 mpv 之前：给缩略图实例加视频滤镜链（`scale` + `pad` 到固定盒 + `format=bgra`），这样 `vo_get_current_frame` 拿到的就是缩略图尺寸的帧，跨 FFI 的字节数从数十 MiB 降到约 0.2 MiB（320×180×4）。thumbfast 的滤镜链可直接作为参考（`scale=w=..:h=..:force_original_aspect_ratio=decrease,pad=...,format=bgra`，VERIFIED 其写法）。
-- 解码本身仍是全分辨率：另加 `vd-lavc-threads`、`vd-lavc-fast`、`vd-lavc-skiploopfilter` 一类选项压低解码开销。thumbfast 用 `--vd-lavc-threads=2 --vd-lavc-fast --vd-lavc-skiploopfilter=all`（VERIFIED 其用法）；这些选项在 v0.42.0 bundle 上是否存在、取值是否有效属于 UNVERIFIED，按里程碑约束必须在三平台真实 libmpv 上实测。
-- 并发上限按「在途像素字节」而不是按个数设；缩略图阶段的验收应包含「整表预生成期间进程峰值增量」数值。
-- 不要为规避此问题引入 `--o=` 编码路径或新依赖：前者对 libmpv 不可用（VERIFIED），后者违反依赖策略。
-
+SUBI 先在本 bundle 复现（暂停在 3 条重叠 ASS 事件处切 `sub-ass-override`，读 `sub-text` / `sub-lines`）。命中后的零原生规避：(1) `SubtitleStyle.apply` 只写与上次应用的 diff，绝不整包重写；(2) HARD 项先写、廉价项（`sub-font` / `sub-color` 等仅 `UPDATE_OSD`）后写，避免多次重建与中间态闪帧；(3) `sub-font-provider` / `sub-fonts-dir` 只放启动选项，不进运行时样式；(4) 暂停态发生 HARD 变更后做一次 `seek <time-pos> absolute exact` 轻推（效果 CLAIMED，需 SUBI 验证）。原生修复 = backport PR #19054（1 文件 +19/−2，hunk 上下文行号与本树一致），属未合并 PR → 见 Pitfall 6。
 **Warning signs:**
-生成一张 4K 缩略图时 Working Set 或提交量出现数十 MiB 的瞬时台阶；UI isolate 在 `Uint8List.fromList` 处掉帧；`MpvScreenshot.data` 长度等于 `width*height*4` 而非缩略图尺寸；ASan/内存剖析显示同一帧多次分配。
-
-**Phase to address:** THMB（首个阶段即定下「mpv 内缩放」契约，并用测试断言返回帧尺寸）。
+切样式 / 开关 SDH 后「字幕少了几行」「暂停时调样式字幕消失」；`sub-lines` 变短但 seek 后恢复。
+**Phase to address:**
+SUBI（验证 + 规避设计 + 是否 backport 的用户裁定）→ SUBY（`SubtitleStyle` 的应用顺序与 diff 写入）→ SUBS（导航前若发生过 HARD 变更的边界）。
 
 ---
 
-### THMB-2: 缩略图实例用 `Player` 创建，继承 400MiB demuxer、`vo=libmpv` 与平台 hwdec 默认值
+### Pitfall 2: 250 MiB 硬门余量仅 1.8–5.5 MiB——字幕开启后大概率「只调旋钮」救不回来
 
 **What goes wrong:**
-`Player` 的选项包（`packages/mpv_kit/lib/src/player/player.dart:118-156`，VERIFIED）包含 `vo=libmpv`、`hwdec=platformDefaultHwdec()`、`keep-open=yes`、`idle=yes`、`demuxer-max-bytes=400MiB`、`demuxer-max-back-bytes=100MiB`、`demuxer-hysteresis-bytes=32MiB`、`stream-buffer-size=4MiB`，并且 `autoTuneDemuxer` 下限为 150MiB（`player.dart:329-346`，VERIFIED）。每个缩略图 worker 若按 `Player` 创建，就各自带上一套大缓冲；`vo=libmpv` 在没有 render context 时视频无法初始化，而 `screenshot-raw` 在 `config_ok` 为假时直接失败（`screenshot.c:353-354`，VERIFIED）；render.h 还写明每个 core 同时只能有一个 `mpv_render_context`（`include/mpv/render.h:118`，VERIFIED）。
-
+无字幕基线 244.5–248.2 MiB（继承，P35，Working Set + Private Bytes 双指标），而字幕开启的默认上限预算是：libass 位图缓存 128 MiB + 合成缓存 64 MiB（`libass/ass_render.h:43-47`、`ass_render_api.c:203-204`）、字形缓存 10000 个、二级字幕再起一个完整 libass renderer（每个 `dec_sub` 各自 `ass_library` + `ass_renderer`，`sub/sd_ass.c:190-290`）、内嵌字体每个 renderer 各一份（`sd_ass.c:255`）。
 **Why it happens:**
-`Player` 是公开且方便的高层入口；缩略图 API 挂在 playlist 上，实现者自然复用同一个类。
-
+mpv 的 `sub-glyph-limit` / `sub-bitmap-max-size` 默认 0 = 「用 libass 默认值」（`DOCS/man/options.rst:2714-2722`），libass 默认值面向桌面播放器而非 250 MiB 约束；字体 provider（Windows DirectWrite / macOS CoreText / Linux fontconfig，`native/build/deps.sh:491-495`）初始化的系统字体枚举不受任何 mpv 选项约束——这部分「地板」从未被测量（UNVERIFIED）。
 **How to avoid:**
-缩略图引擎只用裸 `Mpv.create(...)` 并显式固定选项：`vo=null`、`ao=null`、`hwdec=no`、小 `demuxer-max-bytes`/`demuxer-readahead-secs`、`keep-open`/`idle` 按池的生命周期显式设定，且保留 `secureDefaults`。`vo=null` 是真实 VO（`video/out/vo_null.c`，`reconfig` 返回 0，`control` 只处理 `VOCTRL_GET_DISPLAY_FPS`，VERIFIED），因此走软件截图回退。把「缩略图实例的选项集」做成单一常量来源并用测试钉住，防止有人顺手改成 `Player`。
-
+MEM 第一步先测不可约地板（libass + provider 初始化 + 一条最小 SRT），把「地板 vs 余量」如实报给用户，再按下文「内存旋钮清单」逐项列副作用交用户裁定；绝不静默放宽口径，也不为过门去动 `demuxer-max-bytes` 等非字幕旋钮而不记录。
 **Warning signs:**
-缩略图日志出现 `No render context set`；`screenshot-raw` 以 `MpvException` 失败；进程常驻内存随 worker 数线性上涨数百 MiB；`hwdec-current` 在缩略图实例上非空。
-
-**Phase to address:** THMB
+开一条最小 SRT 即超 250；Working Set 与 Private Bytes 趋势不一致（缓存是驻留型，WS 涨 PB 不涨）；双字幕场景内存近似翻倍。
+**Phase to address:**
+MEM（先地板后旋钮；含 SRT / ASS / 双字幕 / PGS 四场景）→ REL（门禁数字进发布说明）。
 
 ---
 
-### THMB-3: 拿到的是 seek 之前的旧帧、关键帧或黑帧
+### Pitfall 3: 把 `sub-lines` / `sub-text` 做成常驻 observe 绑定 → 整轨重序列化 × 每帧评估风暴
 
 **What goes wrong:**
-软件截图取的是「最后一次入队给 VO 的帧」（`vo_get_current_frame` 返回 `in->current_frame->current`，`video/out/vo.c:1467-1476`，VERIFIED）。seek 命令返回时新帧往往还没解码并入队，此时截图得到的是上一个时间点的画面；整表预生成连续 seek 时，表现就是「缩略图与条目错位」。`hr-seek=no` 则会落到关键帧（手册 `DOCS/man/options.rst:395-411`，VERIFIED），在长 GOP 片源上偏出数秒。片头淡入的 t=0 画面本身是黑的。
-
+`sub-lines` 每次读取都是**整轨**重序列化：`sub/sd_ass.c:1031-1065` 遍历全部 `track->n_events`，逐条 `sd_ass_to_plaintext` + talloc 分配，`player/command.c:3580-3597` 再整体转 node 数组，成本 O(字幕事件总数)（编排者实测·源码级 VERIFIED；预研文档写的「look-ahead window」与此不符，以源码为准）。`sub-text` / `sub-start` / `sub-end` / `sub-lines` 全部挂在 `MPV_EVENT_TICK` 上（`command.c:4928-4946`），而 `observeProperty` 用 `MPV_FORMAT_NODE`（`packages/mpv_kit/lib/src/core/mpv.dart:851-889`），每次变化整节点解码。`Player` 现已常驻绑定 `sub-text`（`player.dart:230`），再叠加 4–5 个 TICK 属性会成倍放大。
 **Why it happens:**
-`cmd_screenshot_raw` 开头的 `vo_wait_frame` 只等「正在渲染/已排队」的帧完成（`vo.c:897-903`，VERIFIED），不等 seek 后的新帧；调用方误把「seek 命令已回复」当成「目标帧已就绪」。
-
+mpv 的 observe 语义是「每次内部事件都重新读取并比较」，读取成本发生在 mpv 核心线程，Dart 侧看不到；`sub_get_lines()` 还无条件调用两次 `qsort`（`sub/dec_sub.c:621-637`），空轨时为 `qsort(NULL, 0, …)`——即 mpv#19053 的结构（glibc / UCRT / libSystem 上的实际行为 **UNVERIFIED**：不得写成「会崩溃」，也不得写成「一定安全」；UBSan 报 null pointer passed，报告者称无 UBSan 时未见影响）。
 **How to avoid:**
-- 引擎必须等到「seek 完成且之后有一帧入队」的证据再截图；候选信号（如 `seeking` 属性、playback-restart 类事件、时间戳属性）在 v0.42.0 上的名字与语义属于 UNVERIFIED，阶段内实测后固定下来。
-- 默认用精确 seek（`hr-seek=yes`），只在明确需要速度时才用关键帧 seek，并在 API 上区分两种精度。thumbfast 的做法是：时长 ≥ 30 s 才允许先 `absolute+keyframes`，随后补一次 `absolute+exact`（VERIFIED）。
-- 对「黑帧/空帧」不要静默返回：要么返回带标记的结果，要么向后偏移一个很小的步长重取一次（有界，一次为限）。黑帧判定阈值阶段内定。
-- 用一个「每帧颜色都不同」的合成测试片断言缩略图时间戳，防止错位回归。
-
+`sub-lines` 只做按需 getter（显式 `getProperty`），不做 `MpvState`；`sub-start` / `sub-end` 用可空类型，且仅在 App 首次订阅时才 observe（沿用 v0.1.1 P1「昂贵状态懒观察」先例）；未选中字幕轨或空轨时不读 `sub-lines`。
 **Warning signs:**
-同一文件连续两张缩略图完全相同；缩略图显示的是开头画面；用户报告「缩略图对不上」。测试只用单一纯色片时无法发现。
-
-**Phase to address:** THMB
+`dart test` 中 `emits` 匹配器超时；播放大体积 ASS 时核心线程 CPU 随事件数上升；CI sanitizers job 出现 `dec_sub.c:628/632 runtime error`。
+**Phase to address:**
+SUBS（API 形态）→ SUBI（#19053 验证；是否 backport PR #19057）。
 
 ---
 
-### THMB-4: 解码、CPU、GPU 与主播放争抢
+### Pitfall 4: `sub-add` / `sub-reload` / `rescan-external-files` 的隐式选择副作用——「加为二级字幕」没有原生入口
 
 **What goes wrong:**
-第二个 mpv 实例与主 `Player` 同进程，争抢 CPU 核、磁盘/网络带宽与硬件解码器。若缩略图实例启用 hwdec，硬解设备被反复创建，且截图路径要先把硬解帧下载成内存帧，下载失败时命令直接失败（`screenshot.c:384-391`，VERIFIED：`mp_image_hw_download` 失败返回 NULL）。
-
+`sub-add` 默认切的是**主** `sid`；三条模式标志 `select`(0) / `auto`(1) / `cached`(2) 占低 2 位、互斥，`auto+cached`(=3) 落回 `select` 分支并切换主字幕（`player/command.c:6742-6806`、命令定义 `7754-7772`）；命令无返回值，新轨 id 只能靠 `track-list` diff + `external-filename` 找。`sub-reload` 删除后重加并 `mp_switch_track(…, 0)`（`command.c:6825-6873`）——重载次字幕会把主字幕切过去、`secondary-sid` 变 `no`（mpv#16580，OPEN 自 2025-07-25，仅评论里的 Lua 规避）。`rescan-external-files` 默认 `reselect` 会重跑默认选择并切走用户当前 `sid`（`command.c:6885-6895`）。把主轨设为 `secondary-sid` 报 `Track %d is already selected.`（`player/loadfile.c:831-835`，编排者实测·源码级 VERIFIED）；主次轨 `selected` 均为 true（`loadfile.c:871-876`），只能靠 `main-selection`(0/1) 区分（`command.c:2169-2170`）。
 **Why it happens:**
-默认解码线程数按机器核数分配；每个实例各自预读；hwdec 看起来「更快」。
-
+这些命令为「终端 + 脚本」交互设计，隐式「顺手帮你选中」；Dart 层若直接透传就会把选择漂移暴露给 App。
 **How to avoid:**
-缩略图实例固定 `hwdec=no`（thumbfast 默认亦为关闭，VERIFIED），限制解码线程与预读，设置全局并发上限（建议起步值 1–2，按测量调整），并在主播放处于缓冲或丢帧时暂停预生成。调度器要有取消语义：条目移出列表、播放列表整体替换、`Player.dispose()` 都要能中止在途任务。
-
+`addSubtitle(select: false)` 用 `auto` 后由调用方设 `secondary-sid`，API 文档写明「加为二级 = 两步」；`sub-reload` 包装：记录 `sid` / `secondary-sid` / `external-filename`，await 完成后按 `external-filename` 找回新轨并恢复两条选择；`rescan` 恒传 `keep-selection`；`MpvTrack` 增 `mainSelection`，UI 不再用 `selected` 判断主次。
 **Warning signs:**
-预生成期间主播放 `frame-drop-count` 上升或出现 `avsync` 增大；GPU 占用在缩略图期间出现尖峰；`screenshot-raw` 间歇性失败。
-
-**Phase to address:** THMB
+重载次字幕后主字幕变了；`addSubtitle` 返回后 `subtitleTrack` 意外改变；UI 两条轨同时高亮。
+**Phase to address:**
+SUBT。
 
 ---
 
-### THMB-5: 无头 mpv 实例泄漏
+### Pitfall 5: 测试空真——keep-open 用户 pause、短片段、字体 provider 差异、双 DLL
 
 **What goes wrong:**
-每个 worker 是一个完整的 mpv core（多线程、demuxer、解码器池）。`idle=yes` 加 `keep-open=yes` 时实例到 EOF 不会自行退出，只有显式 `dispose()` 才回收。一旦取消路径、异常路径或 widget 被丢弃时漏掉释放，实例就永久驻留。几十次之后进程内存与线程数失控。
-
+`Player` 默认 `keep-open=yes`（`packages/mpv_kit/lib/src/player/player.dart:129`），EOF 时 `handle_keep_open` 调 `set_pause_state(true)` 写的是**用户** pause 标志（`player/playloop.c:990-1011`，`opts->pause = user_pause`），后续 `loadfile` 不清 → 短片段上「字幕是否在走」恒真 / 恒假（编排者实测）。现有测试多用 `av://lavfi:testsrc2=…duration=2`（`test/api_surface_test.dart:13`），2 秒内字幕事件窗口极窄。三平台字体 provider 不同（`deps.sh:491-495`）→ 字形、回退字体、换行均不同，golden 不能用于字幕文本比对。裸 `dart test` 解析到宿主机 libmpv-dev（API 2.5）而非 pin 的 bundle（编排者实测）。
 **Why it happens:**
-缩略图是后台任务，没有 widget 生命周期兜底；`Player.screenshot()` 失败抛 `MpvException`（`player.dart:1276-1282`，VERIFIED），异常分支最容易被漏写清理。
-
+keep-open 的 pause 是 mpv 的既定语义（`DOCS/man/options.rst:3442-3447`："act like set pause yes on EOF"）；渲染断言天然依赖系统字体。
 **How to avoid:**
-引擎拥有 worker 池并对外只暴露 `Future` 与 `dispose()`；worker 的创建与销毁只经池；每个代码路径（成功、`MpvException`、超时、取消、父 `Player` 关闭）都要在测试里断言「存活 mpv 实例计数归零」。给引擎加可观测的存活计数（测试可见即可）。worker 复用而非每张新建：thumbfast 复用同一子进程并只在输出尺寸变化时重启（VERIFIED）。
-
+测试用 `keep-open-pause: no`（`options/options.c:632`、默认 true 在 `:1074`；语义见 `options.rst:3476-3479`——EOF 不置 pause、回退 seek 自动续播；行为 CLAIMED 待实测）或长片段 + loop，并在测量窗口内断言 `pause == false && core-idle == false`，显式处理 paused 样本；`frame-drop-count` 等计数器在 loop 接缝复位（编排者实测）。字幕断言一律用属性值（`sub-text` / `sub-start` / `sub-end` / `track-list`）：固定时间点 exact seek + paused + 等 playback-restart 后读取。跑测前把 bundle lib 目录前置到 PATH 并设 `MPV_KIT_LIBMPV_PATH`。
 **Warning signs:**
-反复打开/关闭播放列表后进程线程数持续增长；Working Set 单调上升；关闭窗口后仍有 mpv 线程。
-
-**Phase to address:** THMB（并与 C-#5 的拆除语义对齐：异步拆除后「dispose 返回」不再等于「core 已消失」）
+测试「绿」但 `sub-text` 从未变化；同一断言本机绿、CI 红；`mpv-version` / client API 版本不是 bundle 的。
+**Phase to address:**
+ROUT（把「关键细节必须提问 / 先验证再修」两道门固化）→ SUBT / SUBS 的首批测试 → MEM（测量窗口卫生）。
 
 ---
 
-### C5-1: `NativeCallable`/wakeup 回调在 core 仍存活时被关闭，或 core 已销毁后回调仍在
+### Pitfall 6: 命中上游缺陷后「给 vendored mpv 打补丁」——机制存在、先例明确，但未合并 PR 必须停下要用户 go
 
 **What goes wrong:**
-Dart 官方文档写明：`NativeCallable.listener` 未关闭会让创建它的 isolate 一直存活；`close()` 之后 native 再调用 `nativeFunction` 是未定义行为（api.dart.dev `NativeCallable.listener`，VERIFIED）。mpv 侧 `wakeup_client` 会在任意线程、持有 `wakeup_lock` 时调用回调（`player/client.c:348-358`，VERIFIED）。异步拆除一旦改变「先置空 wakeup → 销毁 core → 再 `close()`」的次序，就是 use-after-free。
-
+SUBI 的「命中才修」若落到原生层，容易 (a) 直接改 `native/mpv` 而不生成补丁 → PATCH-DRIFT 红；(b) 顺手 cherry-pick 未合并 PR，违背 v0.1.1「不 backport 未合并上游 PR」约束（PROJECT.md:73）与「薄拼接」裁定；(c) 想动 libass → 等于改 `native/build/deps.sh` → 违反构建配方冻结。
 **Why it happens:**
-把 `mpv_terminate_destroy` 挪到别处之后，「何时才算 core 真的不再调用回调」不再与 Dart 方法返回同步。另外 `mpv_set_wakeup_callback` 在注册非空回调时会立刻在调用线程同步调用一次（`client.c:377-385`，VERIFIED），重新注册回调的写法会在意料之外的线程上触发排空。
-
+机制：`tools/check_patches.sh:59-81` 要求 `native/mpv` == 上游 tag（`MPV_VERSION`=0.42.0）+ `native/patches/0*.patch` 按名序 GNU `patch -p1` 的**字节级**结果，CI `native-verify.yml:27-32`（patch-drift job）每次 push / PR 运行；`native/build/build.sh:98` 直接 `meson setup … "$root/native/mpv"` → 出货二进制就是 vendored 树。先例：补丁 0009「four upstream mpv backports」（提交 a2f7c0d）与 0010「backport upstream D3D11 render API」（提交 4f4e49d）都是**已合并上游提交**的 backport，进入 0.42.0 后删除（8ad7b65）——先例覆盖「backport 已合并提交」，**没有**携带未合并 PR 的先例；下一个空号是 0013。
 **How to avoid:**
-- 保持四步次序（置空 wakeup → 每座桥 `shutdown()` → 销毁 core → `close()` NativeCallable），或在 golden 与故障测试下重新逐步证明新次序。
-- `close()` 只在「core 确定不再调用回调」之后执行；若采用上游文档的异步方案（`quit` → 等 `MPV_EVENT_SHUTDOWN` → 再 `mpv_terminate_destroy`，`include/mpv/client.h:528-535`，VERIFIED），SHUTDOWN 到达后仍需先完成销毁再关回调。
-- 不重新注册 wakeup 回调；如确需在另一个 isolate 排空事件，必须先在该 isolate 建立好回调再让旧回调失效，且两者不并存。
-- 新增故障测试：core 销毁期间/之后由测试注入一次迟到 wakeup，断言无崩溃、无未处理异常。
-
+决策矩阵写进 SUBI：(1) Dart 层可规避 → 不碰原生；(2) 需原生修复且上游**已合并**（如 #18991 packer 池化，1 文件 +7/−14）→ 新增 `0013-*.patch`，符合先例；(3) 修复只存在于**未合并** PR（#19054 / #19057 / #18911）→ 停下向用户呈报「等待上游 vs 临时携带」并取得 go；(4) libass 层问题（模糊临时内存、DirectWrite 泄漏、shaper 堆溢出）→ 只能旋钮 + 文档 + 跟踪 0.17.6，不升版本。任何新补丁：GNU patch 生成、无 CRLF、更新 `native/patches/UPSTREAM.md` 表、六目标 CI + sanitizers + 覆盖率全绿后才可打 tag。
 **Warning signs:**
-退出或关闭播放器时出现偶发访问冲突（尤其在 release 构建下）；`NativeCallable` 关闭后仍有事件排空日志；ASan 报 use-after-free。
-
-**Phase to address:** C-#5
+`CHECK-PATCHES FAIL: native/mpv differs from base(...)`；补丁在下次 vendor rebase 时 fuzz；`SECURITY.md` / NOTICE 未同步。
+**Phase to address:**
+ROUT（写明「不可逆 / 高成本动作必须先问」）→ SUBI（逐项裁定）→ REL（PATCH-DRIFT + pin 门禁）。
 
 ---
 
-### C5-2: core 先于 render context 被销毁
+### Pitfall 7: 公共 API 只增不破 × `api_freeze_test` × 生成的已废弃别名——CLEAN 不能「删」
 
 **What goes wrong:**
-插件原生侧在 `dispose` 里「立刻释放 render context」，注释写明 Dart 在该调用返回后马上销毁 core（`windows/mpv_kit_video_plugin.cpp:307-319`，VERIFIED）。`Player._dispose()` 先串行等待全部 dispose hook（渲染 context），再调用 `mpv.dispose()`（`player.dart:1356-1382`，VERIFIED）。如果 C-#5 让 core 销毁在另一个线程提前开始，而 hook 的 `invokeMethod('dispose')` 还在路上，render context 就会在 core 消失后调用 `mpv_render_context_*`。
-
+`api_freeze_test.dart` 用 dart:mirrors 冻结 `Mpv` / `Player` 公共成员（`packages/mpv_kit/test/api_freeze_test.dart:57-196`，编排者实测：新成员必须登记 `_baseline`，mirrors 仅 VM 测试可用）。`MpvOptions` 里仍有 0.42 已替换的别名常量 `subAssForceStyle` / `subAssHinting` / `subAssLineSpacing` / `subAssShaper`（`packages/mpv_kit/lib/src/generated/options.dart:4851, 4858, 4874, 4910`）——它们是公共 API；CLEAN 若删除即为破坏性变更。`selectTrack` 的 `unknown → 'sid'` 映射（`player.dart:1260`）同样可能已有下游依赖。
 **Why it happens:**
-`invokeMethod` 是异步平台消息；异步化后「谁先完成」不再由代码顺序决定。
-
+`MpvOptions` 由运行期选项表生成，mpv 保留废弃别名以兼容旧配置；「简化」与「只增不破」天然冲突。
 **How to avoid:**
-异步拆除的起点必须晚于「全部 hook 完成」这一屏障，且该屏障要写进 golden 与故障测试（注入一个延迟的 `dispose` hook，断言 core 销毁尚未开始）。同时注意公开可达的 `player.mpv.dispose()` 会绕过 hook 直接销毁 core，而 render 线程仍在轮询：这一点与 C-#6 的注册表一并处理（见 C6-1）。
-
+CLEAN 先验证「问题是否存在」（别名是否误导、unknown→sid 是否有真实调用），再用 `@Deprecated` + 文档指向新名（`sub-ass-style-overrides` / `sub-hinting` / `sub-line-spacing` / `sub-shaper`），不删常量；`selectTrack` 收窄前先加显式重载并保留旧路径；生成文件改动后 gen + format 双跑字节一致（23-04 先例）；每个新公共成员同步登记 `_baseline`。
 **Warning signs:**
-关闭带视频的 Player 时原生崩溃；渲染线程日志在 core 销毁后仍出现 `mpv_render_context_update` 调用。
-
-**Phase to address:** C-#5（与 C-#6 联合验收）
+`api_freeze_test` 红；`dart analyze` 在 Flutter AOT 上下文报 mirrors；`dart format` 产生大面积无关 diff。
+**Phase to address:**
+CLEAN（在 SUBT / SUBY 之后）。
 
 ---
 
-### C5-3: 拆除卡死——dispatch lock、线程 join 与流桥顺序
+### Pitfall 8: 发布链不可逆——pub.dev 版本不可复用、三包顺序与依赖下界、诚实上限
 
 **What goes wrong:**
-`mpv_terminate_destroy` 的实际步骤（`player/client.c:432-538`，VERIFIED）：发 `quit` → 中止异步请求 → `mpv_wait_async_requests` → 把本 client 移出并 `talloc_free(ctx)` → 若需终止则 `mp_dispatch_lock`（注释写明「要求 core 线程仍然活着」）→ 通知 core 线程退出 → `mp_thread_join` → `mp_destroy`。`mp_shutdown_clients` 只在等待 2 s 后强制中止异步工作（`client.c:548-573`，VERIFIED）。core 线程卡在长命令、网络流或 GPU 等待时，`dispatch lock` 与 `join` 都会无限期阻塞。注意 `mpv_handle` 在 join 之前就已被释放，此后任何对该句柄的调用都是悬空访问。
-
+tag 推送（`refs/tags/v*`，`.github/workflows/release.yml:389`）即触发六目标构建并以 `--latest` 创建 Release（`:439-442`）；`tools/pin_bundles.dart` 读 Release 的 SHA256SUMS 改写 `packages/mpv_kit_libs/lib/src/bundles.dart:17` 的 `bundleTag` 与各目标 sha256；随后 pub.dev 三包发布不可撤回、版本号不可复用。`mpv_kit_video` 依赖下界仍为 `^0.1.2`（`packages/mpv_kit_video/pubspec.yaml`）——若新增的 example 使用 0.1.11 字幕 API，pub 的 downgrade 分析会报错扣分。
 **Why it happens:**
-上游文档给出的是「`quit` + `MPV_EVENT_SHUTDOWN`」，但它只解决「等待其它 client」这一段，最后的 `join` 仍然阻塞调用线程。
-
+链路每一步都依赖上一步的产物（Release → SHA256SUMS → pin → 发布源码），且 pub.dev 不允许重发同版本号。
 **How to avoid:**
-- 阶段先量化：在真实 libmpv 上测出 `quit`→SHUTDOWN→`terminate_destroy` 各段耗时，再决定 join 是否必须离开平台线程。
-- 若必须离开：句柄地址以 int 交给 helper isolate/线程，期间 Dart 侧必须已经进入「拒绝一切调用」状态（`_disposed = true` 保持为 `dispose()` 的第一个同步动作，以维持「dispose 后公共入口抛 `StateError`」的冻结契约）；流桥必须在此之前全部 `shutdown()`，否则另一个 isolate 的 Dart 回应不了 mpv 线程的读请求。
-- helper 侧所需能力（跨 isolate 传地址、重新 `DynamicLibrary.open`、helper 自身被卡住时的处置）属于 UNVERIFIED，阶段内专项验证；对「join 永不返回」要有有界等待与可见的上报路径，而不是让 `Player.dispose()` 的 Future 永不完成。
-- 事件循环饥饿：`mpv_wait_async_requests` 等同步 FFI 仍留在 UI isolate 的话，阻塞并未消除——验收要用「平台线程最长连续阻塞时间」数值，而不是「dispose 变成了 Future」。
-
+顺序固定 libs → kit → video；pin 提交先 push 再发布 libs；每包先 `dart pub publish --dry-run`（D-04 先例）；下界改为「真实最低版」并以 `dart pub downgrade && dart analyze` 实测为准；描述 ≤180 字符、example 目录 `dart analyze` 零错、`dart format` 全过；README / CHANGELOG 不得声称 SRV3 / YouTube 字幕、`sub-filter-jsre`、Windows 上的 `sub-filter-regex`（`build.sh:106, 110`、`sub/sd_ass.c:106-108`）；同步 `SECURITY.md` SC-3 pin 行与 `UPSTREAM.md`。不可逆链启动前停下要用户 go（v0.1.11 裁定，取代 v0.1.10 的自动发布授权）。
 **Warning signs:**
-关闭播放器时窗口冻结；`Player.dispose()` 的 Future 挂起；关闭含 Dart 流协议源的播放时卡 30 s。
-
-**Phase to address:** C-#5
+`pin_bundles --check` 红；downgrade 分析报错；`check_consistency.dart` 版本不一致；描述超长被扣分。
+**Phase to address:**
+REL（且任何失败立即停、绝不推红）。
 
 ---
 
-### C6-1: 经 method channel 传递裸句柄——dispose 之后、竞态之中无人能识别陈旧指针
+### 社区 issue → 本项目影响表（gh API 一手状态 2026-12-27；上游 = mpv-player/mpv 除非注明）
 
-**What goes wrong:**
-`create` 把 `player.mpv.handle.address` 与 9 个符号地址作为 int 发给原生侧（`packages/mpv_kit_video/lib/src/video_controller.dart:186-190`，VERIFIED）。原生侧 Windows 的 `ToInt` 对非整数返回 0，`Create` 只检查参数存在、不检查句柄为 0（`mpv_kit_video_plugin.cpp:43-47, 323-351`，VERIFIED）；macOS 检查了 `longLongValue == 0`，Linux 的 `IntArg` 对非 int 返回 0。零值或垃圾句柄会原样进入 `mpv_render_context_create`，其第一步就解引用该句柄（`video/out/vo_libmpv.c:173-183` 的 `mp_client_get_global(mpv)`，VERIFIED 源码；崩溃本身为据此推断）。已 dispose 的 Player、热重启后的新 isolate、或 `create` 在途时被 dispose，都会把陈旧地址送进来。
-
-**Why it happens:**
-通道两端都没有「这个地址是否仍然有效」的信息；校验只覆盖响应格式，不覆盖请求里的指针。
-
-**How to avoid:**
-- 改为不透明 id 的实例注册表：Dart 侧在 `Mpv` 存活时登记、在 `dispose()` 的同步首段注销；原生只接受 id。id 用小的自增整数加代际号，而不是地址。
-- `Mpv.dispose()` 的注销发生在任何 core 销毁之前，使「先销毁 core、后到 `create`」变成可拒绝的 `PlatformException`，而不是解引用。
-- 原生三平台统一补「句柄/地址为 0 即 `bad_args`」的防线（Windows 当前缺失），并统一三端的整数解码行为。
-- 注册表必须覆盖公开可达的 `player.mpv.dispose()` 路径（绕过 dispose hook 的那条）。
-
-**Warning signs:**
-热重启或快速开关播放时在 `mpv_render_context_create` 内崩溃；`create` 抛出与句柄无关的 TypeError 或 `render_init`。
-
-**Phase to address:** C-#6
-
----
-
-### C6-2: Flutter 热重启后原生实例与 mpv core 全部残留
-
-**What goes wrong:**
-仓库自身的缺陷台账记录：没有 `reassemble`/热重启处理，也没有 `NativeFinalizer`；Dart statics 在热重启时重置，而原生 mpv core、渲染线程与纹理持续存在，每次热重启泄漏一整套（`.planning/codebase/CONCERNS.md` 第 13 行，CLAIMED 为仓库文档的记录；本次未运行验证）。新 isolate 的注册表为空，旧实例无人认领。
-
-**Why it happens:**
-C-#6 的注册表若只存在于 Dart statics，热重启后同样被清空，旧 id 永远不会被注销。
-
-**How to avoid:**
-注册表的原生部分在 `create` 之外提供一个显式的「会话开始/重置」入口，由 Dart 侧启动时调用，用来释放上一会话遗留的实例；旧 core 的 `mpv_terminate_destroy` 不一定需要在该入口里同步完成（见 C5-3），但至少要让旧实例不再可被寻址。不要在 `Mpv` 上加 `NativeFinalizer` 作为替代：仓库台账已记录它会与插件的析构所有权迁移竞争（CLAIMED）。
-
-**Warning signs:**
-开发期连续热重启数次后进程内存与线程数明显增长。
-
-**Phase to address:** C-#6
-
----
-
-### FLKE-1: 测试依赖「mpv 调度队列 FIFO」这一实现定义的次序
-
-**What goes wrong:**
-`playlist_test.dart:579-611` 发出三条未等待的 playlist 写入后，立刻 `await player.removeById(targetId)`，并注释「mpv's dispatch queue is FIFO」。实际机制（VERIFIED）：同步的 `mpv_get_property` 走 `mp_dispatch_lock`（`player/client.c:1073-1078`）；`mp_dispatch_queue_process` 每轮循环先看 `lock_requests`，有则等待，之后才取 `queue->head`（`misc/dispatch.c:283-286`）；`mp_dispatch_lock` 则等到目标线程进入处理循环且 `locked` 为假（`dispatch.c:365-390`）。因此同步读可以在排队的异步命令之前被服务。慢机器上两种次序都会出现，`expect(removed, isTrue)` 只在其中一种下成立。
-
-**Why it happens:**
-把观察到的常见次序当成了契约；本机快，永远只见到一种次序。
-
-**How to avoid:**
-- 用例改为对两种次序都成立的不变量断言（目标 id 最终不在列表、其它条目未被误删、投影收敛），或者用确定性的方式构造「Dart 缓存落后于 mpv」的前提（直接操作 `mpv`、暂停事件送达），不要靠「未 await 的突发」碰运气。
-- 产品侧的并发保护（命令前复核、附带消失检测、至多一次有界重试）要有自己的确定性测试，不与该用例耦合。
-- 删除「FIFO」注释，改为引用 `dispatch.c` 的真实次序。
-
-**Warning signs:**
-同一用例只在最慢的 CI 腿上失败、重跑即绿；本地无法复现。
-
-**Phase to address:** FLKE
-
----
-
-### CLN-1: 把实际可达的代码当作死代码删除
-
-**What goes wrong:**
-只被 FFI 回调、`@pragma('vm:entry-point')`、测试、example 或文档引用的符号，在静态分析里显示为未使用；删掉后 release/AOT 构建或真实 libmpv 路径才出错。公共 API 受冻结测试约束，本就不允许删除。
-
-**Why it happens:**
-死代码扫描默认只看包内引用；Phase 29 又把 `mpv_kit_video` 整体排除、未分类（PROJECT.md）。
-
-**How to avoid:**
-每条删除项在台账里写明证据（全仓 grep 范围含 example/test、导出清单、冻结测试结果）；拿不准的标注「保留，原因 X」而不是删除；删除后必须跑三平台真实 libmpv 依赖测试与 integration test，而不只是 analyzer。
-
-**Warning signs:**
-某条「未使用」的符号出现在公共导出、plugin 注册或 FFI 绑定表里。
-
-**Phase to address:** CLN
-
----
+| Ref | 症状 | 上游根因位置 | 上游状态（gh API） | 我们是否受影响（0.42.0 + FFmpeg 8.1.3 + 冻结配方） | 先验证步骤 | 命中后的最小规避 / 修复 | 阶段 |
+|---|---|---|---|---|---|---|---|
+| mpv#19022 | 暂停时改 `sub-ass-override`（no→force）内嵌 ASS 事件消失 | `sub/dec_sub.c:325-330` + `sub/sd_ass.c:1101-1106`（VERIFIED） | OPEN（2026-12-20）；修复 PR #19054 OPEN 未合并 | **受影响**（代码同构，hunk 上下文行号与本树一致） | 暂停在 3 条重叠事件处切 override，读 `sub-text` / `sub-lines` | diff 写入 + HARD 先写 + 暂停态同位置 exact seek 轻推；原生修复 = backport #19054（需用户 go） | SUBI |
+| mpv#19050 | 任何重建字幕轨的选项（`u`、`sub-ass`、`embeddedfonts`）后只剩最新一行，SRT 亦然 | 同上 | OPEN（2026-12-26）；PR #19054 | **受影响** | 播放中切 `sub-visibility`，观察重叠行 | 同上 | SUBI / SUBY |
+| mpv#16580 | `sub-reload` 改变 `sid` 与 `secondary-sid` | `player/command.c:6825-6873`（6871 无视原 order 切主轨） | OPEN（2025-07-25），评论仅 Lua 规避脚本 | **受影响**（SUBT 直接暴露 sub-reload） | `sid=1`、`secondary-sid=2`、`sub-reload 2` | Dart 包装恢复两条选择（见 Pitfall 4）；无原生修复可 backport | SUBT |
+| mpv#18676 | 外挂 PGS `.sup` seek 后应显示的字幕直到下一条才出现 | `demux/demux_lavf.c` SUP seek（libavformat 通用索引每时间戳一条，display set 末段覆盖前段） | OPEN（2026-10-24）；PR #18911 OPEN（+16/−0，仅在 FFmpeg 9.1 上测试） | **仅外挂 .sup 受影响**；`sub-auto-exts` 含 `sup`，默认 `exact` 会自动加载同目录 .sup | 合成 PGS，`--start=4/10/16` 观察首条 cue | 文档化为已知限制；或 backport #18911 并在 FFmpeg 8.1.3 上重验（需用户 go） | SUBI |
+| mpv#19053 | 空轨读 `sub-lines` → UBSan：null pointer passed as argument 1 | `sub/dec_sub.c:621-637`（qsort 在 628 / 632，与本树一致） | OPEN（2026-12-26）；PR #19057 OPEN（+3/−0） | **受影响**（UBSan 可报；无 UBSan 时报告者未见影响；glibc / UCRT / libSystem 实际行为 UNVERIFIED） | CI sanitizers job 读空 .ass 的 `sub-lines` | 未选中 / 空轨不读 `sub-lines`；或 backport #19057（需用户 go） | SUBI / SUBS |
+| mpv#15172 | WebVTT 元数据 cue 漏到画面（yt-dlp `--embed-subs`） | mpv 侧切轨时未剥离 metadata（评论 llyyr 2024-10-25） | OPEN（2024-10-25）；2026-05-26 评论称 VTT 上已无法复现（可能已 stale） | 仅 MKV 内嵌 YouTube VTT；subrandr 禁用（`build.sh:110`） | 合成含 NOTE / style 的 VTT mux 进 MKV，切轨观察 `sub-text` | 命中则文档化；无可 backport 的修复 | SUBI |
+| mpv#18532 / #18856 | ASS 含零时长事件时首句不显示 | FFmpeg 9 `libavformat/assdec.c` | OPEN；报告者实测 FFmpeg 8.1.2 不复现、9.0.2 复现 | **不受影响**（bundle FFmpeg 8.1.3，`native/build/ffmpeg.sh:10`） | 仅留回归守卫：含零时长事件的 ASS 首行可见 | 无需 | — |
+| mpv#18286 | HDR / DV 下 PGS 叠加继承视频色域 | 需 HDR 输出 + `target-colorspace-hint` | OPEN（2026-07-24）；相关 PR #18395 merged 2026-08-23（已在 0.42.0，opt-in） | **默认路径不受影响**：mpv_kit 目标固定 SDR 纹理，插件未设置 `target-colorspace-hint`（grep 仅命中 generated） | HDR10 + PGS 样本，强制 `target-colorspace-hint=auto` 对比截图 | 文档：HDR 直通需 App 显式开启并自担；不默认开 | SUBI（验证一次） |
+| mpv#13381 | gpu-next 把 ASS 假定为 sRGB | 同上色族 | CLOSED 2024-03-21（非由 #18395 关闭） | 不适用 | — | — | — |
+| mpv#18991 | VO 迟到时 `sub/packer.c` 每帧整图拷贝 | `sub/packer.c` | merged 2026-12-14（tag 之后，**未含**） | **受影响**（字幕开启 + VO 迟到时瞬时分配抖动） | MEM 场景观测 Working Set 抖动 | backport（已合并提交，符合 0009 先例；1 文件 +7/−14） | SUBI / MEM |
+| mpv#18871 | blend-subtitles 截图后字幕尺寸错误 | `vo_gpu_next.c` | merged 2026-11-22（未含） | 不受影响（mpv_kit 不启用 `blend-subtitles`；`screenshot(includeSubtitles)` 走 CPU 混合，另有一次整帧拷贝） | — | — | — |
+| mpv#19009 | 反向 seek 后内嵌 PGS 到 pre-seek 位置前不显示 | `sub/sd_lavc.c` 4 条队列被当作过期清除 | PR OPEN（2026-12-17，未合并） | **受影响**（内嵌 PGS + 反向 seek） | MKV PGS，`seek 55 absolute` 观察首条 cue | 文档化；backport 需用户 go | SUBI |
+| mpv#19042 / #19043 | `blend-subtitles` + 旋转 / 翻转错位 | `vo_gpu_next.c` | OPEN / PR OPEN | 不受影响（不用 blend-subtitles） | — | — | — |
+| libass master vs 0.17.5 | 模糊临时内存、DirectWrite 泄漏、shaper 堆溢出、内嵌字体 double-free | 提交 df6a29c5 / 3a41c69d / cd8fce77（2026-11-01）、7374ef23（2026-11-30）、0268dc38（2026-11-24）、587bec52（2026-11-15） | master 领先 65 提交；最新 release 仍为 0.17.5（2026-06-24），无 0.17.6 | **受影响**（libass 由 deps.sh 冻结，不可升版本 / 打补丁） | `\blur` 重型 ASS 测 Working Set 抖动；反复 create/dispose 带 ASS 实例看是否线性增长 | 只能 mpv 旋钮（`sub-blur=0`）+ 文档 + 跟踪 0.17.6 | SUBI / MEM |
+| libass#816 | FFmpeg 烧录路径条纹 | FFmpeg `ass_render` 调用侧 | CLOSED 2024-08-22（早于 0.17.4） | 不适用（预研的「0.17.5 之后才修」与 API 日期不符，以 API 为准） | — | — | — |
+| mpv#14800 / #15773 / #9585 | `force` 下 `sub-ass-style-overrides` / `sub-bold` 不生效；`sub-scale` 对转换字幕 | override 层级语义（force = 强制 `--sub-*`，覆盖 `sub-ass-*`） | OPEN（语义争议） | **受影响**（SUBY 的四档枚举必须文档化） | 组合矩阵测试：no / yes / scale / force × SRT / ASS | `SubtitleStyle` 默认 `scale`，文档写明 force 的覆盖关系 | SUBY |
 
 ## Technical Debt Patterns
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| 缩略图直接复用 `Player` + `Player.screenshot()` | 零新代码 | 每实例 500MiB 级预算、全分辨率帧、hwdec 争抢（THMB-1/2） | never |
-| 在测试里加 `retry`、`sleep` 或重跑直到绿 | CI 立刻变绿 | 竞态被掩盖，下次在发布腿复发；与里程碑「禁止 sleep/重试式掩盖」冲突 | never |
-| 让 `Mpv.dispose()` 直接返回 `Future` 并把同步契约改掉 | 异步化写起来简单 | 破坏「dispose 后入口抛 `StateError`」的冻结契约与重入语义 | never——保持同步首段 |
-| 注册表只放 Dart statics | 实现最小 | 热重启后旧实例永久失去归属（C6-2） | never |
-| 把 `mpv_terminate_destroy` 整体丢给 helper 而不加时间上界 | UI 不再卡 | `dispose()` Future 可能永不完成且不可观测 | never |
-| 缩略图默认对网络地址也启用 | 功能更全 | 带宽争抢、不可 seek 的流长时间挂起 | 仅当用户显式开启，并有超时 |
-| 用 Working Set 单一指标判断优化效果 | 采集简单 | 受共享页与系统修剪影响，结论不稳 | 仅配合 Private Bytes/提交量一起看 |
-
----
+| 携带未合并上游 PR 作为补丁 0013 | 立即修 #19022 / #19053 | 每次 vendor rebase 需重放；上游合并形态可能不同；无先例 | 仅用户 go 且 PR 处于 upstream 审议中；上游合并后收敛删除 |
+| `sub-add` 后用 `track-list` diff 找新轨 | 不碰原生 | 依赖 track-list 事件时序 | 可接受（SUBT），配竞态测试 |
+| 暂停态用「同位置 exact seek」规避 #19022 | 零原生改动 | 多一次精确 seek、计数器复位、前后一帧闪动 | 仅 paused 且仅 HARD 变更后；SUBI 验证有效才采用 |
+| Dart 侧缓存 `sub-lines` 为时间线 | 导航快 | 与 mpv 状态漂移；`sub-ass-prune-delay` 开启后缩水 | 仅 App 显式请求时的快照，不缓存 |
+| 不测 PGS（样本难得） | 省时 | 位图字幕缺陷与内存未知 | 不可接受：MEM 要求 PGS 增量单独记录 |
+| 用 `memory://` 塞超大 ASS（含内嵌字体） | 免临时文件 | 命令串巨大、title 混乱 | 仅小文本；大文件走临时文件 `sub-add` |
 
 ## Integration Gotchas
 
-| Integration | Common Mistake | Correct Approach |
-|-------------|----------------|------------------|
-| libmpv `screenshot-raw` | 以为默认参数取 `video`；实际 `flags` 默认值为 2（`subtitles`，`player/command.c:7884-7900`，VERIFIED） | 始终显式传 `video` |
-| libmpv `screenshot-raw` 的 `bgr0` | 把填充字节 X 当作 alpha 使用；手册写明 X 未定义（`DOCS/man/input.rst:1541-1566`，VERIFIED） | 请求 `bgra`，或在转换时强制写 0xFF |
-| libmpv 软件截图的尺寸 | `convert_image` 按显示尺寸（`mp_image_params_get_dsize`）输出，非方形像素会被拉伸（`screenshot.c:432-473`，VERIFIED） | 缩略图统一经 `scale`+`pad` 固定盒，或接受拉伸并在 UI 层保持比例 |
-| `vo=null` 的 `vo-null-fps` | 忘了它的 `flip_page` 会按设定帧率睡眠（`vo_null.c:41-54`，VERIFIED） | 缩略图实例不设置该选项，并保持暂停 |
-| `mpv_set_wakeup_callback` | 注册非空回调时会被同步立即调用一次（VERIFIED） | 注册前先让 Dart 侧状态就绪 |
-| Windows 原生 `ToInt` | 非整数输入静默变成 0，而句柄为 0 不报错 | 统一为「非法即 `bad_args`」 |
-| 流协议源（patch 0006） | 先销毁 core 再 `shutdown()` 流桥，mpv 线程永远等不到 Dart | 保持「每座桥先 `shutdown()`」的次序；Dart 回应只能在创建它的 isolate 发生 |
-| Dart `NativeCallable.listener` | 不关闭（isolate 常驻）或过早关闭（未定义行为） | 与 core 生命周期一一对应，并由故障测试固定 |
+### mpv 语义陷阱（选项 / 命令 / 属性）
 
----
+| 常见错误 | 正确做法 | 证据 | 预警信号 | 阶段 |
+|----------|----------|------|----------|------|
+| 以为 `sub-add` 的 `select` / `auto` / `cached` 可组合，或以为有 `memory` 标志 | 三者互斥（占低 2 位）；只与轨道标志位（`forced` / `default` / `hearing-impaired` / `visual-impaired` / `commentary`）组合；内存字幕用 `memory://` URL | `player/command.c:6742-6806`、`7754-7772` | `auto` 加的字幕被选中 | SUBT |
+| 忽略文件名推导的轨道标志 | `.forced.` / `.default.` / `.sdh` / `.hi` / `.cc` 后缀会写入 TRACK_* 标志，影响 `subs-fallback-forced` 自动选择；要精确控制就显式传 flags / lang | `misc/language.c:301-360` | 外挂字幕被当作 forced 轨 | SUBT |
+| 把 `memory://` 当作需要 percent-encode，或指望 `sub-codepage` 对其生效 | 前缀后为原始字节、不解码 `%`（`stream/stream_memory.c:21-40`）；Dart String → UTF-8，故恒为合法 UTF-8；原始非 UTF-8 字节用 `hex://`；title 需显式传，否则取自 "memory://" 的 basename | `player/loadfile.c:964-1060` | 轨道标题显示 "memory:" | SUBT |
+| 弄反 `sub-delay` 符号或 `sub-speed` 方向 | `pts_to_subtitle = (pts − delay) / speed`：正值 delay = 字幕更晚；`sub-speed` 只影响文本字幕，> 1 让事件更晚 | `sub/dec_sub.c:107-127`、`DOCS/man/options.rst:2647-2650` | 「+0.5s」按钮方向反 | SUBS |
+| 把 `sub-step` 与 `sub-seek` 当同类 | `sub-step` 改 `sub-delay`（`sub_delay -= a[0] − refpts`），`sub-seek` 改播放位置（exact seek）；无字幕轨 / 无时间时两者**静默无操作**；bitmap 轨在 0.42 支持 step | `player/command.c` `cmd_sub_step_seek`、`sub/sd_lavc.c:751` | 命令成功但什么都没变 | SUBS |
+| `sub-pos` 设到 100 以上 | 范围 0–150，但 > 100 文本可能被裁（libass 限制），用 `sub-margin-y` 更稳 | `options/options.c:384-385`、`options.rst:2626-2640` | 底部字幕缺行 | SUBY |
+| 运行时改 `sub-auto` / `sub-file-paths` / `slang` / `subs-fallback*` / `sub-codepage` 期待立即生效 | 前四者只在文件装载时评估（需 `rescan-external-files keep-selection` 或下次装载）；`sub-codepage` / `sub-demuxer` 只在 demuxer 打开时生效（需 `sub-reload`，叠加 #16580） | `player/loadfile.c:1699`、`demux/demux_lavf.c:112`（继承） | 改了没反应 | SUBY |
+| 把 `sub-auto` 调成 `fuzzy` / `all` | `fuzzy` = 文件名包含媒体名（易误匹配）；`all` = 目录内全部 → 每条外挂文本轨整文件驻留（`dec_sub.c:269-289` preload），直接吃内存 | `player/external_files.c:112-168`（继承）、`sub/dec_sub.c:269-289` | 轨道列表暴增、内存跳涨 | SUBY / MEM |
+| 把 `sub-visibility=no` 当内存旋钮 | 仍选择并解码；释放必须 `sid=no` | `options.rst:3041-3043` | 关了字幕内存没降 | MEM |
+| 在 Windows 上设置 `sub-filter-regex` 并以为生效 | Windows 不编译该过滤器，但选项存在 → 设置不报错、静默无效；`sub-filter-jsre` 需 MuJS（`build.sh:106` disabled）→ 选项不存在 → `Mpv.create` 记入 `ignoredOptions` 后继续；只有 `sub-filter-sdh` 三平台可用 | `sub/sd_ass.c:103-112`、`packages/mpv_kit/lib/src/core/mpv.dart:60-83` | 过滤器开了字幕没变 | SUBY |
+| 用字符串拼路径列表 | `sub-files` / `sub-file-paths` 是路径列表，分隔符 Unix `:` / Windows `;`；用 NODE 数组 `setProperty` 整体写入 | `options.rst:2531-2548`、`3020-3024` | 含 `:` 的路径被截断 | SUBY |
+| 混淆本地路径与 URL | `mp_is_url` 以 `://` 判定（`misc/path_utils.c:286-300`）；本地路径不做 `%` 解码，`file://` 会（`stream/stream_file.c:175-181`）；Windows 反斜杠本地路径按本地文件处理；Unicode 路径经 Dart `toNativeUtf8` → mpv UTF-8（mpv 内部转 UTF-16 为 CLAIMED） | 同左 | 路径含 `%` 的字幕找不到 | SUBT |
+| 开启 `sub-ass-prune-delay` 省内存却要「上一句」导航 | 默认 -1 = 整个 ASS track 常驻；开启后反向播放 / 回退 seek 到已修剪事件渲染与 `sub-seek` 失效（`options.rst:2708-2712`），`sub-lines` 整轨枚举随之缩水（CLAIMED） | `options/options.c:366`（继承） | 回退导航丢事件 | MEM × SUBS（冲突，需裁定） |
+| 二级位图字幕当可移动 | `secondary-sub-pos` 对位图无效 → 与主字幕重叠 | `options.rst:2555-2558` | 双 PGS 叠在一起 | SUBT |
+
+### Dart 绑定层陷阱
+
+| 常见错误 | 正确做法 | 证据 | 阶段 |
+|----------|----------|------|------|
+| 为每个新状态都 `_bind` 一个 TICK 属性 | `sub-start` / `sub-end` 可空 + 懒 observe；`sub-lines` 只做 getter | `player/command.c:4928-4946`、`player.dart:222-236` | SUBS |
+| 用 `Duration.zero` 表示「不可用」 | `sub-start` 在 PTS 0 合法；用 `Duration?` + `_finiteDuration`（`_duration` 对 NaN / inf 会在 `round()` 抛错，被 `_bind` 捕获为 observation failure） | `packages/mpv_kit/lib/src/player/models.dart:778-789`、`player.dart:1481-1515` | SUBS |
+| 把秒 / 毫秒 / 百分比都塞进 `Duration` | `sub-delay` 用 `Duration`（`_sec = inMicroseconds / 1e6`，`player.dart:1971`）；`sub-pos`（float 0–150）与 `sub-scale`（float）用 `double` | 同左 | SUBS / SUBY |
+| `addSubtitle` 后立刻 dispose，或在 `open()` 过渡期调用 | `sub-add` / `sub-reload` 为 `.spawn_thread` + `.abort_on_playback_end`（`command.c:7768-7771`），URL 字幕在 worker 线程打开流 → dispose 期间 join 属 C-#5 `cancel_open` 无上界家族（编排者实测继承）；切文件会中止在途命令并让 Future 报错 → 文档写明「文件加载完成后再加」，并补失败注入用例 | `player/loadfile.c:994-996` | SUBT |
+| 在每次 `track-list` 事件上再 `getProperty` 或做重活 | 每个 Player 常驻 observe `track-list`（`player.dart:222-226`），sub-add / remove / reload / rescan / 主次切换都触发整节点解码；`MpvTrack` 无 `==` → 每次 emit | 同左 | SUBT |
+| 给 `MpvTrack` 加字段却让 `fromNode` 在键缺失时抛错 | `external-filename` 等键可 unavailable；保持「不抛、缺则 null」；`selected` 对主次轨都为 true，UI 用 `mainSelection` | `player/command.c:2169-2170` | SUBT |
+| `SubtitleStyle` 整包重写、HARD 与廉价项混写 | 只写 diff；HARD（`sub-ass-override` / `sub-ass-style-overrides` / `sub-ass-styles` / `sub-font-provider` / `sub-fonts-dir` / `embeddedfonts` / `sub-ass` / `sub-lavc-o`）先写；装载期选项（`sub-auto` 等）不进运行时样式 | `options/options.c:390-403`、`sub/osd.c:73-76`（继承）、`sub/sd_ass.c:1101-1106` | SUBY |
+| 忽略 `secondary-sub-ass-override` 默认 `strip` | 主轨默认 `scale`，次轨默认 `strip`（样式被剥离，等同 `sub-ass=no`） | `DOCS/man/options.rst:2556-2562`、`2757-2762` | SUBY |
+| 新公共成员未登记 `_baseline` | 每个新增都更新 `api_freeze_test.dart` 的 `_baseline` | `packages/mpv_kit/test/api_freeze_test.dart:57-196`（编排者实测） | SUBT / SUBS / SUBY |
+
+### 测试陷阱
+
+| 常见错误 | 正确做法 | 阶段 |
+|----------|----------|------|
+| 用短片段 + 默认 keep-open 判断字幕「在走」 | `keep-open-pause: no` 或长片段 + loop；测量窗口内断言 `pause == false && core-idle == false`；计数器在 loop 接缝复位（编排者实测） | SUBT / SUBS / MEM |
+| 在流上「等下一个值」断言 TICK 属性 | 固定时间点 exact seek + paused + 等 playback-restart 后读属性；`vo=null` 下 `sub-text` 是否随 TICK 更新 UNVERIFIED → 首个测试先钉死 | SUBS |
+| 用 golden 比对字幕文本像素 | 三平台字体 provider 不同（`deps.sh:491-495`）→ 像素不可比；只断言属性值；CI hosted runner 的 CJK 字体是否存在 UNVERIFIED → 首个渲染类测试前实测 | SUBS / SUBI |
+| 裸 `dart test` 测 pin 的 bundle | PATH 前置 bundle lib 目录 + `MPV_KIT_LIBMPV_PATH`（编排者实测） | 全阶段 |
+| 临时找 PGS 样本 | 仓库只有 SRT / ASS / mov_text 生成器（`tools/make_format_samples.sh:88-92`），FFmpeg 无 PGS 编码器；#18676 附件 `make-sup.py` 属第三方脚本 → 隔离目录 + `python -I` 审查后再用，不入库 | SUBI / MEM |
+| 失败的 `flutter test integration_test -d windows` 留挂起进程 | 冻结证据（拷贝 + sha256）并在计时门禁前清理自己留下的进程树（编排者实测） | MEM / REL |
+| 期待 TDD RED 分类器给结论 | 无 Dart 适配器：RED 证据以原始日志 + 语义评估给出（编排者实测） | 全阶段 |
+
+### 发布与 pub 陷阱
+
+| 常见错误 | 正确做法 | 证据 / 预警 | 阶段 |
+|----------|----------|------|------|
+| 直接 `dart pub publish` | 每包先 `--dry-run`；版本号不可复用；任何失败立即停 | D-04 先例 | REL |
+| 顺序错、pin 未推 | libs → kit → video；`pin_bundles.dart <tag>` 改 `bundles.dart` 后先 push 再发 libs；CI `--check` 保新鲜 | `tools/pin_bundles.dart`、`packages/mpv_kit_libs/lib/src/bundles.dart:17` | REL |
+| 依赖下界留 `^0.1.2` | example 用到 0.1.11 API 时 downgrade 分析报错扣分；下界 = 真实最低版，以 `dart pub downgrade && dart analyze` 实测 | `packages/mpv_kit_video/pubspec.yaml` | REL |
+| 描述超长 / 无 example / 未 format | 描述 ≤180 字符；example `dart analyze` 零错；生成文件改动后 gen + format 双跑字节一致 | 现有三包描述均超 180（继承） | REL |
+| 手工 `gh release edit --prerelease=false` 转正 | 不会移动 Latest 徽章，必须 `--latest`；`release.yml:441` 创建时已带 | 编排者实测 | REL |
+| `git push <target>` 只想推一个提交 | 会带上全部祖先；推前核对 `git log target..HEAD` | 编排者实测 | REL |
+| gh / pub 网络失败 | gh 需代理 `HTTPS_PROXY=http://127.0.0.1:7897`；`pin_bundles.dart` 读 `HTTPS_PROXY` | 编排者实测 | REL |
+| 文档宣称未构建的能力 | 不得声称 SRV3 / YouTube 字幕、`sub-filter-jsre`、Windows regex | `build.sh:106, 110`、`sub/sd_ass.c:106-108` | REL |
 
 ## Performance Traps
 
 | Trap | Symptoms | Prevention | When It Breaks |
-|------|----------|------------|----------------|
-| 全分辨率 `screenshot-raw` 跨 FFI | 单张缩略图数十 MiB 瞬时分配、UI 掉帧 | mpv 内 `scale` 到缩略图尺寸（THMB-1） | 1080p 起可见，4K/8K 时击穿 250 MB 门禁 |
-| 每个 worker 继承 `Player` 选项包 | 常驻内存随 worker 数线性上涨 | 裸 `Mpv.create` + 小预算（THMB-2） | 第 2 个 worker 起 |
-| 精确 seek 从关键帧解码到目标点 | 长 GOP 片源单张缩略图耗时数百毫秒 | 有界超时 + 关键帧模式可选 + 并发上限 | GOP > 2–4 s 的高码率片源 |
-| 无界缩略图缓存 | 播放列表越长内存越高 | LRU 按字节计费并设上限；缩略图尺寸统一 | 列表 > 数百条 |
-| 同步 FFI 留在 UI isolate | `mpv_wait_async_requests`、属性读取阻塞帧 | 量化平台线程最长连续阻塞时间 | 关闭/seek 期间 |
-| 整表预生成与主播放并发 | 主播放丢帧、avsync 增大 | 主播放吃紧时让路（THMB-4） | 高分辨率主播放 + 多 worker |
+|------|----------|------------|-----------------|
+| 常驻 observe `sub-lines` | 大 ASS 播放时核心线程 CPU 飙升、`dart test` 超时 | 只做按需 getter | 数万事件 × 60 fps |
+| libass 默认缓存上限 192 MiB vs 余量 ~2–5 MiB | 开重型 ASS 即超 250 | 先测地板，再按下表调 `sub-bitmap-max-size` / `sub-glyph-limit` | 任何字形密集 ASS |
+| 双字幕双 renderer | 内存近似翻倍 | MEM 纳入双字幕场景；次轨用 `strip` 仍占独立 renderer | 两条 ASS 同时开 |
+| 外挂 PGS / VobSub demuxer 缓存 | 大 `.sup` 文件整体读入 | 每个 demuxer 独立 `demuxer-max-bytes`（Player 默认 400 MiB，`demux/demux.c:2645-2646`）；MEM 单独记录；`sub-auto=no` 防意外加载 | .sup > 100 MB |
+| 位图字幕解码缓存 | 每条 BGRA 包围盒 | 上限 MAX_QUEUE(4) × w×h×4：1080p 全幅 ≈ 4×8.3 MB，4K ≈ 4×33 MB（`sub/sd_lavc.c:38, 262`） | 4K PGS |
+| 缩略图 worker 解码默认字幕轨 | 每个 worker 多一份整轨 preload + 内嵌字体 | `mpvPinnedWorkerOptions`（`packages/mpv_kit/lib/src/thumbnail/worker_options.dart:33-45`）未设 `sid=no`（CLAIMED：是否实际解码待 MEM 实测）；改动走 34-09 冻结纪律 | 文件带默认字幕轨时每个 worker |
+| VO 迟到 + packer 整图拷贝（#18991 未含） | 字幕开启时每帧多一次打包图像拷贝 | backport（已合并提交） | 渲染落后时 |
+| `\blur` / `sub-blur` 每次渲染分配模糊临时内存（0.17.5） | Working Set 抖动 | `SubtitleStyle.blur` 默认 0 并标注昂贵 | 卡拉 OK / 特效 ASS |
 
----
+### 内存旋钮清单（供用户裁定；单位 / 默认值 VERIFIED，推断处已标注）
+
+| 旋钮 | 单位 / 范围 | 默认 | 默认时实际值 | 可见副作用 | 备注 |
+|------|-------------|------|--------------|------------|------|
+| `sub-bitmap-max-size` | MB | 0 | libass 位图缓存 128 MiB + 合成缓存 64 MiB（`libass/ass_render.h:43-47`） | 调小 → 缓存驱逐 → 重栅格化 CPU 升高；极端值抖动 / 掉帧（`ass_cache.c:487-510` 的 cut 语义：只驱逐重算，**不丢字**） | 设 N 时 2N/3 位图 + N/3 合成（`ass_render_api.c:197-201`） |
+| `sub-glyph-limit` | 字形数 | 0 | `GLYPH_CACHE_MAX` 10000 | 同上；CJK 大字符集更敏感 | — |
+| `sub-ass-prune-delay` | 秒 | -1 | 关闭：整个 ASS track 常驻 | 反向播放 / 回退 seek 到已修剪事件渲染与 `sub-seek` 失效；`sub-lines` 缩水（CLAIMED） | 与 SUBS 导航冲突，需裁定 |
+| `embeddedfonts` | bool | yes | MKV 内嵌字体全量进 libass，主 / 次轨各一份 | 关闭 → 引用这些字体的样式回退系统字体（字形变化） | — |
+| `sub-font-provider` | auto / none / fontconfig | auto | 初始化系统字体 provider | `none` → 无系统字体 → 缺字 / 方块，除非 App 自带字体目录 | 不可约地板的主要嫌疑（UNVERIFIED） |
+| `sub-blur` / `sub-gauss` / `\blur` | — | 0 | — | 0.17.5 每次渲染分配模糊临时内存 | 保持 0 |
+| `sub-visibility` | bool | yes | 仍选择并解码 | 不是内存旋钮 | 释放须 `sid=no` |
+| `demuxer-max-bytes` | bytes | Player 400MiB | 每个 demuxer 实例独立预算 | 调小影响视频回看缓存 | 只记录，不轻动 |
+| 二级字幕 | — | — | 第二个完整 libass renderer | — | MEM 必含双字幕场景 |
+| 位图字幕 | — | — | MAX_QUEUE 4 × BGRA 包围盒 | — | PGS 增量单独记录 |
 
 ## Security Mistakes
 
 | Mistake | Risk | Prevention |
 |---------|------|------------|
-| 缩略图实例关闭 `secureDefaults`（`load-scripts=no`、`config=no`、`ytdl=no` 等，`mpv.dart:111-118`） | 播放列表条目里的 URL 触发外部脚本或读取用户配置 | 缩略图实例强制 `secureDefaults = true`，并在测试中断言 |
-| 对任意网络地址做缩略图 | 把内网/不可 seek 的流交给后台 worker，长时间占用带宽与实例 | 默认仅本地文件；网络地址需显式开启并有超时（thumbfast 默认对网络禁用，VERIFIED） |
-| 仍然经 method channel 传裸地址 | 陈旧地址即任意指针解引用（C6-1） | 不透明 id 注册表 |
-| 热重启遗留实例可被再次寻址 | 对已失去 Dart 属主的核心调用渲染 API | 会话重置入口（C6-2） |
-
----
+| `addSubtitle(url)` 接受任意字符串（`http://`、`file://` 均可） | 高：不可信输入可让 mpv 读取任意本地 / 远程资源，文本内容可经 `sub-text` 外泄 | API 文档标注「受信输入」；可选 scheme 白名单包装（`mp_is_url`，`misc/path_utils.c:286-300`） |
+| `sub-auto`（默认 exact）与 `sub-file-paths` 让 mpv 主动读取 App 未传入的目录 | 中：播放不可信目录时，字幕解析器（FFmpeg demux / decoder、libass）处理攻击者数据 | SUBY 的 typed 启动配置暴露 `sub-auto=no`，文档警示；不在库内默认关闭（行为变更需用户裁定） |
+| 字幕文件本身是攻击面（超大事件 / 字形、`\blur`） | 中：资源耗尽 | 文档说明；API 层不承诺上限 |
+| libass 0.17.5 未含 master 的堆溢出 / 双重释放修复（0268dc38、587bec52、be773a5a） | 低–中：需特定输入；配方冻结不可修 | 记入已知限制，跟踪 libass 0.17.6 |
+| 直接运行 issue 附件的复现脚本（如 `make-sup.py`） | 中：第三方代码 | 隔离目录 + `python -I`、先审查、不入库 |
+| Mimosa 预提交扫描结论不完整（`scanner_enobufs`） | 低：误以为干净 | 兼容策略继续但不得宣称项目安全（编排者实测） |
+| 越界触碰 PotPlayer 二进制 | 合规红线 | 仅读文本资源；禁止逆向（`D:\PotPlayer\License.txt:513`，继承） |
 
 ## UX Pitfalls
 
 | Pitfall | User Impact | Better Approach |
 |---------|-------------|-----------------|
-| 缩略图与条目错位或显示片头黑帧 | 用户不信任缩略图 | 等待 seek 后新帧证据；黑帧带标记（THMB-3） |
-| 纯音频/无视频轨条目一直转圈 | 看起来像卡死 | 识别 `vid`/轨道情况，直接给占位图；thumbfast 默认对音频禁用（VERIFIED） |
-| 网络条目缩略图长时间不出 | 列表迟迟不完整 | 默认不对网络地址生成，或给出独立超时 |
-| 预生成时主播放卡顿 | 播放体验变差 | 让路策略与并发上限 |
-| HDR 片源缩略图发灰/过暗 | 缩略图与画面观感不一致 | thumbfast 对 bt.2020 加 tone-map 滤镜链（VERIFIED 其写法）；是否默认启用阶段内定 |
-| `bgr0` 的 X 字节被当作 alpha | 缩略图出现随机透明区域 | 用 `bgra` 或强制不透明 |
-
----
+| 暂停态调样式字幕消失（#19022） | 被当成播放器 bug | SUBI 验证后采用轻推或文档化 |
+| 重载次字幕后主字幕被换（#16580） | 选择「自己变了」 | SUBT 包装恢复两条选择 |
+| 二级位图字幕与主字幕重叠 | 无法阅读 | 对 `image` 轨设 secondary 时给出明确文档 / 警告 |
+| `sub-pos` > 100 被裁切 | 字幕缺行 | clamp 到 100 或文档提示用 `sub-margin-y` |
+| Windows 上 regex 过滤静默无效 | 用户以为已过滤 | typed 返回「不支持」，不静默 |
+| `sub-speed` 方向反直觉 | FPS 换算越调越偏 | helper 用 fixture 定方向后文档化 |
+| 外挂 PGS seek 后首条不显示（#18676） | 以为字幕坏了 | 文档化为已知限制 |
+| `sub-step` / `sub-seek` 静默无操作 | 按钮没反应 | API 先检查有选中字幕轨与可用时间，否则返回明确结果 |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **THMB:** 常缺「返回帧已是缩略图尺寸」的断言 — 验证 `MpvScreenshot.width/height` 等于目标盒而非源分辨率
-- [ ] **THMB:** 常缺存活实例计数归零 — 验证成功/异常/取消/父级 dispose 四条路径后计数为 0
-- [ ] **THMB:** 常缺 seek 后帧就绪证据 — 验证用逐帧异色的合成片断言时间戳
-- [ ] **THMB:** 常缺真实 libmpv 三平台依赖测试 — 验证每个新用到的选项/命令都在真实 v0.42.0 bundle 上跑过
-- [ ] **C-#5:** 常缺「平台线程最长连续阻塞」数值 — 验证含 Dart 流协议源与卡住 demuxer 的故障注入
-- [ ] **C-#5:** 常缺迟到 wakeup 的故障测试 — 验证 `NativeCallable` 关闭前后注入回调无崩溃
-- [ ] **C-#5:** 常缺延迟 dispose hook 下的次序证明 — 验证 core 销毁不早于 hook 完成，golden 重验
-- [ ] **C-#6:** 常缺 Windows 的零句柄防线 — 验证三平台对 0/非法 id 一致返回 `bad_args`
-- [ ] **C-#6:** 常缺热重启后的陈旧实例处理 — 验证第二次会话 `create` 不触达旧 core
-- [ ] **FLKE:** 常缺对两种调度次序都成立的断言 — 验证用例在人为拖慢下仍通过
-- [ ] **CLN:** 常缺每条删除项的证据链接 — 验证台账含 grep 范围、冻结测试与真实 libmpv 测试结果
-
----
+- [ ] **SubtitleStyle:** Often missing diff-only apply 与 HARD-first 顺序 — verify 暂停态 + 重叠 ASS 事件下改样式后所有可见行仍在
+- [ ] **addSubtitle(select: false):** Often missing 新轨未选中且可按 `external-filename` 找回 — verify `subtitleTrack` 不变
+- [ ] **dual subs:** Often missing 重复选择报错的处理 — verify 把主轨设为 secondary-sid 得到 typed 错误而非静默
+- [ ] **sub-reload:** Often missing 两条选择的恢复 — verify 分别重载主 / 次轨后 `sid` 与 `secondary-sid` 不变
+- [ ] **sub-lines:** Often missing 常驻 observe 与空轨读取 — verify 无 `observeProperty('sub-lines')`，空轨 / 未选中不读
+- [ ] **sub-start / sub-end:** Often missing 不可用与 PTS 0 的区分 — verify 不可用时为 null 而非 `Duration.zero`
+- [ ] **Windows filter:** Often missing 显式不支持 — verify regex 过滤器在 Windows 返回 unsupported，SDH 三平台可用
+- [ ] **MEM:** Often missing 双指标 × 双场景 × pin 的 bundle — verify SRT 与 ASS 1080p 下 Working Set 与 Private Bytes 均 < 250 MiB，测量窗口内 `pause == false && core-idle == false`
+- [ ] **PGS:** Often missing 增量记录 — verify 外挂 .sup 与内嵌 PGS 各一组数字
+- [ ] **fonts:** Often missing 像素断言依赖系统字体 — verify 无 golden 依赖字幕字形；CI CJK 字体情况已实测
+- [ ] **api_freeze:** Often missing 新成员登记 — verify `_baseline` 覆盖全部新公共成员，`dart test` 编译通过 `api_freeze_test.dart`
+- [ ] **docs:** Often missing 诚实上限 — verify README / CHANGELOG 未声称 SRV3 / jsre / Windows regex
+- [ ] **release:** Often missing 链路前检查 — verify PATCH-DRIFT OK、`pin_bundles --check` 绿、三包 `--dry-run` 过、downgrade 分析零错
+- [ ] **worker:** Often missing 缩略图 worker 与字幕的交互 — verify 带默认字幕轨的文件下 worker 内存未被字幕抬高（或经裁定加 `sid=no`）
+- [ ] **untrusted:** Often missing 受信输入说明 — verify `addSubtitle` 文档写明，`sub-auto` 风险已文档化
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| 全分辨率帧链路已上线（THMB-1） | MEDIUM | 加缩放滤镜链即可修正数据路径，缓存键要含尺寸并失效旧缓存 |
-| 无头实例泄漏（THMB-5） | LOW | 引擎统一 `dispose()` 入口并补计数测试；已泄漏进程需重启应用 |
-| 回调次序错误导致的崩溃（C5-1） | HIGH | 回退次序到已证明的四步，再以故障测试重做 |
-| 陈旧句柄崩溃（C6-1） | MEDIUM | 先补原生零值防线作为止血，再做注册表 |
-| 误删可达代码（CLN-1） | LOW | 按 git 历史恢复并在台账记录原因 |
-| flake 被 retry 掩盖（FLKE-1） | LOW | 移除 retry，重写为次序无关断言 |
-
----
+| 已发布 pub 包带缺陷（如 sub-reload 包装错误） | HIGH | pub.dev 不可撤回：立即发 0.1.12 修补版 + CHANGELOG / README 勘误；版本号不可复用 |
+| 新补丁导致 PATCH-DRIFT 红 | MEDIUM | 从 tag 用 GNU `patch -p1` 重放、按名序、清 .orig / .rej；不添加排除项 |
+| 250 MiB 门不可达 | HIGH | 向用户呈「旋钮副作用表」裁定：降缓存 / 关 embeddedfonts / provider=none，或修订口径（不得静默放宽） |
+| keep-open 污染测量窗口 | LOW | 重跑：`keep-open-pause=no` + 长片 + loop + 断言 pause / core-idle |
+| #19022 在用户端命中 | MEDIUM | 热修：Dart 轻推（同位置 exact seek）发补丁版；长期等上游 #19054 合并后收敛 |
+| 子代理配额耗尽（`[1310]`） | LOW | 编排者内联完成回退（编排者实测） |
+| 挂起的 flutter test 进程 | LOW | 清理进程树、冻结证据后重跑（编排者实测） |
 
 ## Pitfall-to-Phase Mapping
 
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| THMB-1 全分辨率帧 | THMB | 测试断言返回帧尺寸；峰值内存数值 |
-| THMB-2 选项包继承 | THMB | 缩略图实例选项集的钉死测试；`hwdec-current` 为空 |
-| THMB-3 旧帧/关键帧/黑帧 | THMB | 逐帧异色合成片的时间戳断言 |
-| THMB-4 资源争抢 | THMB | 预生成期间主播放丢帧计数不升 |
-| THMB-5 实例泄漏 | THMB | 四条路径后存活计数归零 |
-| C5-1 回调生命周期 | C-#5 | 迟到 wakeup 故障测试 + golden 重验 |
-| C5-2 render context 次序 | C-#5 / C-#6 | 延迟 hook 故障测试 |
-| C5-3 拆除卡死 | C-#5 | 平台线程最长阻塞数值；卡住 demuxer 注入 |
-| C6-1 裸句柄 | C-#6 | dispose 后 `create` 被拒绝的故障测试 |
-| C6-2 热重启 | C-#6 | 第二会话不触达旧 core 的故障测试 |
-| FLKE-1 调度次序假设 | FLKE | 人为拖慢下用例仍通过；无 retry |
-| CLN-1 死代码误删 | CLN | 台账证据 + 真实 libmpv 测试 |
+| 重建字幕轨丢重叠事件（#19022 / #19050） | SUBI → SUBY | 暂停 + 重叠 ASS 切 override 后 `sub-lines` 不变短 |
+| 250 MiB 余量与旋钮副作用 | MEM | 四场景双指标数字 + 用户裁定记录 |
+| sub-lines 整轨成本 / 空轨 qsort（#19053） | SUBS → SUBI | 无常驻 observe；sanitizers job 无 dec_sub.c 报错 |
+| sub-add / reload / rescan 选择副作用（#16580） | SUBT | 三条命令的选择恢复测试 |
+| keep-open / 短片段 / 双 DLL / 字体差异 | ROUT → SUBT / SUBS / MEM | 测试助手强制 `keep-open-pause=no` 与 bundle PATH；属性断言无像素依赖 |
+| 原生补丁路径与未合并 PR 裁定 | ROUT → SUBI → REL | 决策记录 + PATCH-DRIFT OK + UPSTREAM.md 更新 |
+| api_freeze / 生成别名（CLEAN 不删） | CLEAN | `_baseline` 更新；别名仅 `@Deprecated` |
+| 发布链与依赖下界 | REL | dry-run ×3、downgrade 分析、pin 新鲜度 |
+| PGS seek（#18676 / #19009）与内存 | SUBI → MEM | 合成 PGS seek 观察；PGS 增量记录 |
+| HDR 叠加色域（#18286） | SUBI | 一次强制 HDR 路径验证 + 文档 |
+| libass 0.17.5 未含修复 | SUBI / MEM | `\blur` 抖动与 create/dispose 增长实测；已知限制条目 |
+| 加载策略不可信路径 | SUBY | typed `sub-auto=no` + 安全文档 |
+| 发布前「Looks Done」清单 | REL | 15 项逐条打勾 |
 
-补充的次序建议：FLKE 先行（它决定后续所有真实 libmpv 验证的可信度）；C-#5 与 C-#6 联合设计（两者共享 `Mpv.dispose()` 的同步首段与注册表注销时机）；THMB 依赖 C-#5/C-#6 的拆除与寻址契约定型后再接入 worker 池；CLN 最后，且先测基线。
+**阶段顺序建议（供 roadmapper）：** ROUT → SUBI → SUBT → SUBS → SUBY → CLEAN → MEM → REL。SUBI 必须先于 SUBT / SUBY：规避方案（选择恢复、轻推、diff 写入）取决于逐项验证结果；CLEAN 在 SUBT / SUBY 之后，避免对新代码做两轮简化；MEM 在 SUBY 之后，样式默认值固定后再定旋钮；REL 最后且不可逆链启动前要用户 go。
 
----
+## 覆盖缺口（必须向下传递）
 
-## 未完成 / 留给阶段研究
-
-- **GitHub 事故检索未完成：** mpv、Flutter/engine、Dart SDK issue tracker 的社区事故未能直接读取（检索通道限流或连接被拒）。本次唯一直接读取的社区来源是 thumbfast 的 README 与 `thumbfast.lua`，以及 Dart 官方 `NativeCallable.listener` API 文档。各阶段启动时应补做定向检索（`screenshot-raw` 黑帧/旧帧、`mpv_terminate_destroy` 挂起、`NativeCallable` 关闭后调用、Flutter 热重启与 FFI、Windows `EncodableValue` 的 64 位整数支持）。
-- **Windows `EncodableValue` 的 int64 支持：** 仓库的 `ToInt` 同时处理 `int32_t` 与 `int64_t`（VERIFIED），但当前 Flutter 版本的 C++ wrapper 在何种情况下把 Dart 的 int 解码为哪一种、是否存在精度截断，属于 UNVERIFIED。改用小的自增 id 可绕开该问题。
-- **跨 isolate 能力：** `Pointer`/地址跨 isolate 传递、helper isolate 中重新打开动态库、helper 被卡住时的处置，均 UNVERIFIED。
-- **seek 完成信号的属性/事件名**（v0.42.0 上）UNVERIFIED。
-- **缩略图选项在 v0.42.0 bundle 上的存在性：** `vd-lavc-fast`、`vd-lavc-skiploopfilter`、`sws-scaler`、`sws-allow-zimg` 等（仅 VERIFIED 于 thumbfast 的用法）。
-- **C5-3 的异步方案分段耗时**未实测；`quit` → SHUTDOWN → `terminate_destroy` 是否足以把平台线程阻塞压到有界范围待定。
-- **黑帧判定阈值、HDR tone-map 是否默认开启、缓存上限数值、并发上限数值**均未定。
-- **测量类陷阱**（基线漂移、Working Set 与 Private Bytes 的差异、共享 runner 噪声、「无证据优化」）只给出了方向性建议，未找到可引用的社区来源；CLN 阶段需自行建立重复采样与方差门槛。
-- **flake 相关的社区来源**（托管 macOS runner 性能波动、retry-until-green 的危害）未检索到可引用来源；FLKE 阶段以本文件 FLKE-1 的源码级机制为准。
-- **安全相关：** 手册 `DOCS/man/options.rst:455-461` 一带提到自动扫描/缩略图生成场景下的播放列表加载安全，具体选项与语义未读全，THMB 阶段需核对后再决定缩略图实例是否加载播放列表类输入。
-- 研究摘要未写入 research-store 缓存。
-
----
+- libass + 字体 provider 初始化的内存地板从未测量——它决定 250 MiB 门是否可达（MEM 首要未知数）。
+- `qsort(NULL, 0, …)`（`dec_sub.c:628/632`）在 glibc / UCRT / libSystem 上的实际行为未验证（编排者要求保持 UNVERIFIED）。
+- 开放 PR #19054 / #19057 / #18911 对 v0.42.0 的可应用性只做了 hunk 上下文行号比对（一致），未实际 `patch -p1`（本任务不允许改树）。
+- `keep-open-pause=no` 作为测试规避只有源码级依据，行为未实测。
+- 「同位置 exact seek」对 #19022 的恢复只来自 issue 作者步骤（web/LOW），未在本 bundle 复现。
+- CI hosted runner 的 CJK 字体情况未查；`vo=null` 下 `sub-text` 是否随 TICK 更新未验证。
+- PGS 样本来源未定（issue 附件脚本未审查、未运行）。
+- mpv#15172 在 0.42.0 + FFmpeg 8.1.3 上是否仍可复现未知（上游 2026-05 评论称可能已不可复现）。
+- 缩略图 worker 是否实际解码字幕轨为源码推断（CLAIMED），未测。
+- pub.dev 评分细则（描述 180 字符、downgrade 扣分）沿用编排者数字，本轮未核对 pub 评分文档。
+- mpv#13381 的关闭方式：API 显示 2024-03-21 closed，与预研「2025-06」不一致；未读全部 16 条评论。
+- `sub-lines` 在其它 sd driver（sd_sbr）下的 get_lines 行为未查；预研「look-ahead window」说法与 `sd_ass.c:1037-1065` 不符，以源码为准。
+- Windows 上 mpv 对反斜杠 / Unicode 路径的处理（UTF-8 → UTF-16）未读 osdep 源码。
+- libass master 65 提交中其它与内存相关的改动（cache 桶数等）未逐条评估。
+- 子代理配额可能耗尽（编排者实测）：本文若缺少某节，由编排者内联补齐而不是重跑全部研究。
 
 ## Sources
 
-- `native/mpv/player/screenshot.c`、`video/out/vo_null.c`、`video/out/vo.c`、`player/client.c`、`misc/dispatch.c`、`include/mpv/client.h`、`include/mpv/render.h`、`video/out/vo_libmpv.c`、`player/command.c`、`player/main.c`（vendored mpv v0.42.0，本地源码，VERIFIED，2026-12-04 读取）
-- `native/mpv/DOCS/man/options.rst`、`DOCS/man/input.rst`、`DOCS/man/osc.rst`（VERIFIED）
-- `packages/mpv_kit/lib/src/core/mpv.dart`、`core/node.dart`、`core/stream_bridge.dart`、`player/player.dart`、`player/models.dart`；`packages/mpv_kit/test/playlist_test.dart`（VERIFIED）
-- `packages/mpv_kit_video/lib/src/video_controller.dart`、`src/mpv_api.h`、`windows/mpv_kit_video_plugin.cpp`、`linux/mpv_kit_video_plugin.cc`、`macos/Classes/MpvKitVideoPlugin.mm`（VERIFIED）
-- `.planning/PROJECT.md`、`.planning/codebase/CONCERNS.md`、`.planning/todos/pending/2026-12-03-*.md`（仓库文档，CLAIMED）
-- thumbfast README 与 `thumbfast.lua`（MPL-2.0，仅阅读未引入任何代码）：https://github.com/po5/thumbfast 、https://raw.githubusercontent.com/po5/thumbfast/master/thumbfast.lua （VERIFIED，2026-12-04 读取）
-- Dart API 文档 `NativeCallable.listener`：https://api.dart.dev/dart-ffi/NativeCallable/NativeCallable.listener.html （VERIFIED，2026-12-04 读取）
-- 未读成功的检索结果中出现的 mpv issue #18259（libmpv 渲染 API 下硬解画面发黑）：https://github.com/mpv-player/mpv/issues/18259 （UNVERIFIED，仅见于搜索摘要）
+- 本地 vendored 源码（一手，`D:\mpv_kit\native\mpv`，mpv 0.42.0）：`sub/dec_sub.c`、`sub/sd_ass.c`、`sub/sd_lavc.c`、`sub/filter_regex.c`、`player/command.c`、`player/loadfile.c`、`player/sub.c`、`player/playloop.c`、`options/options.c`、`misc/language.c`、`misc/path_utils.c`、`stream/stream_memory.c`、`stream/stream_file.c`、`demux/demux.c`、`DOCS/man/options.rst`、`DOCS/man/mpv.rst`
+- libass 0.17.5 tag 源码（GitHub raw）：`libass/ass_render.h`、`ass_render_api.c`、`ass_cache.c`；`gh api repos/libass/libass/compare/0.17.5...master`（65 提交）、`repos/libass/libass/releases`、`issues/292`、`issues/816`
+- gh API 一手 issue / PR（mpv-player/mpv，2026-12-27）：#19022、#19050、#19053、#19054、#19057、#16580、#18676、#18911、#15172、#18532、#18856、#18286、#13381、#18395、#18991、#18871、#18990、#19009、#19042、#19043、#14800、#15773、#9585、#18649
+- 项目文件：`tools/check_patches.sh`、`native/patches/UPSTREAM.md`、`native/build/{build,deps,ffmpeg}.sh`、`.github/workflows/{native-verify,release}.yml`、`tools/{pin_bundles.dart,make_format_samples.sh}`、`packages/mpv_kit/lib/src/{player/{player,models}.dart,core/mpv.dart,generated/options.dart,thumbnail/worker_options.dart}`、`packages/mpv_kit/test/{api_freeze,api_surface}_test.dart`、`packages/mpv_kit_video/pubspec.yaml`、`packages/mpv_kit_libs/lib/src/bundles.dart`；git 提交 a2f7c0d（补丁 0009）、4f4e49d（补丁 0010）、8ad7b65（删除 0008–0010）
+- 预研文档（继承）：`.planning/tmp/v0111-pre/community-subtitle-research.md`、`mpv-subtitle-source-map.md`、`potplayer-subtitle-inventory.md`；`.planning/PROJECT.md`（v0.1.11 节 + Constraints + Key Decisions）
+- 编排者实测：keep-open 陷阱、双 DLL、无头 worker 解码线程、git push 祖先 / gh Latest / 代理、Mimosa 不完整结论、挂起 flutter test 进程、子代理配额、api_freeze mirrors、TDD RED 分类器；编排者实测·源码级 VERIFIED：`sd_ass.c:1031-1065`、`command.c:3582-3596`、`dec_sub.c:621-637`、`loadfile.c:831-835, 871-876`
 
 ---
-*Pitfalls research for: mpv_kit v0.1.10（缩略图 / flake / C-#5 / C-#6 / 清理）*
-*Researched: 2026-12-04*
+*Pitfalls research for: 在 mpv_kit（mpv 0.42.0 / libass 0.17.5）上新增字幕 API（v0.1.11）*
+*Researched: 2026-12-27*

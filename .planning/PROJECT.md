@@ -15,20 +15,20 @@ libmpv 的 Dart/Flutter 绑定工程：`mpv_kit` 提供纯 Dart FFI 的完整客
 **Target features:**
 - **ROUT GSD 任务路由 Skill**：结合现有 skill 与 GSD agent 设计项目内专用任务路由（按任务类型路由 skill + agent + 工具：code-review-graph / gh 社区取证 / 文档级行为观察 / Context7），内置「关键技术细节必须提问」与「先验证再修」两道门；安排为首阶段首个任务并在后续阶段实际使用
 - **SUBI 社区字幕问题验证与根治**：逐项验证 mpv#19022（暂停时改 sub-ass-override 丢 ASS 事件）/ #16580（sub-reload 移动 sid）/ #18676（外挂 PGS seek 后不显示）/ #19053（sub-lines 空列表 qsort）/ #15172（WebVTT 元数据 cue 漏画面）/ HDR 叠加色域 / libass 0.17.5 模糊临时内存——命中才修，优先采用社区已验证的方案，安全前提下入库
-- **SUBT 轨道管理与双字幕**：MpvTrack 补 forced / image / external-filename；sub-add 带 title / lang / 标志位（含 memory:// 内存字幕）；sub-remove / sub-reload / rescan-external-files；二级字幕（secondary-sid 及 delay / pos / scale / visibility）
-- **SUBS 同步与导航（向 PotPlayer 字幕功能看齐，Tier 1 对齐目标；范围待需求阶段确认）**：sub-delay / sub-speed；sub-step / sub-seek；绑定 sub-start / sub-end / sub-lines 时间线状态；sub-text 与 sub-text/ass 供复制与 App 侧翻译接入
-- **SUBY 样式 + 加载策略 + 过滤器**：零逻辑 `SubtitleStyle` 值对象映射到 sub-* 选项；sub-ass-override 四档；启动期类型化配置 sub-auto / sub-file-paths / slang / subs-fallback / sub-codepage；SDH 过滤（regex 仅非 Windows）
-- **CLEAN 现有字幕代码简化**：生成选项表中的已废弃 / 已替换别名、`selectTrack` 的 unknown→sid 映射等——先验证问题存在，再在不改变功能的前提下精简
+- **SUBT 轨道管理与双字幕**：MpvTrack 补 forced / image / external-filename / main-selection（编排者核实：主、次字幕轨的 `selected` 同为 true，须靠 `main-selection` 区分）；sub-add 带 title / lang / 标志位（含 memory:// 内存字幕）；sub-remove / sub-reload / rescan-external-files；二级字幕（secondary-sid 及 delay / pos / scale / visibility）
+- **SUBS 同步与导航（向 PotPlayer 字幕功能看齐，Tier 1 对齐目标；范围待需求阶段确认）**：sub-delay / sub-speed；sub-step / sub-seek；sub-start / sub-end 作为可空状态（按需懒绑定）；`sub-lines` 时间线——编排者核实它是**整轨**属性且挂在 `MPV_EVENT_TICK` 的属性更新名单上（`player/command.c:4936-4944`），只能做显式 getter、永不绑定，是否纳入待裁定；sub-text 与 sub-text/ass 供复制与 App 侧翻译接入（按需 getter）
+- **SUBY 样式 + 加载策略 + 过滤器**：零逻辑 `SubtitleStyle` 值对象映射到 sub-* 选项；sub-ass-override 档位枚举（mpv 五档 no / yes / scale / force / strip，与 PotPlayer 四档的映射见文档）；启动期类型化配置 sub-auto / sub-file-paths / slang / subs-fallback / sub-codepage；SDH 过滤（regex 仅非 Windows）
+- **CLEAN 现有字幕代码简化**：原候选「生成选项表中的已废弃 / 已替换别名」与「`selectTrack` 的 unknown→sid 映射」的前提已被研究证伪（2026-12-27，编排者核实）——4 个别名是 mpv 仍生效的 `OPT_REPLACED` 别名且位于生成文件（公共 API，只增不破）；unknown→sid 被 `api_surface_test.dart:184-186` 钉住，改动即行为变更。剩余可做项 = `addSubtitle` 的 flags 一行（与 SUBT 的签名扩展是同一处代码）；CLEAN 是否单列阶段待裁定
 - **MEM 250MB 字幕开启硬门**：1080p + SRT 与 ASS 两场景 Working Set 与 Private Bytes 均 < 250 MiB；PGS 位图字幕单独记录增量；只用 mpv 原生旋钮（sub-glyph-limit / sub-bitmap-max-size / sub-ass-prune-delay / embeddedfonts）调优，不写新代码
-- **REL v0.1.11 发布 + pub 页面**：三包描述 ≤180 字符、各加 example、`dart format`、mpv_kit_video 依赖下界改为真实最低版 → mpv_kit / mpv_kit_libs 160 分，mpv_kit_video 诚实 150 分；tag → Release stable + Latest → bundle pin → pub.dev 三包 0.1.11
+- **REL v0.1.11 发布 + pub 页面**：三包描述 ≤180 字符、各加 example、`dart format`、mpv_kit_video 依赖下界改为真实最低版 → 分数为条件值（待裁定）：mpv_kit 160 需授权纯格式化保护面内 `core/mpv.dart`（否则 150）；mpv_kit_video 150 需授权纯格式化保护面内 `video_controller.dart`（否则 140），150→160 的唯一杠杆是 macOS SwiftPM 支持（需授权改 macOS 原生构建布局）；mpv_kit_libs 160；tag → Release stable + Latest → bundle pin → pub.dev 三包 0.1.11
 
 **Milestone constraints（v0.1.11，用户 2026-12-27 裁定）：**
 - PotPlayer 净室边界 = **仅可观测行为面**：只读语言 ini / 命令行文档 / 扩展 API 文档 / 目录结构；`D:\PotPlayer\License.txt:513` 明文禁止逆向 / 反汇编 / 反编译，REA 不用于任何 PotPlayer 二进制
 - API 厚度 = **薄拼接 + 值对象**：只补裸选项表达不了的缺口 + 一个零逻辑 `SubtitleStyle`；其余走已有 `MpvOptions`（延续 D-01 先例）
 - 250MB 口径 = **字幕开启硬门**（双指标 Working Set + Private Bytes）；超预算只调 mpv 原生选项
 - **构建配方不改**（native/build/deps.sh + build.sh）：`sub-filter-jsre`（MuJS）与 SRV3 / YouTube 字幕（subrandr）不可用，文档标注即可
-- pub 分数 = **诚实上限**：mpv_kit_video 不加 Android / iOS 空壳声明（150 分），移动端渲染后端另立里程碑
-- 范围排除：在线字幕搜索 / 翻译 / Whisper（Tier 3，所有播放器都做在 App 侧）；字幕浏览器 / 编辑器 / TTS / 合并字幕（mpv 无对应能力，需外挂解析器）
+- pub 分数 = **诚实上限**：mpv_kit_video 不加 Android / iOS 空壳声明，移动端渲染后端另立里程碑（编排者核实：pana 平台分是 0 / 10 / 20 三档、与平台数量无关，mpv_kit_video 10/20 的成因是 macOS 插件没有 SwiftPM 而非 Android / iOS 未声明——原「诚实上限 150」的成因表述作废，上限本身取决于 SwiftPM 与保护面格式化两项裁定）
+- 范围排除：在线字幕搜索 / 翻译 / Whisper（Tier 3，所有播放器都做在 App 侧）；字幕编辑器 / TTS / 合并字幕 / 两点同步（mpv 无对应能力，需外挂解析与写入）；只读的字幕全量清单可由 `sub-lines` 提供，是否纳入待裁定
 - 保护面（v3.0 统一 `RenderBackend` 生命周期 + 平台原生图形后端 + golden 测试）只读；公共 API 只增不破
 - 发布：门禁全绿后走发布链，但不可逆链（tag → Release → pin → pub.dev）启动前照例停下要用户 go；任何失败立即停下汇报，绝不推红
 
@@ -263,7 +263,7 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 - **example 接入点与 Flutter 层先例**：`PlaylistSection`（`example/lib/debug_playback_sections.dart:452`，逐条目循环约 487–494 行）；`mpv_kit_video` 的 Flutter 层功能先例是 `Anime4kAutoTier`（`packages/mpv_kit_video/lib/src/anime4k/anime4k.dart`）。
 - **效率与死代码的既有结论**：v0.1.1 留下 1080p Working Set 基线与 < 250 MB 硬门禁（`.planning/v0.1.1/BASELINE.md`、`docs/perf/2026-11-07-1080p-memory.md`）；Phase 29 的死代码扫描把 `mpv_kit_video` 整体当保护面排除、未分类，产品代码内 TODO/FIXME 为零。
 - **发布流程残留**：`release.yml` 的 publish job 仍无条件 `--prerelease`，转正须手工 `gh release edit <tag> --prerelease=false --latest`；`SECURITY.md` 的 SC-3 行仍写 `v0.1.8` pin（v0.1.10 发布阶段随 pin 一并更新）。
-- **v0.1.11 起点（2026-12-27）**：v0.1.10 已发布（tag `4cae09e`、pin `c34cdfe`、pub.dev 三包 0.1.10，`phase complete --phase 36` → is_last_phase）；阶段目录 31–36 归档到 `.planning/milestones/v0.1.10-phases/`。字幕面现状：`Player` 只有 `subtitleTrack / subtitleText / subtitlesVisible / subtitleDelay / selectTrack / addSubtitle / setSubtitlesVisible / setSubtitleDelay`；`MpvTrack` 缺 `forced / image / external-filename`；生成的 `MpvOptions` 已含 92 个 `sub-*` / `secondary-sub-*` / `slang` / `subs-*` 常量。bundle 配方（`native/build/deps.sh`）：libass 0.17.5 + harfbuzz 14.6 + freetype 2.14.3 + uchardet 0.0.8，字体 DirectWrite / CoreText / fontconfig；`-Djavascript=disabled`、`-Dsubrandr=disabled`；mpv 0.42.0 的 `sub-filter-regex` 在 Windows 不编译（`meson.build:332 posix = not win32`）。内存旋钮（原生，无需代码）：`sub-glyph-limit` / `sub-bitmap-max-size`（`sd_ass.c:290 ass_set_cache_limits`）、`sub-ass-prune-delay`（默认 -1 = 整个 ASS track 驻留）。无字幕基线 244.5–248.2 MiB（P35）。预研文档（本地，不入库）：`.planning/tmp/v0111-pre/` 三份——mpv 0.42.0 字幕源码全图、社区字幕 issue 研究（mpv#19022 / #16580 / #18676 / #19053 / #15172 等）、PotPlayer 字幕行为规格（78 项，Tier 1=27 / 2=23 / 3=23；仅来自 `D:\PotPlayer\Language\*.ini`、`CmdLine64.txt`、`Extension/api.txt` 等纯文本资源，零二进制分析）。pub 分数：mpv_kit_video 100/160（描述过长 −10、无 example −10、格式化 −10、依赖下界 `^0.1.2` 降级分析 82 错 −20、Android/iOS 未声明 −10）；mpv_kit / mpv_kit_libs 130/160（各差描述 / example / 格式化）。
+- **v0.1.11 起点（2026-12-27）**：v0.1.10 已发布（tag `4cae09e`、pin `c34cdfe`、pub.dev 三包 0.1.10，`phase complete --phase 36` → is_last_phase）；阶段目录 31–36 归档到 `.planning/milestones/v0.1.10-phases/`。字幕面现状：`Player` 只有 `subtitleTrack / subtitleText / subtitlesVisible / subtitleDelay / selectTrack / addSubtitle / setSubtitlesVisible / setSubtitleDelay`；`MpvTrack` 缺 `forced / image / external-filename / main-selection`；生成的 `MpvOptions` 已含 92 个 `sub-*` / `secondary-sub-*` / `slang` / `subs-*` 常量。bundle 配方（`native/build/deps.sh`）：libass 0.17.5 + harfbuzz 14.6 + freetype 2.14.3 + uchardet 0.0.8，字体 DirectWrite / CoreText / fontconfig；`-Djavascript=disabled`、`-Dsubrandr=disabled`；mpv 0.42.0 的 `sub-filter-regex` 在 Windows 不编译（`meson.build:332 posix = not win32`）。内存旋钮（原生，无需代码）：`sub-glyph-limit` / `sub-bitmap-max-size`（`sd_ass.c:290 ass_set_cache_limits`）、`sub-ass-prune-delay`（默认 -1 = 整个 ASS track 驻留）。无字幕基线 244.5–248.2 MiB（P35）。预研文档（本地，不入库）：`.planning/tmp/v0111-pre/` 三份——mpv 0.42.0 字幕源码全图、社区字幕 issue 研究（mpv#19022 / #16580 / #18676 / #19053 / #15172 等）、PotPlayer 字幕行为规格（74 项，Tier 1=27 / 2=23 / 3=23，PP-S-19 未入排名表；仅来自 `D:\PotPlayer\Language\*.ini`、`CmdLine64.txt`、`Extension/api.txt` 等纯文本资源，零二进制分析）。pub 分数：mpv_kit_video 100/160（描述过长 −10、无 example −10、格式化 −10、依赖下界 `^0.1.2` 降级分析 82 错 −20、macOS 插件无 SwiftPM −10——非「Android/iOS 未声明」，见里程碑约束）；mpv_kit / mpv_kit_libs 130/160（各差描述 / example / 格式化）。
 
 ## Constraints
 
@@ -334,7 +334,7 @@ unsettled: an unexplained soak abort was observed once and never reproduced.
 | v0.1.10：清理阶段 = 死代码 + 实测效率优化，先基线后动手 | 性能改动必须先有基准数据（既有决策） | ✓ Phase 35（零删除合法关闭；SI 根因 = 工具链漂移） |
 | v0.1.10：门禁全绿后自动发布，任何失败即停、绝不推红 | 用户 2026-12-04 授权，取代「逐次批准」规则；pub.dev 发布不可撤回 | ✓ Phase 36（v0.1.10 已发布；不可逆链启动前经用户 go） |
 
-| v0.1.11：PotPlayer 净室边界 = 仅可观测行为面，REA 不用于任何 PotPlayer 二进制（用户 2026-12-27 裁定） | `D:\PotPlayer\License.txt:513` 明文禁止逆向 / 反汇编 / 反编译；纯文本资源已产出 78 项行为规格 | — Pending |
+| v0.1.11：PotPlayer 净室边界 = 仅可观测行为面，REA 不用于任何 PotPlayer 二进制（用户 2026-12-27 裁定） | `D:\PotPlayer\License.txt:513` 明文禁止逆向 / 反汇编 / 反编译；纯文本资源已产出 74 项行为规格（经逐项重数为 74，非 78） | — Pending |
 | v0.1.11：字幕 API = 薄拼接 + 值对象（只补裸选项表达不了的缺口 + 零逻辑 `SubtitleStyle`） | 延续 D-01 先例：mpv 选项能表达的，不另开 API 参数；用户要求不主动造码 | — Pending |
 | v0.1.11：250MB 口径 = 字幕开启硬门（SRT + ASS 双场景，Working Set + Private Bytes 双指标）；超预算只调 mpv 原生选项 | 无字幕基线已到 244.5–248.2 MiB，字幕开启是真实风险面 | — Pending |
 | v0.1.11：libmpv bundle 构建配方不改 | 现有配方已含 libass 0.17.5 + uchardet；改动会触发六目标重建 + 供应链门 + 保护面全量复验 | — Pending |

@@ -1,374 +1,249 @@
-Replaces the v0.1.8-era ARCHITECTURE.md (dated 2026-11-29)
-
-# Architecture Research
-
-**Domain:** Brownfield Flutter libmpv 插件（三包 Dart workspace）——v0.1.10 新特性（THMB 缩略图、C-#5 异步拆除、C-#6 句柄守卫、FLKE 测试竞态）如何接入既有架构而不触碰受保护的 `RenderBackend` 生命周期
-**Researched:** 2026-12-04
-**Confidence:** HIGH（凡标 VERIFIED 的结论均逐行读自 vendored mpv v0.42.0 与本仓库）；社区反馈部分未采集，一律 CLAIMED / UNVERIFIED，见文末
-
-> **标注约定**：**VERIFIED** = 本次逐行读到源码/文档（引用为 `path:line`，`native/mpv/` 下为 vendored mpv，其余为仓库相对路径）；**CLAIMED** = 第三方或既有知识中的说法，本次未取证；**UNVERIFIED** = 未能确认。
-> **行号基准**：仓库 HEAD `897706d`（`feat/mpv-master-upgrade`）；`native/mpv` = 官方 v0.42.0 + 7 补丁。
-> **路径更正**：任务描述中的 `DOCS/man/client.rst` 在 v0.42.0 树中不存在（全树无 `client.rst`）；client API 契约文本在 `native/mpv/include/mpv/client.h` 的 doc comment 里，`DOCS/man/libmpv.rst:1-16` 只是指路。下文一律引用 `client.h`。
-> **采集状态**：外部来源（mpv issue tracker、Flutter engine、其他 libmpv binding、Dart SDK 文档）本次**未能联网取证**（运行被用量上限截断）。用户要求优先的「社区已报告问题」因此缺席，全部列入文末「未完成」，不得把本文当作社区证据。
-
-## Standard Architecture
-
-### System Overview
-
-```
-┌──────────────────────────── App（example / 下游） ────────────────────────────┐
-│  PlaylistSection（example/lib/debug_playback_sections.dart，接入点）           │
-├──────────────── packages/mpv_kit_video（Flutter 插件 + 原生胶水） ─────────────┤
-│  ┌───────────────────┐ ┌──────────────────┐ ┌─────────────────────────────┐  │
-│  │ MpvVideoController│ │ Anime4k /        │ │【新增】MpvThumbnails 便利层  │  │
-│  │ （method channel，│ │ Anime4kAutoTier  │ │ ui.Image / ImageProvider /  │  │
-│  │  已有先例）        │ │ （Flutter 层先例）│ │ widget；on-demand + 整表    │  │
-│  └────────┬──────────┘ └────────┬─────────┘ │ 预生成 + 进度流               │  │
-│           │ textureId（已是     │ Binding    └──────────────┬──────────────┘  │
-│           │ 不透明 id）         │ 注入 seam                 │ MpvScreenshot    │
-│  ┌────────┴──────────────────────────────────────────────┴────────────────┐  │
-│  │ native plugin：instances_ 注册表 + VideoRenderer + RenderBackend       │  │
-│  │ （受保护面：架构与状态机不动，仅缺陷级外科修复）                          │  │
-│  └────────────────────────────────────────────────────────────────────────┘  │
-├──────────────── packages/mpv_kit（纯 Dart，无 Flutter import） ───────────────┤
-│  ┌──────────┐ ┌──────────┐ ┌────────────────────────┐ ┌───────────────────┐  │
-│  │ Player   │ │ Mpv      │ │【新增】ThumbnailEngine │ │【新增】native lease│  │
-│  │（修改：  │ │（修改：  │ │  + ThumbnailCache(LRU) │ │  registry（C-#6）  │  │
-│  │ dispose  │ │ C-#5     │ │  + 单 FIFO 解码队列     │ └─────────┬─────────┘  │
-│  │ 走异步） │ │ teardown）│ └───────────┬────────────┘           │            │
-│  └────┬─────┘ └────┬─────┘              │                        │            │
-│       │            │                    │                        │            │
-│  ┌────┴────────────┴────────────────────┴────────────────────────┴─────────┐  │
-│  │ MpvLibrary.open（Dart static 缓存 = 每 isolate 一份，不是每进程一份）     │  │
-│  └────────────────────────────────┬─────────────────────────────────────────┘  │
-├───────────────────────────────────┼───────────────────────────────────────────┤
-│  libmpv（进程内一份）             │                                             │
-│  ┌──────────────────────┐  ┌─────┴─────────────────────────────────────────┐  │
-│  │ 播放 core（vo=libmpv）│  │ headless core × N（vo=null / ao=null / idle）  │  │
-│  │ core/VO/demux/opener │  │ 缩略图专用，各线程属 mpv；Dart 只发命令、等事件  │  │
-│  └──────────────────────┘  └───────────────────────────────────────────────┘  │
-└───────────────────────────────────────────────────────────────────────────────┘
-```
-
-### Component Responsibilities
-
-| Component | Responsibility | Typical Implementation |
-|-----------|----------------|------------------------|
-| `ThumbnailEngine`【新增，`mpv_kit`】 | 拥有 headless `Mpv` 实例、单 FIFO 解码队列、并发上限、LRU 缓存、取消；输入 URI + 时间点 + 目标尺寸，输出 `MpvScreenshot` | 纯 Dart；每 worker 槽位一个 `Player(options: {'vo':'null','ao':'null',…})`；惰性创建 + 空闲超时自毁 |
-| `ThumbnailCache`【新增，`mpv_kit`】 | 以 `(source, 时间桶, 尺寸)` 为键的内存 LRU，容量按字节计 | 纯 Dart `LinkedHashMap`，无需第三方依赖 |
-| `MpvThumbnails` / `ImageProvider` / widget【新增，`mpv_kit_video`】 | `MpvScreenshot` → `ui.Image`；订阅 `Player.playlistEvents` 做按需 + 整表预生成与进度流 | 照抄 `Anime4kAutoTier` 形态：构造零副作用、`start()` 显式开启、注入 Binding seam（`packages/mpv_kit_video/lib/src/anime4k/anime4k.dart:102-130, 435-443, 480-501`） |
-| `Mpv`【修改，`mpv_kit`】 | C-#5：dispose 拆成「同步序言 → 线程外 core 拆除 → isolate 内尾声」；C-#6：native lease 计数 | `packages/mpv_kit/lib/src/core/mpv.dart:257-302` |
-| `Player`【修改，`mpv_kit`】 | `dispose()` 改走异步拆除（签名不变，已是 `Future<void>`） | `packages/mpv_kit/lib/src/player/player.dart:1347-1401` |
-| `MpvVideoController.create`【修改，`mpv_kit_video`】 | C-#6：发 `create` 前 acquire lease，回包/回滚后 release | `packages/mpv_kit_video/lib/src/video_controller.dart:171-261` |
-| native plugin `Create` / `instances_`【修改，契约只增】 | 记录 lease id；未知/陈旧 id 走拒绝路径 | `packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp:322-399, 550`（linux/macos 同契约） |
-| `VideoRenderer` / `RenderBackend` 生命周期【不动】 | 渲染线程 join、render context 释放、延迟释放契约 | `packages/mpv_kit_video/src/video_renderer.cc:299-322, 610-696`；`src/render_backend.h:76-108` |
-| `removeById` 与 `playlist_test.dart`【修改】 | FLKE：消除「同步读排在未 awaited 的异步写之后」的隐式假设 | `packages/mpv_kit/lib/src/player/player.dart:1062-1128`；`test/playlist_test.dart:579-611` |
-
-## Recommended Project Structure
-
-```
-packages/
-├── mpv_kit/lib/src/
-│   ├── core/
-│   │   ├── mpv.dart                 # 【修改】C-#5 三段式 teardown；C-#6 lease 计数
-│   │   └── native_lease.dart        # 【新增】Mpv ↔ 原生使用方之间的 pin/lease（纯 Dart）
-│   ├── player/
-│   │   ├── player.dart              # 【修改】dispose() 走异步拆除；removeById 读路径（可选）
-│   │   ├── models.dart              # 【不动】MpvScreenshot（:857-897）即引擎输出类型
-│   │   └── anime4k.dart             # 先例：能力在纯 Dart 层
-│   └── thumbnail/                   # 【新增】与 player/ 平级：它不属于 Player 的播放状态
-│       ├── thumbnail_engine.dart    # 队列、并发上限、取消、worker 生命周期
-│       ├── thumbnail_cache.dart     # LRU（按字节）
-│       └── thumbnail_request.dart   # 请求/结果/进度类型
-├── mpv_kit/test/
-│   ├── thumbnail_test.dart          # 【新增】真实 libmpv，vo=null（沿用 playlist_test 的 headless 形态）
-│   └── playlist_test.dart           # 【修改】FLKE 根因加固
-├── mpv_kit_video/lib/src/
-│   ├── thumbnail/
-│   │   ├── thumbnails.dart          # 【新增】Player + Engine 绑定、整表预生成、进度流
-│   │   └── thumbnail_image.dart     # 【新增】ui.Image 转换、ImageProvider、widget
-│   ├── anime4k/anime4k.dart         # 先例：门控 facade + AutoTier + Binding seam
-│   └── video_controller.dart        # 【修改】create 加 lease
-```
-
-### Structure Rationale
-
-- **`thumbnail/` 放在 `mpv_kit/lib/src/` 而非 `player/` 下：** 引擎不持有播放 `Player`，只持有自己的 headless 实例；把它塞进 `player/` 会诱导它读播放核心的状态。与 `Anime4k` 同理——能力（模式表、门控）在纯 Dart 层，Flutter 相关（`rootBundle`、`controller.reason`）才进 `mpv_kit_video`（`packages/mpv_kit_video/lib/src/anime4k/anime4k.dart:1-4, 437-441`）。
-- **`thumbnail_image.dart` 必须在 `mpv_kit_video`：** `dart:ui` 在纯 Dart 包里不可用；与 shader 资产解包只能放在 Flutter 层是同一条理由。
-- **`native_lease.dart` 独立成文件：** 它是 `Mpv` 的生命周期原语，C-#6 只是第一个使用方；缩略图 worker 若日后要交给别的原生消费者也可复用。
-
-## Architectural Patterns
-
-### Pattern 1: 缩略图用专属 headless `Mpv` 实例 + 单 FIFO 队列（不要用子客户端）
-
-**What:** 引擎自己 `mpv_create` 出 `vo=null / ao=null / idle=yes` 的独立 core，解码、seek、`screenshot-raw` 全在它的线程上做；Dart 侧只有一个队列和并发上限。
-
-**When to use:** 任何「在不干扰播放的前提下，对任意时间点取帧」的需求。
-
-**为什么子客户端不可行（VERIFIED）：**
-- `mpv_create_client` 的新句柄只有「自己的事件队列、request_event 状态、log 状态、被观察属性集合、异步操作状态」，「其余一切共享」（`native/mpv/include/mpv/client.h:544-548`）。播放列表、当前文件、播放位置、解码器、唯一的 `mpctx->video_out` 都是 core 级状态；子客户端 seek 就是 seek 用户的播放。
-- `screenshot-raw` 取的是这个 core 当前 VO 里的帧：`screenshot_get` 先查 `mpctx->video_out->config_ok`，再 `VOCTRL_SCREENSHOT`，失败则 `vo_get_current_frame`（`native/mpv/player/screenshot.c:345-382`；`video/out/vo.c:1467-1476`）。它不是「任意时间点的解码器」，无法在播放 core 上取别的时刻。
-- 生命周期被绑死：子客户端必须先于 owner 被 `mpv_destroy`，否则 `mpv_terminate_destroy` 的 join 永不返回（`mpv.dart:146-151` 的注释；`native/mpv/player/client.c:548-583` 的循环以 `num_clients == 0` 为条件）。
-- 子客户端唯一合理的用途是不干扰播放的只读查询（例如元数据），与缩略图无关。
-
-**可行性证据（VERIFIED，源码级）：** `vo=null` 是真实 VO，`reconfig` 返回 0、`control` 不实现 `VOCTRL_SCREENSHOT`（`native/mpv/video/out/vo_null.c:61-64, 75-86`），于是走软件回退 `vo_get_current_frame`；仓库已有 headless 截图测试（`packages/mpv_kit/test/player_test.dart:198-209`、`stream_bridge_test.dart:129-139`）。同进程双 core 有先例（`packages/mpv_kit/test/mpv_test.dart:117-128`，第一个 core 存活时再 `Mpv.create`）。
-
-**与 `Player.dispose` 的关系：** 引擎不引用播放 `Player` 的句柄，`Player.dispose()` 不需要等引擎。反向依赖要处理：`mpv_kit_video` 便利层订阅 `player.playlistEvents`，必须在 player dispose 前退订并等在途 tick（`Anime4kAutoTier.stop` 的形态，`anime4k.dart:610-627`）。
-
-**与热重启的关系：** Dart static 重置而 native core 存活（`.planning/codebase/CONCERNS.md:155`）。引擎因此**不做 Dart static 单例**：由 app 持有，惰性创建，空闲超时即 `dispose` 掉 headless 实例——没有在途任务时就没有 core 可泄漏，把泄漏面压到「恰好在生成时重启」。
-
-**Trade-offs:** 每个 headless core 带来 core/VO/demuxer/opener 线程与内存，直接顶在 Working Set < 250 MB 硬门禁上（`.planning/PROJECT.md` 硬门禁）→ 并发上限默认 1，上限可配；缩放交给 mpv（`vf=scale`，UNVERIFIED，见文末）而不是 Dart，避免 4K 一帧 33 MB 经 `mpv_node` 拷进 UI isolate 后再缩。
-
-**Example:**
-```dart
-final engine = ThumbnailEngine(concurrency: 1);
-final shot = await engine.generate(uri, const Duration(seconds: 42),
-    maxEdge: 320, cancelToken: token); // → MpvScreenshot?
-```
-
-### Pattern 2: 三段式 teardown——同步序言 → 线程外 core 拆除 → isolate 内尾声
-
-**What:** `Mpv.dispose()` 现有的关闭顺序原样保留，只把中间那一步（`mpv_terminate_destroy`）挪出平台线程。
-
-**When to use:** C-#5。这是唯一不动 `RenderBackend` 生命周期能做到「平台线程有界阻塞」的改法。
-
-**libmpv 的拆除契约（全部 VERIFIED，逐条对应源码）：**
-
-1. `mpv_terminate_destroy` = `mp_destroy_client(ctx, true)`（`client.c:541-544`），依次做：
-   - 同步发 `quit` 命令（`client.c:439-440`）——走 `mp_dispatch_lock`，要求 core 线程活着且在 `mp_dispatch_queue_process` 里（`client.c:517-518` 的注释；`misc/dispatch.c:364-399`）；
-   - 标记 `destroying`、释放被观察属性（`client.c:442-454`）；中止本 client 的异步工作（`:456`）；
-   - `mpv_wait_async_requests`——**无超时**地等到本句柄全部异步请求回复完（`:461`；实现 `:397-403`）；
-   - 从 client 列表摘除、销毁 `wakeup` 条件变量与两把锁、`talloc_free(ctx)`（`:466-490`）——**句柄指针自此刻起失效**；
-   - 最后一个强引用成为 terminator（`:492-505`）；设 `stop_play = PT_QUIT`、`terminate_core_thread = true`、`mp_thread_join(core_thread)`，再在**调用线程**上 `mp_destroy(mpctx)`（`:516-533`；`player/main.c:178-219`，AO/VO uninit 在这里）。
-2. `mpv_destroy` = `mp_destroy_client(ctx, false)`：少一步 `quit`；它是最后一个强句柄时**同样会**终止 core 并阻塞（`:495-500`）。子客户端在 owner 存活时销毁才是不阻塞的。
-3. 第二个 terminator 不阻塞：「If another mpv_handle already called mpv_terminate_destroy(), this call will not actually block」（`client.h:533-535`；`client.c:503-504`）。官方给出的异步销毁路径是「先发 `quit`，再对 `MPV_EVENT_SHUTDOWN` 作出反应」（`client.h:530-532`）——注意它只缩短 join，`mp_destroy` 仍在 terminator 线程上跑。
-4. `mpv_wait_event`：同一句柄同时只允许一个线程调用（`client.h:1699-1704`）；返回的指针「valid until the next mpv_wait_event() call, or until the mpv_handle is destroyed」（`client.h:1713-1718`）。实现里 `wait_wakeup` 会**松开 `ctx->lock`** 等条件变量（`client.c:363-375, 962`），而拆除路径在 `:478-480` 销毁的正是这把条件变量和两把锁、`:485` 释放内存。**另一线程在 `mpv_wait_event` 阻塞期间销毁 = use-after-free**；timeout 为 0 只是「可从 render API 线程调用」（`client.h:1706-1707`），不是跨线程销毁的许可。
-5. `mpv_set_wakeup_callback`：回调「will be called from foreign threads」，「must return as soon as possible」，「not allowed to call any client API functions inside of the callback」，可能重入，「Only one wakeup callback can be set」（`client.h:1737-1773`）。写与调用都在 `wakeup_lock` 下（`client.c:377-385`、`:348-360`）→ **`mpv_set_wakeup_callback(ctx, NULL, NULL)` 返回之后，wakeup 回调不可能再被调用**。现有序言在 `mpv.dart:277` 先做这一步是对的，而且仅这一步就足以让 wakeup 的 `NativeCallable` 提前关闭是安全的。
-6. `mpv_wakeup`：置 `queued_wakeup` 并唤醒，下一次 `mpv_wait_event` 立即返回（`client.h:1722-1735`；`client.c:973-979`）。它是句柄调用，受第 4 条约束；`Mpv._drain` 用 timeout 0（`mpv.dart:756-778`），dispose 内部并不需要它。
-7. 流桥：`mpv_kit_stream_shutdown` 返回后 `request_fn` 绝不再被调用，并释放所有在等的 mpv 线程（`native/patches/0006-…patch` 的 `stream_bridge.h` 契约与 `stream_bridge.c` 的 `abandoned()` / `mpv_kit_stream_shutdown`）。`stream_cb` 回调必须保持有效直到 `mpv_terminate_destroy` 返回（`native/mpv/include/mpv/stream_cb.h:68-74`）。
-8. render context 必须先于 core 释放：core 销毁时仍存在 render context → **`abort()`**「Broken API use: mpv_render_context_free() not called」（`client.c:195-200`）。`mpv_render_context_free` 会 `while (in_use) mp_dispatch_queue_process(ctx->dispatch, INFINITY)` 等 VO 释放，并依赖 core 线程处理 `kill_video_async`（`native/mpv/video/out/vo_libmpv.c:261-296`）。两步**必须严格串行**，不能因为拆到不同线程而重叠。
-9. VO 等宿主有界：`flip_page` 等 render / 等 present 各到同一个 **200 ms** 截止时间，超时记日志并丢帧（`vo_libmpv.c:526-577`；锁序与超时说明 `:39-59`）。
-10. core 线程的 `mp_shutdown_clients`：等到没有 client 且没有 `outstanding_async`；2 秒后强制中止异步工作，但循环本身**没有总超时**（`client.c:548-583`）。
-
-**「30 s」的更正（VERIFIED，源码分析，未实测）：** CONCERNS #5 写的是「a wedged demuxer/GPU wait can stall the platform thread for up to the 30 s stream-bridge read timeout」（`.planning/codebase/CONCERNS.md:15, 89-90`）。源码显示：`cmd_stop` 只置 `stop_play` 立即返回（`native/mpv/player/command.c:6706-6724`）；demuxer 的强制终止只是触发 cancel（`native/mpv/demux/demux.c:1197-1202`），core 在 `mp_idle` 里循环到 demuxer 线程真正退出（`player/loadfile.c:133-190`，`demuxer-termination-timeout` 默认 0.1 s，`options/options.c:1058`）；一个已被 Dart **claim**（`_b.begin` 返回 1）的读不会被 cancel 放弃，只会被 `shutdown` 放弃（patch 0006 `abandoned()`）。而 `Mpv.dispose()` 在 `terminateDestroy` 之前已对每座桥 `shutdown()`（`mpv.dart:280-283`）。所以 30 s 是「`stop` 到达 idle」以及**任何跳过或重排 bridge shutdown 的拆除**的上界，不是现有 `Mpv.dispose()` 的上界。现有顺序真正无界的点是第 1 条的 `mpv_wait_async_requests`、第 10 条的 join，以及 `cancel_open` 对 opener 线程的无超时 join（`loadfile.c:1325-1332`）。C-#5 的价值因此是「把不确定长度的 core 拆除移出平台线程」，而不是「修一个 30 s 的 bug」。
-
-**从别的线程销毁时，客户端必须保证：**
-- (G1) 销毁开始时没有任何线程在该句柄的任何 API 调用里，包括 `mpv_wait_event`（`client.h:525-526`：「it's not safe to call other functions concurrently on the same context」）；
-- (G2) 注册给 core 的回调代码与数据在返回前一直有效（wakeup 已置空或未关闭；流桥已 `shutdown`；render context 已释放）；
-- (G3) 子客户端先销毁；
-- (G4) 调用线程可以无限期阻塞——API 层没有超时。
-
-**Dart 侧为何可以做到 G1（VERIFIED）：** 现有设计里对句柄的访问全部来自创建它的 isolate，且 `mpv_wait_event` 一律 timeout 0；每个公共入口先过 `_ensureAlive`（`mpv.dart:732-735`）。Dart 单 isolate 内没有并发的在途调用，所以 `dispose()` 一旦把 `_disposed` 置真，就不可能再有 Dart 侧调用进入句柄；剩下的只有 native 回调，由 G2 覆盖。
-
-**推荐做法：`Isolate.run` 一次性 helper（不要常驻 helper isolate）。**
-- 序言（UI isolate，同步）：`_disposed = true` → 子客户端 → `setWakeupCallback(NULL)` → 每座桥 `shutdown()`（现有顺序，`mpv.dart:257-282`）。
-- 中段：`await Isolate.run(() => terminate(addr, libPath))`。闭包只能捕获 `int`（`handle.address`）和 `String?`（`MpvLibrary.resolvedPath`），不能捕获 `this`（`Mpv` 持有 `NativeCallable`，不可发送——CLAIMED，Dart 语义，未在 SDK 源码取证）。helper 在自己的 isolate 里 `MpvLibrary.open(path:)`：缓存是 Dart static，**每 isolate 一份**（`packages/mpv_kit/lib/src/ffi/library.dart:32, 49`——文档写「进程内唯一的 libmpv 实例」，对「库只映射一次」成立，对「缓存对象」不成立）；`DynamicLibrary.open` 同一文件得到同一模块，符号地址一致。
-- 尾声（UI isolate）：`_wakeup.close()`、桥 `close()`、pending 以错误完成、关闭观察流（`mpv.dart:284-301`）。`NativeCallable.close()` 须在创建它的 isolate 上调用（CLAIMED）。
-- 公共 API 只增不破：保留 `void dispose()` 同步语义，新增 `Future<void> disposeAsync()`；`Player.dispose()` 已是 `Future<void>`（`player.dart:1347-1351`），内部改走异步路径（`player.dart:1380-1382`），调用方无感。
-- 有界等待：序言完成后 native 已不可能再调用进 Dart（第 5、7 条），所以尾声可以**不等中段结束**就执行，给平台线程一个硬上界；中段的 helper 只持有两个整数/字符串，结束后自然退出。代价是 `Player.dispose()` 完成时 core 可能尚未消失——若采用，必须以显式 API（例如 `coreDisposed`）和文档说明，不能默默弱化契约。
-- 失败回退：isolate 起不来（内存不足等）→ 退回同步路径。
-- 不选「常驻 helper isolate」：dispose 是低频操作，为它维护一个有生命周期的常驻 isolate 不划算，还会把热重启时「helper 正卡在 native 调用里」变成新的未知数（UNVERIFIED）。
-- 不选「只加超时、不移线程」：`mp_destroy` 仍在调用线程上执行。
-
-**与插件自身 teardown 的交互（VERIFIED）：** `Player._dispose()` 先逐个 `await` dispose hook（`player.dart:1369-1376`）；controller 的 `dispose` 经 method channel 进入插件 `Stop()` → `renderer.reset()` → `~VideoRenderer` 置 `quit_` 并 join 渲染线程（`windows/mpv_kit_video_plugin.cpp:305-318, 403-410`；`src/video_renderer.cc:299-306`），render context 在渲染线程退出前释放（`video_renderer.cc:688-695`）。这个 join 留在平台线程上，属于受保护面，C-#5 **不碰**。它的上界 ≈ 在途那一帧的 GPU 等待（D3D11 `kWaitTimeoutMs = 1000`，`windows/d3d11_backend.cpp:46`；每帧两次等待）+ `mpv_render_context_free`。**更正**：`kMaxBackoff{5000}` 不是 join 的上界——`quit_` 在等待谓词里（`video_renderer.cc:622-635`），退避期会被立即唤醒（todo 文件 `2026-12-03-dispose-async-teardown-redesign.md:24-27` 的表述应据此修正）。顺序不变量「hook 先于 core」由 `Player._dispose()` 的 await 保证，C-#5 之后依然成立；若同时落地 Pattern 3 的 lease，这条不变量还会在 `Mpv` 层多一道保险。
-
-**Example:**
-```dart
-void dispose() { _disposePrologue(); _terminateSync(); _disposeEpilogue(); }
-Future<void> disposeAsync() async {
-  _disposePrologue();
-  final addr = handle.address, lib = MpvLibrary.resolvedPath;
-  await Isolate.run(() => _terminateIn(addr, lib));
-  _disposeEpilogue();
-}
-```
-
-### Pattern 3: 边界只传不透明 id，`create` 窗口用 lease 钉住 core
-
-**What:** method channel 上 `create` 之后的所有调用已经是 `textureId`（不透明）+ native `instances_` 注册表；补上 `create` 这一跳的有效性保证。
-
-**When to use:** C-#6。
-
-**现状（VERIFIED）：**
-- 裸地址只在 `create` 出现：`'handle': player.mpv.handle.address`、`'symbols': [lib.lookup<Void>(s).address…]`（`video_controller.dart:186-190`）；native 在 `Create` 里解引用（`mpv_kit_video_plugin.cpp:350-351`；`linux/mpv_kit_video_plugin.cc:299, 321`；`macos/Classes/MpvKitVideoPlugin.mm:326, 356`）。`VideoRenderer` 把它存成 `const handle_`（`src/video_renderer.h:192`），但只在 `Start` 用一次（`video_renderer.cc:370`）。
-- 其余方法都已按 `textureId` 查 `instances_`，查不到报 `no_texture`（`mpv_kit_video_plugin.cpp:252-255, 550`）；Dart 侧 `_live` 也是按 `textureId`（`video_controller.dart:152`）。
-- 符号表不全 → `bad_symbols`（`:331-332`）。插件不链接 libmpv，只拿 Dart 解析好的地址（`src/mpv_api.h:1-3`）。
-
-**为什么 dispose 之后会陈旧：** `mpv_terminate_destroy` 释放句柄内存（`client.c:485`）和整个 `mpctx`（`main.c:218`），那个 int 从此是悬空地址。窗口是真实存在的：`create` 是异步的（`video_controller.dart:186` await 通道），而 controller **成功之后**才注册 dispose hook（`:225`）；`Player.dispose()` → `mpv.dispose()` 同步释放 core（`player.dart:1380-1382`）。若 dispose 落在「消息已发出」与「native 用指针」之间，native 解引用已释放内存。今天没有任何守卫（`Mpv.handle` 是公开裸字段，`mpv.dart:137-138`）。
-
-**为什么热重启之后会陈旧：** Dart static 重置（`MpvLibrary._bindings`、`MpvVideoController._live`、`_handlerInstalled`），而 native 的 `instances_`、渲染线程、core、纹理都在（`CONCERNS.md:155`）。此时旧 core 是**泄漏而非释放**，旧句柄地址指向的仍是有效内存，只是属于一个孤儿 core；符号地址稳定（同一模块）。热重启后的真实风险因此是：(i) 每次重启泄漏一整套 native 播放器（CONCERNS #3，已在 `video_controller.dart:203-206` 记录为 wontfix）；(ii) 旧 isolate 已发出、尚未处理的 `create`；(iii) **UNVERIFIED 假设**——孤儿 core 的 `wakeup_cb` 仍指向已死 isolate 的 `NativeCallable.listener` trampoline，该 core 之后一旦有事件就会调用已释放的代码（`client.c:348-360`）。(iii) 需要先做复现，确认前不得当作缺陷登记。
-
-**设计（外科范围内，契约只增）：**
-1. `mpv_kit` 新增 lease：`Mpv` 在创建时分配单调且不复用的 `nativeId`；提供 acquire/release（建议 `int acquireNativeLease()` / `void releaseNativeLease(int)`，命名阶段内定稿）。`Mpv.dispose()` 的异步路径在 lease 未清零时**有界等待**后才进入中段；lease 持有期间 core 不可能被释放。
-2. `MpvVideoController.create` 在 `invokeMethod('create')` **之前** acquire，在回包或 `_rollback` 之后 release。这样「create 在途时 player dispose」从 UAF 变成有类型的失败。
-3. 通道：`create` 增加 lease/native id 字段（只增）。**裸句柄地址无法彻底移除**——插件不链接 libmpv，没有 native 侧能把 id 解析成 `mpv_handle*` 的注册表；所以策略是「保留地址，但用 lease 让它在被解引用的那一刻可证明有效」，并由 native 按 id 记账、`dispose` 后永不复用。
-4. 拒绝/降级路径与故障测试：在途 create + player dispose → create 以有类型错误失败、native 零解引用；对 native 不认识的 id 调 `dispose` → 干净 no-op（`video_controller.dart:266-272` 已吞掉）；热重启模拟（陈旧 `_live` 对 native 注册表）→ 走 `no_texture`。
-5. id 碰撞：热重启后新 isolate 的计数器从头开始，而 native 可能仍留着旧 isolate 的同号实例 → id 必须带 per-isolate epoch（随机数或微秒时间戳 + 计数）。
-6. 可选加固（需阶段研究）：`_installHandler()` 每个 isolate 只跑一次（`video_controller.dart:307-323`），可在此处发一个「认领/清扫孤儿」方法，让 native 对不属于本 isolate 的实例走既有 `Stop` + `UnregisterTexture` 路径。孤儿 core 仍存活，所以第 8 条的前提（core 线程在）成立；但这触及插件的 dispose 路径，是否仍算「缺陷级外科」须由用户裁定。
-7. 不用 `NativeFinalizer` 解决热重启：Phase 29 已判定 wontfix，理由是「a finalizer would race the plugin's destructor ownership-move teardown」（`CONCERNS.md:13`）；finalizer 在 isolate 关闭时不保证运行（CLAIMED，未在 SDK 源码取证）。lease 注册表取代它覆盖在途窗口。
-8. 其他 binding 的做法：media_kit 把方向反过来——native 只创建 surface，render context 在 Dart 侧用 FFI 创建，mpv 句柄从不过通道（CLAIMED，凭既有知识，本次未核实其源码）。它能彻底去掉裸指针，但会重排受保护的渲染创建路径，超出 v0.1.10 的外科许可，不推荐。
-
-**Trade-offs:** lease 把一条靠 `Player._dispose()` 顺序维持的隐含不变量变成 `Mpv` 层的显式计数，代价是 `create` 多一次 acquire/release，以及 `dispose` 多一个可能等待的点。
-
-**Example:**
-```dart
-final lease = player.mpv.acquireNativeLease();
-try {
-  final r = await _channel.invokeMapMethod<String, Object?>('create',
-      {'lease': lease, 'handle': player.mpv.handle.address, 'symbols': syms,
-       'renderer': requested.wireName});
-} finally {
-  player.mpv.releaseNativeLease(lease);
-}
-```
-
-## Data Flow
-
-### Request Flow
-
-```
-缩略图（新增）
-[App: 列表项可见] → MpvThumbnails.generateFor(entry)
-    → ThumbnailCache 命中？ → 直接返回
-    → 否则入单 FIFO 队列 → worker 槽位（headless Player：loadfile(start=t) → 等就绪事件
-      → screenshot-raw → MpvScreenshot）→ 写缓存 → 进度流
-    → mpv_kit_video：MpvScreenshot → ui.Image → ImageProvider → widget
-
-C-#5 拆除（修改后）
-[Player.dispose()] → dispose hooks（controller：native 释放 render context，平台线程，有界）
-    → 取消订阅 → Mpv 序言（_disposed / 子客户端 / 置空 wakeup / 流桥 shutdown）
-    → [Isolate.run] mpv_terminate_destroy（线程外）∥ 尾声可在有界等待后先行
-    → 关闭各状态流
-```
-
-### State Management
-
-```
-mpv core（唯一真值）
-   │ 观察属性（合并：只保留最新值）
-   ▼
-MpvState<T>（投影，绝不作真值）   ← removeById 的教训：读真值要用与写入同序的路径
-   │
-   ├─ ThumbnailCache（Dart 自有的派生数据；键 = source + 时间桶 + 尺寸；可随时丢弃重建）
-   └─ Mpv lease 计数（生命周期原语，不是播放状态）
-```
-
-### Key Data Flows
-
-1. **缩略图取帧：** URI 与时间点从播放 `Player` 的播放列表投影读出，但解码发生在另一个 core；两条数据流只在 URI 处相交。
-2. **C-#6 的 create：** 以前是「发地址 → native 用」两步之间无保障；以后是「acquire → 发地址 → native 用 → release」，`Mpv.dispose()` 看到 lease > 0 就不进入中段。
-3. **C-#5 的关闭顺序不变量：** 置空 wakeup → 流桥 `shutdown` → 销毁 core → 关闭 `NativeCallable`，前两步在 UI isolate 同步完成，第三步在线程外，第四步回到 UI isolate。
-
-## Scaling Considerations
-
-| Scale | Architecture Adjustments |
-|-------|--------------------------|
-| 小播放列表（≤ 50 条）、按需取图 | 单 worker、并发 1、LRU 约 32–64 MB 即可；无需预生成 |
-| 大列表（数千条）/ 整表预生成 | 仍保持单队列；并发上限可到 2，但每个 headless core 都是独立的线程组与内存，必须先量 Working Set 再放开；预生成要可取消、可暂停，滚出视口的条目让位 |
-| 多 `Player` / 多窗口 | 引擎与 `Player` 无耦合，可全局共享一个；lease 是每个 `Mpv` 一份 |
-| 开发期频繁热重启 | 引擎空闲自毁把泄漏面压到最小；孤儿清扫为可选项 |
-
-### Scaling Priorities
-
-1. **第一瓶颈——平台线程被同步 FFI 阻塞：** `mpv_terminate_destroy`（C-#5）与整帧像素经 `mpv_node` 拷入 UI isolate。前者由 Pattern 2 解决；后者靠让 mpv 在 headless core 里先缩放，Dart 只收小图。
-2. **第二瓶颈——每个 headless core 的常驻成本：** 直接受 Working Set < 250 MB 硬门禁约束。默认并发 1，空闲超时自毁，任何提高并发的决定都要有基线测量。
-3. **第三瓶颈——热重启孤儿：** dev-only，已记录；只有在 (iii) 被复现后才升级。
-
-## Anti-Patterns
-
-### Anti-Pattern 1: 用播放 core 的子客户端做缩略图
-
-**What people do:** `player.mpv.createClient('thumb')` 然后 seek + `screenshot-raw`。
-**Why it's wrong:** 子客户端共享整个 core 的播放状态与唯一 VO（`client.h:544-548`；`screenshot.c:353-381`），seek 的是用户的播放；还引入「必须先于 owner 销毁」的顺序约束。
-**Do this instead:** 独立 headless core，见 Pattern 1。
-
-### Anti-Pattern 2: 未 awaited 的异步写之后立刻做同步读，并假设 FIFO
-
-**What people do:** 连发若干 `commandAsync`，紧接着 `getProperty`（或依赖它的 API，如 `removeById`），假设读到的是写入之后的状态。
-**Why it's wrong:** 同步调用是 `mp_dispatch_lock` 请求，核心在每一轮循环开头先服务锁请求、再取队列项（`dispatch.c:282-286`）；官方契约也写明异步调用可与同步/异步调用任意重排，要保序就必须等异步调用报告完成（`client.h:127-129`）。这正是 FLKE 的根因（详见「Internal Boundaries」）。
-**Do this instead:** 读之前 `await` 全部在途异步写；或让读本身走队列（`getPropertyAsync`），与写入同序。
-
-### Anti-Pattern 3: core 与 render context 的拆除重叠
-
-**What people do:** 为了「并行收尾」让 `Mpv.dispose()` 与 controller `dispose()` 同时进行。
-**Why it's wrong:** core 先销毁 → `mp_clients_destroy` 直接 `abort()`（`client.c:195-200`）；render context 先释放但 core 线程已不处理 dispatch → `mpv_render_context_free` 在 `while (in_use)` 里永远等（`vo_libmpv.c:270-296`）。
-**Do this instead:** 保持 `Player._dispose()` 先 await hooks 再拆 core；移出平台线程的只有 `mpv_terminate_destroy` 一步。
-
-### Anti-Pattern 4: 跨生命周期边界传裸地址而不钉住被指对象
-
-**What people do:** 把 FFI 地址当整数过通道，由接收方在有效期内解引用。
-**Why it's wrong:** 发送与使用之间存在窗口，发送方随时可能 `dispose`；热重启后 Dart 侧簿记归零而 native 侧还在。
-**Do this instead:** 不透明 id + 注册表（已有）+ lease 钉住（Pattern 3）；不要指望 finalizer 兜底热重启。
-
-### Anti-Pattern 5: 靠 sleep / 重试掩盖调度竞态
-
-**What people do:** 测试里 `await Future.delayed(...)` 或失败重跑。
-**Why it's wrong:** 违背里程碑硬约束（禁止 sleep/重试式掩盖）；竞态仍在，只是概率降低。
-**Do this instead:** 按官方契约建立顺序屏障（等异步写完成），并用事件/属性投影做条件等待（仓库已有 `_until` / `_pollUntil`，`playlist_test.dart:13-24`）。
-
-## Integration Points
-
-### External Services
-
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| libmpv（v0.42.0 bundle，client API 2.6） | `MpvLibrary.open` → `Mpv` FFI；headless 实例走同一入口 | 每 isolate 一份 static 缓存（`library.dart:49`）；helper isolate 需显式传入 `resolvedPath` |
-| mpv 调度队列（`misc/dispatch.c`） | 同步调用 = 锁请求；异步调用 = FIFO 队列项 | 两者之间**没有**顺序保证（`client.h:127-129`） |
-| Flutter method channel `mpv_kit_video` | `create` 携带 lease id + 句柄地址 + 9 个符号地址；其余方法只带 `textureId` | 三平台同契约（`mpv_kit_video_plugin.cpp:3-16` 等） |
-| Flutter 纹理注册表 | 插件侧 `RegisterTexture` / `UnregisterTexture`，所有权随 completion 回调转移 | 受保护面，不动 |
-| Flutter 热重启 | 无回调；Dart static 归零、native 存活 | 孤儿清扫为可选项，须用户裁定 |
-
-### Internal Boundaries
-
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| `mpv_kit` ↔ `mpv_kit_video` | 纯 Dart API + 类型；Flutter 层订阅 `Player` 的状态流 | 能力与引擎在 `mpv_kit`；`dart:ui`、资产、`controller.reason` 相关的在 `mpv_kit_video`（先例 `anime4k.dart:1-4, 437-443`）。缩略图按同一刀法切：引擎输出 `MpvScreenshot`（`models.dart:857-897`，`data` 是 `List<int>`，`stride` 可大于 `width*4`），Flutter 层只做像素包装与 widget |
-| Flutter facade ↔ 纯 Dart 能力 | 注入 Binding seam + `forTesting` 构造 + `idleForTesting` | 先例：`Anime4kBinding`（`anime4k.dart:102-130`）、`Anime4k.forTesting`（`:162-168`）、`Anime4kAutoTier.forTesting`（`:480-501`）、`idleForTesting`（`:558-560`）；构造零副作用、`start()` 才开启（`:437-443, 566-597`）；用 `_generation` 丢弃被取代的异步步骤（`:535, 569, 613`） |
-| `Player` ↔ `Mpv` | `Player` 包装 `Mpv`；dispose hook 先于 core | `player.dart:1327-1334, 1369-1382` |
-| `Mpv` ↔ native 插件 | lease 计数 + method channel | 新增边界；保证 create 窗口内 core 不被释放 |
-| `ThumbnailEngine` ↔ 播放 `Player` | 只读 URI；无句柄共享 | 引擎 dispose 不依赖 `Player.dispose()`，反之亦然 |
-| `Mpv` ↔ mpv 调度队列 | 同步读 / 异步写 | **FLKE 根因所在**（下节） |
-
-**FLKE：dispatch 顺序与合并的确切机制（VERIFIED）**
-- `mp_dispatch_queue_process` 的循环是 `if (lock_requests) 等待让出；else if (head) 取一项执行`（`dispatch.c:282-318`）。锁请求在每一轮开头被优先服务；某项执行期间到达的锁请求，会在该项结束后、剩余队列之前被服务。
-- `mpv_get_property` / `mpv_set_property` / 同步 `mpv_command` 都是 `mp_dispatch_lock` 请求，在**调用线程**上执行（`client.c:1073-1078, 1119-1156, 1485-1503`）；`*_async` 走 `mp_dispatch_enqueue`，尾部追加，先进先出（`client.c:1086-1095, 1234-1253, 1519-1536`；`dispatch.c:126-160`）。
-- `loadfile`、`playlist-remove`、`screenshot-raw`、`stop` 在 core 线程原地执行（`command.c:7901-7918, 7938-7941, 7884-7900, 7662-7664`）；`loadlist`、`screenshot`、`screenshot-to-file` 是 `spawn_thread`，进线程池，**不保序**，并计入 `outstanding_async`（`command.c:7919-7937, 7852-7883, 6013-6021`），而 `mp_shutdown_clients` 会等它归零。
-- 属性事件合并：变化事件在 `mpv_wait_event` 时按最新值**惰性生成**（`client.h:1185-1187`；`client.c:956-958, 1799-1839`）；生产侧在 playloop 里读当前值并盖 `value_ts = change_ts`（`client.c:1683-1765`）。中间值丢失，次数不保留。
-- 对到测试（`playlist_test.dart:579-611`）：连发三个未 awaited 的 `commandAsync`（`player.dart:875-876, 932-938`），随后 `removeById` 的头两个动作是同步读 `playlist` 与 `playlist/<i>/id`（`player.dart:1063, 1080, 1769-1790`）。注释写「mpv's dispatch queue is FIFO: removeById's live read observes the burst's effect」（`playlist_test.dart:596-597`）——对锁请求不成立。慢机器上的交错：锁请求先被服务，快照是 `[A]` → 下标 0 → `playlist-remove 0` 排在队尾 → B、C、D 执行后得到 `[B, D, A, C]` → 删掉的是 B → 结果 `[D, A, C]` → `after` 仍含 A → `gone = false`（`player.dart:1816-1827`）→ `removed` 为 false → `expect(removed, isTrue)`（`:601`）失败。快机器上 core 早已消化 B/C/D，读到 `[B, D, A, C]`，下标 3，通过。这是**所有平台都存在的真竞态**，只是在最慢的 macOS CI 腿上最容易暴露，没有任何平台相关机制。
-- 让这类测试确定性的办法：(F1) 依赖读之前 `await Future.wait(burst)`——`loadfile` 原地执行、回复在其后发出（`client.c:1194-1211`；`command.c:6022-6027`），所以回复即生效，确定性成立；要保留「Dart 缓存落后于 live 快照」的原意，可改用**同步命令**制造确定性落后：同步 `mpv.command` 返回时事件排空尚未运行（`NativeCallable.listener` 投递，`mpv.dart:3-6, 744-747`），紧接着同步启动 `removeById`，其首次 live 读必然早于缓存更新（VERIFIED by code reading；须由阶段测试钉住）。(F2) 可选的产品加固：让 `removeById` 的读走 `getPropertyAsync`，与此前入队的异步写同序，顺带堵住 app 自己未 awaited 写入的同类竞态；`player.dart:1044-1055` 写的「single core dispatch hop」只对 mpv 内部变化成立，对 app 自己的未 awaited 命令并不成立。
+Replaces the v0.1.10-era ARCHITECTURE.md (dated 2026-12-04)
+
+# Architecture Patterns
+
+**Domain:** 已发布 Flutter 桌面 libmpv 插件（mpv_kit 三包）的增量里程碑：v0.1.11 字幕 API 薄拼接（SUBT / SUBS / SUBY / SUBI / CLEAN / MEM）
+**Researched:** 2026-12-27
+**Confidence:** MEDIUM-HIGH —— 组件结构与 mpv 源码行为 VERIFIED（本轮直接读到 file:line）；运行期表现（崩溃是否复现、内存数字、别名是否重定向）为 CLAIMED / 继承，本轮未在 bundle 上执行任何代码。
+
+证据标注：**VERIFIED** = 本轮直接读到一手来源（`native/mpv/` 路径相对 `native/mpv/`，其余路径相对仓库根）；**继承** = 来自预研文档 `.planning/tmp/v0111-pre/*`，本轮未复核；**CLAIMED** = 上游 issue/PR 标题层面的说法；**UNVERIFIED** = 未核实。
+
+## Recommended Architecture
+
+一句话：字幕能力全部经 mpv 既有的三条通道生效 —— **选项**（`MpvOptions` / `setProperty`）、**命令**（`commandAsync`）、**属性**（`observeProperty` → `Player._bind`）。Dart 侧只有四类改动：`_bind` 追加观察、命令薄包装、`MpvTrack` 补字段、一个零逻辑值对象 `SubtitleStyle`。`mpv_kit_video` 与 `native/` 零改动（见 (d)）。
+
+### Component Boundaries
+
+| 组件 | 职责 | 通信对象 | 本 milestone 改动 | 证据 |
+|------|------|----------|-------------------|------|
+| `Mpv`（`core/mpv.dart`） | FFI client API；`observeProperty` 以 `MPV_FORMAT_NODE` 观察（mpv.dart:872）；`_drain` 分块排空事件（1064-1086） | libmpv | **零改动** | VERIFIED |
+| `Player._bind` / `MpvState` | 属性 → 状态字段 + 变化流；`_set` 有 `v == _value` 去重（player.dart:36-42）；事件队列溢出时 `_resync` 重读（1483-1500, 1640-1649） | `Mpv.observeProperty` | **修改**：构造函数追加 `_bind` 行 + 状态字段 | VERIFIED |
+| `Player` 命令包装 | 薄包装 mpv 命令（现状 `selectTrack` / `addSubtitle` / `setSubtitleDelay` 等，player.dart:1253-1272） | `Mpv.commandAsync` | **修改**：扩签名；**新增**：成员 | VERIFIED |
+| `MpvTrack`（`player/models.dart`） | `track-list/N` 模型；`raw` 已保留全部键（models.dart:60） | `Player.tracks` | **修改**：补字段 | VERIFIED |
+| `SubtitleStyle`（新文件 `player/subtitle_style.dart`） | 字段 → 选项名映射，零逻辑 | `toOptions()` → `Player(options:)` 或 `setProperty` | **新增**（唯一新值对象） | 用户裁定 |
+| `mpvOptions`（`generated/options.dart`） | 已含全部 `sub-*` / `secondary-sub-*` 选项常量 | — | **零改动**；CLEAN 仅经生成器加 `@Deprecated` | VERIFIED（options.dart:4577-5478） |
+| `mpvCommands` / `mpvProperties`（`generated/catalog.dart`） | 已列 `sub-add` / `sub-remove` / `sub-reload` / `sub-step` / `sub-seek` / `rescan-external-files` / `sub-start` / `sub-lines` / `secondary-sid` | — | **零改动** | VERIFIED（catalog.dart:454, 474, 738, 802-816, 1851） |
+| `mpv_kit_video` | barrel 只做 `export 'package:mpv_kit/mpv_kit.dart'`（mpv_kit_video.dart:9） | — | **零改动**：新 API 经 re-export 自动透出 | VERIFIED |
+| `native/`（vo_gpu_next / vo_libmpv / libmpv_sw） | 在 libmpv 内合成字幕 | — | **零改动**（见 (d)） | VERIFIED |
+
+### Data Flow
+
+1. **命令流**（SUBT）：`Player.addSubtitle(...)` → `Mpv.commandAsync(['sub-add', url, flags, title, lang])` → mpv core（`spawn_thread`，异步）→ 内部 `MP_EVENT_TRACKS_CHANGED` / `MP_EVENT_TRACK_SWITCHED` → 对已观察属性转为公开 `MPV_EVENT_PROPERTY_CHANGE("track-list")`（command.c:4933-4934）→ `_bind('track-list')` → `Player.tracks`。VERIFIED
+2. **属性流**（SUBS / 双字幕状态）：mpv 每个 TICK 重读观察中的 TICK 清单属性，值有变才发 `PROPERTY_CHANGE`（client.c:1683-1765）→ Dart `_drain` → `_bind` parse → `MpvState._set` → App。VERIFIED
+3. **选项流**（SUBY / MEM）：`SubtitleStyle.toOptions()` → `Player(options:)`（先于用户 raw options，沿用 `resume?.toOptions()` 的次序 player.dart:154-155）或运行期 `mpv.setProperty` → libass / sd_ass 配置 → 下一帧 `osd_render` 生效。VERIFIED（次序）/ 继承（libass 配置点）
+4. **渲染流**：字幕位图在 libmpv 内合成为 overlay → Flutter 纹理拿到的是已含字幕的最终帧；Dart 与平台原生后端不接触字幕数据。VERIFIED（见 (d)）
+
+### (a) Integration points
+
+| 集成点 | 类型 | 新增 / 修改 | 涉及文件 | 需求面 | 证据 |
+|--------|------|------------|----------|--------|------|
+| `track-list` 补字段 `forced` / `dependent` / `visual-impaired` / `hearing-impaired` / `commentary` / `original` / `image` / `external-filename` | 模型字段 | **修改** `MpvTrack.fromNode`（models.dart:42-61） | `player/models.dart`、`test/models_test.dart` | SUBT | VERIFIED command.c:2148-2172 |
+| `main-selection`（order 0=主 / 1=副；未选不可用） | 模型字段 | **修改**（新增 `int? mainSelection`） | 同上 | SUBT | VERIFIED command.c:2137-2144, 2170 |
+| `secondary-sid` 状态绑定 | 属性绑定 | **新增** 状态字段 + `_bind` | `player/player.dart` 构造函数 | SUBT | VERIFIED options.c:641 |
+| `secondary-sub-delay` / `-pos`(0-150) / `-scale`(0-100) / `-visibility` / `-ass-override` | 属性绑定 + setter | **新增**（主字幕的 `sub-pos` / `sub-scale` 同样缺绑定，一并补） | `player/player.dart` | SUBT | VERIFIED options.c:380-417 |
+| `sub-add` 的 `title` / `lang` / 标志位 `select\|auto\|cached` + `hearing-impaired\|visual-impaired\|forced\|default\|commentary`；`memory://` 内存字幕 | 命令包装 | **修改** `addSubtitle`（只增可选命名参数，旧调用不变） | `player/player.dart:1264-1265` | SUBT | VERIFIED command.c:7754-7772；loadfile.c:974-975；DOCS/man/mpv.rst:1533 |
+| `sub-remove [id]` / `sub-reload [id]` / `rescan-external-files [keep-selection\|reselect]` | 命令包装 | **新增** | `player/player.dart` | SUBT | VERIFIED command.c:7814-7850 |
+| `sub-step <skip> [primary\|secondary]` / `sub-seek <skip> [...]` | 命令包装 | **新增** | `player/player.dart` | SUBS | VERIFIED command.c:7713-7734 |
+| `sub-start` / `sub-end`（含 `secondary-*`） | 属性绑定（RO，PTS；无事件时不可用 → null） | **新增** `MpvState<Duration?>` | `player/player.dart` | SUBS | VERIFIED command.c:4848-4855 |
+| `sub-lines` / `secondary-sub-lines` | **拉取**（`getProperty`），不做 `_bind` | **新增** 方法（理由见 (b)） | `player/player.dart` | SUBS | VERIFIED command.c:3566-3598；sd_ass.c:1031-1067 |
+| `sub-text/ass`（`sub-text-ass` 为弃用别名） | 属性绑定（子键观察合法） | **新增** 状态或拉取 | `player/player.dart` | SUBS | VERIFIED command.c:4847, 4986-4999 |
+| `sub-speed` | 属性绑定 + setter | **新增**（`sub-delay` 已有 player.dart:232-236） | `player/player.dart` | SUBS | 继承 source-map §1.1 |
+| `SubtitleStyle` 字段 → `sub-*` 选项 | 选项映射（值对象） | **新增** 文件 + `mpv_kit.dart` export | `player/subtitle_style.dart`、`lib/mpv_kit.dart:43-48` | SUBY | 继承 source-map §1.3 |
+| `sub-ass-override`（mpv 五档 `no\|yes\|scale\|force\|strip`；PROJECT.md 的「四档」是 PotPlayer 层映射） | 选项映射（wire-value enum，`MpvReplayGain` 先例 models.dart:749-763） | **新增** enum | `player/models.dart` | SUBY | VERIFIED options.dart:4884-4888 |
+| 启动期类型化配置 `sub-auto` / `sub-file-paths` / `slang` / `subs-fallback` / `sub-codepage` | 选项映射 | **不新增第二个值对象**：choice 型用 enum，string / list 型走既有 `options` map（D-01） | `player/models.dart` | SUBY | VERIFIED options.c:646, 652, 736, 743；见 (c) |
+| `sub-filter-sdh` / `-harder` / `-enclosures`；`sub-filter-regex*`（Windows 不编译）；`sub-filter-jsre`（无 MuJS） | 选项（`mpvOptions` 已含 options.dart:5089-5144） | **零改动**，文档标注可用性 | 文档 | SUBY | VERIFIED sd_ass.c:104-113 |
+| `sub-glyph-limit` / `sub-bitmap-max-size` / `sub-ass-prune-delay` / `embeddedfonts` | 选项（`mpvOptions` 已含 options.dart:5231, 4989, 4893, 2228） | **零改动**（MEM 只调值） | — | MEM | VERIFIED options.c:332-354 |
+| 生成表中 4 个 REPLACED 别名 | 生成器过滤或 `@Deprecated` | **修改**（经 `tools/gen_options.dart`；生成文件头禁手改 options.dart:1） | `tools/gen_options.dart`、`generated/options.dart` | CLEAN | VERIFIED options.c:321, 339, 341, 351 |
+
+### (b) 事件与数据流：TICK 驱动对 Dart 回调频率的影响
+
+一手事实（全部 VERIFIED）：
+
+- TICK **事件**对新客户端默认关闭：`mpv_request_event(client, MPV_EVENT_TICK, 0)`（client.c:313）。Dart 侧永远看不到 TICK 事件。
+- 属性通知与事件开关无关：`send_event` 先 `notify_property_events` 再判断 `event_mask`（client.c:742-762）。
+- mpv 侧已做值去重：每次 TICK 重读 `change_ts` 变化的观察属性，`equal_mpv_value` 比较上次发出的值，**不变则不发事件**（client.c:1683-1765；去重判定 1751-1758）；`MPV_FORMAT_NODE` 为递归深比较（node.c:123-171），mpv_kit 正是以 node 观察（mpv.dart:872）。
+- TICK 频率：每个显示帧一次（video.c:1344）；无视频播放或暂停时每 50 ms（playloop.c:1116-1128）；seek 时一次（playloop.c:448）。
+- 成本落在 **mpv 核心线程**而非 Dart isolate：TICK 清单（command.c:4936-4945）里的每个字幕属性每次重读做一次 O(n_events) 线性扫描 —— `sub-text`（sd_ass.c:869-929，现状已在清单）、`sub-start` / `sub-end`（sd_ass.c:936-963）。`sub-lines` 更重：每次读取遍历**整条轨道**并逐事件转纯文本（sd_ass.c:1037-1064；command.c:3582-3596）。
+
+结论：
+
+- **`_bind` 层不需要新增合并 / 节流。** 值去重已在 mpv 侧完成；Dart 侧 `MpvState._set` 的 `v == _value`（player.dart:39）是第二层兜底。`time-pos` 的 100 ms 节流（player.dart:189-210）针对的是「每帧必变」的属性，字幕属性是稀疏变化，不适用同一理由。
+- **边界**：对某属性做懒绑定（`late final`，沿用 `demuxerCacheState` / `audioDevices` 形态 player.dart:721-752）属于「拼接」—— 复用既有机制、无条件分支；任何「仅在有字幕时才观察」的开关属于「新逻辑」，不做。
+- **建议**：`sub-start` / `sub-end` / `sub-text/ass` 走 `_bind`（每帧各 1 次线性扫描，可接受，MEM 阶段记录 CPU 侧影响）；`sub-lines` 做拉取方法，文档标注「每次调用重序列化整条轨道」。理由二：`sub_get_lines` 对空列表调用 `qsort(NULL, 0, …)`（dec_sub.c:628, 632；`sd_ass get_lines` 的 `entries` 在无事件时保持 NULL，sd_ass.c:1035, 1063）= mpv#19053（CLAIMED 崩溃风险，平台 libc 行为 UNVERIFIED）。若 `sub-lines` 被 `_bind`，该路径将在**每帧、无字幕时**执行。
+- 列表值状态（`List` 不重写 `==`）在 `MpvState` 里退化为「恒不等」；因 mpv 侧已去重，这只是「mpv 发了就透传」，不构成风暴。
+- 没有公开 `MPV_EVENT_TRACK_SWITCHED`（继承 source-map §10）：继续观察 `track-list` 即可，`TRACKS_CHANGED` 与 `TRACK_SWITCHED` 都映射到它（command.c:4933-4934，VERIFIED）。
+- 双字幕歧义：`track->selected` 对主 / 副选择都为 true（loadfile.c:871-876），现有 `MpvTrack.selected` 无法区分主副，必须补 `mainSelection`。
+
+### (c) New vs Modified
+
+**New —— `SubtitleStyle`（唯一新值对象）。** 为什么选项表达不了：每个字段单独确实是 mpv 选项；值对象补的只是 (1) Dart 类型 → mpv 字符串语法（choice 名、`#AARRGGBB`）的纯格式化，(2) 一次应用一组样式并携带文档化默认值，(3) App 可持有 / 持久化的具名对象。内部**无任何判断分支**。
+
+| 字段（建议） | Dart 类型 | mpv 选项 | mpv 默认（继承） |
+|---------------|-----------|----------|------------------|
+| `font` / `fontSize` / `bold` / `italic` | `String?` / `double?` / `bool?` ×2 | `sub-font` / `sub-font-size` / `sub-bold` / `sub-italic` | sans-serif / 38 / no / no |
+| `color` / `outlineColor` / `backColor` | `int?`（ARGB → `#AARRGGBB`） | `sub-color` / `sub-outline-color` / `sub-back-color` | #FFFFFF / #000000 / rgba(0,0,0,175) |
+| `borderStyle` / `outlineSize` / `shadowOffset` / `spacing` | enum / `double?` ×3 | `sub-border-style` / `sub-outline-size` / `sub-shadow-offset` / `sub-spacing` | outline-and-shadow / 1.65 / 0 / 0 |
+| `marginX` / `marginY` / `alignX` / `alignY` / `justify` | `int?` ×2 / enum ×3 | `sub-margin-x` / `sub-margin-y` / `sub-align-x` / `sub-align-y` / `sub-justify` | 19 / 34 / center / bottom / auto |
+| `lineSpacing` / `blur` | `double?` ×2 | `sub-line-spacing` / `sub-blur` | 0 / 0 |
+| `override` / `styleOverrides` | enum（五档）/ `Map<String,String>?` | `sub-ass-override` / `sub-ass-style-overrides` | scale / — |
+
+- **不纳入** `sub-pos` / `sub-scale` / `sub-delay` / `sub-visibility`：它们是运行期属性，走 (a) 的绑定与 setter。
+- 放置：`packages/mpv_kit/lib/src/player/subtitle_style.dart`，`mpv_kit.dart` 加一行 export（43-48 一带，与 `resume_options.dart` 并列）。
+- 最小集合：`const` 构造 + `final` 字段 + `Map<String,String> toOptions()`，对齐 `MpvResumeOptions`（resume_options.dart:14-47：有 const 构造与 `toOptions()`，**无** copyWith / `==`）。不引入 `dart:ui`（mpv_kit 是纯 Dart 包）。
+- 启动期类型化配置**不另立值对象**（用户裁定「最多一个」）：choice 型（`sub-auto` 四档、`subs-fallback` 三档）用 wire-value enum；string / list 型（`sub-codepage`、`slang`、`sub-file-paths`）走既有 `options` map。需求阶段若坚持第二个值对象，需回用户确认。
+
+**Modified —— `MpvTrack` 字段新增方式**（models.dart:23-102）：全部可选命名参数、默认 `false` / `null`，构造函数保持 `const`（24-39）；`fromNode` 增加对应键解析（42-61）；`raw` 已含全部键，无破坏。`MpvTrack` 现状无 `==`，不受影响。
+
+**Modified —— `Player` 新成员清单（草案，需求阶段定名）与冻结登记**：
+
+| 类别 | 候选成员 | 冻结登记 |
+|------|----------|----------|
+| 状态字段 | `secondarySubtitleTrack` / `secondarySubtitleText` / `secondarySubtitleDelay` / `secondarySubtitlePosition` / `secondarySubtitleScale` / `secondarySubtitlesVisible` / `subtitlePosition` / `subtitleScale` / `subtitleStart` / `subtitleEnd` / `secondarySubtitleStart` / `secondarySubtitleEnd` / `subtitleSpeed` | 逐名追加到 `_baseline[Player]`（api_freeze_test.dart:105-203） |
+| 命令 / setter | `removeSubtitle` / `reloadSubtitle` / `rescanExternalFiles` / `stepSubtitle` / `seekSubtitle` / `selectSecondarySubtitleTrack` / `setSecondarySubtitleDelay` / `setSubtitlePosition` / `setSubtitleScale` / `subtitleLines()` / `subtitleAssText()` / `applySubtitleStyle` | 同上 |
+| 修改签名 | `addSubtitle`（加 `title` / `lang` / `flags` / `cached`） | 成员名不变，无需登记；CHANGELOG 标注 |
+
+登记规则（VERIFIED）：`publicMembers` 排除构造函数（api_freeze_test.dart:22），故 `Player` 构造函数加命名参数不进基线但仍属公共面变化；`*ForTesting` 命名必须同步进 `_seams`（28-37）；`Mpv` 基线（58-104）不动；只增不删不改。`SubtitleStyle` 是顶层类，不在 `Mpv` / `Player` 的反射面内，走 CHANGELOG + `api_surface_test`。
+
+**`mpv_kit_video`：零改动。** barrel 只 `export 'package:mpv_kit/mpv_kit.dart'`（mpv_kit_video.dart:9），`SubtitleStyle` 与新 `Player` 成员自动透出；无需 video 包再导出、无需便捷层（缩略图先例的便捷层是因为需要 Widget，字幕不需要）。
+
+### (d) 保护面零改动的论证
+
+| 渲染路径 | 字幕绘制位置 | 证据 |
+|----------|--------------|------|
+| vo_gpu_next（Vulkan / D3D11 / MoltenVK 零拷贝链） | `osd_render(vo->osd, res, pts, flags, mp_draw_sub_formats)` → libplacebo overlay 纹理上传 | VERIFIED vo_gpu_next.c:552（`upload_overlay_tex` 356, 559） |
+| vo_gpu（OpenGL） | `pass_draw_osd` | 继承 source-map §6.4（gpu/video.c:3662-3668） |
+| sw 软件回退 | `osd_draw_on_image(p->osd, …, &wrap_img)` CPU 混合进帧 | VERIFIED libmpv_sw.c:187 |
+| vo_libmpv（宿主） | **从不绘制 OSD**：全文件只有 `#include "sub/osd.h"`（22）与 resize 时的 `mp_osd_res osd` 几何（370-375），无任何 `osd_render` / `osd_draw_on_image` 调用；后端表 `render_backends[]` 在 119 | VERIFIED（grep 全文件） |
+
+- 可见性开关在解码字幕层读取 `sub_visibility[order]`（dec_sub.c:568-582，VERIFIED），与 VO 无关。
+- 因此 SUBT / SUBS / SUBY 全部作用在 `dec_sub` / `osd` / 选项层；到 `RenderBackend` 生命周期（vo_libmpv.c:119 的后端表）与平台原生图形后端时**已经合成为帧**，二者不感知字幕存在。
+
+唯一可能触碰原生侧的风险点：
+
+1. **SUBI 命中且需上游补丁**（#19053 → PR #19057；#19022 / #19050 → PR #19054，CLAIMED）：补丁落在 vendored mpv 的 `sub/`，不在渲染后端；但需重编 libmpv + 更新 `mpv_kit_libs` pin，走 `native/patches/` 既有重放机制，不改 `deps.sh` / `build.sh` 配方。是否算触碰「保护面」需用户裁定 —— 这是唯一会让 `native/` 变化的路径。
+2. **不要设置 `blend-subtitles`**（默认 no）：它把字幕移入视频滤镜链（vf_sub），mpv#19042 旋转视频错位（CLAIMED）。
+3. **HDR + PGS 偏色**（mpv#18286）：修复在 vo_gpu_next.c 且 PR #18395 已在基线（继承）；若 SUBI 仍复现，只能用 mpv 选项（`sub-hdr-peak` / overlay 色域），不动后端。
+4. **sw 回退路径**：字幕 CPU 混合会让视频帧可写（复制，继承 §11），只影响 MEM 口径 —— MEM 应在默认 GPU 后端上测，sw 单独记录。
+
+### (e) 测试策略
+
+形态沿用：纯 Dart + 真实 libmpv，头像核心 `vo=null` / `ao=null`（thumbnail_test.dart:28-39；`Player(options: {'vo':'null','ao':'null'})` player_test.dart:65）；回读用 `getPropertyString` 规范拼写（thumbnail_test.dart:66-73）。
+
+| 需求面 | 最小可观测断言 | Fixture 思路 |
+|--------|----------------|-------------|
+| SUBT | `sub-add memory://<srt>` 后 `tracks` 出现 `external == true`、`externalFilename` 为 `memory://`（loadfile.c:974-975 只改显示名）、`lang` / `title` 等于传入值；写 `secondary-sid` 后该轨 `mainSelection == 1`；同一轨写 `secondary-sid == sid` 报错（loadfile.c:831-835）；`sub-remove` 后条目消失；`rescan-external-files keep-selection` 后 `sid` 不变 | `memory://` + lavfi 视频（`av://lavfi:testsrc2=size=640x360:rate=1:duration=4`，thumbnail_test.dart:52） |
+| SUBS | `sub-step` 后 `subtitleDelay` 变化量 = 相邻事件边界差；`sub-seek` 后 `position` 落在事件 start；事件内 `subtitleStart` / `subtitleEnd` 非 null、事件外为 null；`sub-text/ass` 含 ASS 标签 | **可 seek 的 WAV**（player_test.dart:25-49 手写静音 WAV 先例）+ `memory://` SRT |
+| SUBY | `SubtitleStyle.toOptions()` 纯单测（无 libmpv）钉住选项名与字符串格式；libmpv 上 `setProperty` 后 `getPropertyString` 回读；`sub-ass-override` 五档回读；SDH：`memory://` 含 `(door creaks)` 的 SRT 开 `sub-filter-sdh` 后 `sub-text` 不含该片段 | 纯 Dart + 头像核心 |
+| MEM | 1080p + SRT / ASS 两场景 Working Set 与 Private Bytes 均 < 250 MiB；PGS 单独记增量 | 需真实 1080p 片源（fixture 待定）；`dart_test.yaml` 的 lifecycle 标签需 `--run-skipped` 显式跑 |
+| SUBI | 每项一个探针测试：命中 → 记录 → 修；未命中 → 记录「不复现」 | 见 community-research §E 的 8 条配方（继承） |
+| CLEAN | 现有 `api_surface_test` / `player_test` / `models_test` 全绿 = 功能不变的判据 | — |
+
+测试陷阱：
+
+- **keep-open 在 EOF 置用户 pause 标志**（继承）：不要用 `paused` 判活；就绪信号用 `PLAYBACK_RESTART`（thumbnail_test.dart:487-489, 508-512 测得 keep-open 下 EOF 不发 END_FILE，VERIFIED）。
+- **短片段活性检查空真**（继承）：2 s 片段在 keep-open 下看起来「活着」。
+- **lavfi 源不可精确 seek**（player_test.dart:21-24，VERIFIED）→ `sub-seek` / `sub-step` 测试不能用 lavfi。
+- **TICK 事件风暴**：Dart 看不到 TICK 事件（client.c:313）；断言「`subtitleText` 流事件数 ≈ 2 × 行数」而非「≈ 帧数」。
+- **dual-DLL**（继承）：`dart test` 用 `MPV_KIT_LIBMPV_PATH` 或 loader path 的裸 libmpv，不是 Flutter bundle；须把 bundle 的 lib 目录前置 PATH，否则 libass / FFmpeg 依赖可能解析到另一套 DLL。
+- **异步命令**：`sub-add` / `sub-reload` / `rescan-external-files` 均 `spawn_thread` + `abort_on_playback_end`（command.c:7769-7771, 7823-7825, 7847-7849，VERIFIED）→ `await` 返回只代表受理，结果要用 `tracks` 流等。
+- **空字幕下读 `sub-lines`** 触发 `qsort(NULL, 0)`（结构 VERIFIED）→ 该属性的测试必须排在 SUBI 的 #19053 结论之后。
+
+### (f) Suggested build order
+
+| 序 | 阶段 | 前置 | 可并行 | 理由 |
+|----|------|------|--------|------|
+| 1 | ROUT 路由 Skill | — | — | PROJECT.md 要求首阶段首个任务，后续阶段实际使用 |
+| 2 | SUBI 社区问题验证 | ROUT | 与 3 部分并行 | 三项结论是后续输入：#19053 决定 `sub-lines` 能否绑定（SUBS）、#19022 决定 `sub-ass-override` 运行期写入的文档与规避（SUBY）、#16580 决定 `sub-reload` 后是否需提示 App 重设 sid（SUBT）—— 这三项探针先行 |
+| 3 | SUBT 轨道 / 双字幕 | ROUT | 与 2 并行（不同文件：探针在 test/，SUBT 在 player/models） | `MpvTrack` 字段是 SUBS / SUBY 的消费面；`secondary-sid` 是 SUBS 的 `sub-step secondary` 前提 |
+| 4 | SUBS 同步 / 导航 | 3；2 的 #19053 | 与 5 可并行但建议同一执行者 | 4 与 5 都改 `player.dart` 构造函数与 `api_freeze_test.dart` 基线，并行会产生合并冲突 |
+| 5 | SUBY 样式 / 加载策略 / 过滤器 | 3；2 的 #19022 | 同上 | `SubtitleStyle` 独立文件，可提前起草；enum 放 `models.dart` 与 3 无冲突 |
+| 6 | CLEAN 简化 | 3 / 4 / 5 之后 | 串行 | 见下 |
+| 7 | MEM 250MB 硬门 | 3-6（API 稳定）；若 SUBI 产生 bundle 补丁则还需新 bundle | 串行 | 测的是最终 API 路径：急绑定 vs 拉取决定每帧核心线程成本；旋钮若进默认 options 会改变后续所有回读基线 |
+| 8 | REL 发布 + pub 页面 | 1-7 | — | 不可逆链（tag → Release → pin → pub.dev）启动前停下要 go |
+
+**CLEAN 放在 SUBT / SUBS / SUBY 之后的理由**：(1) `addSubtitle` 的 flags 简化与 SUBT 的签名扩展是同一行代码（player.dart:1264-1265），先扩后简只改一遍；(2) 「简化不改变功能」的唯一判据是测试全绿，而 3 / 4 / 5 新增的测试正是最好的回归网；(3) 若 CLEAN 先动 `selectTrack`，SUBT 加 `selectSecondarySubtitleTrack` 时会再次触碰同一 switch。例外：生成表 `@Deprecated` 标注无数据依赖，可提前，但建议放 5 之后以免两次改生成文件。
+
+### (g) 现有字幕代码的简化候选（只列候选 + 先验证什么，不下结论）
+
+| 候选 | 现状（VERIFIED） | 需要先验证 |
+|------|------------------|------------|
+| 生成表 4 个 REPLACED 别名 `sub-ass-force-style`(options.dart:4851) / `sub-ass-hinting`(4858) / `sub-ass-line-spacing`(4874) / `sub-ass-shaper`(4910) | mpv 侧 `OPT_REPLACED` 是 `m_option_type_alias` + 弃用警告，「重定向并在首次使用时打印警告」（m_option.h:779-786；options.c:321, 339, 341, 351）→ **不是死码，是活别名**；生成器按 `options` 属性列出（gen_options.dart:35, 45），无 REPLACED 处理 | bundle 上 set 是否真重定向（`option-info/<name>` 形状 UNVERIFIED）；下游是否引用；移除 = 公共面破坏，倾向 `@Deprecated`（加法），且须改生成器而非手改生成文件 |
+| `selectTrack` 的 `sub \|\| unknown => 'sid'` | player.dart:1260；被 `api_surface_test.dart:184-186` 钉住（`selectTrack(unknown, null)` → `sid == false`） | 是否有人依赖；改动 = 可观测行为变更，需 CHANGELOG；0.42 的 `track-list` 隐藏 dependent 轨（继承）后 `unknown` 还剩哪些来源 |
+| `addSubtitle` 的 `select ? 'select' : 'auto'` | player.dart:1264-1265；mpv 的 flags 是 `select=0 / auto=1 / cached=2` 可与 TRACK 位组合（command.c:7757-7764） | 实为「扩展」而非「简化」：是否用 `Set<enum>` 取代 `bool select` |
+| `open()` 文档示例 `{'sub-file': path}` | player.dart:785；`sub-file` 是 `OPT_CLI_ALIAS("sub-files-append")`，带 `M_OPT_NOPROP`（options.c:730；m_option.h:788-791） | 经 `loadfile` 的 `options` 传入时 CLI 别名是否解析（UNVERIFIED）；更稳的键是 `sub-files` / `sub-files-append` |
+| `sub-text` 绑定的 `v as String? ?? ''` | player.dart:230 | 事件间实际返回 `''` 还是不可用（null）：决定 `??` 是否多余 |
+| `MpvTrackType.unknown` | models.dart:19, 48 | 0.42 隐藏 dependent 轨后 `unknown` 是否只剩 data 轨 |
+
+## Patterns to Follow
+
+### Pattern 1: 三通道分工 —— 选项 / 命令 / 属性各走既有入口
+**What:** 能用 `MpvOptions` 表达的不加 API 参数（D-01）；状态用 `_bind`；动作用 `commandAsync`。
+**When:** 每个新需求面先问「这是选项、命令还是属性」。
+**Example（文字，不写实现）:** `sub-delay` 是属性 → `setSubtitleDelay` 已有；`sub-reload` 是命令 → 薄包装；`sub-auto` 是选项 → `options` map。
+
+### Pattern 2: 昂贵或可选的观察用 `late final` 懒绑定
+**What:** 首次访问才 `_bind`（`demuxerCacheState` player.dart:743-752、`audioDevices` 721-735）。
+**When:** 属性在 TICK 清单里且重读成本高，或多数 App 不消费。`sub-lines` 不满足「绑定」前提，直接做拉取。
+
+### Pattern 3: 类型化值对象 = `const` 构造 + `toOptions()`，raw options 后置覆盖
+**What:** `MpvResumeOptions` 先例（resume_options.dart:14-47；应用次序 player.dart:154-155）。
+**When:** `SubtitleStyle` 完全照此形态，不增 copyWith / `==`。
+
+### Pattern 4: 先验证再修（SUBI）
+**What:** 每个 community issue 一个探针测试，命中才修；修优先采用社区已验证的补丁。
+**When:** SUBI 阶段；结论（命中 / 不复现）入库并向下游传递。
+
+## Anti-Patterns to Avoid
+
+### Anti-Pattern 1: Dart 侧解析字幕文件或用 Flutter 叠加层渲染字幕
+**What:** 引入 `subtitle` / `subtitle_wrapper_package` 等 Dart 包。
+**Why bad:** mpv（libass + FFmpeg + uchardet）已覆盖解析 / 排版 / 编码检测；新增依赖违反裁定 3，且与渲染路径不一致。
+**Instead:** 全部经 mpv 选项 / 命令；`sub-text` 只用于复制与 App 侧翻译接入。
+
+### Anti-Pattern 2: 给 `Player` 加「智能」逻辑（二级字幕自动选语言、外部优先于内嵌）
+**What:** 在 Dart 侧按 `slang` 挑选 `secondary-sid`。
+**Why bad:** 违反「薄拼接」；potplayer-inventory 把这些标为 partial / Tier 2，属于 App 侧。
+**Instead:** 暴露 `track-list` 字段与 `secondary-sid`，由 App 决定。
+
+### Anti-Pattern 3: 急绑定 `sub-lines`
+**What:** 在构造函数里 `_bind('sub-lines')`。
+**Why bad:** 每帧在核心线程重序列化整条轨道 + 空列表时 `qsort(NULL, 0)`（见 (b)）。
+**Instead:** 拉取方法，文档标注成本与 #19053。
+
+### Anti-Pattern 4: 为字幕新增原生代码或新增依赖
+**What:** 在 `mpv_kit_video` 原生后端加字幕通路。
+**Why bad:** 字幕已在 libmpv 内合成（见 (d)）；受保护面只读。
+**Instead:** 选项 / 命令 / 属性。
+
+### Anti-Pattern 5: 使用 REPLACED 别名选项
+**What:** 文档或示例写 `sub-ass-force-style` / `sub-ass-hinting` / `sub-ass-shaper` / `sub-ass-line-spacing`。
+**Why bad:** 每次使用打印弃用警告；上游随时可能转为 REMOVED。
+**Instead:** `sub-ass-style-overrides` / `sub-hinting` / `sub-shaper` / `sub-line-spacing`。
+
+## Scalability Considerations
+
+本 milestone 的「规模」不是用户数而是字幕轨道事件数与观察属性数（核心线程每 TICK 成本，VERIFIED 见 (b)）：
+
+| 关注点 | 100 行字幕 | 1,500 行（一部电影） | 10,000+ 行（karaoke ASS） |
+|--------|-----------|----------------------|---------------------------|
+| 每个已绑定 TICK 属性 / 帧 | 1 次 O(n) 扫描，可忽略 | 1 次 1,500 次比较，微秒级 | 1 次 10⁴ 比较；绑定数控制在 ≤ 5 |
+| `sub-lines` 拉取一次 | 可忽略 | 1,500 次纯文本转换 + node 分配 | 不建议高频调用；仅按需 |
+| libass 事件驻留 | — | 整轨预载（继承 §11） | `sub-ass-prune-delay` 是 MEM 的主旋钮 |
 
 ## Sources
 
-**仓库（VERIFIED，HEAD `897706d`）**
-- `packages/mpv_kit/lib/src/core/mpv.dart`（:3-6, 25-31, 137-151, 257-302, 684-694, 732-778）；`lib/src/core/stream_bridge.dart`（:154, 177-198, 238-256, 278-291）；`lib/src/ffi/library.dart`（:32, 48-55, 89-141）；`lib/src/ffi/bindings.dart`（无 `isLeaf` 注解）
-- `packages/mpv_kit/lib/src/player/player.dart`（:110-163, 875-876, 932-938, 1027-1128, 1274-1282, 1327-1401, 1761-1828）；`lib/src/player/models.dart:857-897`
-- `packages/mpv_kit/test/playlist_test.dart`（:1-93, 579-611）；`test/player_test.dart:198-209`；`test/stream_bridge_test.dart:129-139`；`test/mpv_test.dart:117-128`
-- `packages/mpv_kit_video/lib/src/video_controller.dart`（:136-153, 171-272, 307-323, 499-511）；`lib/src/anime4k/anime4k.dart`（:1-4, 102-168, 435-501, 535-560, 566-627）
-- `packages/mpv_kit_video/windows/mpv_kit_video_plugin.cpp`（:1-16, 252-255, 305-318, 322-410, 547-556）；`linux/mpv_kit_video_plugin.cc:4, 253-254, 273, 299, 321, 355, 408`；`macos/Classes/MpvKitVideoPlugin.mm:4, 326, 356`；`src/mpv_api.h:1-52`；`src/video_renderer.h:104-227`；`src/video_renderer.cc:291-442, 606-696`；`src/render_backend.h:1-122`；`windows/d3d11_backend.cpp:46`
-- `.planning/PROJECT.md`；`.planning/codebase/CONCERNS.md`（:13, 15-16, 89-90, 107, 112, 155, 194）；`.planning/todos/pending/2026-12-03-dispose-async-teardown-redesign.md`；`.planning/todos/pending/2026-12-03-method-channel-stale-pointer-guard.md`；`.planning/milestones/v0.1.9-phases/29-bugcln/29-TRIAGE.md:30-32`
+- 本轮 VERIFIED（vendored mpv 0.42.0）：`player/client.c`（313, 742-762, 1633-1765）、`misc/node.c`（123-171）、`player/command.c`（2137-2172, 3557-3598, 4843-4859, 4924-4959, 4986-5013, 7752-7850）、`player/playloop.c`（448, 1116-1128）、`player/video.c`（1344）、`player/loadfile.c`（826-887, 974-975）、`sub/dec_sub.c`（562-637）、`sub/sd_ass.c`（104-113, 868-1067）、`options/options.c`（304-375, 640-652, 729-743）、`options/m_option.h`（772-796）、`video/out/vo_gpu_next.c`（552）、`video/out/libmpv_sw.c`（187）、`video/out/vo_libmpv.c`（全文件 grep）。
+- 本轮 VERIFIED（仓库）：`packages/mpv_kit/lib/src/player/player.dart`、`models.dart`、`resume_options.dart`、`core/mpv.dart`、`generated/options.dart`、`generated/catalog.dart`、`lib/mpv_kit.dart`、`packages/mpv_kit_video/lib/mpv_kit_video.dart`、`test/api_freeze_test.dart`、`api_surface_test.dart`、`player_test.dart`、`thumbnail_test.dart`、`tools/gen_options.dart`、`.planning/PROJECT.md`。
+- 继承：`.planning/tmp/v0111-pre/mpv-subtitle-source-map.md`、`community-subtitle-research.md`、`potplayer-subtitle-inventory.md`。
 
-**vendored mpv v0.42.0 + 补丁（VERIFIED）**
-- `native/mpv/include/mpv/client.h`（:99-139, 505-582, 1015-1045, 1176-1244, 1689-1784）；`native/mpv/include/mpv/stream_cb.h:48-50, 65-87`
-- `native/mpv/player/client.c`（:62-161, 189-205, 348-403, 429-680, 906-979, 1072-1267, 1404-1536, 1549-1839, 2177-2210 未读段除外）
-- `native/mpv/misc/dispatch.c:74-417`；`native/mpv/player/command.c`（:5938-6028, 6300-6311, 6648-6686, 6706-6724, 7652-7943）；`native/mpv/player/loadfile.c`（:64-238, 1278-1429, 2098-2172, 2312-2340）；`native/mpv/player/main.c:178-219`；`native/mpv/player/screenshot.c:345-391, 476-594`
-- `native/mpv/video/out/vo_libmpv.c`（:39-59, 129-334, 510-577, 707-779）；`native/mpv/video/out/vo.c`（:897-905, 1467-1476）；`native/mpv/video/out/vo_null.c:35-105`；`native/mpv/demux/demux.c:1170-1222`；`native/mpv/options/options.c:675, 1058`
-- `native/patches/0006-libmpv-asynchronous-stream-bridge.patch`（`stream_bridge.h` 与 `player/stream_bridge.c` 全文）
+## 覆盖缺口（必须向下传递）
 
-**未取证（CLAIMED，不得作为结论引用）**
-- Dart：`NativeCallable` 不可跨 isolate 发送、`close()` 须在创建 isolate 调用、finalizer 在 isolate 关闭时不保证运行、`Isolate.run` 的开销与失败模式。
-- Flutter engine：热重启对旧 isolate 的处理、`PersistentHandle` / `DartWrappable` 的 peer 生命周期。
-- 其他 binding：media_kit 的 surface 方向反转设计；各 libmpv binding 与 mpv issue tracker 中关于拆除挂起/崩溃的报告。
-
-## 未完成 / 留给阶段研究
-
-- **社区报告采集（用户的首要要求，本次未做）：** mpv issue tracker 中 `mpv_terminate_destroy` / `mpv_wait_event` 挂起与崩溃的报告；Flutter engine 关于热重启与原生资源泄漏的 issue；Dart SDK 关于 `NativeCallable` 在 isolate 关闭后被调用、`NativeFinalizer` 生命周期的 issue；其他 libmpv binding（media_kit、python-mpv、libmpv-rs、mpv.js）的拆除模式。每条须记录日期，外部代码须经许可与安全核对。
-- **Dart SDK / Flutter engine 文档取证：** `NativeFinalizer`、`Finalizable`、`NativeCallable.listener` 在 isolate 关闭时的确切语义；`Isolate.run` 的 spawn 成本、失败模式，以及卡在阻塞 native 调用时遇到热重启的行为。
-- **实测数据：** 三平台上 `mpv_terminate_destroy` 的真实耗时分布（验证「通常快、尾部无界」的判断）；FLKE 交错的可重复复现（建议加调度探针而非 sleep），并给出最慢 macOS 腿上的证据。
-- **缩略图依赖项在真实 v0.42.0 bundle 上的验证：** `vo=null` 下 `vf=scale` 是否作用于 `vo_get_current_frame` 取到的帧；取帧就绪的规范信号（候选 `MPV_EVENT_PLAYBACK_RESTART`，`events.dart` 是否已有对应子类未读；现有测试用 `position > 0`，`player_test.dart:198-209`）；`hwdec=no`、小缓存、`aid=no`/`sid=no` 等选项的效果；`bgr0`/`bgra` → `ui.PixelFormat` 的正确映射与 stride 填充处理。
-- **热重启孤儿 core 的 wakeup 悬空假设（上文 (iii)）：** 需复现后再定性；孤儿清扫方案的可行性与许可范围待用户裁定。
-- **C-#6 id/lease 的线格式与错误码：** 需在阶段内定稿，并与 `video_controller.dart:194-213` 的严格协议校验对齐。
-- **C-#5 有界等待变体：** 是否采用、上界取值、对 `Player.dispose()` 完成语义的影响，需用户决定。
-
----
-*Architecture research for: mpv_kit v0.1.10 — 播放列表缩略图、C-#5/C-#6 生命周期缺陷与 FLKE 的架构集成*
-*Researched: 2026-12-04*
+1. **`qsort(NULL, 0)` 的平台行为**：结构已 VERIFIED（dec_sub.c:628, 632 + sd_ass.c:1035），但 glibc ≥ 2.37 / UCRT / macOS libSystem 是否实际崩溃 UNVERIFIED —— SUBI 必须先在 Linux CI 跑 `sub-lines` 探针；SUBS 的 `sub-lines` API 形态（拉取 vs 不做）以此为前置。
+2. **`sub-lines` 语义修正**：预研 §3 写「look-ahead window」，本轮读到的是**整条轨道**（sd_ass.c:1037 遍历 `track->n_events`）—— FEATURES / planner 若依赖「窗口」语义需改。
+3. **SUBI 七项的复现结论**全部未在本轮验证（#19022 / #16580 / #18676 / #19053 / #15172 / HDR 色域 / libass 模糊临时内存）；其中 #19022 影响 SUBY 的 `sub-ass-override` 运行期写入策略，#16580 影响 `sub-reload` 的文档。
+4. **生成表别名的运行期行为**：`option-info/sub-ass-force-style` 在 bundle 上的形状、set 是否重定向到新名 UNVERIFIED（需跑 libmpv）；`tools/gen_options.dart` 如何区分 alias 型选项待定。
+5. **`sub-file` 经 `loadfile options` 是否生效**（CLI alias + `M_OPT_NOPROP`）UNVERIFIED；影响 `open()` 文档与 CLEAN 候选。
+6. **启动期类型化配置的形态**：用户裁定「最多一个值对象」与 PROJECT.md「启动期类型化配置」之间是否冲突，需需求阶段回用户确认（本轮建议 enum + options map）。
+7. **MEM 数字**：250 MiB 两场景、PGS 增量、sw 回退路径的 CPU 混合增量均未测；1080p fixture 来源待定。
+8. **#16580（`sub-reload` 移动 sid）的代码级核对**：只在 command.c:6825-6873 看到重选路径（6871 `mp_switch_track(..., nt, 0)`），是否波及 `secondary-sid` 未逐行核对。
+9. **mpv_kit_video 的 Android / iOS 空壳**不在范围（PROJECT.md 已排除），本研究不覆盖移动端字幕渲染。
