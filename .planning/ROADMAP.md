@@ -849,11 +849,11 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 39（硬——#16580 结论定 SUBT-05）、Phase 40（硬——#19022 结论定 SUBY-03）、Phase 41（硬——PGS 样本供 MEM-03）、Phase 43（UPSTREAM.md / 补丁数同步，若落补丁）。
 
-**Plans**: 0/6 plans complete（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
+**Plans**: 1/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
 
 Plans:
 **Wave 1**
-- [ ] 38-01-PLAN.md — 首个落地改动 = SUBI-01 纯格式化：`packages/mpv_kit/lib/src/core/mpv.dart` 与 `packages/mpv_kit_video/lib/src/video_controller.dart` 只跑 `dart format`，落盘前 PROOF-A / PROOF-B（去掉全部空白 / 尾逗号后逐字节比对、`mpv.dart` 逗号总数 368 不变）证明零语义，单独的 `style(…纯格式化…)` 提交先于任何 `lib/` 功能改动；golden 先重建再运行（13 个 `rc=0` + `ALL rc=0`）+ 冻结清单 15 行 OK + `mpv_kit_video` 通道套件。同一计划顺带 SUBI-08（`tools/check_patches.sh` 的 `diff -r` 加 `--exclude=.mimosa`，改前一次红 / 改后一次绿）与 SUBI-07（复核过的合成 PGS 样本 `test/fixtures/pgs/sub.sup` + 三个合成内嵌字幕 MKV `test/fixtures/subtitles/embedded_{ass,srt,vtt}.mkv` 入库，逐个 sha256 / 字节数比对；生成脚本、ffmpeg、源字幕文本不入库——U-C 已裁定方案 (4)）
+- [x] 38-01-PLAN.md — 首个落地改动 = SUBI-01 纯格式化：`packages/mpv_kit/lib/src/core/mpv.dart` 与 `packages/mpv_kit_video/lib/src/video_controller.dart` 只跑 `dart format`，落盘前 PROOF-A / PROOF-B（去掉全部空白 / 尾逗号后逐字节比对、`mpv.dart` 逗号总数 368 不变）证明零语义，单独的 `style(…纯格式化…)` 提交先于任何 `lib/` 功能改动；golden 先重建再运行（13 个 `rc=0` + `ALL rc=0`）+ 冻结清单 15 行 OK + `mpv_kit_video` 通道套件。同一计划顺带 SUBI-08（`tools/check_patches.sh` 的 `diff -r` 加 `--exclude=.mimosa`，改前一次红 / 改后一次绿）与 SUBI-07（复核过的合成 PGS 样本 `test/fixtures/pgs/sub.sup` + 三个合成内嵌字幕 MKV `test/fixtures/subtitles/embedded_{ass,srt,vtt}.mkv` 入库，逐个 sha256 / 字节数比对；生成脚本、ffmpeg、源字幕文本不入库——U-C 已裁定方案 (4)）
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 38-02-PLAN.md — 探针地基 + 三个复现探针，只观测、零产品改动：共享助手 `test/fixtures/subtitle_probe.dart`（缺库即失败、等待全部有界、不依赖测试框架）；P0 前提钉死 `sub_probe_precondition_test.dart`（`mpv-version` 含 0.42.0、`keep-open-pause` 两种取值的运行期效果、`vo=null` 暂停态 `sub-text` 拉取有效）；P1 `sub_redecode_probe_test.dart`（mpv#19022 / #19050 家族，十个探针键 A / B / C / D / N / S / E-A / E-S / R / R2——编排者预实测：外挂不复现、内嵌命中，执行期与之不一致即停下报告；B 在暂停态量，#19050 的播放中变体未探）；P2 `sub_reload_probe_test.dart`（#16580：`sub-reload` 对 `sid` / `secondary-sid` 的影响，外挂两轨 + 内嵌变体；两轨重载后的编号与选中状态是源码推断，执行期出第一份证据、只记录）
@@ -1068,7 +1068,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
 | 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | Complete    | 2026-12-28 |
-| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 0/0 | Not started | - |
+| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 1/6 | In Progress | - |
 | 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
 | 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |
