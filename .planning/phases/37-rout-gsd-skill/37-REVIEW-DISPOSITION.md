@@ -5,15 +5,15 @@ titles: json
 findings:
   - id: IN-08
     severity: info
-    disposition: open
+    disposition: fixed
     title: "路由表「门」列与门 2 的显式外推不一致（行 33 / 35 / 36 / 39 对比行 79、146、149）"
   - id: IN-09
     severity: info
-    disposition: open
+    disposition: fixed
     title: "证据清单未覆盖若干无标签事实"
   - id: IN-10
     severity: info
-    disposition: open
+    disposition: fixed
     title: "路由行「内存 / 性能测量」的工具列只有指标、没有工具，且未标 UNVERIFIED"
   - id: WR-01
     severity: warning
@@ -47,18 +47,19 @@ findings:
     severity: info
     disposition: fixed
     title: "两处引用卫生问题"
-open: 3
+open: 0
 total: 11
 recorded: 2026-12-27T17:50:01.412Z
+hand_edited: "2026-12-28 IN-08 / IN-09 / IN-10 open → fixed（修订轮次 2，正本提交 6fd7846，详见 37-REVIEW-FIX.md 文末）"
 ---
 
 # Phase 37: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-08 | info | open | - |
-| IN-09 | info | open | - |
-| IN-10 | info | open | - |
+| IN-08 | info | fixed | 37-REVIEW-FIX.md (not in the current review) |
+| IN-09 | info | fixed | 37-REVIEW-FIX.md (not in the current review) |
+| IN-10 | info | fixed | 37-REVIEW-FIX.md (not in the current review) |
 | WR-01 | warning | fixed | 37-REVIEW-FIX.md (not in the current review) |
 | IN-01 | info | fixed | 37-REVIEW-FIX.md (not in the current review) |
 | IN-02 | info | fixed | 37-REVIEW-FIX.md (not in the current review) |

@@ -35,6 +35,7 @@ key-decisions:
   - "SUMMARY written as 37-01-SUMMARY.md per the PLAN output block and Task 2 files, and the GSD pairing rule (core-utils.cjs:402 and :462 pair 37-01-PLAN.md with 37-01-SUMMARY.md); the dispatch objective's 01-SUMMARY.md would not pair with the plan"
   - "Executor made no STATE.md / ROADMAP.md / REQUIREMENTS.md writes and no bookkeeping commit — the orchestrator owns those (dispatch objective; U37-2)"
   - "修订轮次 1（2026-12-28）：SKILL.md 按修订后的正本（PLAN skill_text，提交 c2dfa1d，采纳评审 WR-01 与 IN-01…IN-07）用 Write 工具重写为 181 行 / 31,932 字节 / sha256 ad67bcd6…，17 条检查从头重跑全部 exit 0，执行器提交数 0"
+  - "修订轮次 2（2026-12-28）：用户授权编排者自查自决（「还是你自己来决定吧，你自己检查自己优化」）；采纳第 2 轮评审 IN-08…IN-10 并把编排者当日真实 bundle 实测（外挂 + 内嵌样本，U-C 第 4 项）过的前提升为 VERIFIED；SKILL.md 与正本同步改为 181 行 / 35,991 字节 / sha256 cac6df11…，17 条检查重跑全部 exit 0（V-12 n=21、V-12b n=17），执行器提交数仍为 0"
 
 patterns-established:
   - "ROUT-06 routing row: every PLAN task carries 任务 / 任务类型 / skill / agent / 工具 / 执行者 / 证据标注 / 门 / 可能停点 (first landed in this PLAN's routing block)"
@@ -60,7 +61,7 @@ coverage:
     requirement: ROUT-02
     verification:
       - kind: other
-        ref: "V-05 (13 gate anchors) | V-05b (12 compliance/hygiene/ROUT-06 anchors) | V-12 (20 ROADMAP line anchors) | V-12b (15 other-document line anchors) — all exit 0; V-13 byte identity makes the four verbatim quotes equal ROADMAP.md:747/748/749/754/755"
+        ref: "V-05 (13 gate anchors) | V-05b (12 compliance/hygiene/ROUT-06 anchors) | V-12 (21 ROADMAP line anchors) | V-12b (17 other-document line anchors) — all exit 0 after revision round 2 (2026-12-28); V-13 byte identity makes the four verbatim quotes equal ROADMAP.md:747/748/749/754/755"
         status: pass
     human_judgment: true
     rationale: "PLAN Task 2 human-check items 1-6 are judgment-only (routing sensibility, self-release wording, label honesty, clause consistency) and are deferred to end-of-phase UAT per U37-6 (workflow.human_verify_mode: end-of-phase); machine gates verify anchors and byte identity only."
@@ -446,3 +447,105 @@ V-11b `assumption-delta.cjs --json`：
 - 更正 d 项「读取竞态」的说法：该说法与时间线不符——b 项记录本轮执行器 01:17 才开始，而 PLAN 的 mtime 是 01:11:27、提交 `c2dfa1d` 在 01:11:36（编排者实测），执行器第一次读文件时磁盘上已经是「门 2 ✓」。编排者的推断（未经执行器证实）：首次写入时把「✓」转写成了语义近似的「不适用」。无论成因如何，最终文件已与已提交正本逐字节一致，结果不受影响。
 - 查明 f 项 description 字符数差异：574 是 SKILL.md 第 3 行整行的长度（含 13 个字符的 `description: ` 前缀），561 是 description 值本身的长度（编排者用 node 实测）；上方 D1 记录的 561 正确，两者不矛盾。
 - 本小节由编排者追加；a–h 项为执行器原文，未改动。
+
+## 修订轮次 2（2026-12-28）——采纳第 2 轮评审 IN-08…IN-10 + 编排者真实 bundle 实测升档
+
+### a. 原因与授权
+
+用户 2026-12-28 原话：「Phase 37 的 9 项验收看的我头疼，还是你自己来决定吧，你自己检查自己优化」「三个决定：U-A、U-B、U-C 这部分按照你推荐的来吧，要求更加简洁更加高效」。据此本轮由编排者自查自决：采纳 `37-REVIEW.md`（第 2 轮，提交 `3a724cc`）的 IN-08、IN-09、IN-10，并把编排者同日在真实 bundle 上亲手实测过的前提从 CLAIMED / UNVERIFIED 升为 VERIFIED（U-C 取第 4 项：隔离目录装便携 ffmpeg，本地测内嵌字幕变体）。
+
+### b. 实测留痕（证据）
+
+实测原始输出（git-ignored 临时目录 `.planning/tmp/p38/`，Phase 38 计划定稿后删除；本节 d 项是逐行摘录）：外挂样本 `probe0/probe-all-20261228.out`（67 行，sha256 `27f5b04631745464a37281e20b9ebac5fb4d27a313c0c6754eb2c89f9e35fdfb`）；内嵌样本 `probe1/probe-mkv-20261228.out`（12 行，sha256 `4c74807bee3629a039c11b9fe098c5e4ec0eab356fd984848d8c9ea5ceea3838`）；恢复配方 `probe1/probe-recipes-20261228.out`（4 行，sha256 `fda5503323f165bca0b997c2c17022cdd3b5a361e87f4f580a5a7ff2c105c532`）。
+
+### c. 实测环境
+
+- **bundle**：`.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.10/windows-x64/lib/libmpv-2.dll`（`MpvLibrary.resolvedPath` 实测）；`mpv-version` = `mpv v0.42.0`，`ffmpeg-version` = 8.1.3，Windows x64；运行方式 = README 的显式写法（`MPV_KIT_LIBMPV_PATH` + 该目录前置 PATH + `MPV_KIT_REQUIRE_LIBMPV=1`），探针选项 `vo=null` / `ao=null` / `keep-open-pause: no`。
+- **探针脚本（不入库）**：`probe0/probe.dart`（外挂 ASS / SRT、keep-open、外挂 PGS；sha256 `4734ecd9…`）、`probe1/probe_mkv.dart`（内嵌 ASS / SRT / WebVTT；sha256 `4953fbc1a5e78ab0fb77edd12322e99e72dc608c775410c20e3ac6ba3d00a3a4`）、`probe1/probe_recipes.dart`（命中后的恢复配方；sha256 `d33a4bd15bc11e038c0eb05f57aa13d2c9f9c4fc49aa43642fc205de76835079`）。三者都只记录不断言：每个观测点打印一行 `SUBI-PROBE {json}`。
+- **内嵌样本（用户裁定 U-C 第 4 项）**：便携 ffmpeg = BtbN `ffmpeg-n8.1-latest-win64-lgpl-8.1.zip`（`ffmpeg version n8.1.4-49-gaa9f7a5289-20261227`，LGPL v3 构建；发布页 `checksums.sha256` 核对一致，zip 的 sha256 = `eec1c2bc65c4f85934c548ec9c2fb8e6056d2d60e9c850b696a394484504d3a2`），解压在仓库外的隔离目录 `D:\mpv_kit-tools\ffmpeg-btbn\`，不改 PATH、不入库、不参与任何构建。样本全部自撰（无第三方文本）：60 s、1280×720 mpeg4 + 正弦波 AAC、约 45.6 MB 的基础视频，分别封装出 `embedded_ass.mkv` / `embedded_srt.mkv`（单条内嵌字幕轨、3 条全程重叠事件 0.5–59.5 s、default 旗标）、`embedded_ass_groups.mkv`（每 3 s 一组 3 条重叠事件）、`embedded_vtt.mkv`（两条内嵌 WebVTT 轨，各带 STYLE 块）。
+
+### d. 实测结论表（逐行摘录自原始输出）
+
+| # | 问题 | 样本 / 步骤 | 观测 | 结论 |
+|---|---|---|---|---|
+| 1 | `vo=null` 暂停态 `sub-text` | 外挂 ASS，exact seek 3.0 / 8.0 / 1.0 / 3.0 s | 3 / 0 / 3 / 3 行 | 属性有效 |
+| 2 | #19022 外挂 | 外挂 ASS / SRT（重叠 + 错开样本）× HARD 选项 × 3 种 `sub-delay` × 暂停 seek / 播放后暂停 | 16 次全部 3 行 | 不复现 |
+| 3 | #19022 内嵌 · seek | `embedded_ass.mkv` / `embedded_srt.mkv`，暂停于 3 s 后 `sub-ass-override=force` | 3 行 → 1 行（只剩 `C: charlie line`）；`demuxer-cache-state.cache-end` = 4.2 s（demuxer 未读完） | **命中** |
+| 4 | #19022 内嵌 · play | 同上，播放到约 3.1 s 再暂停后改 | 3 行 → 1 行 | **命中** |
+| 5 | #19022 内嵌 · far | seek 到 50 s 后改 | 3 行 → 0 行；再 seek 到 30 s 仍 0 行 | **命中** |
+| 6 | #19022 内嵌 · neareof | seek 到 59.2 s（`cache.eof` = true）后改 | 3 行 → 0 行 | **命中** |
+| 7 | 命中后的恢复配方 | 同位置微 seek（3.01 → 3.0）/ seek 0 → 3 / `sid no` → `sid 1` / 前后 seek（4 s、2.5 s、2.99 s） | 均 3 行 | 暂停态下一次 seek 即恢复 |
+| 8 | 命中后不恢复的动作 | 再改 HARD 选项 / `sub-delay` / `sub-visibility` 开关 / 播放 0.6 s（全程重叠的长事件） | 仍 1–2 行 | — |
+| 9 | 短事件组是否自愈 | `embedded_ass_groups.mkv`：@4 s 改 → 1 行；继续播放到 12.77 s（下一组） | 3 行 | 播放中到下一条字幕自行恢复 |
+| 10 | `sub-reload` 的适用范围 | 内嵌 ASS / SRT / WebVTT 轨 | `MpvException(command @ command_async): error running command`；`native/mpv/DOCS/man/input.rst:749-753` 写明只对外挂字幕文件有效 | 内嵌轨不可用 |
+| 11 | #15172（文字层） | `embedded_vtt.mkv`，`sid` 1 ↔ 2，@3 s 与 @20 s | `VTT1 line` ↔ `VTT2 line` 始终各归各轨 | 文字层不复现；样式层面 `vo=null` 下不可观测 |
+| 12 | #18676 | 外挂合成 `sub.sup`，暂停态 exact seek 进显示区间 | `sub-start` / `sub-end` 读空；`sub-reload` 后恢复，再 seek 又读空；track-list 对 PGS 轨报 `image:false` | 复现；观测点 = `sub-start` / `sub-end`（`native/mpv/sub/sd_lavc.c:613`） |
+| 13 | keep-open 的 pause 时机 | 默认配置播放到 EOF | `pause` 在 `eof-reached` 后 388 ms 才变 true；`keep-open-pause: no` 时不置 | 读 `pause` 须轮询 ≥ 0.5 s |
+| 14 | 残留进程清理 | 4 个假 `dart` 进程 | CommandLine 过滤 + `Stop-Process -Id -Force` 恰好杀 4 个，其它 dart 进程无损 | 配方有效 |
+| 15 | hook 缓存子目录 | `MpvLibrary.resolvedPath` | `…/mpv_kit_libs/build/v0.1.10/windows-x64/lib/libmpv-2.dll` | 子目录名钉死 |
+| 16 | `ao=null` 计时 | 预热后的 exact seek | `time-pos` 比目标低 0.17–0.39 s 并保持 | 测试不得断言 `time-pos == 目标` |
+
+### e. 被修改的 11 行与发现对应
+
+行数不变（仍 181 行；SKILL 行号 = PLAN 行号 − 115），五处逐字引文一字未动。
+
+| SKILL 行 | PLAN 行 | 改动内容 | 对应 |
+|---|---|---|---|
+| 27 | 142 | 执行者列措辞改为「唯一**主动**运行三件证据工具」并注明钩子自动运行；新增「门」列总则（门 2 对一切改动适用，非缺陷类改动默认取通用形式、不逐行标注） | IN-08（修法 a）、IN-02 的措辞残留 |
+| 40 | 155 | 工具列改为「测量命令【UNVERIFIED · … ROADMAP.md:774「先测不可约地板」）】」，指标口径移到证据列 | IN-10 |
+| 115 | 230 | hook 缓存子目录名 → VERIFIED（`build/{版本}/{平台}/lib`） | 实测升档 |
+| 116 | 231 | keep-open 规避效果 → VERIFIED（含 0.4 s 轮询规则）；断言配方仍 CLAIMED | 实测升档 |
+| 117 | 232 | `vo=null` 下 `sub-text` → VERIFIED | 实测升档 |
+| 118 | 233 | 清理命令 → VERIFIED（写明做法） | 实测升档 |
+| 147 | 262 | 示例行 2：前提状态改为实测结论（外挂不复现 / 内嵌命中 / 恢复方式 / `sub-reload` 仅外挂） | 实测升档 |
+| 149 | 264 | 示例行 4：位图字幕观测点 → VERIFIED | 实测升档 |
+| 177 | 292 | VERIFIED 清单补录：IN-09 第 2–5 项 + 本轮实测的来源行号 | IN-09、实测升档 |
+| 178 | 293 | CLAIMED 清单补录：Skill 发现根、`general-purpose` 的工具集 | IN-09 第 1 项 |
+| 179 | 294 | UNVERIFIED 清单收窄为 3 项（#16580 的 `secondary-sid`、HARD 更新选项清单、内存测量命令） | IN-10、实测升档 |
+
+发现 → 行：IN-08 → 27；IN-09 → 177、178；IN-10 → 40、179。
+
+### f. 正本与同步方式
+
+- 正本 = PLAN `skill_text`。本轮编排者用同一组 old / new 字符串同时改 PLAN 块与 SKILL.md（11 对 Edit），再以 V-13 判逐字节一致；与第 1 轮「Write 整文件重写」的做法不同，但正本规则（先落 `skill_text`、V-13 是唯一判定）不变。
+- PLAN 的其它同步改动：V-12 锚点 20 → 21（新增 `ROADMAP.md:774`「不可约地板」）、V-12b 锚点 15 → 17（新增 `input.rst:749`「sub-reload」、本文件 :459 的证据 sha256 前缀）；truth ROUT-05 / U37-5、prohibition 2、任务 1 action 第 8 条同步「实测留证后升档」的措辞。
+- 修订后 SKILL.md：181 行 / 35,991 字节 / sha256 `cac6df111c04fc390a3aade50be41cd89064c1a19a308f35191be1dbacdff658`（编排者 2026-12-28 实测）。
+- 执行器提交数仍为 0；SKILL.md 仍为未跟踪的 `??`。
+
+### g. 17 条检查从头重跑（2026-12-28，编排者，仓库根，HEAD `37d7f15` + 本轮未提交改动）
+
+运行方式：用 `node` 从 PLAN 的 `<automated>` 标签原样取出 17 条命令（只去掉行尾的 `# [HEAD=…]` 注释），逐条交给 `bash -c` 执行，并在末尾追加 `; echo "exit=$? n=${n:-}"` 记录退出码与 n；命令本身未改。
+
+| ID | 退出码 | n 或备注 |
+|---|---|---|
+| V-00 文件存在 | 0 | |
+| V-01 skill-manifest 条目 | 0 | triggers 5 |
+| V-02 frontmatter 四行 | 0 | description 行未改 |
+| V-03 8 个英文关键词二级标题 | 0 | n = 8 |
+| V-04 路由表四列、≥ 11 行 | 0 | 11 行 |
+| V-05 门 1 / 门 2 锚点 | 0 | n = 13 |
+| V-05b 合规 / 卫生 / ROUT-06 锚点 | 0 | n = 12 |
+| V-06 四个样本行 | 0 | n = 4 |
+| V-11a api-coverage 检测器 | 0 | `detected:false` |
+| V-11b assumption-delta 检测器 | 0 | `detected:false` |
+| V-12 ROADMAP 行号锚点 | 0 | n = 21（本轮新增 `ROADMAP.md:774`） |
+| V-12b 其他文档行号锚点 | 0 | n = 17（本轮新增 `input.rst:749`、本文件 :459） |
+| V-13 逐字节一致 + LF / 无 BOM / 单个结尾换行 | 0 | 与 PLAN `skill_text` 一致 |
+| V-07 local-only 门 | 0 | 未跟踪 `??`、未暂存、`.claude/skills` 无提交 |
+| V-08 零产品 diff 门 | 0 | 相对 `29a03a9` 零 diff；四个保护路径零改动 |
+| V-09 制品门 | 0 | `all_passed: true` |
+| V-10 封存门 | 0 | `"block": false`，含 `matrix not required` |
+
+### h. 不采纳的发现项
+
+无——IN-08、IN-09、IN-10 全部采纳（IN-08 取评审给出的修法 a：在路由表前言加一句总则）。
+
+### i. 未做的验证（如实记录）
+
+- 第 3 轮独立代码评审没有做：用户授权编排者自查自决；对本轮改动的独立复核由阶段末的 gsd-verifier 重新验证承担。
+- V-12 / V-12b 扩展后的变异实测（GUARD MUTATION）没有重做，PLAN 对应的 VALIDATED 行已如实注明。
+- #15172 的样式 / 元数据层面在 `vo=null` 下不可观测，仍属真窗口人工项；U-B（是否推送）仍等用户决定。
+
+### j. 本报告不是「项目安全」的结论
+
+Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。

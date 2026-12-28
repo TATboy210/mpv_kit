@@ -3,7 +3,7 @@ phase: "37"
 slug: "rout-gsd-skill"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-# validated by validate-phase §6 on 2026-12-28: PARTIAL (17/17 deterministic checks re-run green at HEAD ebc0f70; 6 semantic items stay manual-only, end-of-phase UAT per U37-6); revision round 1 (2026-12-28, user ruling “adopt all 8 review findings”): SKILL.md rewritten from the revised skill_text (commit c2dfa1d) and all 17 checks re-run green again at HEAD c2dfa1d — V-12b widened from 13 to 15 cited-line anchors (n = 15)
+# validated by validate-phase §6 on 2026-12-28: PARTIAL (17/17 deterministic checks re-run green at HEAD ebc0f70; 6 semantic items stay manual-only, end-of-phase UAT per U37-6); revision round 1 (2026-12-28, user ruling “adopt all 8 review findings”): SKILL.md rewritten from the revised skill_text (commit c2dfa1d) and all 17 checks re-run green again at HEAD c2dfa1d — V-12b widened from 13 to 15 cited-line anchors (n = 15); revision round 2 (2026-12-28, user delegation “还是你自己来决定吧，你自己检查自己优化”): 11 lines of skill_text edited in place (commit 6fd7846, line count unchanged = 181), measured premises upgraded to VERIFIED with evidence pinned at 37-01-SUMMARY.md:459, all 17 checks re-run green at HEAD 6fd7846 — V-12 widened 20 → 21 (ROADMAP.md:774), V-12b widened 15 → 17 (native/mpv/DOCS/man/input.rst:749, 37-01-SUMMARY.md:459); GUARD MUTATION for the widened anchors not redone (disclosed)
 status: validated
 nyquist_compliant: false
 wave_0_complete: true

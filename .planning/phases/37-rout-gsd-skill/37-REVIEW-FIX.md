@@ -2,10 +2,10 @@
 phase: 37
 fixed_at: "2026-12-28"
 review_path: .planning/phases/37-rout-gsd-skill/37-REVIEW.md
-review_commit: 62374f2
-iteration: 1
-findings_in_scope: 8
-fixed: 8
+review_commit: 3a724cc
+iteration: 2
+findings_in_scope: 11
+fixed: 11
 skipped: 0
 status: all_fixed
 applied_by: orchestrator
@@ -14,13 +14,13 @@ applied_by: orchestrator
 # Phase 37: Code Review Fix Report
 
 **Fixed at:** 2026-12-28（本机本地时间，+08:00）
-**Source review:** `.planning/phases/37-rout-gsd-skill/37-REVIEW.md`（第 1 轮，提交 `62374f2`；处置台账 `37-REVIEW-DISPOSITION.md`，提交 `f220e5e`）
-**Iteration:** 1
-**用户裁定：** 2026-12-28「A. 全部采纳，做一轮修订」——8 条发现全部采纳，只做一轮修订。
+**Source review:** `.planning/phases/37-rout-gsd-skill/37-REVIEW.md`（第 1 轮，提交 `62374f2`，8 条；第 2 轮，提交 `3a724cc`，3 条；处置台账 `37-REVIEW-DISPOSITION.md`，提交 `616bf10`）
+**Iteration:** 2（第 1 轮修订处理 WR-01 + IN-01…IN-07；第 2 轮修订处理 IN-08…IN-10，见文末「修订轮次 2」）
+**用户裁定：** 2026-12-28「A. 全部采纳，做一轮修订」——第 1 轮的 8 条发现全部采纳；同日稍后「Phase 37 的 9 项验收看的我头疼，还是你自己来决定吧，你自己检查自己优化」——第 2 轮的 3 条由编排者自查自决，全部采纳。
 
 **Summary:**
-- Findings in scope: 8（WR-01、IN-01、IN-02、IN-03、IN-04、IN-05、IN-06、IN-07）
-- Fixed: 8
+- Findings in scope: 11（WR-01、IN-01…IN-10）
+- Fixed: 11
 - Skipped: 0
 
 ## 修复方式与验证环境（必读）
@@ -98,4 +98,43 @@ applied_by: orchestrator
 
 _Fixed: 2026-12-28_
 _Fixer: 编排者（ZCode 主会话）——按 PLAN 任务 2 第 7 步的正本规则，未派发 gsd-code-fixer_
-_Iteration: 1_
+_Iteration: 2（第 1 轮 = 1，第 2 轮 = 2）_
+
+---
+
+## Fixed Issues（修订轮次 2，2026-12-28）
+
+**授权：** 用户 2026-12-28 原话「Phase 37 的 9 项验收看的我头疼，还是你自己来决定吧，你自己检查自己优化」。本轮由编排者自查自决，没有派发执行器或 gsd-code-fixer；也没有做第 3 轮独立代码评审（如实记录，独立复核由阶段末的 gsd-verifier 承担）。
+
+**正本提交：** `6fd7846 docs(37): adopt code-review round 2 findings + measured evidence - revise skill_text (revision round 2)`。
+
+**同步方式与共同验证：** 编排者用同一组 old / new 字符串同时改 PLAN `skill_text` 与 SKILL.md（11 对 Edit，只原地改行，行数不变 = 181 行）；随后从 PLAN 的 `<automated>` 标签原样取出 17 条命令逐条执行，全部 exit 0（HEAD `37d7f15` + 未提交改动 → 正本提交 `6fd7846`）。SKILL.md 实测 181 行 / 35,991 字节 / sha256 `cac6df111c04fc390a3aade50be41cd89064c1a19a308f35191be1dbacdff658`，仍为未跟踪的 `??`。原始输出与实测结论表见 `37-01-SUMMARY.md`「修订轮次 2」。行号映射不变（SKILL 行号 = PLAN 行号 − 115），第 1 轮与 `37-SECURITY.md` 引用的 `SKILL.md:NN` 仍指向同一位置。
+
+### IN-08: 路由表「门」列与门 2 的显式外推不一致
+
+**Files modified:** `.planning/phases/37-rout-gsd-skill/37-01-PLAN.md`（`skill_text` 正本）、`.claude/skills/mpv-kit-task-router/SKILL.md`（本地未跟踪交付物）
+**Commit:** `6fd7846`
+**Applied fix:** 取评审的修法 (a)。`SKILL.md:27`（路由表前言）新增「「门」列总则」：门 2 对一切改动适用（见门 2 导语的显式外推）——缺陷类任务的「门」列写「门 2」，其余改动类任务（含文档 / 计划）默认取门 2 的通用形式、不逐行标注，并点明示例行 1 就是「保护面改动」行取通用形式的写法。这样 `:33` / `:35` / `:36` / `:39` 与示例行 `:146` / `:149` 的门标记口径一致。同一行顺带同步 IN-02 的措辞残留：编排者是唯一**主动**运行三件证据工具的一方，本机 Mimosa 插件钩子自动运行、不归谁调用。
+**Verification:** V-13 exit 0；V-05b exit 0（n = 12）；人工复读 `:27` 与 `:79`、`:146` 口径一致。
+
+### IN-09: 证据清单未覆盖若干无标签事实
+
+**Files modified:** 同上
+**Commit:** `6fd7846`
+**Applied fix:** `SKILL.md:177`（VERIFIED 清单）补录：测试卫生引文（ROADMAP.md:754）与禁止掩盖条文（:756、:763）；`secure-phase` 的挂载点 verify:post（`C:\Users\REDACTED\.zcode\gsd-core\bin\lib\capability-registry.cjs:3991-3993`、`:5127-5129`，编排者 2026-12-28 读到）；4 个先例 skill 全靠 MCP 工具（`.claude/skills/{debug-issue,explore-codebase,refactor-safely,review-changes}/SKILL.md`，各引用 5-10 个 `*_tool`，编排者 2026-12-28 grep 实测 6 / 10 / 8 / 5）；图谱工具的状态词与输出字段（编排者 2026-12-27 实跑的返回与输出，见「留痕示例」）。`:178`（CLAIMED 清单）补录第 1 项：Skill 发现根（编排者 2026-12-27、2026-12-28 两次观察）；另把 `general-purpose` 子 agent 的工具集从 UNVERIFIED 移到 CLAIMED（编排者 2026-12-28 观察 Agent 注册表：该类型标 `Tools: *`）。`:177` 同时补录本轮实测的来源行号（见下「实测升档」）。
+**Verification:** V-13 exit 0；V-12（ROADMAP.md:754、:756、:763 的锚点，n = 21）exit 0；`sed -n '3991,3993p;5127,5129p'` 实读到 `"point": "verify:post"`。
+
+### IN-10: 路由行「内存 / 性能测量」的工具列只有指标、没有工具，且未标 UNVERIFIED
+
+**Files modified:** 同上；另 `37-01-PLAN.md` 的 V-12（任务 1 verify 第 11 条）
+**Commit:** `6fd7846`
+**Applied fix:** `SKILL.md:40` 工具列改为「测量命令【UNVERIFIED · 仓库无成文工具，Phase 41 计划钉死（ROADMAP.md:774「先测不可约地板」）】」，原指标口径（Working Set + Private Bytes 双指标，Windows 真机为硬门）移到「证据标注」列；`:179` 的 UNVERIFIED 清单加入「内存测量命令（Phase 41 计划钉死）」。给新引用的行号加了门：V-12 的锚点由 20 个扩到 21 个（新增 `ROADMAP.md:774` 须含「不可约地板」）。
+**Verification:** V-12 exit 0（n = 21）、V-13 exit 0。
+
+### 实测升档（同轮进行，不对应评审发现项）
+
+编排者 2026-12-28 在真实 bundle（`mpv v0.42.0`）亲手实测后，把 `:115`（hook 缓存子目录名）、`:116`（keep-open 规避效果）、`:117`（`vo=null` 下 `sub-text`）、`:118`（清理命令）、`:149`（位图字幕观测点）从 CLAIMED / UNVERIFIED 升为 VERIFIED；`:147`（示例行 2，#19022）改写为实测结论——外挂 16 次不复现、内嵌 8 次全部命中、命中后暂停态一次 seek 即恢复、`sub-reload` 只对外挂轨有效；`:179` 的 UNVERIFIED 清单收窄为 3 项。PLAN 的 truth ROUT-05 / U37-5、prohibition 2、任务 1 action 第 8 条同步了「实测留证后升档」的措辞；V-12b 的锚点由 15 个扩到 17 个（新增 `native/mpv/DOCS/man/input.rst:749` 须含 `sub-reload`、`37-01-SUMMARY.md:459` 须含实测证据的 sha256 前缀）。证据与逐行摘录见 `37-01-SUMMARY.md`「修订轮次 2」b、d 两项。
+
+**未做的验证：** V-12 / V-12b 扩展后的变异实测（GUARD MUTATION）没有重做，PLAN 对应的 VALIDATED 行已如实注明。
+
+**本报告不是「项目安全」的结论：** Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。
