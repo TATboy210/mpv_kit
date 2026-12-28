@@ -849,7 +849,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 39（硬——#16580 结论定 SUBT-05）、Phase 40（硬——#19022 结论定 SUBY-03）、Phase 41（硬——PGS 样本供 MEM-03）、Phase 43（UPSTREAM.md / 补丁数同步，若落补丁）。
 
-**Plans**: 3/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
+**Plans**: 4/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
 
 Plans:
 **Wave 1**
@@ -860,7 +860,7 @@ Plans:
 - [x] 38-04-PLAN.md — SUBI-03（U-A 已裁定方案 A′ = a-prime）：`tools/sub_lines_probe.c` 只用 libmpv 客户端接口读空轨 `sub-lines`（`keep-open=yes` 保住轨道；读到数据打印 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>`，没到达空轨读路径返回 77 = 未覆盖），`.github/workflows/native-verify.yml` 的 `sanitizers` job 新增「只记录不判定」一步、用同一套 `-fsanitize=address,undefined` 编译链接；探针不进 `native/tests/`、不在 ASan 下跑 Dart、手写 `lib/` 零处 `sub-lines`；sanitizer 真实结论在推送前如实标「因环境没跑」
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 38-03-PLAN.md — P3 `pgs_seek_probe_test.dart`（#18676 外挂 PGS 暂停态 seek 后读空：命中判据只看 `sub-start`，重载后等变化用订阅先行 `observeProperty('sub-start')`——编排者推导、未测，首测不通即停下报告；含样本完整性断言）；P5 `sub_webvtt_probe_test.dart`（#15172 WebVTT：外挂 VTT 两个时间点 + 内嵌 VTT 切轨）；P6 / P7 `sub_regression_guard_test.dart`（断言型回归守卫：`target-colorspace-hint` 默认 `auto`（mpv 0.42.0 默认值；2026-12-29 编排者勘误：原写 `no`，可否决）、零时长 `Dialogue` 行不丢——#18286 / #18532 / #18856）
+- [x] 38-03-PLAN.md — P3 `pgs_seek_probe_test.dart`（#18676 外挂 PGS 暂停态 seek 后读空：命中判据只看 `sub-start`，重载后等变化用订阅先行 `observeProperty('sub-start')`——编排者推导、未测，首测不通即停下报告；含样本完整性断言）；P5 `sub_webvtt_probe_test.dart`（#15172 WebVTT：外挂 VTT 两个时间点 + 内嵌 VTT 切轨）；P6 / P7 `sub_regression_guard_test.dart`（断言型回归守卫：`target-colorspace-hint` 默认 `auto`（mpv 0.42.0 默认值；2026-12-29 编排者勘误：原写 `no`，可否决）、零时长 `Dialogue` 行不丢——#18286 / #18532 / #18856）
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 38-05-PLAN.md — P8 / P9 内存观察（`test/fixtures/mem_probe_cell.dart`：`dart run` 而非 `dart test`，cell 自身按 PID 用 PowerShell 采样 Working Set / Private Bytes / Handles，只打印 `subi-mem-1` 证据行与最小二乘斜率、不断言数值——libass 模糊临时内存、DirectWrite 引用泄漏；旋钮 `sub-blur` / `sub-gauss` 不落地）；处置路线确认 + 停点 (a)（条件触发的 `blocking-human` 检查点）；`38-CONCLUSIONS.md` 结论表（六列、≥ 13 行、逐行 VERIFIED / CLAIMED / UNVERIFIED、本机 pin bundle 与 CI 腿分开记）
@@ -1068,7 +1068,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
 | 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | Complete    | 2026-12-28 |
-| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 3/6 | In Progress | - |
+| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 4/6 | In Progress | - |
 | 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
 | 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |
