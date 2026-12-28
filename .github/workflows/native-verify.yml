@@ -734,6 +734,20 @@ jobs:
           vulkaninfo --summary || true
           meson setup tests-out native/tests --buildtype=debug             -Db_sanitize=address,undefined -Db_lundef=false
           meson test -C tests-out --print-errorlogs --verbose --timeout-multiplier 3             || { cat tests-out/meson-logs/testlog.txt; exit 1; }
+      - name: Record sub-lines probe under sanitizers (record-only)
+        env:
+          PKG_CONFIG_PATH: ${{ github.workspace }}/prefix/lib/pkgconfig:${{ github.workspace }}/deps/lib/pkgconfig
+          LD_LIBRARY_PATH: ${{ github.workspace }}/prefix/lib:${{ github.workspace }}/deps/lib
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          mkdir -p "$RUNNER_TEMP/subi"
+          cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I native/mpv/include tools/sub_lines_probe.c $(pkg-config --libs mpv) -o "$PWD/sub_lines_probe"
+          set +e
+          "$PWD/sub_lines_probe" "$RUNNER_TEMP/subi"
+          rc=$?
+          set -e
+          echo "SUBLINES-PROBE exit=$rc"
 
   macos:
     strategy:
