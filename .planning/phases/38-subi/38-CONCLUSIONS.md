@@ -1,0 +1,77 @@
+# Phase 38 结论表（SUBI-01…08）
+
+生成：2026-12-29，计划 38-05 任务 3。处置路线 = 用户本人 2026-12-29 裁定 `ladder-default`（严格阶梯默认路线；原话与日期见 `38-05-SUMMARY.md`「处置路线裁定」）。本表是 Phase 39 / 40 / 41 直接引用的唯一来源；每一行结论带标签、带运行环境、带阶梯落点。
+
+## 标注约定
+
+- **VERIFIED** = 本仓库探针或本机命令实测（探针文件、提交号、证据行原文）。
+- **CLAIMED** = 上游 issue / PR 或他方陈述，本仓库未实测（写明来源与日期）。
+- **UNVERIFIED** = 因环境没跑（CI 已派发尚未归档 / 无样本 / 无 sanitizer 工具链 / 裁定不做）。
+
+## 运行环境约定（F5）
+
+证据列以 `本机 pin bundle:` 或 `CI 腿:` 开头，两者绝不混写。本机 pin bundle = `.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.10/windows-x64/lib/libmpv-2.dll`（mpv v0.42.0，FFmpeg 8.1.3，Windows x64 真机）。CI 腿没跑的（已派发、尚未归档）写 `CI 腿: UNVERIFIED-因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709 / flutter-plugin run 52370771033，均在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）`——用户 2026-12-29 裁定 U-B「先推送git到github」后编排者已推送并派发，归档前不写任何结论词。
+
+## 主表
+
+| issue | 结论 | 证据 | 问题方位（file:line）| 阶梯落点（①–⑤）| 后续阶段 |
+|---|---|---|---|---|---|
+| #19022 | 命中 VERIFIED（内嵌 ASS / SRT 轨，暂停态改 sub-ass-override 后同屏 3 行只剩 1 行）；外挂 ASS / SRT 不复现 VERIFIED；Dart 轻推 / 同位置 seek 回位有效 VERIFIED；Phase 40 落地前为已知缺陷，不写成已修 | 本机 pin bundle: sub_redecode_probe_test.dart（38-02，提交 5825345）E-A `"before":3,"after":1,"hit":true`、E-S `"before":3,"after":1,"hit":true`；R `"option":"seek","value":"3.01,3.0","afterRecover":3`、R2 `"option":"seek","value":"3.0","afterRecover":3`；外挂 A / B / C / D / S 共 15 行 3 → 3；PR #19054 只关联 #19050（Fixes #19050，不关联 #19022），未合并、按裁定 ⑩ 不携带 | sub/sd_ass.c:1101-1106（HARD 更新重建字幕轨）→ sub/dec_sub.c:537-542（清掉预装标记）→ player/sub.c:118-122（从头重读）→ player/command.c:8461-8462 → sub/dec_sub.c:413（只从 cached_pkt_pos 重解码）、sub/dec_sub.c:327（更早的包已释放） | ① Dart 规避（HARD 更新后轻推 seek）+ ② 文档（已知限制） | Phase 40 |
+| #19050 | 不复现 VERIFIED（外挂，暂停态）；播放中变体与内嵌变体未探（UNVERIFIED） | 本机 pin bundle: sub_redecode_probe_test.dart（38-02，提交 5825345）B 组 4 行 3 → 3（sub-ass no / yes、sub-ass-style-overrides 写入 / 清空，均为暂停态）、A 1 行 3 → 3、D 3 行 3 → 3；上游 #19050 称外挂同样触发（CLAIMED，本机未复现）；PR #19054 只关联 #19050（Fixes #19050，不关联 #19022），未合并、按裁定 ⑩ 不携带 | sub/sd_ass.c:1101-1106 → player/command.c:8461-8462 → sub/dec_sub.c:413、sub/dec_sub.c:327（报告的根因链；本机外挂未复现） | ① Dart 规避（随 #19022：只写变化项、重建字幕轨的选项先写、样式尽量在加载前设）+ ② 文档 | Phase 40 |
+| #16580 | 命中 VERIFIED（sub-reload 重载主轨会换 sid；重载次轨会把它提升为主轨并清空 secondary-sid；内嵌轨上 sub-reload 报错） | 本机 pin bundle: sub_reload_probe_test.dart（38-02，提交 2736422）step 2 `"sid":3,"secondarySid":2`（主轨 1 → 3）；step 3 `"sid":4,"secondarySid":false`（次轨提升为主轨）；step 4 无参重载 tid 复用 4 → 4；step 5 内嵌轨 `"reloadError":"MpvException(command @ command_async): error running command"`；上游无修复 PR（CLAIMED，ADVISORY-patch-ladder.md:35） | player/command.c:6841（只重载 is_external 轨）、player/command.c:6871（新轨切为主轨）、player/loadfile.c:498-507（find_new_tid）、player/loadfile.c:903-914（mp_deselect_track） | ① Dart 规避（Phase 39 reloadSubtitle：重载后恢复两条选择；内嵌轨上 sub-reload 不可用，不照搬） | Phase 39 |
+| #18676 | 命中 VERIFIED（外挂 PGS，暂停态 seek 到 4.0 s 读空）；文档配方「每次 seek 后 sub-reload」两半成立 VERIFIED；样本 DTS 全 0，不能评判 PR #18911 对真实 .sup 是否有效 | 本机 pin bundle: pgs_seek_probe_test.dart（38-03，提交 f46616f）seek `"at":4.0,"start":null,"hit":true`；sequential 对照 start 2.0 / end 6.0；reload `"start":2.0,"restored":true`；reseek `"at":14.5,"start":null`；reload-again `"start":14.0,"restored":true`；fixture `"bytes":1683,"segments":24,"dtsAllZero":true`；PR #18911 未合并（CLAIMED，编排者 2026-12-29 gh 复核），按裁定 ⑩ 不携带 | demux/demux_lavf.c:1934（AVSEEK_FLAG_BACKWARD）、demux/demux_lavf.c:1983（av_seek_frame）、sub/sd_lavc.c:613（get_times 观测点）；demux/demux_lavf.c:171-222 format_hacks 无 sup 条目（CLAIMED，38-RESEARCH Q6） | ② 文档配方「每次 seek 后 sub-reload」（再重载能恢复 = 配方成立；不带未合并 PR #18911） | 无（配方随 Phase 39 reloadSubtitle 落地一并写进文档） |
+| #19053 | 已规避 VERIFIED（本库不暴露 sub-lines，手写 packages/*/lib 零处引用）；空轨读 sub-lines 的 UBSan 行为 UNVERIFIED（探针 tools/sub_lines_probe.c 已入库，等 CI 归档） | CI 腿: Linux-sanitizers(glibc) UNVERIFIED-因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709 / flutter-plugin run 52370771033，均在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）；macOS(libSystem) UNVERIFIED（U7，本选项无记录点）；Windows(UCRT) UNVERIFIED（U7，本选项无记录点） | sub/dec_sub.c:628、sub/dec_sub.c:632（空轨时 res->entries 为 NULL 仍传给 qsort——UBSan 报 null pointer passed as argument 1 的方位；上游修复 PR #19057 未合并） | ① 已规避（不暴露 sub-lines；未合并 PR #19057 不携带） | 无（sanitizer 结论由 38-06 归档后回填本行） |
+| #15172 | 不复现 VERIFIED（外挂 + 内嵌 WebVTT，文本级）；样式级 UNVERIFIED（阶段末真实窗口人工项）；上游称可能已不可复现（CLAIMED，2026-05-26 维护者评论） | 本机 pin bundle: sub_webvtt_probe_test.dart（38-03，提交 de1de73）external t=1.0 / 2.5 `"exact":true,"metadataLeaked":false`；embedded t=3.0 sid 1 → 2 → 1 三行 `"exact":true,"metadataLeaked":false`（38-01 入库 embedded_vtt.mkv，102,278 B）；bundle `-Dsubrandr=disabled`，SRV3 不可用，只测 VTT | 无源码方位（本仓库探针文本级不复现，无缺陷方位可定位；解码路径经 sub/sd_lavc.c，行号未核实） | ② 文档化已知限制（外挂 + 内嵌文本级记录；样式级留人工项） | 无（样式级 = 阶段末真实窗口人工项） |
+| #18286 | 不是待修缺陷 VERIFIED（默认 SDR 路径：target-colorspace-hint 两边读回 auto，本库从不设置）；HDR 路径未探（UNVERIFIED，裁定不做） | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p6-raw `"value":"auto"`、p6-player `"value":"auto"`；手写 packages/*/lib 零处引用该选项（38-03 门 11 exit 0）；报告者 2026-08-03 自行撤回（CLAIMED） | video/out/vo_gpu_next.c:262（选项表 auto = -1）、video/out/vo_gpu_next.c:275（.target_hint = -1）、video/out/vo_gpu_next.c:1495-1501（libmpv 下从不应用该提示）、DOCS/man/options.rst:7406-7415 | ② 文档化（只做默认路径回归确认，不作为待修缺陷） | 无 |
+| 模糊内存 | 量级 VERIFIED（160x90 下界量级；headless vo=null）；两条设计局限：(1) 160x90 下载幕按帧尺寸栅格化，量级远低于 1080p 播放；(2) strip 与 yes 同进程先后运行，delta 混有进程级增长——ws_max_delta 7,016,448 B / pb_max_delta 3,682,304 B，对比无字幕对照进程（首测 de9b63e，因 sub-file 别名陷阱全程无字幕）的 ws 6,381,568 B / pb 8,212,480 B；真实尺寸数值 UNVERIFIED；libass 模糊临时内存「瞬态、按字形」与分配公式 VERIFIED（38-RESEARCH Q8） | 本机 pin bundle: mem_probe_cell.dart（38-05，提交 89d9f8d）`blur 20`：画面载体 embedded_srt.mkv 160x90 + 外挂 blur_heavy.ass，40/40 行 subText 非空、外挂轨自检 2/2 通过；strip summary `"ws_max":286023680,"pb_max":273620992,"pb_slope_bps":-235519.388`；yes summary `"ws_max":293040128,"pb_max":277303296,"pb_slope_bps":47205.977`；delta `"ws_max_delta":7016448,"pb_max_delta":3682304`；self `"proc":"dartvm","video":"160x90"`；前两测无效（de9b63e 无字幕轨；第二测 lavfi 不可 seek、37/40 行停在片尾），无效数字见 38-05-SUMMARY | ass_blur.c:192（tmp = ass_aligned_alloc(2 * stripe_width, 4 * size, false)）、ass_blur.c:238（ass_aligned_free(tmp)）——libass 0.17.5 本地副本，不在 vendored 树；mpv 侧只有旋钮 native/mpv/options/options.c:390-396 | ⑤ 文档配方（sub-blur / sub-gauss 保持默认 0；配方只进文档，不进 Player 默认值；跟踪 libass 0.17.6） | Phase 41（≥720p/1080p 载体 + 两段分进程重测；MEM-03） |
+| DirectWrite | 只记录 VERIFIED（私有内存不涨：pb 250.1 → 250.4 MiB，斜率 +44,642 B/次）；句柄 185 → 242（+1.982/次）是观察、未判定；上游报告的泄漏 CLAIMED（本仓库未判定） | 本机 pin bundle: mem_probe_cell.dart（38-05，提交 89d9f8d）`directwrite 30`：每次迭代完整 Player 生灭、30/30 次外挂轨自检通过；summary `"pb_first":262238208,"pb_last":262520832,"pb_min":256999424,"pb_max":264572928,"pb_slope_b_per_iter":44642.299,"handles_first":185,"handles_last":242,"handles_slope_per_iter":1.982,"ws_first":268320768,"ws_last":291422208`；self `"proc":"dartvm","video":"160x90"`；首测（无字幕轨、未建 ASS 库）的 handles 181 → 182 / pb_slope +649,035.12 无效 | 无源码方位（DirectWrite provider 编入 libass-9.dll，本仓库不 vendor libass；本计划只做进程级采样，未定位到源码行） | ⑤ 文档（维持文档路线） | Phase 41（句柄随访：≥100 次迭代 + 按句柄类型看差值 + 强制 GC 对照） |
+| #19009 | 只记录不处置 VERIFIED（本仓库探针 vo=null 结构上不覆盖；issue 自述 --vo=null 下不复现，CLAIMED） | 本机 pin bundle: 未探（38-RESEARCH Q8：内嵌 PGS + 反向 seek + --cache=yes 才触发；issue 自述 with --vo=null they all are [shown]）；issue OPEN（编排者 2026-12-29 gh 复核） | 无源码方位（未定位；issue 标题指向 sub/sd_lavc.c 的渲染 PTS 处理，行号未核实） | ② 只记录不处置 | 无 |
+| #18532 | 守卫 VERIFIED（零时长 ASS 标记不丢首句 / 末句，FFmpeg 8.1.3）；CI 腿发行版 FFmpeg 上的读数 UNVERIFIED | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p7-first t=1.0 `"subText":"First line"`、p7-final t=2.5 `"subText":"Final line"`；守卫 reason 写明 FFmpeg 9 assdec.c 零时长事件会丢首句，升级 FFmpeg 时在此变红 | 无源码方位（缺陷在 FFmpeg assdec.c，本仓库不 vendor FFmpeg；守卫 = packages/mpv_kit/test/sub_regression_guard_test.dart 的 P7） | 守卫 | 无（REL 升级 FFmpeg 时若变红先查版本） |
+| #18856 | 守卫 VERIFIED（外挂 ASS 零时长 Dialogue 事件不丢首行，FFmpeg 8.1.3）；CI 腿发行版 FFmpeg 上的读数 UNVERIFIED | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）同一 P7 用例：p7-first t=1.0 `"subText":"First line"`、p7-final t=2.5 `"subText":"Final line"` | 无源码方位（缺陷在 FFmpeg assdec.c，本仓库不 vendor FFmpeg；守卫 = packages/mpv_kit/test/sub_regression_guard_test.dart 的 P7） | 守卫 | 无（REL 升级 FFmpeg 时若变红先查版本） |
+| #18286（守卫 P6） | 守卫 VERIFIED（P6：target-colorspace-hint 钉 mpv 0.42.0 默认 auto，本库不设置；CI 腿上的读数 UNVERIFIED） | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p6-raw / p6-player `"value":"auto"`；expect 断言具体值并带 reason，mpv 升级翻转默认时在此变红 | video/out/vo_gpu_next.c:262、video/out/vo_gpu_next.c:275、DOCS/man/options.rst:7406-7415 | 守卫 | 无 |
+
+## CI 腿结论
+
+U-B 已由用户 2026-12-29 裁定「先推送git到github」；编排者 2026-12-29 03:38:56 +0800 推送 `a5ad2ce..89d9f8d`（57 提交，无 tag、无 force），03:40 派发两条工作流（均在 `89d9f8d`）：`native-verify.yml` run **52370763709**、`flutter-plugin.yml` run **52370771033**。写本表时两条都**已派发、尚未归档**——每腿一律因环境没跑，不写任何结论词；待 38-06 归档 `evidence/ci-runs.txt` 后逐行改写为 `<workflow>/<归档 token>: run=<id> conclusion=<结论词>`（腿名以归档 token 为准；下列占位腿名只是示形，取自 38-06 任务 2 的样例表）。
+
+- `native-verify.yml/patch-drift`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/linux_ubuntu-24.04`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/linux_ubuntu-24.04-arm`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/flutter-video-coverage`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/hwdec-samples`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/sanitizers`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）；A′ 记录步骤的 `SUBLINES-PROBE exit=<rc>` 原文与探针自己打出的 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>` 行尚未归档，归档后抄入本行与主表 #19053 行的 Linux 段（读法照 38-04：只有 `exit=0` 且 `count=0` 才写「无 sanitizer 报告」；`exit=77` / `rc` 为负 / `count=-1` / `exit=1` = 探针未到达空轨读路径，保持 UNVERIFIED）
+- `native-verify.yml/macos_macos-15`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/macos_macos-15-intel`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写；record-only 腿，归档后 neutral 不得写成绿）
+- `native-verify.yml/windows_windows-2025_CLANG64_x64`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/integration-test_windows-2025_windows_libmpv-verify-CLANG64_libmpv-2.dll`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `native-verify.yml/integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写；continue-on-error 腿）
+- `CHANNEL-SUITE linux`：因环境没跑（CI 已派发、尚未归档：flutter-plugin run 52370771033，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `CHANNEL-SUITE windows`：因环境没跑（CI 已派发、尚未归档：flutter-plugin run 52370771033，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+- `CHANNEL-SUITE macos`：因环境没跑（CI 已派发、尚未归档：flutter-plugin run 52370771033，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+
+## 停点 (a)
+
+**未触发**（执行器按计划判据判定；用户 2026-12-29 未推翻）。依据（38-02 `sub_redecode_probe_test.dart`，本机 pin bundle，证据行原文）：内嵌变体**命中**——E-A `"before":3,"after":1,"hit":true`、E-S `"before":3,"after":1,"hit":true`；但 Dart 规避**可行**——R（HARD 更新后轻推 3.01 s → 3.0 s）`"afterRecover":3`、R2（同位置单次 seek 3.0 s）`"afterRecover":3`。「Dart 规避不可行」不成立，因此没有四段呈报、没有携带任何未合并 PR（#19054 只关联 #19050；#18911 未合并）。#18676 同理：P3 命中，但配方「每次 seek 后 sub-reload」两半成立（reload / reload-again 都 `restored: true`），不带 PR #18911。
+
+## 门禁与守卫留证
+
+（全部本机 pin bundle；PROOF / PATCH-DRIFT / golden / 通道套件原文摘自 38-01 SUMMARY，2026-12-28）
+
+- **PROOF-A / PROOF-B**（两份保护面文件纯格式化的零语义证明，提交 `42a061a`）：落盘前后四个退出码 0 / 0 / 0 / 0；`commas current=368 formatter=368`、`commas after=368`；numstat `7 6 packages/mpv_kit/lib/src/core/mpv.dart`、`3 3 packages/mpv_kit_video/lib/src/video_controller.dart`。
+- **golden**：`sha256sum -c golden-freeze-29.sha256` 15 行 OK（`verify8-exit=0 OK-lines=15 FAILED-lines=0`）；`run_all.sh` 13 行 `rc=0` + `ALL rc=0`。
+- **通道套件**（mpv_kit_video）：`00:24 +107: All tests passed!`（本机）；三平台 CI 腿见「CI 腿结论」。
+- **补丁门禁**（38-01，提交 `47acce0`，`tools/check_patches.sh` 加 `--exclude=.mimosa` 后）：`PATCH-DRIFT OK base=b0841e8c4d156b8403dc1876c4cbd9011eb583f3 patches=7`。
+- **阶段守护**（38-05 任务 3 门 18 / 19，2026-12-29）：`git ls-files -- 'native/patches/0013-*'` 为空；`git diff --name-only 37d7f15 -- native/patches native/mpv` 为空——零补丁、零 vendored 改动，严格阶梯未被绕过。
+- **内存旋钮守护**（38-05 任务 1 门 7，2026-12-29）：手写 `packages/*/lib/**`（排除 generated）零处出现 `sub-blur` / `sub-gauss` / `subBlur` / `subGauss`。
+- **sub-lines 守护**（38-03 门 10、38-04 门）：手写 `packages/*/lib` 零处 `sub-lines`；全仓库唯一读 `sub-lines` 的代码是 `tools/sub_lines_probe.c`。
+
+## 内存旋钮文档配方
+
+裁定 ⑦：**配方只进文档，不进 `Player` 默认值**（手写 `packages/*/lib` 零处出现下列旋钮——门禁见上）。本机 vendored mpv 0.42.0 的行号 2026-12-29 逐行核实：
+
+- `--sub-blur=<0..20.0>`（默认 0；`native/mpv/DOCS/man/options.rst:3105-3107`）：Gaussian blur factor applied to the sub font border；0 means no blur applied (default)。
+- `--sub-gauss=<0.0-3.0>`（默认 0；`native/mpv/DOCS/man/options.rst:3003-3010`）：Apply Gaussian blur to image subtitles；Never applied to text subtitles。
+- 脚本内 `\blur` / `\be` 没有单独开关，唯一开关是 `sub-ass-override=strip`（`native/mpv/options/options.c:390-396` 的 `strip` 档，`UPDATE_SUB_HARD`）——它会剥掉全部 ASS 样式，与特效字幕保真不可兼得。
+- 做法：`sub-blur` / `sub-gauss` 保持默认 0，特效字幕的 `\blur` 由脚本决定；跟踪 libass 0.17.6。
