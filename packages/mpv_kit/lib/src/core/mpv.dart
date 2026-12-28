@@ -155,6 +155,7 @@ final class Mpv {
   final _events = StreamController<MpvEventData>.broadcast(sync: true);
   final _pending = <int, Completer<Object?>>{};
   final _observers = <int, StreamController<Object?>>{};
+
   /// Invoked when a registered stream source's open/read/seek/close throws.
   ///
   /// `Player` installs this to surface source failures on `Player.errors`
@@ -162,7 +163,7 @@ final class Mpv {
   /// [registerStreamProtocol] users may install their own. The mpv-facing
   /// error codes are unchanged — reporting is purely additive.
   void Function(String operation, Object error, StackTrace stackTrace)?
-      onSourceError;
+  onSourceError;
 
   final _streamBridges = <StreamBridge>[];
   var _nextId = 1;
@@ -951,7 +952,10 @@ final class Mpv {
     _ensureAlive();
     using(
       (a) => _check(
-        bindings.requestLogMessages(handle, minLevel.toNativeUtf8(allocator: a)),
+        bindings.requestLogMessages(
+          handle,
+          minLevel.toNativeUtf8(allocator: a),
+        ),
         'request_log_messages($minLevel)',
       ),
     );
@@ -1160,10 +1164,7 @@ final class Mpv {
   }
 
   /// Adds [value] to [observer] unless teardown already closed it.
-  static void _addIfOpen(
-    StreamController<Object?>? observer,
-    Object? value,
-  ) {
+  static void _addIfOpen(StreamController<Object?>? observer, Object? value) {
     if (observer != null && !observer.isClosed) observer.add(value);
   }
 

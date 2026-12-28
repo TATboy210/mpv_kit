@@ -215,8 +215,7 @@ final class MpvVideoController {
       // to silently downgrade to software.
       if (textureId is! int ||
           backendName is! String ||
-          (!_gpuWireNames.contains(backendName) &&
-              backendName != 'software') ||
+          (!_gpuWireNames.contains(backendName) && backendName != 'software') ||
           (reason != null && reason is! String)) {
         // The native context already exists. Release it when the response
         // named a texture; without a usable textureId there is no handle to
@@ -225,7 +224,8 @@ final class MpvVideoController {
         throw PlatformException(
           code: 'render_init',
           message: 'malformed create result',
-          details: 'textureId: ${textureId.runtimeType}, '
+          details:
+              'textureId: ${textureId.runtimeType}, '
               'backend: ${backendName.runtimeType}, '
               'reason: ${reason.runtimeType}',
         );
