@@ -438,7 +438,7 @@ List<String> _basenames(List<MpvPlaylistEntry> list) => list
     });
 ```
 
-- **照抄**：`Mpv.create`（裸 mpv 默认）与 `Player(...)`（本库默认）**各建一个**做对照——P6 的 `target-colorspace-hint` 默认 `no` 正是这种"默认路径回归确认"；`reason:` 文本里写"不满足时去哪里同步"。
+- **照抄**：`Mpv.create`（裸 mpv 默认）与 `Player(...)`（本库默认）**各建一个**做对照——P6 的 `target-colorspace-hint` 默认 `auto`（mpv 0.42.0 默认值；2026-12-29 编排者勘误：原写 `no`，系误读，可否决）正是这种"默认路径回归确认"；`reason:` 文本里写"不满足时去哪里同步"。
 - `hwdec_defaults_test.dart:1-6` 的文件头写法（一句话说明 pin 的是什么 + 为什么不需要 libmpv）：
 
 ```dart

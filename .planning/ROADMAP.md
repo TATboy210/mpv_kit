@@ -860,7 +860,7 @@ Plans:
 - [x] 38-04-PLAN.md — SUBI-03（U-A 已裁定方案 A′ = a-prime）：`tools/sub_lines_probe.c` 只用 libmpv 客户端接口读空轨 `sub-lines`（`keep-open=yes` 保住轨道；读到数据打印 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>`，没到达空轨读路径返回 77 = 未覆盖），`.github/workflows/native-verify.yml` 的 `sanitizers` job 新增「只记录不判定」一步、用同一套 `-fsanitize=address,undefined` 编译链接；探针不进 `native/tests/`、不在 ASan 下跑 Dart、手写 `lib/` 零处 `sub-lines`；sanitizer 真实结论在推送前如实标「因环境没跑」
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 38-03-PLAN.md — P3 `pgs_seek_probe_test.dart`（#18676 外挂 PGS 暂停态 seek 后读空：命中判据只看 `sub-start`，重载后等变化用订阅先行 `observeProperty('sub-start')`——编排者推导、未测，首测不通即停下报告；含样本完整性断言）；P5 `sub_webvtt_probe_test.dart`（#15172 WebVTT：外挂 VTT 两个时间点 + 内嵌 VTT 切轨）；P6 / P7 `sub_regression_guard_test.dart`（断言型回归守卫：`target-colorspace-hint` 默认 `no`、零时长 `Dialogue` 行不丢——#18286 / #18532 / #18856）
+- [ ] 38-03-PLAN.md — P3 `pgs_seek_probe_test.dart`（#18676 外挂 PGS 暂停态 seek 后读空：命中判据只看 `sub-start`，重载后等变化用订阅先行 `observeProperty('sub-start')`——编排者推导、未测，首测不通即停下报告；含样本完整性断言）；P5 `sub_webvtt_probe_test.dart`（#15172 WebVTT：外挂 VTT 两个时间点 + 内嵌 VTT 切轨）；P6 / P7 `sub_regression_guard_test.dart`（断言型回归守卫：`target-colorspace-hint` 默认 `auto`（mpv 0.42.0 默认值；2026-12-29 编排者勘误：原写 `no`，可否决）、零时长 `Dialogue` 行不丢——#18286 / #18532 / #18856）
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 38-05-PLAN.md — P8 / P9 内存观察（`test/fixtures/mem_probe_cell.dart`：`dart run` 而非 `dart test`，cell 自身按 PID 用 PowerShell 采样 Working Set / Private Bytes / Handles，只打印 `subi-mem-1` 证据行与最小二乘斜率、不断言数值——libass 模糊临时内存、DirectWrite 引用泄漏；旋钮 `sub-blur` / `sub-gauss` 不落地）；处置路线确认 + 停点 (a)（条件触发的 `blocking-human` 检查点）；`38-CONCLUSIONS.md` 结论表（六列、≥ 13 行、逐行 VERIFIED / CLAIMED / UNVERIFIED、本机 pin bundle 与 CI 腿分开记）
