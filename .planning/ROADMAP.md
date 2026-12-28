@@ -838,7 +838,7 @@ Plans:
 **阶段注意**:
 - **首项任务 = SUBI-01 独立纯格式化提交**，先于任何 `lib/` 功能改动。两文件在保护面内，用户 2026-12-27 授权（裁定 ⑤）；提交信息注明「纯格式化」；golden 全量 + 三平台 CI 复验。33-01 的先例：`video_controller.dart` 基线即 format-dirty、偏差在通道严格校验区内——格式化后必须重跑 `mpv_kit_video` 通道套件。
 - **探针排在最前**：#19022 / #16580 / #18676 三个探针（SUBI-02）是 Phase 39 `reloadSubtitle`（SUBT-05）与 Phase 40 应用策略（SUBY-03）的输入；#19053（SUBI-03）只用于文档、不阻塞后续阶段。
-- **停点 (a)——补丁阶梯第 ③ 级**：修复只存在于**未合并**上游 PR（#19054 修 #19022 / #19050、#19057 修 #19053、#18911 修 #18676）→ 停下呈报，由用户逐次决定，本仓库从不自行携带。呈报格式：问题 / 已核实事实 / 可选方案与后果 / 建议。依据（`research/ADVISORY-patch-ladder.md`）：3 个 PR 均为外部首次贡献者提交、零维护者评审、上游 CI 从未运行；`native/tests` 没有任何字幕测试，「CI 全绿」不能证明字幕补丁正确；IINA / Homebrew / Flathub / mpv-android 均不携带未合并补丁。
+- **停点 (a)——补丁阶梯第 ③ 级**：修复只存在于**未合并**上游 PR（#19054 只关联 #19050、#19057 修 #19053、#18911 修 #18676）→ 停下呈报，由用户逐次决定，本仓库从不自行携带。呈报格式：问题 / 已核实事实 / 可选方案与后果 / 建议。依据（`research/ADVISORY-patch-ladder.md`）：3 个 PR 均为外部首次贡献者提交、零维护者评审、上游 CI 从未运行；`native/tests` 没有任何字幕测试，「CI 全绿」不能证明字幕补丁正确；IINA / Homebrew / Flathub / mpv-android 均不携带未合并补丁。
 - backport 须同时满足「上游已正式合并」与「本仓库真实 bundle 探针实测命中」。PR #18991（packer 池化，维护者本人提交，2026-12-14 已合并、未进 0.42.0）只在 Phase 41 实测命中其针对的问题时才 backport；届时编号 `0013-*.patch`，GNU patch 生成、无 CRLF、更新 `UPSTREAM.md`（补丁数写死处：`UPSTREAM.md:60`、`SECURITY.md:38`、`.claude/CLAUDE.md:52,309`）、六目标 CI + sanitizers 全绿。
 - 逐项路线（调研给出，执行以探针结论为准）：#19053 = 不暴露 `sub-lines`，已规避；#16580 = 上游无修复 PR，只能 Dart 规避（SUBT-05）；#19022 / #19050 = 先探针，Dart 侧「只写变化项、重建字幕轨的选项先写、样式尽量在加载前设」；#18676 = 先探针，文档配方「拖动后 `sub-reload`」，不带未合并的 PR #18911（该 PR 对真实蓝光 .sup 是否有效存疑、有第三方质疑）。
 - PGS 样本（SUBI-07，用户裁定 A）：`make-sup.py` 内嵌于 mpv#18676 正文（35 行，仅 `import struct`，在当前目录写 `sub.sup`，编排者已通读）；在独立空目录用 `python -I` 运行，脚本不入库，合成的小体积 `.sup` 作为 fixture 入库。样本局限：该脚本生成的 DTS = 0，与真实蓝光 .sup 不同，记录在案。
@@ -849,7 +849,24 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 39（硬——#16580 结论定 SUBT-05）、Phase 40（硬——#19022 结论定 SUBY-03）、Phase 41（硬——PGS 样本供 MEM-03）、Phase 43（UPSTREAM.md / 补丁数同步，若落补丁）。
 
-**Plans**: TBD
+**Plans**: 0/6 plans complete（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
+
+Plans:
+**Wave 1**
+- [ ] 38-01-PLAN.md — 首个落地改动 = SUBI-01 纯格式化：`packages/mpv_kit/lib/src/core/mpv.dart` 与 `packages/mpv_kit_video/lib/src/video_controller.dart` 只跑 `dart format`，落盘前 PROOF-A / PROOF-B（去掉全部空白 / 尾逗号后逐字节比对、`mpv.dart` 逗号总数 368 不变）证明零语义，单独的 `style(…纯格式化…)` 提交先于任何 `lib/` 功能改动；golden 先重建再运行（13 个 `rc=0` + `ALL rc=0`）+ 冻结清单 15 行 OK + `mpv_kit_video` 通道套件。同一计划顺带 SUBI-08（`tools/check_patches.sh` 的 `diff -r` 加 `--exclude=.mimosa`，改前一次红 / 改后一次绿）与 SUBI-07（复核过的合成 PGS 样本 `test/fixtures/pgs/sub.sup` + 三个合成内嵌字幕 MKV `test/fixtures/subtitles/embedded_{ass,srt,vtt}.mkv` 入库，逐个 sha256 / 字节数比对；生成脚本、ffmpeg、源字幕文本不入库——U-C 已裁定方案 (4)）
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 38-02-PLAN.md — 探针地基 + 三个复现探针，只观测、零产品改动：共享助手 `test/fixtures/subtitle_probe.dart`（缺库即失败、等待全部有界、不依赖测试框架）；P0 前提钉死 `sub_probe_precondition_test.dart`（`mpv-version` 含 0.42.0、`keep-open-pause` 两种取值的运行期效果、`vo=null` 暂停态 `sub-text` 拉取有效）；P1 `sub_redecode_probe_test.dart`（mpv#19022 / #19050 家族，十个探针键 A / B / C / D / N / S / E-A / E-S / R / R2——编排者预实测：外挂不复现、内嵌命中，执行期与之不一致即停下报告；B 在暂停态量，#19050 的播放中变体未探）；P2 `sub_reload_probe_test.dart`（#16580：`sub-reload` 对 `sid` / `secondary-sid` 的影响，外挂两轨 + 内嵌变体；两轨重载后的编号与选中状态是源码推断，执行期出第一份证据、只记录）
+- [ ] 38-04-PLAN.md — SUBI-03（U-A 已裁定方案 A′ = a-prime）：`tools/sub_lines_probe.c` 只用 libmpv 客户端接口读空轨 `sub-lines`（`keep-open=yes` 保住轨道；读到数据打印 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>`，没到达空轨读路径返回 77 = 未覆盖），`.github/workflows/native-verify.yml` 的 `sanitizers` job 新增「只记录不判定」一步、用同一套 `-fsanitize=address,undefined` 编译链接；探针不进 `native/tests/`、不在 ASan 下跑 Dart、手写 `lib/` 零处 `sub-lines`；sanitizer 真实结论在推送前如实标「因环境没跑」
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 38-03-PLAN.md — P3 `pgs_seek_probe_test.dart`（#18676 外挂 PGS 暂停态 seek 后读空：命中判据只看 `sub-start`，重载后等变化用订阅先行 `observeProperty('sub-start')`——编排者推导、未测，首测不通即停下报告；含样本完整性断言）；P5 `sub_webvtt_probe_test.dart`（#15172 WebVTT：外挂 VTT 两个时间点 + 内嵌 VTT 切轨）；P6 / P7 `sub_regression_guard_test.dart`（断言型回归守卫：`target-colorspace-hint` 默认 `no`、零时长 `Dialogue` 行不丢——#18286 / #18532 / #18856）
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 38-05-PLAN.md — P8 / P9 内存观察（`test/fixtures/mem_probe_cell.dart`：`dart run` 而非 `dart test`，cell 自身按 PID 用 PowerShell 采样 Working Set / Private Bytes / Handles，只打印 `subi-mem-1` 证据行与最小二乘斜率、不断言数值——libass 模糊临时内存、DirectWrite 引用泄漏；旋钮 `sub-blur` / `sub-gauss` 不落地）；处置路线确认 + 停点 (a)（条件触发的 `blocking-human` 检查点）；`38-CONCLUSIONS.md` 结论表（六列、≥ 13 行、逐行 VERIFIED / CLAIMED / UNVERIFIED、本机 pin bundle 与 CI 腿分开记）
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 38-06-PLAN.md — 阶段收尾：U-B 推送检查点（`blocking-human`，等用户一个字；未裁定 = 不进入任一分支）→ 按裁定归档 CI 结论（push：编排者把各 job 的 `<workflow>/<token>: run=<id> conclusion=<词>` 写进本机 `evidence/ci-runs.txt`，执行器抄进 SUMMARY 与结论表）或保持「因环境没跑（未推送）」（no-push）；收尾守护六道（分支未变、HEAD 无 tag、提交范围在允许清单内、宿主文件 / 证据目录零提交、零补丁）
 
 ### Phase 39: SUBT 轨道管理与同步导航
 
