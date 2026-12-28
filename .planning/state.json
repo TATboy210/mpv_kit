@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v0.1.11",
+  "milestone": "v0.1.11 — 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算",
   "phases": [
     {
       "number": "23",
@@ -72,6 +72,41 @@
       "number": "36",
       "name": "REL v0.1.10 自动发布",
       "status": "complete"
+    },
+    {
+      "number": "37",
+      "name": "ROUT GSD 任务路由 Skill",
+      "status": "complete"
+    },
+    {
+      "number": "38",
+      "name": "SUBI 社区字幕问题验证与根治",
+      "status": "pending"
+    },
+    {
+      "number": "39",
+      "name": "SUBT 轨道管理与同步导航",
+      "status": "pending"
+    },
+    {
+      "number": "40",
+      "name": "SUBY 样式 + 加载策略",
+      "status": "pending"
+    },
+    {
+      "number": "41",
+      "name": "MEM 250 MiB 字幕开启硬门",
+      "status": "pending"
+    },
+    {
+      "number": "42",
+      "name": "SPM macOS SwiftPM 可行性验证",
+      "status": "pending"
+    },
+    {
+      "number": "43",
+      "name": "REL v0.1.11 发布 + pub 页面",
+      "status": "pending"
     }
   ],
   "next": {
@@ -79,5 +114,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-27T08:48:32.906Z"
+  "updated_at": "2026-12-28T10:46:10.700Z"
 }
