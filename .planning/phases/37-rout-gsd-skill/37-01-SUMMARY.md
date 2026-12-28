@@ -456,7 +456,7 @@ V-11b `assumption-delta.cjs --json`：
 
 ### b. 实测留痕（证据）
 
-实测原始输出（git-ignored 临时目录 `.planning/tmp/p38/`，Phase 38 计划定稿后删除；本节 d 项是逐行摘录）：外挂样本 `probe0/probe-all-20261228.out`（67 行，sha256 `27f5b04631745464a37281e20b9ebac5fb4d27a313c0c6754eb2c89f9e35fdfb`）；内嵌样本 `probe1/probe-mkv-20261228.out`（12 行，sha256 `4c74807bee3629a039c11b9fe098c5e4ec0eab356fd984848d8c9ea5ceea3838`）；恢复配方 `probe1/probe-recipes-20261228.out`（4 行，sha256 `fda5503323f165bca0b997c2c17022cdd3b5a361e87f4f580a5a7ff2c105c532`）。
+实测原始输出（git-ignored 临时目录 `.planning/tmp/p38/`，Phase 38 计划定稿后删除；本节 d 项是逐行摘录）：外挂样本 `probe0/probe-all-20261228.out`（67 行，sha256 `27f5b04631745464a37281e20b9ebac5fb4d27a313c0c6754eb2c89f9e35fdfb`）；内嵌样本 `probe1/probe-mkv-20261228.out`（12 行，sha256 `4c74807bee3629a039c11b9fe098c5e4ec0eab356fd984848d8c9ea5ceea3838`）；恢复配方 `probe1/probe-recipes-20261228.out`（4 行，sha256 `fda5503323f165bca0b997c2c17022cdd3b5a361e87f4f580a5a7ff2c105c532`）。轮次 3 补留的清理配方原始输出：`probe0/u14-rerun-20261228.out`（43 行，sha256 `5fcc7db3c6cb2430fc5cf37cdd78ef7409c40d11cacac288d685d5c20e8775ea`）与 `probe0/u14-taskkill-20261228.out`（34 行，sha256 `077f5b65140448a4535c690870b9e833b4af4fcc289ec95b4390530badb499f6`）。
 
 ### c. 实测环境
 
@@ -469,7 +469,7 @@ V-11b `assumption-delta.cjs --json`：
 | # | 问题 | 样本 / 步骤 | 观测 | 结论 |
 |---|---|---|---|---|
 | 1 | `vo=null` 暂停态 `sub-text` | 外挂 ASS，exact seek 3.0 / 8.0 / 1.0 / 3.0 s | 3 / 0 / 3 / 3 行 | 属性有效 |
-| 2 | #19022 外挂 | 外挂 ASS / SRT（重叠 + 错开样本）× HARD 选项 × 3 种 `sub-delay` × 暂停 seek / 播放后暂停 | 16 次全部 3 行 | 不复现 |
+| 2 | #19022 外挂 | 外挂 ASS / SRT（重叠 + 错开样本）× HARD 选项（3 种 `sub-delay`）× 暂停 seek / 播放后暂停，另有交替写入与对照两组 | 28 条记录全部 3 行（12 条 HARD 改写、8 条交替写入、8 条对照）〔轮次 3 更正：原写「16 次」，口径未写明；原始输出第 10–37 行逐条可数的是 28 条〕 | 不复现 |
 | 3 | #19022 内嵌 · seek | `embedded_ass.mkv` / `embedded_srt.mkv`，暂停于 3 s 后 `sub-ass-override=force` | 3 行 → 1 行（只剩 `C: charlie line`）；`demuxer-cache-state.cache-end` = 4.2 s（demuxer 未读完） | **命中** |
 | 4 | #19022 内嵌 · play | 同上，播放到约 3.1 s 再暂停后改 | 3 行 → 1 行 | **命中** |
 | 5 | #19022 内嵌 · far | seek 到 50 s 后改 | 3 行 → 0 行；再 seek 到 30 s 仍 0 行 | **命中** |
@@ -479,11 +479,11 @@ V-11b `assumption-delta.cjs --json`：
 | 9 | 短事件组是否自愈 | `embedded_ass_groups.mkv`：@4 s 改 → 1 行；继续播放到 12.77 s（下一组） | 3 行 | 播放中到下一条字幕自行恢复 |
 | 10 | `sub-reload` 的适用范围 | 内嵌 ASS / SRT / WebVTT 轨 | `MpvException(command @ command_async): error running command`；`native/mpv/DOCS/man/input.rst:749-753` 写明只对外挂字幕文件有效 | 内嵌轨不可用 |
 | 11 | #15172（文字层） | `embedded_vtt.mkv`，`sid` 1 ↔ 2，@3 s 与 @20 s | `VTT1 line` ↔ `VTT2 line` 始终各归各轨 | 文字层不复现；样式层面 `vo=null` 下不可观测 |
-| 12 | #18676 | 外挂合成 `sub.sup`，暂停态 exact seek 进显示区间 | `sub-start` / `sub-end` 读空；`sub-reload` 后恢复，再 seek 又读空；track-list 对 PGS 轨报 `image:false` | 复现；观测点 = `sub-start` / `sub-end`（`native/mpv/sub/sd_lavc.c:613`） |
+| 12 | #18676 | 外挂合成 `sub.sup`，暂停态 exact seek 进显示区间 | `sub-start` / `sub-end` 读空；`sub-reload` 后 seek 到 9.0 s 读回 8.0 / 12.0，但重载后 seek 到 3.0 s / 15.0 s 又读空〔轮次 3 更正：原写「`sub-reload` 后恢复，再 seek 又读空」，容易被读成「每次 seek 后重载即可」；原始输出第 63–66 行不支持〕；track-list 对 PGS 轨报 `image:false` | 复现；观测点 = `sub-start` / `sub-end`（`native/mpv/sub/sd_lavc.c:613`）；处置假设（重载能否当可靠配方）待 Phase 38 钉死 |
 | 13 | keep-open 的 pause 时机 | 默认配置播放到 EOF | `pause` 在 `eof-reached` 后 388 ms 才变 true；`keep-open-pause: no` 时不置 | 读 `pause` 须轮询 ≥ 0.5 s |
-| 14 | 残留进程清理 | 4 个假 `dart` 进程 | CommandLine 过滤 + `Stop-Process -Id -Force` 恰好杀 4 个，其它 dart 进程无损 | 配方有效 |
+| 14 | 残留进程清理 | 3 个命令行匹配配方的假进程 + 1 个无关假进程〔轮次 3 补证：原写「4 个假进程 … 恰好杀 4 个」，当时没有留存 kill 输出；补跑的原始输出 = `u14-rerun-20261228.out`〕 | CommandLine 过滤 + `Stop-Process -Id -Force` 杀 6 个 PID（每个假进程 = `dart.exe` 启动器 + `dartvm.exe` 子进程），无关进程存活，dart 族进程 23 → 17；Git Bash 形式 `taskkill //PID <启动器> //T //F` 另测一次（`u14-taskkill-20261228.out`）：连带子进程终止、旁观进程存活 | 配方有效 |
 | 15 | hook 缓存子目录 | `MpvLibrary.resolvedPath` | `…/mpv_kit_libs/build/v0.1.10/windows-x64/lib/libmpv-2.dll` | 子目录名钉死 |
-| 16 | `ao=null` 计时 | 预热后的 exact seek | `time-pos` 比目标低 0.17–0.39 s 并保持 | 测试不得断言 `time-pos == 目标` |
+| 16 | `ao=null` 计时 | 暂停态 exact seek / 播放中暂停 / `sub-reload` 之后 | exact seek 后 `time-pos` 与目标相差 ≤ 0.0002 s（3.000000、8.999875、14.999875 …）；播放到目标再暂停的落点比目标晚 0.005–0.192 s；`sub-reload` 之后（含其后的 seek）读数一律比目标低 0.155 s（2.845、8.845、14.845），原因未查明〔轮次 3 更正：原写「比目标低 0.17–0.39 s 并保持」，三份被引输出里查不到；逐条读数见文末「修订轮次 3」f 项〕 | 断言 `time-pos` 要分场合：exact seek 可用 1 ms 容差；播放中暂停与重载之后不要断言等于目标 |
 
 ### e. 被修改的 11 行与发现对应
 
@@ -509,7 +509,7 @@ V-11b `assumption-delta.cjs --json`：
 
 - 正本 = PLAN `skill_text`。本轮编排者用同一组 old / new 字符串同时改 PLAN 块与 SKILL.md（11 对 Edit），再以 V-13 判逐字节一致；与第 1 轮「Write 整文件重写」的做法不同，但正本规则（先落 `skill_text`、V-13 是唯一判定）不变。
 - PLAN 的其它同步改动：V-12 锚点 20 → 21（新增 `ROADMAP.md:774`「不可约地板」）、V-12b 锚点 15 → 17（新增 `input.rst:749`「sub-reload」、本文件 :459 的证据 sha256 前缀）；truth ROUT-05 / U37-5、prohibition 2、任务 1 action 第 8 条同步「实测留证后升档」的措辞。
-- 修订后 SKILL.md：181 行 / 35,991 字节 / sha256 `cac6df111c04fc390a3aade50be41cd89064c1a19a308f35191be1dbacdff658`（编排者 2026-12-28 实测）。
+- 修订后 SKILL.md：181 行 / 35,991 字节 / sha256 `cac6df111c04fc390a3aade50be41cd89064c1a19a308f35191be1dbacdff658`（编排者 2026-12-28 实测）〔轮次 3 再修订后的当前值见文末「修订轮次 3」g 项；本节 d 表第 2、12、14、16 行已按验证者复核原地更正，均带「轮次 3 更正」标记〕。
 - 执行器提交数仍为 0；SKILL.md 仍为未跟踪的 `??`。
 
 ### g. 17 条检查从头重跑（2026-12-28，编排者，仓库根，HEAD `37d7f15` + 本轮未提交改动）
@@ -549,3 +549,67 @@ V-11b `assumption-delta.cjs --json`：
 ### j. 本报告不是「项目安全」的结论
 
 Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。
+
+## 修订轮次 3（2026-12-28）——独立验证者复核出三处留证 / 措辞不符后的自查自纠
+
+### a. 原因与授权
+
+独立验证者（`gsd-verifier`，派发目录 `.planning/tmp/p37/verify-r2/`）2026-12-28 重新生成目标验证报告：12 条 must-have 全部 VERIFIED、结论 `human_needed`，同时在其回执里列出本文件与 Skill 的 10 处「主张与原始证据不一致」。其中 3 处落在轮次 2 由编排者升为 VERIFIED 的 Skill 文字上（计数、清理命令留证、措辞过强），2 处是支持文档的数字滞后，1 处是本文件 d 表第 16 行的 `time-pos` 结论查无出处。授权同轮次 2（用户原话「还是你自己来决定吧，你自己检查自己优化」）：由编排者逐条回原始输出核对后自行更正。回执原文在 git-ignored 的 `.planning/tmp/p37/verify-r2/receipt.md`（Phase 37 关闭后删除；要旨已录入本节）。
+
+### b. 核对结论与处置
+
+| # | 验证者的指出 | 编排者回原始输出核对 | 处置 |
+|---|---|---|---|
+| 1 | Skill 第 147 行「外挂 ASS / SRT 共 16 次不复现」，被引输出第 10–37 行实为 28 条 | 属实。28 条 = 12 条 `A+N`（HARD 改写）+ 8 条 `B`（交替写入）+ 8 条 `C`（对照），全部 `hit:false`；「16」只在「`sub-delay` = 0 的 A + B」这一没写明的口径下成立 | Skill 第 147 行与本文件 d 表第 2 行改成 28 条并写明构成；正本同步 |
+| 2 | Skill 第 118 行清理命令标 VERIFIED，但当时没有留存 kill 输出 | 属实。轮次 2 只留了启动输出 | 不改文字；补跑并留档两份原始输出（e 项） |
+| 3 | Skill 第 149 行「`sub-reload` 后恢复、但每次 seek 后都要重载」强于输出第 66 行 | 属实。第 66 行是重载后 seek 到 9.0 s 读回 8.0 / 12.0；第 64–65 行是重载后 seek 到 3.0 s / 15.0 s 仍读空——重载不是一劳永逸，但「每次都要重载」没有被单独验证 | Skill 第 149 行改成实测事实，并把「每次 seek 后都要重载」降为处置假设 |
+| 4 | Skill 第 147 行「HARD 更新会重读 demuxer（sub.c:121-122）」是简化 | 属实。重读发生在 `native/mpv/player/sub.c:118-123` 的 `if (track->demuxer->fully_read && sub_can_preload(dec_sub))` 之内；HARD 更新本身做的是 `native/mpv/sub/dec_sub.c:537-542` 清掉预装标记（赋值在 `:541`） | Skill 第 147 行写准两步机制（编排者 2026-12-28 用 Read 工具回读两处源码） |
+| 5 | 本文件 d 表第 16 行「`time-pos` 低 0.17–0.39 s」查无出处 | 属实（逐条读数见 f 项） | 改成按场合分述 |
+| 6 | 本文件 d 表第 14 行「4 个假进程 … 恰好杀 4 个」只见于叙述 | 属实，同第 2 条 | 改成补跑后的事实（3 个匹配 + 1 个无关，杀 6 个 PID） |
+| 7 | `37-VALIDATION.md:63` 的 V-12b 行仍写 15；`37-SECURITY.md:40` 仍写 n = 20 / 13 | 属实，支持文档数字滞后 | 两处原地更正 |
+| 8 | PLAN prohibition 2 与 truth ROUT-05 / U37-5 的文字在提交 `6fd7846` 被编排者本人放宽（追加「实测留证后可升 VERIFIED」），授权是一句口头转述 | 属实。放宽的依据 = 用户 2026-12-28 的上述授权。本轮因此定出原则：能补证据的补证据（第 2 条），补不了的把文字改回证据支持的范围（第 1、3、4、5 条） | 在用户授权代为裁定的范围内确认这一放宽（`37-UAT.md` 第 7、8 项）；放宽后的文本已随提交 `6fd7846` 入库 |
+| 9 | `37-UAT.md` 第 7、8 项文本已过时 | 属实（第 8 项的前提「未自行开修订」已不成立） | 关闭阶段时在 UAT 里按当前事实写裁定，并说明条目正文为何过时 |
+| 10 | `ROADMAP.md:841`「#19054 修 #19022」被编排者 `gh` 复核为不准确 | 属实；更正路线图那一行会移动 V-12 的锚点行，必须与 V-12 一起改，所以不在本阶段关闭前做 | 结转：Phase 38 定稿链的「ROADMAP 补记」 |
+
+### c. 治理面的说明（如实）
+
+- 轮次 2 的 11 行改动与轮次 3 的 2 行改动都没有经过第 3 轮独立代码评审；对它们的独立复核 = 阶段末的 gsd-verifier 重新验证（轮次 3 改动之后的复核 = verify-r3）。
+- 轮次 3 没有新增被引行号：V-12（n = 21）与 V-12b（n = 17）不变，因此没有新的 GUARD MUTATION 实测。Skill 新引用的 `native/mpv/player/sub.c:118-122` 属于固定版本的 vendored 源码（`native/mpv/` = mpv 0.42.0），与 Skill 里其余各处 mpv 源码行号一样不进 V-12b：那些文件不会被 `.planning/` 的编辑移动，升级 vendored mpv 时由「启动日复核」整体重核。
+
+### d. 被修改的 2 行
+
+| SKILL 行 | PLAN 行 | 改动内容 | 对应 |
+|---|---|---|---|
+| 147 | 262 | 「16 次不复现」→「28 条记录全部不复现（12 次 HARD 改写、8 条交替写入、8 条对照；两种样本 × 暂停 / 播放 × ASS / SRT）」；源码原因写准为「HARD 更新清掉预装标记（`native/mpv/sub/dec_sub.c:537-542`），字幕 demuxer 已读到末尾时从头重读（`native/mpv/player/sub.c:118-122`，仅 `fully_read` 时发生）」 | 验证者第 1、4 条 |
+| 149 | 264 | #18676：改成实测事实（重载后 seek 到 9.0 s 读回 8.0 / 12.0；seek 到 3.0 s / 15.0 s 仍读空），「每次 seek 后都要重载」降为待 Phase 38 钉死的处置假设 | 验证者第 3 条 |
+
+行数不变（仍 181 行，36,329 字节）；五处逐字引文一字未动。第 118 行（验证者第 2 条）文字未改，只补证据。
+
+### e. 补跑的清理配方证据（2026-12-28，编排者）
+
+- `probe0/u14-rerun-20261228.out`（43 行，sha256 `5fcc7db3c6cb2430fc5cf37cdd78ef7409c40d11cacac288d685d5c20e8775ea`）：用既有 harness `u14_cleanup_test.ps1`（`param([switch]$Kill)`，按 CommandLine 匹配 `sub_probe_precondition_test|sub_redecode_probe_test|sub_reload_probe_test`）。启动 4 个假进程（3 个匹配 + 1 个无关的 `unrelated_sleeper_for_taskkill_test`）；只选不杀 → 列出 6 个 PID（3 × `dart.exe` 启动器 + `dartvm.exe` 子进程）；`-Kill` → `KILLED 23640,42096,32252,2372,44252,29376`，dart 族进程 23 → 17；再选 → 空；无关假进程（36484 / 9256）与 IDE / MCP 的 dart 进程全部存活（第 27–43 行逐个列出）。
+- `probe0/u14-taskkill-20261228.out`（34 行，sha256 `077f5b65140448a4535c690870b9e833b4af4fcc289ec95b4390530badb499f6`）：验证 Skill 第 118 行的 Git Bash 形式。启动 2 个假进程（目标 + 旁观），在 Git Bash 里执行 `taskkill //PID 44244 //T //F` → 输出 `SUCCESS: The process with PID 34868 (child process of PID 44244) has been terminated.` 与 `… PID 44244 …`，exit 0；目标选择为空、旁观进程仍在，dart 族进程 19 → 17。文件第 [4] 段如实保留了一次失败：编排者临时敲的 PowerShell 清理命令在 ID 列表末尾多了一个逗号（`2956,6572,`），`Stop-Process` 拒绝绑定——这条临时命令不是 Skill 里的配方（harness 生成的列表没有尾逗号，见上一份文件第 22 行）；第 [5] 段用 `taskkill //PID 2956 //T //F` 清掉旁观进程，dart 族进程回到 15。
+- 两份文件都是 git-ignored 的临时证据；本节 e 项是逐条摘录。跑完后本机没有残留的假进程（两份文件末尾的 TOTAL 行即证）。
+
+### f. `time-pos` 读数逐条摘录（更正 d 表第 16 行的依据；均出自 `probe0/probe-all-20261228.out`）
+
+| 场景 | 目标 | 读到的 `time-pos` | 偏差 |
+|---|---|---|---|
+| 暂停态 exact seek（`probe="seek"`，第 49–56 行） | 3 / 9 / 15 / 5 / 1 / 12 / 17 / 9 s | 3.000000 / 8.999875 / 14.999875 / 5.000000 / 1.000000 / 12.000000 / 16.999875 / 8.999875 | ≤ 0.0002 s |
+| 播放到目标再暂停（`control-play-through`，第 42–47 行） | 2.6 / 3.5 / 6.5 / 8.4 / 13.0 / 18.5 s | 2.717180 / 3.588490 / 6.601392 / 8.592089 / 13.016994 / 18.505302 | 晚 0.005–0.192 s |
+| 重载前的配方（第 57–62 行） | 9.0 / 9.0 / 8.99 / 9.01 / 9.0（关键帧 seek）/ 播放 0.4 s 再暂停 | 8.999875 / 8.999875 / 8.989875 / 9.009875 / 8.960000 / 9.485189 | 前四条 ≤ 0.0002 s；关键帧 seek 低 0.04 s |
+| `sub-reload` 及其后的 seek（第 63–66 行） | （重载时）/ 3.0 / 15.0 / 9.0 s | 8.845189 / 2.845314 / 14.845189 / 8.845189 | 低 0.155 s，原因未查明 |
+
+### g. 正本与同步方式
+
+同轮次 2：编排者用同一组 old / new 字符串同时改 PLAN `skill_text`（第 262、264 行）与 SKILL.md（第 147、149 行），共 3 对 Edit（第 147 行两处各一对、第 149 行一对）；V-13 逐字节一致。当前 SKILL.md：181 行 / 36,329 字节 / sha256 `a3df2ff6c3ff215b6012b484ea68b3fd022c8c86a9907b6c8837e8a82ff79540`（编排者 2026-12-28 实测）。PLAN 的其余同步改动：`:113` 前言追加「修订轮次 3」说明；V-12 / V-12b 不变。执行器提交数仍为 0；SKILL.md 仍为未跟踪的 `??`。
+
+### h. 17 条检查从头重跑（2026-12-28，编排者，仓库根，HEAD `0b52e76` + 本轮未提交改动）
+
+运行方式同轮次 2 g 项。结果：17 / 17 exit 0。计数由各命令自带的断言判定：V-03 = 8 个带英文关键词的二级标题、V-04 路由表行 ≥ 11、V-05 n = 13、V-05b n = 12、V-06 四个样本行各命中、V-12 n = 21、V-12b n = 17；V-11a / V-11b 两个检测器 `detected:false`；V-13 逐字节一致；V-07、V-08、V-09、V-10 均绿。
+
+### i. 未做的验证（如实记录）
+
+- 第 3 轮独立代码评审没有做（同轮次 2）；轮次 3 改动后的独立复核 = verify-r3。
+- `ROADMAP.md:841` 的更正与 Phase 37 的 `**Plans**` 补记结转到 Phase 38 定稿链（改路线图行必须与 V-12 一起改）。
+- Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。

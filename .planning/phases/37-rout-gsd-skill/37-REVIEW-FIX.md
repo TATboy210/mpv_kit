@@ -133,8 +133,47 @@ _Iteration: 2（第 1 轮 = 1，第 2 轮 = 2）_
 
 ### 实测升档（同轮进行，不对应评审发现项）
 
-编排者 2026-12-28 在真实 bundle（`mpv v0.42.0`）亲手实测后，把 `:115`（hook 缓存子目录名）、`:116`（keep-open 规避效果）、`:117`（`vo=null` 下 `sub-text`）、`:118`（清理命令）、`:149`（位图字幕观测点）从 CLAIMED / UNVERIFIED 升为 VERIFIED；`:147`（示例行 2，#19022）改写为实测结论——外挂 16 次不复现、内嵌 8 次全部命中、命中后暂停态一次 seek 即恢复、`sub-reload` 只对外挂轨有效；`:179` 的 UNVERIFIED 清单收窄为 3 项。PLAN 的 truth ROUT-05 / U37-5、prohibition 2、任务 1 action 第 8 条同步了「实测留证后升档」的措辞；V-12b 的锚点由 15 个扩到 17 个（新增 `native/mpv/DOCS/man/input.rst:749` 须含 `sub-reload`、`37-01-SUMMARY.md:459` 须含实测证据的 sha256 前缀）。证据与逐行摘录见 `37-01-SUMMARY.md`「修订轮次 2」b、d 两项。
+编排者 2026-12-28 在真实 bundle（`mpv v0.42.0`）亲手实测后，把 `:115`（hook 缓存子目录名）、`:116`（keep-open 规避效果）、`:117`（`vo=null` 下 `sub-text`）、`:118`（清理命令）、`:149`（位图字幕观测点）从 CLAIMED / UNVERIFIED 升为 VERIFIED；`:147`（示例行 2，#19022）改写为实测结论——外挂 28 条记录不复现〔轮次 3 更正：原写「16 次」〕、内嵌 8 次全部命中、命中后暂停态一次 seek 即恢复、`sub-reload` 只对外挂轨有效；`:179` 的 UNVERIFIED 清单收窄为 3 项。PLAN 的 truth ROUT-05 / U37-5、prohibition 2、任务 1 action 第 8 条同步了「实测留证后升档」的措辞；V-12b 的锚点由 15 个扩到 17 个（新增 `native/mpv/DOCS/man/input.rst:749` 须含 `sub-reload`、`37-01-SUMMARY.md:459` 须含实测证据的 sha256 前缀）。证据与逐行摘录见 `37-01-SUMMARY.md`「修订轮次 2」b、d 两项。
 
 **未做的验证：** V-12 / V-12b 扩展后的变异实测（GUARD MUTATION）没有重做，PLAN 对应的 VALIDATED 行已如实注明。
+
+**本报告不是「项目安全」的结论：** Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。
+
+---
+
+## Fixed Issues（修订轮次 3，2026-12-28——独立验证者的复核发现，不是代码评审发现项）
+
+**来源：** `gsd-verifier` 重新生成的目标验证报告（派发目录 `.planning/tmp/p37/verify-r2/`，HEAD `0b52e76`）在其回执里列出 10 处「SUMMARY / PLAN 主张与原始证据不一致」。本节记录其中要改 Skill 文字的 3 处（VF-1…VF-3）、只补证据的 1 处（VF-4）与支持文档的更正（VF-5）。frontmatter 的 `iteration` / `findings_in_scope` / `fixed` 保持代码评审的口径（2 / 11 / 11），验证者发现不计入评审条数。授权同轮次 2（用户原话「还是你自己来决定吧，你自己检查自己优化」）；逐条核对过程见 `37-01-SUMMARY.md`「修订轮次 3」b 项。
+
+**正本同步与共同验证：** 编排者用同一组 old / new 字符串同时改 PLAN `skill_text` 与 SKILL.md（3 对 Edit，只原地改第 147、149 两行，行数不变 = 181 行）；随后从 PLAN 的 `<automated>` 标签原样取出 17 条命令逐条执行，全部 exit 0（HEAD `0b52e76` + 未提交改动）。SKILL.md 实测 181 行 / 36,329 字节 / sha256 `a3df2ff6c3ff215b6012b484ea68b3fd022c8c86a9907b6c8837e8a82ff79540`，仍为未跟踪的 `??`。行号映射不变（SKILL 行号 = PLAN 行号 − 115）。
+
+### VF-1: Skill 第 147 行的外挂计数与原始输出不符
+
+**Files modified:** `.planning/phases/37-rout-gsd-skill/37-01-PLAN.md`（`skill_text`）、`.claude/skills/mpv-kit-task-router/SKILL.md`（本地未跟踪交付物）、`37-01-SUMMARY.md`（d 表第 2 行）、本报告「实测升档」段
+**Applied fix:** 「外挂 ASS / SRT 共 16 次不复现」→「共 28 条记录全部不复现（12 次 HARD 改写、8 条交替写入、8 条对照；两种样本 × 暂停 / 播放 × ASS / SRT）」。
+**Verification:** V-13 exit 0；原始输出 `probe0/probe-all-20261228.out` 第 10–37 行逐条可数（12 条 `A+N`、8 条 `B`、8 条 `C`，全部 `hit:false`）。
+
+### VF-2: Skill 第 147 行的源码机制是简化
+
+**Files modified:** 同上（`skill_text` 与 SKILL.md）
+**Applied fix:** 「HARD 更新会重读 demuxer（dec_sub.c:537-542、sub.c:121-122）」→「HARD 更新清掉预装标记（`native/mpv/sub/dec_sub.c:537-542`），字幕 demuxer 已读到末尾时从头重读（`native/mpv/player/sub.c:118-122`，仅 `fully_read` 时发生）」。
+**Verification:** Read 工具回读两处源码（`dec_sub.c:537-542` 含 `sub->preload_attempted = false;`；`sub.c:118` 条件、`:121` `demux_seek`、`:122` `sub_preload`）；V-13 exit 0。
+
+### VF-3: Skill 第 149 行「每次 seek 后都要重载」强于证据
+
+**Files modified:** 同上；`37-01-SUMMARY.md` d 表第 12 行
+**Applied fix:** 改成实测事实——重载后 seek 到 9.0 s 读回 8.0 / 12.0，重载后 seek 到 3.0 s / 15.0 s 仍读空；「每次 seek 后都要重载」降为待 Phase 38 钉死的处置假设。
+**Verification:** 原始输出第 63–66 行；V-13 exit 0。
+
+### VF-4: Skill 第 118 行清理命令标 VERIFIED 但没有留存 kill 输出
+
+**Files modified:** 无 Skill 文字；`37-01-SUMMARY.md` d 表第 14 行
+**Applied fix:** 文字不改；补跑并留档 `probe0/u14-rerun-20261228.out`（43 行，sha256 `5fcc7db3c6cb2430fc5cf37cdd78ef7409c40d11cacac288d685d5c20e8775ea`）与 `probe0/u14-taskkill-20261228.out`（34 行，sha256 `077f5b65140448a4535c690870b9e833b4af4fcc289ec95b4390530badb499f6`），摘录见 `37-01-SUMMARY.md`「修订轮次 3」e 项。
+
+### VF-5: 支持文档与 Summary 的数字 / 结论滞后
+
+`37-01-SUMMARY.md` d 表第 2、12、14、16 行原地更正（带「轮次 3 更正 / 补证」标记；第 16 行的 `time-pos` 结论原查无出处，逐条读数见该文件「修订轮次 3」f 项）；`37-VALIDATION.md` 的 V-12 / V-12b 两行、`37-SECURITY.md` T-37-05 行的滞后锚点数原地更正。`ROADMAP.md:841` 的更正结转到 Phase 38 定稿链（改路线图行必须与 V-12 一起改）。
+
+**未做的验证：** 第 3 轮独立代码评审没有做；轮次 3 改动后的独立复核 = verify-r3。
 
 **本报告不是「项目安全」的结论：** Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。
