@@ -1,5 +1,6 @@
 // mem_probe_cell.dart - SUBI-04 memory observation cells (P8 blur / P9 DirectWrite): record-only, one mode per process (Phase 38, plan 38-05).
 // Every memory number only ever reaches a SUBI-PROBE evidence line (schema subi-mem-1): the cell records Working Set / Private Bytes / Handles of its own PID and prints least-squares slopes, never asserting or thresholding a value.
+// Picture carrier: the committed 160x90 embedded_srt.mkv (a lavfi source cannot seek exactly); under vo=null subtitles rasterize at the video frame size, so the magnitude recorded here is a lower bound only (real-size measurement belongs to Phase 41 MEM).
 
 import 'dart:convert';
 import 'dart:io';
@@ -8,23 +9,37 @@ import 'package:mpv_kit/mpv_kit.dart';
 
 import 'subtitle_probe.dart';
 
-/// Real video frames: `screenshot(includeSubtitles: true)` needs a decoded
-/// frame for the subtitles to be drawn onto (player_test.dart:13).
-const _lavfi = 'av://lavfi:testsrc2=size=320x240:rate=30:duration=2';
+/// Picture carrier of both modes: the committed 160x90 / 10 fps / 10 s
+/// `embedded_srt.mkv` (38-01 fixture, read-only through [embeddedFixture]),
+/// carrying the blur-heavy external `.ass` through `sub-files`. A lavfi source
+/// was tried first and is not usable here: it cannot seek exactly
+/// (`subtitle_probe.dart` :43-46) — a seek to 0.6 s parks at the end of the
+/// 2 s clip, where the subtitle events are over, so most samples had no
+/// subtitle on screen. Under `vo=null` subtitles rasterize at the video
+/// frame size, so this carrier yields a lower-bound magnitude only; the
+/// embedded SRT track is never the selected one ([_requireExternalSubtitleSelected]).
+final String _carrier = embeddedFixture('embedded_srt.mkv', 102154);
 
 /// Seek targets (seconds) and `sub-scale` values rotated per iteration. With
 /// k = lcm(5, 4) = 20 iterations every (position, scale) pair is visited once.
 const _positions = <double>[0.2, 0.6, 1.0, 1.4, 1.8];
 const _scales = <double>[1.00, 1.01, 1.02, 1.03];
 
-/// Headless options shared by every Player the cell creates. The blur segments
-/// add `sub-ass-override`; P9 leaves it to the mpv default (plan 38-05: the
-/// treatment segment's options with `sub-ass-override` not set).
+/// Headless options shared by every Player the cell creates. The subtitle is
+/// attached through `sub-files`, the runtime path-list option (options.c:729).
+/// `sub-file` is only a CLI alias in mpv 0.42.0 (options.c:730
+/// `OPT_CLI_ALIAS("sub-files-append")`, resolved by the CLI / config-file
+/// parser alone): set through libmpv at create time it is recorded by
+/// `Mpv.create` as `option not found` and silently ignored, so the first run
+/// of this cell (de9b63e) measured without any subtitle track. The blur
+/// segments add `sub-ass-override`; P9 leaves it to the mpv default (plan
+/// 38-05: the treatment segment's options with `sub-ass-override` not set).
+/// [_requireExternalSubtitleSelected] guards the loading after every open.
 Map<String, String> _baseOptions(String assPath) => {
   'vo': 'null',
   'ao': 'null',
   'idle': 'yes',
-  'sub-file': assPath,
+  'sub-files': assPath,
 };
 
 /// Writes `blur_heavy.ass` into [dir] and returns its path: 20 fully
@@ -108,6 +123,61 @@ String _processName() {
   return name;
 }
 
+/// Validity guard used by both modes right after `openAndWaitRestart`: the
+/// track `sid` selects — looked up live in `track-list` through the same node
+/// the `tracks` projection reads (player.dart `_maps`), never the lagging
+/// projection itself — must be `type: sub` AND `external: true`, i.e. the
+/// blur-heavy `.ass`. "Some subtitle is selected" is not enough: the carrier
+/// carries an embedded SRT, and a silently selected embedded track would make
+/// the cell measure an unrelated three-line subtitle. Anything else throws
+/// [StateError], which takes the cell down the `mem-cell <mode> failed: ...`
+/// + `exit(1)` path, so an unloaded or wrong subtitle can never pass for a
+/// subtitle scenario.
+void _requireExternalSubtitleSelected(Player player) {
+  final sid = player.mpv.tryGetProperty('sid');
+  final tracks = player.mpv.tryGetProperty('track-list');
+  Map<String, Object?>? selected;
+  if (sid is num && tracks is List<Object?>) {
+    for (final t in tracks.whereType<Map<String, Object?>>()) {
+      if (t['id'] is num && t['id'] == sid) {
+        selected = t;
+        break;
+      }
+    }
+  }
+  if (selected == null ||
+      selected['type'] != 'sub' ||
+      selected['external'] != true) {
+    throw StateError(
+      'the selected subtitle track is not the external blur_heavy.ass (sid=$sid, selected=$selected): the memory numbers would not be the blur scenario',
+    );
+  }
+}
+
+/// Frame size of the freshly opened [player] as `"<width>x<height>"`, read
+/// back from the `width` / `height` properties for the `self` row: under
+/// `vo=null` this is the size the subtitles rasterize at, so every evidence
+/// file states its own scale.
+String _videoSize(Player player) {
+  final w = player.mpv.tryGetProperty('width');
+  final h = player.mpv.tryGetProperty('height');
+  if (w is! num || h is! num) {
+    throw StateError('video frame size unreadable (width=$w, height=$h)');
+  }
+  return '${w}x$h';
+}
+
+/// Static facts of this process for the `self` row (everything except `mode`
+/// and `video`, which the modes add once the first player is open).
+Map<String, Object?> _selfFacts() => {
+  'kind': 'self',
+  'pid': pid,
+  'proc': _processName(),
+  'dart': Platform.version.split(' ').first.split('.').take(3).join('.'),
+  'os': Platform.operatingSystem,
+  'libmpv': MpvLibrary.resolvedPath,
+};
+
 /// Prints one evidence line: `SUBI-PROBE {json}` of [row] behind the fixed
 /// `schema` key, so every row starts `{"schema":"subi-mem-1","mode":...`. The
 /// key order is the contract (subtitle_probe.dart `probeRow`, c5 cell
@@ -149,8 +219,9 @@ String _clip(String text) =>
 /// subtitled screenshot -> `sub-text` -> memory sample, so the two segments
 /// differ in that one option only. Each segment closes with a `summary` row;
 /// the mode closes with exactly one `delta` row (treatment max minus control
-/// max). The loop count is fixed, never time-based.
-Future<void> _blur(int k) async {
+/// max). The loop count is fixed, never time-based. [selfFacts] become the
+/// `self` row once the first player of the process is open and guarded.
+Future<void> _blur(int k, Map<String, Object?> selfFacts) async {
   final dir = await Directory.systemTemp.createTemp('mpv_kit_subi_mem');
   try {
     final assPath = _writeBlurHeavyAss(dir);
@@ -164,7 +235,13 @@ Future<void> _blur(int k) async {
       final ws = <int>[];
       final pb = <int>[];
       try {
-        await openAndWaitRestart(player, _lavfi, play: false);
+        await openAndWaitRestart(player, _carrier, play: false);
+        _requireExternalSubtitleSelected(player);
+        if (scenario == 'strip') {
+          // First player of the process: the `self` row is the first
+          // SUBI-PROBE line and carries the frame size read back from it.
+          _row({'mode': 'blur', ...selfFacts, 'video': _videoSize(player)});
+        }
         for (var i = 0; i < k; i++) {
           final position = _positions[i % _positions.length];
           final scale = _scales[i % _scales.length];
@@ -233,8 +310,9 @@ Future<void> _blur(int k) async {
 /// core with its own `ASS_Library` and DirectWrite font provider) opened,
 /// seeked twice with a subtitled screenshot at each stop, disposed, and only
 /// then sampled by PID, so every sample is taken with that core gone. One
-/// `summary` row closes the mode.
-Future<void> _directwrite(int n) async {
+/// `summary` row closes the mode. [selfFacts] become the `self` row once the
+/// first player of the process is open and guarded.
+Future<void> _directwrite(int n, Map<String, Object?> selfFacts) async {
   final dir = await Directory.systemTemp.createTemp('mpv_kit_subi_mem');
   try {
     final assPath = _writeBlurHeavyAss(dir);
@@ -245,7 +323,17 @@ Future<void> _directwrite(int n) async {
     for (var i = 1; i <= n; i++) {
       final player = Player(options: _baseOptions(assPath));
       try {
-        await openAndWaitRestart(player, _lavfi, play: false);
+        await openAndWaitRestart(player, _carrier, play: false);
+        _requireExternalSubtitleSelected(player);
+        if (i == 1) {
+          // First player of the process: the `self` row is the first
+          // SUBI-PROBE line and carries the frame size read back from it.
+          _row({
+            'mode': 'directwrite',
+            ...selfFacts,
+            'video': _videoSize(player),
+          });
+        }
         await seekAndWaitRestart(player, const Duration(milliseconds: 500));
         await player.screenshot(includeSubtitles: true);
         await seekAndWaitRestart(player, const Duration(milliseconds: 1500));
@@ -315,19 +403,11 @@ Future<void> main(List<String> args) async {
     if (skip != null) {
       throw StateError(skip);
     }
-    _row({
-      'mode': mode,
-      'kind': 'self',
-      'pid': pid,
-      'proc': _processName(),
-      'dart': Platform.version.split(' ').first.split('.').take(3).join('.'),
-      'os': Platform.operatingSystem,
-      'libmpv': MpvLibrary.resolvedPath,
-    });
+    final selfFacts = _selfFacts();
     if (mode == 'blur') {
-      await _blur(n);
+      await _blur(n, selfFacts);
     } else {
-      await _directwrite(n);
+      await _directwrite(n, selfFacts);
     }
   } on Object catch (error, stack) {
     stderr.writeln('mem-cell $mode failed: $error\n$stack');
