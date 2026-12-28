@@ -849,7 +849,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 39（硬——#16580 结论定 SUBT-05）、Phase 40（硬——#19022 结论定 SUBY-03）、Phase 41（硬——PGS 样本供 MEM-03）、Phase 43（UPSTREAM.md / 补丁数同步，若落补丁）。
 
-**Plans**: 2/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
+**Plans**: 3/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
 
 Plans:
 **Wave 1**
@@ -857,7 +857,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 38-02-PLAN.md — 探针地基 + 三个复现探针，只观测、零产品改动：共享助手 `test/fixtures/subtitle_probe.dart`（缺库即失败、等待全部有界、不依赖测试框架）；P0 前提钉死 `sub_probe_precondition_test.dart`（`mpv-version` 含 0.42.0、`keep-open-pause` 两种取值的运行期效果、`vo=null` 暂停态 `sub-text` 拉取有效）；P1 `sub_redecode_probe_test.dart`（mpv#19022 / #19050 家族，十个探针键 A / B / C / D / N / S / E-A / E-S / R / R2——编排者预实测：外挂不复现、内嵌命中，执行期与之不一致即停下报告；B 在暂停态量，#19050 的播放中变体未探）；P2 `sub_reload_probe_test.dart`（#16580：`sub-reload` 对 `sid` / `secondary-sid` 的影响，外挂两轨 + 内嵌变体；两轨重载后的编号与选中状态是源码推断，执行期出第一份证据、只记录）
-- [ ] 38-04-PLAN.md — SUBI-03（U-A 已裁定方案 A′ = a-prime）：`tools/sub_lines_probe.c` 只用 libmpv 客户端接口读空轨 `sub-lines`（`keep-open=yes` 保住轨道；读到数据打印 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>`，没到达空轨读路径返回 77 = 未覆盖），`.github/workflows/native-verify.yml` 的 `sanitizers` job 新增「只记录不判定」一步、用同一套 `-fsanitize=address,undefined` 编译链接；探针不进 `native/tests/`、不在 ASan 下跑 Dart、手写 `lib/` 零处 `sub-lines`；sanitizer 真实结论在推送前如实标「因环境没跑」
+- [x] 38-04-PLAN.md — SUBI-03（U-A 已裁定方案 A′ = a-prime）：`tools/sub_lines_probe.c` 只用 libmpv 客户端接口读空轨 `sub-lines`（`keep-open=yes` 保住轨道；读到数据打印 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>`，没到达空轨读路径返回 77 = 未覆盖），`.github/workflows/native-verify.yml` 的 `sanitizers` job 新增「只记录不判定」一步、用同一套 `-fsanitize=address,undefined` 编译链接；探针不进 `native/tests/`、不在 ASan 下跑 Dart、手写 `lib/` 零处 `sub-lines`；sanitizer 真实结论在推送前如实标「因环境没跑」
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 38-03-PLAN.md — P3 `pgs_seek_probe_test.dart`（#18676 外挂 PGS 暂停态 seek 后读空：命中判据只看 `sub-start`，重载后等变化用订阅先行 `observeProperty('sub-start')`——编排者推导、未测，首测不通即停下报告；含样本完整性断言）；P5 `sub_webvtt_probe_test.dart`（#15172 WebVTT：外挂 VTT 两个时间点 + 内嵌 VTT 切轨）；P6 / P7 `sub_regression_guard_test.dart`（断言型回归守卫：`target-colorspace-hint` 默认 `no`、零时长 `Dialogue` 行不丢——#18286 / #18532 / #18856）
@@ -1068,7 +1068,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
 | 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | Complete    | 2026-12-28 |
-| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 2/6 | In Progress | - |
+| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 3/6 | In Progress | - |
 | 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
 | 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |
