@@ -177,3 +177,41 @@ _Iteration: 2（第 1 轮 = 1，第 2 轮 = 2）_
 **未做的验证：** 第 3 轮独立代码评审没有做；轮次 3 改动后的独立复核 = verify-r3。
 
 **本报告不是「项目安全」的结论：** Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。
+
+---
+
+## Fixed Issues（修订轮次 4，2026-12-28——独立验证者第 3 次复核的发现，不是代码评审发现项）
+
+**来源：** `gsd-verifier` 第 3 次重新生成的目标验证报告（派发目录 `.planning/tmp/p37/verify-r3/`，HEAD `b96c70d`）在其回执里确认轮次 3 的事实性主张全部属实，并列出 6 处新的不一致。本节记录其中要改 Skill 文字的 3 处（VF-6…VF-8）与支持文档的更正（VF-9、VF-10）。frontmatter 的 `iteration` / `findings_in_scope` / `fixed` 保持代码评审的口径（2 / 11 / 11），验证者发现不计入评审条数。授权同轮次 2（用户 2026-12-28 原话「Phase 37 的 9 项验收看的我头疼，还是你自己来决定吧，你自己检查自己优化」）；逐条核对过程见 `37-01-SUMMARY.md`「修订轮次 4」b 项。
+
+**正本同步与共同验证：** 编排者用同一组 old / new 字符串同时改 PLAN `skill_text` 与 SKILL.md（4 对 Edit，只原地改第 149、177、178 三行，行数不变 = 181 行）；随后从 PLAN 的 `<automated>` 标签原样取出 17 条命令逐条执行，全部 exit 0（HEAD `b96c70d` + 未提交改动）。SKILL.md 实测 181 行 / 36,514 字节 / sha256 `9d10eb215606d02bad8c17209cd81f9f56b364b93715e797eca723433f9931f6`，仍为未跟踪的 `??`。行号映射不变（SKILL 行号 = PLAN 行号 − 115）。
+
+### VF-6: Skill 第 177 行的源码区间与第 147 行不同步；Mimosa 钩子配置的引用区间不完整
+
+**Files modified:** `.planning/phases/37-rout-gsd-skill/37-01-PLAN.md`（`skill_text`，第 292 行）、`.claude/skills/mpv-kit-task-router/SKILL.md`（本地未跟踪交付物，第 177 行）
+**Applied fix:** `native/mpv/player/sub.c:121-122` → `native/mpv/player/sub.c:118-122`；`…mimosa\1.0.4\hooks\hooks.json:4-37` 之后补「（PreToolUse：写文件扫描 + Bash Git 门禁）与 `:38-68`（PostToolUse：同一对）」。
+**Verification:** 第 147 行的 `native/mpv/player/sub.c:118-122` 已由 verify-r3 回读核实（`:118` 条件、`:121` `demux_seek`、`:122` `sub_preload`），本轮只是把第 177 行改成同一区间；Mimosa `hooks.json` 由编排者用 Read 工具回读（`:4-37` = PreToolUse 块，`:38-68` = PostToolUse 块，两块各含写文件扫描钩子与 Bash Git 门禁钩子）；V-13 exit 0。
+
+### VF-7: Skill 第 178 行把已实测的事实仍列在 CLAIMED
+
+**Files modified:** 同上（`skill_text` 第 293 行与 SKILL.md 第 178 行）
+**Applied fix:** 从 CLAIMED 清单删去「`keep-open-pause: no` 的规避效果（ROADMAP.md:847「探针前提先钉死」）」一项——该事实在第 116 行已按 2026-12-28 的真实 bundle 实测标 VERIFIED（原始输出 `probe-all` 第 3–4 行），第 179 行也列入已升档；按第 172 行的定义它不再属于 CLAIMED。
+**Verification:** 原始输出第 3–4 行；V-13 exit 0。
+
+### VF-8: Skill 第 149 行把中性读数（15.0 s）与缺陷证据并列
+
+**Files modified:** 同上（`skill_text` 第 264 行与 SKILL.md 第 149 行）；`37-01-SUMMARY.md` d 表第 12 行、b 表第 3 行
+**Applied fix:** 改成「重载后 seek 到 3.0 s 仍读空（3.0 s 在字幕区间内，与缺陷相关；同一序列里 seek 到 15.0 s 也读空，但 15.0 s 在样本两条字幕区间 [2,6] / [8,12] 之外，属正常行为、不作证据）」。
+**Verification:** 原始输出第 42–47 行（`control-play-through`）与第 63–66 行；V-13 exit 0。
+
+### VF-9: Summary 的「一律」全称量词
+
+`37-01-SUMMARY.md` d 表第 16 行原地更正（带「轮次 4 更正」标记）：0.155 s 的偏移只出现在 #18676 那一段序列（第 63–66 行），同一文件第 38 / 40 行的两次重载没有偏移；逐条读数补录在该文件「修订轮次 4」e 项。SKILL.md 不含这句，不受影响。
+
+### VF-10: 支持文档声称的 UAT 裁定当时并不存在
+
+`37-SECURITY.md:132` 与 `37-01-SUMMARY.md` b 表第 8、9 行加「轮次 4 更正」标记（写于裁定之前的完成时表述）；随后 `37-UAT.md` 第 1–9 项由编排者按用户 2026-12-28 的授权实际代为裁定，逐项写明证据与用户原话。`37-VALIDATION.md` V-12b 行补记轮次 4 的现场复跑。`ROADMAP.md:841` 的更正仍结转到 Phase 38 定稿链。
+
+**未做的验证：** 第 3 轮独立代码评审没有做；轮次 4 改动之后没有再派独立验证者（编排者自查 + 17 条检查重跑）。
+
+**本报告不是「项目安全」的结论：** Mimosa 的结论不完整（`scanner_enobufs`），不宣称项目安全。
