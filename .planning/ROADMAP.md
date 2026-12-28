@@ -849,7 +849,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 39（硬——#16580 结论定 SUBT-05）、Phase 40（硬——#19022 结论定 SUBY-03）、Phase 41（硬——PGS 样本供 MEM-03）、Phase 43（UPSTREAM.md / 补丁数同步，若落补丁）。
 
-**Plans**: 4/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
+**Plans**: 5/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
 
 Plans:
 **Wave 1**
@@ -863,7 +863,7 @@ Plans:
 - [x] 38-03-PLAN.md — P3 `pgs_seek_probe_test.dart`（#18676 外挂 PGS 暂停态 seek 后读空：命中判据只看 `sub-start`，重载后等变化用订阅先行 `observeProperty('sub-start')`——编排者推导、未测，首测不通即停下报告；含样本完整性断言）；P5 `sub_webvtt_probe_test.dart`（#15172 WebVTT：外挂 VTT 两个时间点 + 内嵌 VTT 切轨）；P6 / P7 `sub_regression_guard_test.dart`（断言型回归守卫：`target-colorspace-hint` 默认 `auto`（mpv 0.42.0 默认值；2026-12-29 编排者勘误：原写 `no`，可否决）、零时长 `Dialogue` 行不丢——#18286 / #18532 / #18856）
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 38-05-PLAN.md — P8 / P9 内存观察（`test/fixtures/mem_probe_cell.dart`：`dart run` 而非 `dart test`，cell 自身按 PID 用 PowerShell 采样 Working Set / Private Bytes / Handles，只打印 `subi-mem-1` 证据行与最小二乘斜率、不断言数值——libass 模糊临时内存、DirectWrite 引用泄漏；旋钮 `sub-blur` / `sub-gauss` 不落地）；处置路线确认 + 停点 (a)（条件触发的 `blocking-human` 检查点）；`38-CONCLUSIONS.md` 结论表（六列、≥ 13 行、逐行 VERIFIED / CLAIMED / UNVERIFIED、本机 pin bundle 与 CI 腿分开记）
+- [x] 38-05-PLAN.md — P8 / P9 内存观察（`test/fixtures/mem_probe_cell.dart`：`dart run` 而非 `dart test`，cell 自身按 PID 用 PowerShell 采样 Working Set / Private Bytes / Handles，只打印 `subi-mem-1` 证据行与最小二乘斜率、不断言数值——libass 模糊临时内存、DirectWrite 引用泄漏；旋钮 `sub-blur` / `sub-gauss` 不落地）；处置路线确认 + 停点 (a)（条件触发的 `blocking-human` 检查点）；`38-CONCLUSIONS.md` 结论表（六列、≥ 13 行、逐行 VERIFIED / CLAIMED / UNVERIFIED、本机 pin bundle 与 CI 腿分开记）
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 38-06-PLAN.md — 阶段收尾：U-B 推送检查点（`blocking-human`，等用户一个字；未裁定 = 不进入任一分支）→ 按裁定归档 CI 结论（push：编排者把各 job 的 `<workflow>/<token>: run=<id> conclusion=<词>` 写进本机 `evidence/ci-runs.txt`，执行器抄进 SUMMARY 与结论表）或保持「因环境没跑（未推送）」（no-push）；收尾守护六道（分支未变、HEAD 无 tag、提交范围在允许清单内、宿主文件 / 证据目录零提交、零补丁）
@@ -897,6 +897,7 @@ Plans:
 - CLEAN（用户裁定 ③，不重开）：两个原候选前提已被研究证伪——4 个别名（`subAssForceStyle` / `subAssHinting` / `subAssLineSpacing` / `subAssShaper`）是 mpv 仍生效的 `OPT_REPLACED` 别名且位于生成文件（公共 API，只增不破）；`selectTrack` 的 unknown→sid 映射（`player.dart:1260`）被 `api_surface_test.dart:184-186` 钉住。剩余 = `addSubtitle` 的 flags 一行简化（`player.dart:1264-1265`，与签名扩展是同一处代码）+ 结案报告。
 - 测试 fixture：可 seek 的 WAV + `memory://` SRT（lavfi 不可精确 seek）；keep-open 规避先实测钉死；字幕断言用属性值不用 golden。
 - 阶段级待裁定：`seekToSubtitle` / `stepSubtitle` 的名称与返回形态；`memory://` 的载荷上限定多少写进文档。
+- **Phase 38 结论表输入（2026-12-29 用户裁定；证据 `.planning/phases/38-subi/38-CONCLUSIONS.md`、38-05-SUMMARY「后续阶段输入」）——`sub-file` 陷阱 → 文档 + 创建时提醒**：经 libmpv 创建时设置 CLI 专用别名只会 `option not found`，并被 `Mpv.create` 记进 `ignoredOptionsForTesting` 后继续（静默失效；38-05 首测因此全程无字幕轨）。清单 = `native/mpv/options/options.c` 里全部 6 个 `OPT_CLI_ALIAS`：`script`（:561）/ `script-opt`（:563）/ `sub-file`（:730）/ `audio-file`（:732）/ `cover-art-file`（:734）/ `external-file`（:740）。提醒 = 只打日志提示，不报错、不中断、不改行为；文档写明创建时用运行时选项名（`sub-files` / `audio-files` 等）或 `open(url, options: …)`（走 CLI 解析）。同时把 #18676 的文档配方「每次 seek 后 `sub-reload`」随本阶段 `reloadSubtitle` 的文档一并落地（编排者采纳执行器建议，可否决）。
 - 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；`player.dart` / `models.dart` 改动前跑一次 code-review-graph 影响面查询并留痕。
 
 **被依赖（硬 / 软）**: Phase 40（硬——`MpvTrack.externalFilename` / `forced` / `image` 与 `cached` 原语供 SUBY-11 / 12 / 14）、Phase 41（硬——MEM 测的是本阶段定型的 API 路径）。
@@ -973,6 +974,7 @@ Plans:
 - MEM-03 复用 SUBY-08 的内嵌字体 ASS 样本；PGS 样本来自 SUBI-07 的入库 fixture（DTS = 0 的合成样本，记录局限）。
 - libass master 的未发布修复只跟踪（0.17.6），不升级。
 - 阶段级待裁定：1080p fixture 来源；推荐配方最终取哪几档；副作用的「不可接受」判据由用户在停点裁定。
+- **Phase 38 结论表输入（2026-12-29 用户裁定；证据 `.planning/phases/38-subi/38-CONCLUSIONS.md`）**：(i) 重模糊 ASS 的内存用 ≥720p / 1080p 载体、strip / yes 两段分进程重测，归入成功标准 3「重特效 ASS」（只记录、不设门）——Phase 38 在 160x90 载体上得到的数字（`sub-ass-override=strip` 与 `yes` 的 Working Set / Private Bytes 差值落在无字幕基线的进程级增长之内）只是下界量级，不能据此下「模糊不费内存」的结论；(ii) DirectWrite 句柄随访：≥100 次迭代 + 按句柄类型看差值 + 强制 GC 对照（只记录）——Phase 38 的 30 次迭代里私有内存不涨（250.1 → 250.4 MiB），句柄 185 → 242 是观察、未判定。
 - 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；本阶段预期零 `lib/` 改动（只加测量脚本与文档），若需要改代码即偏离「只调原生旋钮」，先停。
 
 **被依赖（硬 / 软）**: Phase 42（软——MEM 停点未过不做发布准备）、Phase 43（硬——MEM-07 不达标则 REL 不得启动）。
@@ -1068,7 +1070,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
 | 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | Complete    | 2026-12-28 |
-| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 4/6 | In Progress | - |
+| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 5/6 | In Progress | - |
 | 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
 | 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |
