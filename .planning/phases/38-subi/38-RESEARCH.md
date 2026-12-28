@@ -347,13 +347,13 @@ cd /d/mpv_kit && https_proxy=http://127.0.0.1:7897 http_proxy=http://127.0.0.1:7
 |---|---|---|---|---|---|
 | **P0** 前提钉死 | ROUT-05 | 2 s WAV（`_writeSilentWav`）+ 3 行重叠 `.ass` | `mpv-version`、`pause`、`core-idle`、`sub-text` | (a) `mpv-version` 含 `0.42.0`；(b) `keep-open-pause: no` 下播到 EOF 后 `pause == false`，默认下 `pause == true`（钉死规避）；(c) 暂停 + 精确 seek + 等 restart 后 `sub-text` 非空（钉死 `vo=null` 拉取有效） | 本机 + 六腿 |
 | **P1-A** #19022（外挂 ASS，暂停） | SUBI-02 | 10 s WAV + `.ass`：3 条重叠 Dialogue 0.5–7.5 s（记 A/B/C） | `sub-text`（行数 = `\n`+1）、`sub-text/ass-full` | **命中** = seek 3 s 后 `sub-text` = 3 行 → `sub-ass-override no→force` 后 < 3 行（预期 1 行，`dec_sub.c:413` 只从 `cached_pkt_pos` 重解码） | 本机 + 六腿 |
-| **P1-B** #19050（播放中） | SUBI-04 | 同上，`sub-ass yes→no→yes` 或 `sub-ass-style-overrides` 交替 | `sub-text` 行数 | 命中 = 行数下降；同 P1-A 记录 | 本机 + 六腿 |
+| **P1-B** #19050（报告场景 = 播放中；**本阶段的探针在暂停态量**） | SUBI-04 | 同上，`sub-ass yes→no→yes` 或 `sub-ass-style-overrides` 交替 | `sub-text` 行数 | 命中 = 行数下降；同 P1-A 记录。编排者预实测与 38-02 的 B 都是暂停态（公共前置：暂停、已 seek 到 3.0 s）；「播放中」变体没有探（UNVERIFIED），结论表照此标注 | 本机 + 六腿 |
 | **P1-C** 对照（不应丢） | — | 同 P1-A | `sub-text` | `sub-font-size` 45→35→65、`sub-pos` 100→95→65 后行数不变（源码依据：`options.c:384`、`osd.c:49`，仅 `UPDATE_OSD`） | 本机 + 六腿 |
 | **P1-D** sub-delay 矩阵 | SUBI-04（新发现 Pitfall 10） | 同 P1-A，`sub-delay` ∈ {0, +0.5, −0.29} | `sub-text` 行数 | 记录正延迟是否使丢失更早 / 更多（只记录，不改判据） | 本机 + 六腿 |
 | **P1-N** 轻推 | ROADMAP:847 UNVERIFIED | 同 P1-A | `sub-text` | 有效 = 同位置 `seek 3 absolute+exact` 后恢复 3 行；同时记录 `time-pos` 是否变化 | 本机 + 六腿 |
 | **P1-S** SRT 变体 | #19050「SRT 同样」(CLAIMED) | 同 P1-A 但 `.srt` | `sub-text` | 记录 | 本机 + 六腿 |
 | **P2** #16580 | SUBI-02 | WAV + 两个外挂 `.ass`（X、Y） | `sid`、`secondary-sid`、`track-list`（`id` / `selected` / `main-selection` / `external-filename`） | **命中** = 见 Q5 步骤 4/5 的期望值（重载主轨：sid→新 tid、secondary 不变；重载次轨：次轨成主轨、`secondary-sid`→no、原主轨被取消选中；新 tid = 现存最大 sub tid + 1） | 本机 + 六腿 |
-| **P3** #18676 | SUBI-02 / SUBI-07 | 20 s WAV + `fixtures/pgs/sub.sup`（字幕 2–6 / 8–12 / 14–18 s） | `sub-start` / `sub-end`（`tryGetProperty`）、`sub-text`（恒空，作反证） | **命中** = seek 到 4.0 s 并等 restart 后 `sub-start == null`（对照：从 1.5 s 顺播进 3.0 s 时 `sub-start == 2.0`）；**配方验证** = 命中后 `sub-reload` → `sub-start == 2.0`（报告者陈述，CLAIMED） | 本机 + 六腿 |
+| **P3** #18676 | SUBI-02 / SUBI-07 | 20 s WAV + `fixtures/pgs/sub.sup`（字幕 2–6 / 8–12 / 14–18 s） | `sub-start` / `sub-end`（`tryGetProperty`）、`sub-text`（恒空，作反证） | **命中** = seek 到 4.0 s 并等 restart 后 `sub-start == null`（对照：不 seek、从头顺播进 3.0 s 后暂停时 `sub-start == 2.0`）；**配方验证** = 命中后 `sub-reload` → `sub-start == 2.0`（报告者陈述，CLAIMED） | 本机 + 六腿 |
 | **P4** #19053 | SUBI-03 | 空 `.ass`（只有 `[Script Info]`）或未选轨 | `sub-lines` 节点数组长度 | Linux sanitizers：UBSan 报 `null pointer passed as argument 1`（`dec_sub.c:628`）并 `halt_on_error=1` 中止 = 命中；六条普通腿：不崩且返回空数组 = 「无可见影响」 | **只能 CI**（sanitizers job）；普通行为六腿 |
 | **P5** #15172 | SUBI-04 | 外挂 `.vtt`：含 `NOTE` / `STYLE` 块、cue id、两条正常 cue | `sub-text` | 外挂路径不漏（上游评论称外挂不复现，CLAIMED）→ 只作记录；**内嵌 MKV 变体本轮无法造样本**（需 ffmpeg）→ UNVERIFIED | 本机 + 六腿（外挂） |
 | **P6** #18286 默认 SDR | SUBI-06 | 无（属性默认值） | `target-colorspace-hint`、`target-colorspace-hint-mode` | `getPropertyString('target-colorspace-hint') == 'no'`；`packages/*/lib` 非生成代码零引用（本轮 grep 实测） | 本机 + 六腿 |
@@ -588,3 +588,81 @@ cd /d/mpv_kit && https_proxy=http://127.0.0.1:7897 http_proxy=http://127.0.0.1:7
 
 **Confidence breakdown：** Standard stack HIGH（全部本机实测版本）；Architecture HIGH（探针形态全部映射到仓库先例与源码行）；Pitfalls HIGH（10 条中 9 条本轮实测或逐行读到，Pitfall 10 为源码新发现）；运行期命中结论 LOW（零探针运行，全部 UNVERIFIED）。
 **Research date：** 2026-12-28 **Valid until：** 源码行号随 `native/mpv` 不变长期有效；上游 PR 状态 7 天内需复核。
+
+---
+
+## 裁定更新与探针事实补录（2026-12-28，编排者追加；这一节不是调研者写的）
+
+> 本节**追加在文末**，上文各行号不变。性质是「用户裁定记录 + 运行期预实测结果 + 基线重测记录」，供第 4 轮计划修订与执行期引用。实测都在本机 pin bundle（mpv v0.42.0 / FFmpeg 8.1.3 / Windows）上用**临时**探针脚本完成：脚本不入库，输出文件在 git-ignored 的 `.planning/tmp/p38/`（sha256 见 (B)）。这些是「预实测」，用来钉死前提、设计探针；**不替代** 38-02 / 38-03 计划里要入库的探针测试（入库测试才是 SUBI 的正式证据）。上文 UNVERIFIED 表的措辞保持调研当时的样子，现状以 (C) 为准。
+
+### (A) 用户裁定（原话：「三个决定：U-A、U-B、U-C 这部分按照你推荐的来吧，要求更加简洁更加高效」「③ 上限门的选择 选择提供指导并重试（建议）」）
+
+| 项 | 状态 | 内容 |
+|---|---|---|
+| Phase 37 UAT（9 项） | **已裁定：委托编排者自检** | 用户：「Phase 37 的 9 项验收看的我头疼，还是你自己来决定吧，你自己检查自己优化」。Phase 37 已按代裁关闭（`f30f057` / `3d19ba9`）。**委托只针对 Phase 37**；Phase 38 收尾时要用眼睛看的验收项（真实窗口下的字幕特效还原、模糊观感）**没有**被委托，仍须用户亲自做。 |
+| U-A | **已裁定：方案 A′** | 用户采纳推荐。`tools/sub_lines_probe.c` + sanitizers job 加一步；探针与被测库同为 instrumented、不依赖 Dart → U11（Dart 在 ASan 下运行）不再需要验证。接入点：38-04 任务 2。 |
+| U-B | **仍未裁定** | 推荐是「不自行推送，推送做成显式检查点」。推送是对外且不可逆的动作，常设约束是「没有用户明确决定不推送」；而推荐的内容本身就是「等用户决定」，所以「按你推荐的来」**不构成推送授权**。现状：本地领先远端 32 个提交（2026-12-28 实测 `git rev-list --count origin/feat/mpv-master-upgrade..HEAD`），未推送。等用户一个字（推 / 不推）。 |
+| U-C | **已裁定：方案 (4)**（上文 (1)–(3) 之外新增） | 实测结论与上文预期相反（见 (C) U3：**外挂不复现、内嵌命中**），所以内嵌变体必须测。做法：编排者把一份便携版 ffmpeg 放在**仓库之外**的隔离目录 `D:/mpv_kit-tools/ffmpeg-btbn/`（BtbN 构建，二进制内嵌版本串 `n8.1.4-49-gaa9f7a5289`，LGPL；zip 的 sha256 `eec1c2bc65c4f85934c548ec9c2fb8e6056d2d60e9c850b696a394484504d3a2` 与发布页 `checksums.sha256` 相符——这是对发布方清单的完整性核对，**不是签名验证**），只用来生成合成样本；三个约 100 KB 的内嵌字幕 MKV 由 38-01 任务 3 入库；内嵌变体在本机实测（探针键 `E-A` / `E-S`）。上文 (1) 的前提「外挂不复现」成立，但结论反转：(3)「内嵌路径永远 UNVERIFIED」作废。 |
+| U-D | 已告知 | 无需裁定。 |
+| 上限门 | **已裁定：提供指导并重试** | 第 4 轮 = 先按检查器指导意见 + 探针事实修订，再独立复审一次。 |
+
+### (B) 证据文件（`.planning/tmp/p38/` 下；git-ignored，本机证据，不入库）
+
+| 文件 | sha256 | 字节 | 内容 |
+|---|---|---|---|
+| `probe0/p0-v2.out` | `138ed0ad319414b285d7186564d969e1fb236ebb084fc6b78bc0e3105783bafc` | 2,530 | U1（keep-open 暂停）、U2（`vo=null` 下 `sub-text`） |
+| `probe0/probe-all-20261228.out` | `27f5b04631745464a37281e20b9ebac5fb4d27a313c0c6754eb2c89f9e35fdfb` | 16,848 | U3 外挂 28 条、U6（#18676 全套）、`sub-reload` 前后位置 |
+| `probe1/probe-mkv-20261228.out` | `4c74807bee3629a039c11b9fe098c5e4ec0eab356fd984848d8c9ea5ceea3838` | 50,975 | U3 内嵌（60 秒临时样本）、U8（#15172） |
+| `fixtures/probe-small-20261228.out` | `068a67945273b0bd710a5f7723fc4ad6829a63e6ba8f5c0c82f0d5c3c018f326` | 40,053 | U3 内嵌（**入库的 10 秒样本**）、U8 |
+| `probe1/probe-recipes-20261228.out` | `fda5503323f165bca0b997c2c17022cdd3b5a361e87f4f580a5a7ff2c105c532` | 1,515 | U4（#19022 内嵌的恢复配方；分组档期样本） |
+| `probe0/u14-rerun-20261228.out` | `5fcc7db3c6cb2430fc5cf37cdd78ef7409c40d11cacac288d685d5c20e8775ea` | 5,759 | U14（PowerShell 选择性清理配方） |
+| `probe0/u14-taskkill-20261228.out` | `077f5b65140448a4535c690870b9e833b4af4fcc289ec95b4390530badb499f6` | 3,551 | U14（Git Bash `taskkill //PID … //T //F`） |
+| `probe0/check-patches.out` | `545c6858ba8da1da5ba5a67a93b0dd57e5dec297e3aa59bd1e4d93cf5863083e` | 327 | U13 改前的红（`CHECK-PATCHES FAIL`，只差 `.mimosa`） |
+| `probe0/golden-build.txt` / `golden-run.txt` / `golden-freeze.txt` | `4c3c33ade37b4766fdf92457149dde58fce406d12bdfa23f524fff51d3a07f18` / `8ff1ee97779b704465d95ff83a489f72b65a7e9f1e7fa8e1241b43082f573217` / `c7e4e1149b6c3dc4ae25e7d5ac94b51a9ec557861738405dadedd1243bfc77a9` | 316 / 741 / 635 | 保护面 golden 重建：13 个 exe 全部 rc=0；15 个冻结文件全部 OK |
+| `sub.sup` | `f621317ad8c2eb1a1a9be243e987a64df83c46c93d83b0a06b57969b48b98832` | 1,683 | PGS 样本（38-01 任务 3 入库为 `fixtures/pgs/sub.sup`） |
+| `fixtures/embedded_ass.mkv` / `embedded_srt.mkv` / `embedded_vtt.mkv` | `cab38ae48c8a04b5b5f8430c42fd77f40635363330f5b7c8aec89452d9a44605` / `03104e92c1965b2b076718bf74e1ad9077b511a5e45e32070850cc57db6b7c12` / `350ca768b5f47f6788ef38385bec85f2a0528c4a92cef35cea2e385378de032a` | 102,783 / 102,154 / 102,278 | 三个内嵌字幕样本（38-01 任务 3 入库） |
+
+### (C) UNVERIFIED 清单现状（逐条对应上文表格）
+
+| # | 现状 | 实测值（本机 pin bundle；都是一次运行，未做重复性测试） |
+|---|---|---|
+| U1 | **已实测** | `keep-open-pause` 默认 `yes`。默认值下：到 EOF 时 `pause` **不是立刻**置位，388 ms 后才置位；EOF 暂停态下 seek 回退后 `pause` 仍是 yes，**不会自动续播**（`resumedAfterSeekBack: no`）。设成 `no`：4 秒内 `pause` 始终未置位；seek 回退后直接续播（`resumedAfterSeekBack: yes`）。→ 测试里「到 EOF 后读 `pause`」必须轮询，不能读一次；「seek 回退后是否还在播」取决于这个选项。 |
+| U2 | **已实测有效** | `vo=null` + 暂停 + 精确 seek 后 `sub-text` 反映重建结果：3.0 s → 3 行，8.0 s → 0 行（空档），1.0 s → 3 行，再 3.0 s → 3 行。 |
+| U3 | **外挂：不复现；内嵌：命中** | **外挂**（`overlap` / `stagger` 两份样本 × ASS / SRT × seek / play 两种到达方式）：12 条 `A+N`（HARD 改写 `sub-ass-override=force`，`sub-delay` 取 0 / 0.5 / −0.29）+ 8 条 `B` + 8 条 `C`，共 28 条全部 `hit:false`——改写前后都是 3 行。上文「外挂走同一条根因链、外挂为判据」的推断**不成立**，P1 的判据必须换成内嵌轨。**内嵌** MKV（ASS 与 SRT 各 4 种）：暂停态 seek 到 3.0 s 后做 HARD 改写 → **3 行变 1 行**（只剩最后一行 `C: charlie line`）；顺播到 3.1 s 暂停后改写 → 同样 1 行；60 秒样本上 seek 到 50.0 s / 59.2 s（靠近结尾）后改写 → **3 行变 0 行**（整条字幕消失）。改写后再 seek 30 s 仍是 1 行；seek 回 3.0 s 读回 3 行但**顺序变成 C / A / B**。**入库的 10 秒样本**：seek / play 两种 4 / 4 命中（3 → 1）；far / neareof 两种在 10 秒样本上落到片尾 9.9 s（该处本来就没字幕）→ 不适用，所以入库探针只测 seek / play。两点保留：(i) 对照项 `sub-font-size` 是在已经打坏之后量的，读数同样 1 行——**被污染**，不能说明字号单独会不会触发；(ii) 另一份分组档期样本上，顺播进入下一组档期后读回完整 3 行（12.767 s）——损伤会在顺播越过后续档期后自愈，机制未查。`sub-reload` 对内嵌轨**报错**（手册写明只对外挂有效，`DOCS/man/input.rst:749-753`）。 |
+| U4 | **已实测** | #19022 内嵌（已打坏、只剩 1–2 行时）**能恢复** 3 行的配方：`nudge_3.01_then_3.0`、`seek_0_then_3`、`sid_no_then_1`、`seek_forward_4`、`seek_back_2.5`、`seek_back_2.99`（「同位置精确 seek 轻推」确实有效，但轻推前后要真有位移：先到 3.01 再回 3.0）；**不能恢复**（仍是 2 行）：`play_0.6s_then_pause`、`hard_toggle_again`、`sub_delay_0.001`、`sub_visibility_toggle`。#18676 外挂 PGS 的 6 种配方全部无效（见 U6）。 |
+| U5 | **部分** | 两轨重载的新编号（tid 1 → 3、tid 2 → 4）仍只是源码推断（`find_new_tid`，`loadfile.c:498-507`），未测。附带实测：**单轨**重载后 tid 仍是 1（`sub-reload` 记录里轨号 1）。 |
+| U6 | **已实测：命中；`sub-reload` 有效但 seek 后再坏** | 冷态暂停下 8 次精确 seek（3.0 / 9.0 / 15.0 / 5.0 / 1.0 / 12.0 / 17.0 / 9.0 s）→ `sub-start` / `sub-end` **全是 null**；按样本档期（2–6 / 8–12 / 14–18 s），其中只有 1.0 s 应为 null → 命中。对照（不 seek，顺播到目标点再暂停）：2.7 / 3.6 s → {2, 6}，6.5 s → null，8.6 s → {8, 12}，13.0 / 18.5 s → null，全部正确。6 种恢复配方（`start-at-9.0`、`same-position-exact-seek`、`nudge-8.99`、`nudge-9.01`、`keyframe-seek-9.0`、`play-0.4s-then-pause`）全部 null、无效。`sub-reload`：不报错，恢复 {8, 12}；**不挪位置**（重载前 / 重载后立刻 / 1 秒后 / 再 seek 9.0 s 都是 8.999875，`ao=null`；wasapi 下全是 9.000000）；轨号仍是 1；`track-list` 重载前后逐字段相同（PGS 轨 `image` 仍是 false）。**重载后再 seek**：3.0 s → null（应为 {2, 6}，又坏了）；15.0 s → null（应为 {14, 18}）；9.0 s（重载时所在的档期）→ {8, 12}。→ 配方「拖动后 `sub-reload`」成立；重载只救回当前所在的档期，再拖到别的档期还要再重载（seek 回重载时所在的档期则不用）。`make-sup.py` 产物被本 bundle 的 demuxer 正常接受（`hdmv_pgs_subtitle`）。附带发现：`ao=null` 下**播放过之后**再精确 seek，`time-pos` 比目标低 0.15–0.18 秒（9.0 → 8.818630 / 8.845189，3.0 → 2.845314），冷态 seek 准确（8.999875），原因未明；wasapi 下无此现象 → 命中判据不能依赖 `time-pos`。Dart 侧推论（源码读到、**未测**）：单轨重载后 `track-list` 内容相同，`MpvState._set`（`player.dart:23-47`）与 mpv 的属性观察都会去重 → `player.tracks` **不会发事件**；所以 38-03 任务 1 改成「订阅先行 `observeProperty('sub-start')`」（`core/mpv.dart:848-885`）等变化——这是编排者推导的事件驱动设计，执行期首测，测不通就停下报告。 |
+| U7 | 仍未测 | 需要 CI sanitizers（U-A 已裁定 A′，待推送后派发）。 |
+| U8 | **已实测：不复现** | 内嵌 VTT 的 MKV（两条轨，档期 0.5–59.5 s）：轨 1 ↔ 2 切换正确，seek 到 20 s 再切回轨 1、回到 3 s 都正确；`sub-reload` 报错。一份合成样本、一次运行。 |
+| U9 / U10 | 仍未测 | P8 / P9 内存观察尚未运行（Phase 38 执行期）。 |
+| U11 | **不再需要** | 方案 A′ 不在 ASan 下运行 Dart。 |
+| U12 | 仍待用户决定 | 推送后才能跑 CI。 |
+| U13 | **改前基线已实测** | `bash tools/check_patches.sh` 末两行：`CHECK-PATCHES FAIL: native/mpv differs from base(0.42.0) + patches` / `Only in native/mpv: .mimosa` → **只差 `.mimosa`**（base `b0841e8c…`，7 个补丁全部应用）。改后的绿待 38-01 任务 2 执行时测。 |
+| U14 | **已实测** | 造 4 个假挂起进程（3 个名字匹配计划的选择规则 + 1 个不相关）+ 1 个无关睡眠进程：PowerShell 选择性清理配方杀掉 6 个（dart 进程 23 → 17，幸存者是 IDE / MCP 的 dart 进程和无关睡眠进程）；Git Bash 下 `taskkill //PID <pid> //T //F` 杀掉 dart.exe 启动器及其 dartvm.exe 子进程（19 → 17），旁观进程未受影响。披露：该证据文件里步骤 [4] 的一次行内清理失败，原因是**编排者自己的行内命令**在 ID 列表末尾多写了一个逗号（`Stop-Process` 拒绝），不是计划里的配方有问题；更正后收尾 15 个。 |
+| U15 | 不变 | 永久局限（DTS 全 0）。 |
+
+### (D) 基线重测记录（2026-12-28，HEAD `3d19ba9`）
+
+- **做法**：把六份计划的每条 `<automated>` 命令去掉注解后**原样执行**，把退出码与注解里的 `HEAD=` 比对（命令的 git 比较基线仍是计划正文里的 `37d7f15`，没有改）。
+- **结果**：97 条 `<automated>` 门，92 条带注解。88 条实测**全部一致**；另 4 条标注「仅 push 分支」的门单独带 `--push=1` 跑了一次（38-06 第 1 / 2 / 3 / 12 条，退出码都是 1，与注解一致）。5 条无注解门不参与比对：38-01 第 6 / 7 / 9 条是常绿的构建门（退出 0），38-01 第 12 条与 38-06 第 5 条是 `<MISSING>` 占位（退出 127）。
+- **重测期间发现并改正的问题**（编排者直接改了计划，已向第 4 轮检查器披露）：
+  1. **2 条注解口径写错**（38-01 第 13 条及对应验收行、38-04 第 5 条）：把 `grep -c` 的「计数」写进了 `HEAD=`，而其余门都按「退出码」记 → 改成 `HEAD=error:1 EXPECT==0`。
+  2. **3 条门在「红」的状态下会写文件**：38-01 第 16 条在排除项没落地时留下一个空的 `patch-drift-green.txt`；38-05 第 4 / 5 条在 cell 文件不存在时写下 94 字节的「Could not find file」假证据 → 都加了 `|| exit 1` 前置判断（第 16 条另加 `mkdir -p`），红的时候直接退出、不落文件。
+  3. **38-05 第 6 条**：文件不存在时实际退出 2（`test: : integer expected`），注解写的是 1。早先一次重测「对得上」只是因为上一条留下的假文件还在——等于拿脏数据核对。命令改成先判 `-s`，现在文件缺失稳定退出 1。
+  4. **148 处注解里的提交号**从 `37d7f15` / `0b52e76` 刷新为 `3d19ba9`（注解的含义是「在哪个提交上量的」）。
+  5. 重测留下的垃圾（`.planning/phases/38-subi/evidence/` 下三个文件）已删除，目录已确认不存在。
+- **校验器**：`verify plan-structure` × 6、`frontmatter validate --schema plan` × 6（`valid=true`）、`verify key-links` × 6、`check verify-failure-directions 38`（96 条 ok + 2 条 sentinel）全部退出 0。**`check verify-command-paths 38` 退出 0，但 97 条全是 `not_applicable`**：这个检查器只认两种命令形状（以 `cd <目录> &&` 开头，或 `flutter test <路径>` 这类前缀；见 `C:/Users/REDACTED/.zcode/gsd-core/bin/lib/verify-command-grounding.cjs:545-566`），本阶段的测试命令都包在 `out="$(… && cd packages/mpv_kit && …)"` 里，对不上任何一种 → **等于没检查**。「命令能按写的样子跑起来」的真正证据是上面这次逐条重测。
+
+### (E) 独立检查第 4 轮与套用记录（2026-12-28，编排者追加）
+
+- **第 4 轮独立检查**（`gsd-plan-checker`；提示词里披露了「编排者在第 3 轮之后直接改过计划」。结果原文 `.planning/tmp/p38/checker-result-4.md`，回执在 `.planning/phases/38-subi/.gsd-returns/`）：**0 阻断 / 4 警告 / 9 提示**。检查员的建议是「四条都是小改，可由编排者直接套用后再进入执行」。
+- **4 条警告与处置**（编排者套用，全部落进计划）：
+  1. **38-04 的 C 探针可能空转**（最要紧的一条）：选项里没有 `keep-open`，2 秒载波在 `ao-null-untimed=yes` 下毫秒级就播完（`native/mpv/audio/out/ao_null.c:63-70` 的 `drain()` 直接清空缓冲），文件播完进 idle 走 `native/mpv/player/loadfile.c:192-235` 的 `uninit_demuxer()` 把全部轨道拆掉，此后读 `sub-lines` 只得到「属性不可用」（`native/mpv/player/command.c:3566-3574`）——探针却照样返回 0，被记成「无 sanitizer 报告」。→ 加 `keep-open=yes`（verify 第 3 条加锚点门）；`sid` 读不到、或 `sub-lines` 读取返回负值 = 没到达空轨读路径 → 打印 `count=-1 … rc=<负值>` 并返回 **77**；结论表与归档的读法写进 38-04 / 38-05 / 38-06（77 = 未覆盖，不得写成「无 sanitizer 报告」）。`keep-open=yes` 下 EOF 之后字幕轨是否仍在、客户端读到的是不是空轨——**没人测过**，77 姿态就是这条时序的保险。
+  2. **38-02 把 P2 说成「已预实测」**：实际只测过两件事（单条外挂轨 `sub-reload` 成功且 tid 不变；内嵌轨 `sub-reload` 报错）。两轨重载后的 `sid` / `secondary-sid` / 新 tid 是源码推断（U5、Q5）→ 计划改为：P2 步骤 2–4 = 第一份运行期证据，只记录；「一致 / 不一致 → 停下」的判定只适用于 P1 与 P2 步骤 5。
+  3. **38-02 的 B 标题写「播放中」，判据却按暂停态**：→ 改为「B（#19050，暂停态、同一位置的交替写入）」，写明播放中变体未探（UNVERIFIED）；上文探针总表 P1-B 行同步标注，38-05 结论表的 `#19050` 行照此写。
+  4. **38-04 任务 1 的门缺 `[VALIDATED: bash -n exit 0]` 记录行** → 实跑 `bash -n`（退出 0）后补上。
+- **9 条提示**：INFO 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 已套用——「Dart 文件里提到 `sub-lines` 不加引号」的提醒补进 38-02 / 38-03 / 38-05，38-04 任务 2 第 10 条（内容门）的 `native/tests` 段加 `.claude` 排除；38-05 / 38-06 对 VALIDATION 的行号引用改为小节名（该文件在阶段内还会追加，行号会漂）；VALIDATION 里 38-05 任务 3 的门数更正为 11、38-06 的构成更正为「5 条仅 push + 1 条 MISSING + 6 条常设守护」；truth 5 收窄到门实际核对的范围，evidence 门扩到仓库根 `evidence/`；38-06 `<output>` 写明 no-push 的预期；38-03 的 `demux_lavc.c` → `demux_lavf.c:807-811`、`reload-again` 加 `startBefore`、订阅后初始值 `expect` 为 null；估算刷新（38-01 62k → 84k、38-02 56k → 68k、38-03 38k → 49k、38-04 20k → 22k，都在 100k 预算内）；38-04 任务 2 第 4 条由裸 `grep -c` 改成 `test "$(…)" = 1`（原来只能发现「计数为 0」，发现不了重复添加）；38-04 `<done>` 去掉 A′ 下不会发生的分支描述。INFO 1（同波次耦合已声明）不需改。
+- **顺手改正（检查员没提）**：38-03 的顺播对照在 frontmatter truth 与探针总表 P3 行里仍是旧写法「从 1.5 s 播到 3.0 s」，正文早已更正为「不 seek、从头播进 3 秒后暂停」→ 两处改成一致。
+- **套用后的复验（编排者自测）**：97 条门逐条原样重跑，退出码与注解**全部一致**（含这次改过命令的 3 条：38-04 任务 2 第 4 / 10 条、38-06 任务 2 第 10 条；4 条「仅 push 分支」单独跑）；95 条可运行命令 `bash -n` 全部退出 0 且都有记录行；`verify plan-structure` × 6、`frontmatter validate --schema plan` × 6、`verify key-links` × 6 全部退出 0；`check verify-failure-directions 38` = 96 ok + 2 sentinel、0 阻断 / 0 警告；`check verify-command-paths 38` 仍全部 `not_applicable`（没有覆盖）；`estimate-check` 六份都在预算内。
+- **如实披露**：套用修改之后**没有再做第 5 轮独立检查**（用户要求「更加简洁更加高效」，检查员也建议直接套用后进入执行）——改后状态只有编排者自己的复验。执行授权前要不要补一轮独立检查，由用户决定。
+- **U-B 仍无裁定**：38-06 任务 1 是 `blocking-human` 检查点，执行到那里会停下等用户回答 `no-push` / `push`。
