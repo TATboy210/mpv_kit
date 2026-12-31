@@ -849,7 +849,7 @@ Plans:
 
 **被依赖（硬 / 软）**: Phase 39（硬——#16580 结论定 SUBT-05）、Phase 40（硬——#19022 结论定 SUBY-03）、Phase 41（硬——PGS 样本供 MEM-03）、Phase 43（UPSTREAM.md / 补丁数同步，若落补丁）。
 
-**Plans**: 5/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
+**Plans**: 6/6 plans executed（2026-12-28 定稿；wave 结构 1/2/3/2/4/5——38-01 纯格式化 + 样本入库钦定第一；独立检查 4 轮，第 4 轮 0 阻断 / 4 警告 / 9 提示由编排者套用后定稿，未再做第 5 轮）
 
 Plans:
 **Wave 1**
@@ -866,7 +866,9 @@ Plans:
 - [x] 38-05-PLAN.md — P8 / P9 内存观察（`test/fixtures/mem_probe_cell.dart`：`dart run` 而非 `dart test`，cell 自身按 PID 用 PowerShell 采样 Working Set / Private Bytes / Handles，只打印 `subi-mem-1` 证据行与最小二乘斜率、不断言数值——libass 模糊临时内存、DirectWrite 引用泄漏；旋钮 `sub-blur` / `sub-gauss` 不落地）；处置路线确认 + 停点 (a)（条件触发的 `blocking-human` 检查点）；`38-CONCLUSIONS.md` 结论表（六列、≥ 13 行、逐行 VERIFIED / CLAIMED / UNVERIFIED、本机 pin bundle 与 CI 腿分开记）
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 38-06-PLAN.md — 阶段收尾：U-B 推送检查点（`blocking-human`，等用户一个字；未裁定 = 不进入任一分支）→ 按裁定归档 CI 结论（push：编排者把各 job 的 `<workflow>/<token>: run=<id> conclusion=<词>` 写进本机 `evidence/ci-runs.txt`，执行器抄进 SUMMARY 与结论表）或保持「因环境没跑（未推送）」（no-push）；收尾守护六道（分支未变、HEAD 无 tag、提交范围在允许清单内、宿主文件 / 证据目录零提交、零补丁）
+- [x] 38-06-PLAN.md — 阶段收尾：U-B 推送检查点（`blocking-human`，等用户一个字；未裁定 = 不进入任一分支）→ 按裁定归档 CI 结论（push：编排者把各 job 的 `<workflow>/<token>: run=<id> conclusion=<词>` 写进本机 `evidence/ci-runs.txt`，执行器抄进 SUMMARY 与结论表）或保持「因环境没跑（未推送）」（no-push）；收尾守护六道（分支未变、HEAD 无 tag、提交范围在允许清单内、宿主文件 / 证据目录零提交、零补丁）
+
+**Phase 38 收尾状态（2026-12-31）**：6/6 计划已执行；SUBI-02 / 04 / 05 / 06 / 07 / 08 完成。**SUBI-01（三平台 CI 复验）与 SUBI-03（sanitizers 探针）仍未完成**——第一轮 CI（head `89d9f8d`，run 52370763709 / 52370771033）16 条腿 12 绿 4 非绿：`sanitizers` 腿因本仓库探针 `tools/sub_lines_probe.c` 的两处缺陷未运行（文件头 `//` 注释以反斜杠结尾 → GCC `-Werror=comment`；`mpv_set_option_string("sub-file", …)` 用了 CLI 专用别名 → 运行时 `option not found`），两条 `macos-15` 腿被 GitHub 平台因跑机器容量取消，`macos-15-intel` 腿红在 Homebrew 装依赖（Intel 跑机器不再提供预编译包；用户 2026-12-31 裁定不改工作流、如实记录）。用户 2026-12-31 裁定「修注释并推送重跑」：修复提交 `b4ce5c2` 已推送，第二轮 run 52920857502 / 52920862264 进行中；两轮结论都如实抄在 `38-CONCLUSIONS.md`「CI 腿结论」小节，第二轮结束后由编排者补充更新（可否决）。
 
 ### Phase 39: SUBT 轨道管理与同步导航
 
@@ -1070,7 +1072,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
 | 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | Complete    | 2026-12-28 |
-| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 5/6 | In Progress | - |
+| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 6/6 | In Progress | - |
 | 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
 | 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |
