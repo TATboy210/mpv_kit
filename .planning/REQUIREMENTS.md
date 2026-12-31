@@ -180,9 +180,9 @@
 ### SUBI 社区字幕问题验证与根治
 
 - [ ] **SUBI-01**: 独立纯格式化提交（用户已授权）：仅 `packages/mpv_kit/lib/src/core/mpv.dart` 与 `packages/mpv_kit_video/lib/src/video_controller.dart` 的 `dart format` 结果，零语义改动，先于任何 `lib/` 功能改动落地；golden 全量与三平台 CI 复验；提交信息注明「纯格式化」
-- [ ] **SUBI-02**: 探针先行三项，各一个可在真实 bundle 上复现的探针测试，结论表「命中 / 不复现 + 证据 + 问题方位（file:line）」：mpv#19022（改「重建字幕轨」的选项后同屏重叠事件丢失）、#16580（`sub-reload` 移动 sid）、#18676（外挂 PGS seek 后当前字幕不显示）
+- [x] **SUBI-02**: 探针先行三项，各一个可在真实 bundle 上复现的探针测试，结论表「命中 / 不复现 + 证据 + 问题方位（file:line）」：mpv#19022（改「重建字幕轨」的选项后同屏重叠事件丢失）、#16580（`sub-reload` 移动 sid）、#18676（外挂 PGS seek 后当前字幕不显示）
 - [ ] **SUBI-03**: mpv#19053（空轨读 `sub-lines` 的 `qsort(NULL, 0)`）在 Linux CI sanitizers 上探针并记录各平台行为；结论只用于文档（本里程碑不暴露 `sub-lines` getter），不阻塞后续阶段
-- [ ] **SUBI-04**: 其余项逐项探针：#15172（WebVTT 元数据 cue 漏画面）、HDR 叠加色域（#18286——调研核实：报告者已自行撤回，只做默认路径回归确认，不作为待修缺陷）、libass 0.17.5 模糊临时内存、Windows 上 DirectWrite 引用泄漏（Private Bytes 是否随渲染线性增长）；#19050 与 #19022 同族，处置随 SUBI-02 的 #19022 结论；#19009 只记录不处置；#18991（上游已合并、未进 0.42.0）只在 MEM 阶段实测命中其针对的问题时按阶梯 backport
+- [x] **SUBI-04**: 其余项逐项探针：#15172（WebVTT 元数据 cue 漏画面）、HDR 叠加色域（#18286——调研核实：报告者已自行撤回，只做默认路径回归确认，不作为待修缺陷）、libass 0.17.5 模糊临时内存、Windows 上 DirectWrite 引用泄漏（Private Bytes 是否随渲染线性增长）；#19050 与 #19022 同族，处置随 SUBI-02 的 #19022 结论；#19009 只记录不处置；#18991（上游已合并、未进 0.42.0）只在 MEM 阶段实测命中其针对的问题时按阶梯 backport
 - [x] **SUBI-05**: 每项处置按阶梯执行并留证：Dart 层规避 → 文档化已知限制 → 上游**已合并**提交 backport 为 `native/patches/0013-*.patch`（GNU patch 生成、无 CRLF、更新 `UPSTREAM.md`、六目标 CI + sanitizers 全绿）→ 修复只在**未合并** PR：停下呈报等用户定 → libass 层只调旋钮 + 文档。阶梯**定稿 = 严格阶梯**（用户 2026-12-27，调研 `.planning/research/ADVISORY-patch-ladder.md` 后裁定）：未合并 PR 一律不携带；backport 须同时满足「上游已合并」与「本仓库探针实测命中」。逐项路线（调研给出，执行以探针结论为准）：#19053 = 不暴露 `sub-lines`，已规避；#16580 = 上游无修复 PR，只能 Dart 规避（SUBT-05）；#19022 / #19050 = 先探针，Dart 侧「只写变化项、重建字幕轨的选项先写、样式尽量在加载前设」；#18676 = 先探针，文档配方「拖动后 `sub-reload`」，不带未合并的 PR #18911；PR #18991 = 仅实测命中时 backport
 - [x] **SUBI-06**: 已知不受影响项留回归守卫：#18532 / #18856（仅 FFmpeg 9）、#18286（默认 SDR 路径）
 - [x] **SUBI-07**: PGS 位图字幕样本（用户 2026-12-27 裁定 A）：人工审查社区脚本 `make-sup.py`（内嵌于 mpv#18676 正文；35 行，仅 `import struct`，在当前目录写 `sub.sup`——编排者已通读）后，在独立空目录用 `python -I` 运行；脚本不入库；合成的小体积 `.sup` 样本作为测试 fixture 入库
@@ -418,9 +418,9 @@
 | ROUT-05 | Phase 37 | Complete |
 | ROUT-06 | Phase 37 | Complete |
 | SUBI-01 | Phase 38 | Pending |
-| SUBI-02 | Phase 38 | Pending |
+| SUBI-02 | Phase 38 | Complete |
 | SUBI-03 | Phase 38 | Pending |
-| SUBI-04 | Phase 38 | Pending |
+| SUBI-04 | Phase 38 | Complete |
 | SUBI-05 | Phase 38 | Complete |
 | SUBI-06 | Phase 38 | Complete |
 | SUBI-07 | Phase 38 | Complete |
