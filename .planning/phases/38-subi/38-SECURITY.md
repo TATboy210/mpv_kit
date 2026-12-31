@@ -14,7 +14,7 @@ created: "2026-12-31"
 
 **审计形态：** 威胁模型核对（GSD secure-phase，execute-phase 的 verify:post 钩子；OWASP ASVS L1；`workflow.security_block_on = high`）——对六份计划在规划期编写的 `<threat_model>`（T-38-01 … T-38-23 + 各计划重复声明的 T-38-SC，共 24 条）逐条核实缓解在本阶段的实现产物中真实存在。登记册在规划期编写、ASVS L1、初步分类 `threats_open: 0` → 按 secure-phase 的短路规则**不派 `gsd-security-auditor`**，由编排者做 L1（grep 级）核对并写本文件。**不是全量漏洞扫描，不对「项目整体安全」下结论**；判定只覆盖登记威胁的缓解状态。Mimosa 的 pre-push 扫描两次都没有得到完整结论（`scanner_enobufs`：2026-12-29 03:38 与 2026-12-31 15:07 推送时的钩子原文），因此本文件不写「项目安全」。本审计只读：产品代码与测试零改动，未运行任何扫描器。
 
-**范围与产物：** 提交范围 `37d7f15..046eb69`（Phase 38 的规划与执行）。代码面只有：两份保护面 Dart 文件的纯格式化（`42a061a`，用户授权）、`tools/check_patches.sh` 的一个排除项（`47acce0`）、`packages/mpv_kit/test/**`（探针助手、六个探针 / 守卫测试、只读样本、一个内存观察 cell）、`tools/sub_lines_probe.c`（`623fd6f` + 修复 `b4ce5c2`）、`.github/workflows/native-verify.yml`（一个 record-only 步骤）。`native/`、`packages/*/lib/`（除两份纯格式化文件）零改动。本轮 L1 复核在 HEAD `046eb69` 现场执行，命令与结果见各行「Mitigation」列。日期为本机本地时间。
+**范围与产物：** 提交范围 `37d7f15..046eb69`（Phase 38 的规划与执行；2026-12-31 的范围补充见文末「范围补充」一节，覆盖到 `a054c06`）。代码面只有：两份保护面 Dart 文件的纯格式化（`42a061a`，用户授权）、`tools/check_patches.sh` 的一个排除项（`47acce0`）、`packages/mpv_kit/test/**`（探针助手、六个探针 / 守卫测试、只读样本、一个内存观察 cell）、`tools/sub_lines_probe.c`（`623fd6f` + 修复 `b4ce5c2`）、`.github/workflows/native-verify.yml`（一个 record-only 步骤）。`native/`、`packages/*/lib/`（除两份纯格式化文件）零改动。本轮 L1 复核在 HEAD `046eb69` 现场执行，命令与结果见各行「Mitigation」列。日期为本机本地时间。
 
 **本阶段在 CI 中暴露并已修复的两处探针缺陷（代码缺陷，不是威胁登记项）：** `tools/sub_lines_probe.c` 的文件头 `//` 注释以反斜杠结尾（GCC `-Werror=comment`，CI run 52370763709 编译失败）与 `mpv_set_option_string("sub-file", …)` 用了 CLI 专用别名（运行时 `option not found`）；修复提交 `b4ce5c2`，用户 2026-12-31 裁定「修注释并推送重跑」。
 
@@ -82,11 +82,26 @@ created: "2026-12-31"
 
 ---
 
+## 范围补充（2026-12-31，编排者）
+
+本文件初次写就时声明的范围是 `37d7f15..046eb69`；此后又有 **15 个实现提交**（两轮代码审查修订 14 个 + CI 缺库门 1 个：`a74f693`、`a3c4ee3`、`aeaad10`、`0448291`、`5b347c3`、`612a4c3`、`b8467b7`、`96a4fac`、`d15e6d3`、`ea603d4`、`e25e11c`、`edfd87d`、`28184e5`、`e8d27c2`、`d294bd1`）。对它们补做 L1（grep 级）核对，结果（2026-12-31，HEAD `a054c06`）：
+
+- 改动文件恰 9 个，全在测试 / 工具 / 工作流内：`.github/workflows/native-verify.yml`、`tools/sub_lines_probe.c`、`tools/check_patches.sh`、`packages/mpv_kit/test/` 下 6 个文件。
+- `git ls-files 'native/patches/0013-*'` = 0；`git diff --name-only 046eb69 HEAD -- native` = 0（零补丁、零 vendored 改动）。
+- 宿主文件提交 0、证据目录提交 0、HEAD 无 tag。
+- 手写 `packages/*/lib` 零处 `sub-lines`；全部 `.dart`（含未跟踪）零处带引号的 `sub-lines`；仓库内唯一读者仍是 `tools/sub_lines_probe.c`。
+- 手写 lib 零处内存旋钮（`sub-blur` / `sub-gauss` / `subBlur` / `subGauss`）；三个 `pubspec.yaml` + `dart_test.yaml` + `analysis_options.yaml` + `.gitignore` 零改动。
+- 受影响的登记威胁：T-38-10（守卫：P7 改为按 FFmpeg 版本分流——用户 2026-12-31 裁定，两个分支都仍是断言，见 `38-REVIEW-FIX.md` WR-05 / IN-14）、T-38-13 / T-38-14（工作流：探针步骤 `timeout -k 10 120`、Windows `Dart tests` 步骤改 `shell: bash`、三条步骤加 `MPV_KIT_REQUIRE_LIBMPV=1`——均经用户裁定，四个锚点不变，38-04 门 6 / 7 exit 0）、T-38-16（sanitizer 读法补 `exit=124` / `137` = 超时被杀 = 无数据）、T-38-05（每个提交只含一个文件，走 `query commit … --files`）、T-38-21（每次推送都由用户明确裁定）。**没有新增登记威胁，`threats_open` 仍是 0。**
+- 这 15 个提交本身经过了第二轮代码审查（`38-REVIEW.md` 提交 `7962b89`，`38-REVIEW-DISPOSITION.md` open 0）。本节仍是 L1 核对，**不是**对项目整体安全的结论。
+
+---
+
 ## Security Audit Trail
 
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-12-31 | 24 | 24 | 0 | 编排者（gsd-secure-phase，L1 短路：登记册规划期编写、ASVS L1、初步分类 threats_open 0 → 不派 gsd-security-auditor） |
+| 2026-12-31（范围补充） | 24 | 24 | 0 | 编排者（对 `046eb69..a054c06` 的 15 个实现提交补做 L1 核对；未新增登记威胁） |
 
 ---
 
