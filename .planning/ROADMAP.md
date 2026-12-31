@@ -940,6 +940,7 @@ Plans:
 - HiDPI 清晰度由宿主帧缓冲的物理像素决定（渲染分辨率 = FBO 物理像素尺寸，`opengl/libmpv_gl.c:70,81` → `vo_gpu_next.c:1904-1907`），无需额外选项，文档注明。
 - 15 条需求偏重：规划时按波次拆分（样式值对象与档位 → 启动期配置 → 字幕语言表 → 特效保真样本 → 编码与多语言验证矩阵 → 文档与调研裁定）；全部共享 `player.dart` 构造函数与 `api_freeze` 基线，串行、同一执行者。
 - 阶段级待裁定：`SubtitleStyle` 的字段清单；example 默认值是否演示 `slang` / `sub-auto`。
+- **Phase 38 输入（2026-12-31 用户裁定；证据 `.planning/phases/38-subi/38-CONCLUSIONS.md`、第二轮 CI run 52920857502）：FFmpeg ≥ 9（libavformat 63.x）的 `assdec.c` 在零时长 `Dialogue` 标记后丢首句**（mpv#18532 / #18856）——实测：macOS 与 Windows x64 腿（libavformat 63.16.100）在 t=1.0 读到的 `sub-text` 为空，Linux 腿（60.16.100）读到 `First line`；本机 pin bundle 是 FFmpeg 8.1.3，不丢。库层改不了 FFmpeg 的 demuxer，所以这是**文档化的已知限制**：写进字幕保真文档与 `SubtitleStyle` / 加载策略的说明（外挂 `.ass` 含零时长标记时，FFmpeg ≥ 9 的宿主会丢首句），并纳入特效保真样本的验证矩阵；P7 守卫按版本钉住两种行为（`packages/mpv_kit/test/sub_regression_guard_test.dart`）。
 - 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；`player.dart` / 新文件改动前跑一次 code-review-graph 影响面查询并留痕。
 
 **被依赖（硬 / 软）**: Phase 41（硬——MEM-03 复用 SUBY-08 内嵌字体样本；默认选项定型后才能测内存）。
@@ -1042,6 +1043,7 @@ Plans:
 - REL-13 收尾（用户 2026-12-27 要求）：① 临时文件先列清单（`.planning/tmp/v0111-pre/` 下的下载、格式化模拟、评分与 issue 缓存、`adv-ladder/` 隔离取证目录、SUBI-08 留下的各 `.mimosa/`）并确认无规划文档 / 证据台账引用，再删除并汇报删了什么；② 技术细节写入长期记忆：裁定与日期、已核实事实及 file:line、坑、未做事项及原因——信息不失真。
 - 不为 pub 分数添加 Android / iOS 空壳声明（pana 平台分与平台数量无关）；移动端渲染后端另立里程碑。
 - `SECURITY.md` SC-3 行随 bundle pin 更新；`bundles.dart` 只经 `dart run tools/pin_bundles.dart` 重写（不手改）。
+- **Phase 38 输入（2026-12-31）：发布说明与 pub 页面要写明已知限制**——FFmpeg ≥ 9（libavformat 63.x）上，零时长 `Dialogue` 标记会让外挂 `.ass` 丢首句（mpv#18532 / #18856；Phase 38 第二轮 CI 实测，Phase 40 的文档已覆盖）。若发布用的 macOS 构建链走 Homebrew FFmpeg 9，这一点必须在 release note 里显式写出。
 - 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；pubspec / workflow 改动前跑一次 code-review-graph 影响面查询并留痕。
 
 **被依赖（硬 / 软）**: 无（里程碑收尾）。
