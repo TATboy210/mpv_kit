@@ -148,6 +148,10 @@ Future<void> openAndWaitRestart(
   final restarted = player.mpv.events
       .firstWhere((e) => e is PlaybackRestartEvent)
       .timeout(probeTimeout);
+  // If open throws, nobody awaits `restarted`; without this it would complete
+  // with a TimeoutException 30 s later as an unhandled async error that masks
+  // the real failure (review WR-03). `await restarted` below still throws.
+  restarted.ignore();
   await player.open(path, play: play);
   await restarted;
 }
@@ -163,6 +167,7 @@ Future<void> seekAndWaitRestart(
   final restarted = player.mpv.events
       .firstWhere((e) => e is PlaybackRestartEvent)
       .timeout(probeTimeout);
+  restarted.ignore(); // see openAndWaitRestart (review WR-03)
   await player.seek(to, exact: exact);
   await restarted;
 }
@@ -208,12 +213,15 @@ List<Map<String, Object?>> trackRows(Player player) =>
 /// Prints one probe evidence row: `SUBI-PROBE {json}` with the key order
 /// `schema`, the row's own keys, then `os` (thumbnail_test.dart:82-93). The
 /// key order is the contract and the SUMMARY quotes these lines verbatim.
+/// A row must not carry its own `schema` (it would override the argument);
+/// `os` is appended only when the row does not already supply one (review
+/// IN-09), so a caller-provided platform value is never silently replaced.
 /// SUBI-PROBE {"schema":"subi-p0-1","probe":"mpv-version","version":"mpv 0.42.0","os":"windows"}
 void probeRow(String schema, Map<String, Object?> row) {
   final full = <String, Object?>{
     'schema': schema,
     ...row,
-    'os': Platform.operatingSystem,
+    if (!row.containsKey('os')) 'os': Platform.operatingSystem,
   };
   print('SUBI-PROBE ${jsonEncode(full)}');
 }
