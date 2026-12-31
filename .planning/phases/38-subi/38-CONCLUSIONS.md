@@ -136,7 +136,7 @@ already exists. You may want to remove it:
 | 3 | `c0e67ab` | 52925929781 | 52925934458 | 审查修订九个提交 + P7 版本分流 + Windows 步骤改 `bash -e` | 除 Windows arm64 缩略图 H1 偶发失败与被跳过的 `integration-test` 外全绿 |
 | 4 | `56ee9be` | 52928217507 | 52928222332 | 复审修订五个提交（WR-05 末句断言 / IN-11 `timeout -k` 等） | **除 Intel 腿外全绿** |
 
-归档文件（不入库）：`evidence/ci-runs-round2.txt`、`evidence/ci-runs-round3.txt`、`evidence/ci-runs-round4.txt`——编码与 `evidence/ci-runs.txt` 相同（UTF-8 / LF、三种行形状）；`macos_macos-15-intel_true` 腿在归档时仍在运行，结束后补行。
+归档文件（不入库）：`evidence/ci-runs-round2.txt`、`evidence/ci-runs-round3.txt`、`evidence/ci-runs-round4.txt`——编码与 `evidence/ci-runs.txt` 相同（UTF-8 / LF、三种行形状）。Intel 腿（`macos_macos-15-intel_true`）：第 2 / 3 / 4 轮均 `failed`（都红在第 3 步 `Install dependencies`，与第 1 轮同一处 Homebrew 问题）。
 
 **第二轮**（head `b4ce5c2`）逐字归档：
 
@@ -148,6 +148,7 @@ native-verify.yml/flutter-video-coverage: run=52920857502 conclusion=green
 native-verify.yml/hwdec-samples: run=52920857502 conclusion=green
 native-verify.yml/sanitizers: run=52920857502 conclusion=green
 native-verify.yml/macos_macos-15: run=52920857502 conclusion=failed
+native-verify.yml/macos_macos-15-intel_true: run=52920857502 conclusion=failed
 native-verify.yml/windows_windows-2025_CLANG64_x64: run=52920857502 conclusion=green
 native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64: run=52920857502 conclusion=green
 native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2: run=52920857502 conclusion=green
@@ -171,6 +172,7 @@ native-verify.yml/flutter-video-coverage: run=52925929781 conclusion=green
 native-verify.yml/hwdec-samples: run=52925929781 conclusion=green
 native-verify.yml/sanitizers: run=52925929781 conclusion=green
 native-verify.yml/macos_macos-15: run=52925929781 conclusion=green
+native-verify.yml/macos_macos-15-intel_true: run=52925929781 conclusion=failed
 native-verify.yml/windows_windows-2025_CLANG64_x64: run=52925929781 conclusion=green
 native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64: run=52925929781 conclusion=failed
 native-verify.yml/integration-test: run=52925929781 conclusion=skipped
@@ -192,6 +194,7 @@ native-verify.yml/flutter-video-coverage: run=52928217507 conclusion=green
 native-verify.yml/hwdec-samples: run=52928217507 conclusion=green
 native-verify.yml/sanitizers: run=52928217507 conclusion=green
 native-verify.yml/macos_macos-15: run=52928217507 conclusion=green
+native-verify.yml/macos_macos-15-intel_true: run=52928217507 conclusion=failed
 native-verify.yml/windows_windows-2025_CLANG64_x64: run=52928217507 conclusion=green
 native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64: run=52928217507 conclusion=green
 native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2: run=52928217507 conclusion=green
@@ -203,9 +206,9 @@ CHANNEL-SUITE windows: run=52928222332 conclusion=green
 CHANNEL-SUITE macos: run=52928222332 conclusion=green
 ```
 
-处理：**除 Intel 腿外 16 条全绿**。`sanitizers` green —— 步骤带 `timeout -k 10 120`，探针照常留下 `SUBLINES-PROBE exit=1`（IN-11 生效）；P7 的末句断言在三条 FFmpeg 9.1 腿（macOS arm64 / Windows x64 / Windows arm64）上执行并通过（`p7-final "subText":"Final line"`，三条腿各 371 通过 / 0 失败）；Windows arm64 这次通过 → 第三轮的缩略图 H1 失败记为偶发；`integration-test` 三条腿（Linux / macOS / Windows）与 `CHANNEL-SUITE` 三平台全部 green。
+处理：**除 Intel 腿外 16 条全绿，native-verify 整个 run 的结论是 `success`**（Intel 腿是 record-only，`continue-on-error: ${{ matrix.record_only == true }}`，它红在 Homebrew 装依赖、不让 run 变红）。`sanitizers` green —— 步骤带 `timeout -k 10 120`，探针照常留下 `SUBLINES-PROBE exit=1`（IN-11 生效）；P7 的末句断言在三条 FFmpeg 9.1 腿（macOS arm64 / Windows x64 / Windows arm64）上执行并通过（`p7-final "subText":"Final line"`，三条腿各 371 通过 / 0 失败）；Windows arm64 这次通过 → 第三轮的缩略图 H1 失败记为偶发；`integration-test` 三条腿（Linux / macOS / Windows）与 `CHANNEL-SUITE` 三平台全部 green。
 
-**Intel 腿（`macos_macos-15-intel_true`，record-only）**：第 1 轮红在 Homebrew 装依赖（见上）；第 2–4 轮在归档时仍在运行（每轮约 1 小时 45 分），结束后补行。用户 2026-12-31 裁定：不改工作流、如实记录。
+**Intel 腿（`macos_macos-15-intel_true`，record-only）**：第 1 / 2 / 3 / 4 轮均 `failed`，红在第 3 步 `Install dependencies`（Homebrew 在 Intel x86_64 跑机器上不再提供预编译包，`brew link python@3.15` 失败；后续 `Build libmpv` / `Dart tests` 全部 skipped——没有编译或运行本仓库的代码；第 2–4 轮分别耗时 2 小时 37 分 / 2 小时 19 分 / 1 小时 47 分）。用户 2026-12-31 裁定：不改工作流、如实记录。
 
 **与第 1 轮的关系**：上面第一轮的 `sanitizers failed` / `macos cancelled` / `CHANNEL-SUITE macos cancelled` 是历史事实，保留不改；第 2 轮起这些腿的结果以本节为准。
 

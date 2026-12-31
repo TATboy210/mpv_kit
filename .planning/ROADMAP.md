@@ -873,7 +873,7 @@ Plans:
 - 第 2 轮：`sanitizers` 绿 → **#19053 实锤**（UBSan 报 `dec_sub.c:628:9` 空指针，`SUBLINES-PROBE exit=1`）；P7 守卫在 FFmpeg 9 腿上红（首句被丢、末句仍在）；发现 Windows 腿「假绿」（pwsh 只认最后一条命令的退出码）。
 - 第 3 轮：P7 版本分流 + Windows 步骤改 `bash -e` 之后，除 Windows arm64 缩略图 H1 偶发失败（与字幕无关）与被跳过的 `integration-test` 外全绿。
 - 第 4 轮（最终态）：**除 Intel 腿外 16 条全绿**（含三条 `integration-test` 与三平台通道套件）；P7 的末句断言在三条 FFmpeg 9.1 腿上执行并通过；`timeout -k` 生效。
-- Intel 腿（record-only）第 2–4 轮归档时仍在运行，结束后补行；用户裁定不改工作流、如实记录。
+- Intel 腿（record-only）：第 1–4 轮均 `failed`（红在 Homebrew 装依赖，与本仓库代码无关；第 4 轮 native-verify 整个 run 仍是 `success`）；用户裁定不改工作流、如实记录。
 - 代码审查两轮共 19 条（18 fixed / 1 skipped / open 0，`38-REVIEW-DISPOSITION.md`）；安全审计 `threats_open: 0`（`38-SECURITY.md`——不是「项目安全」的结论）；覆盖审计 `38-VALIDATION.md`（validated / PARTIAL）。CI 缺库门 `MPV_KIT_REQUIRE_LIBMPV=1` 已加（`d294bd1`，未单独跑轮，绿路径由下次 CI 验证）。
 - 剩余：验证（verifier）与阶段末验收（`38-UAT`，真实窗口项归用户）。
 
