@@ -191,5 +191,9 @@ void _row({
     'expected': expected,
     'exact': text == expected,
     'metadataLeaked': markers.any(text.contains),
+    // The marker set travels with the row (review IN-07): `false` only means
+    // "none of THESE strings appeared", which is weaker for the embedded
+    // sample whose STYLE block is not written in this file.
+    'leakMarkers': markers,
   });
 }
