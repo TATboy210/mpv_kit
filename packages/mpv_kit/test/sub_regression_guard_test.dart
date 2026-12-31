@@ -28,9 +28,9 @@ const _p6Reason =
     'resync with the mpv default if an mpv upgrade flips it; this library '
     'never sets it';
 const _p7Reason =
-    'FFmpeg 9 assdec.c drops the first line after a zero-duration event '
-    '(mpv #18532 / #18856); if this goes red during a REL FFmpeg upgrade the '
-    'guard did its job — check the FFmpeg version first, then this library';
+    'FFmpeg < 9 keeps the first line after a zero-duration event (mpv #18532 / '
+    '#18856); red here means that behaviour changed — check the FFmpeg version '
+    'first, then this library';
 const _p7Ffmpeg9Reason =
     'FFmpeg >= 9 (libavformat 63.x) drops the first line after a zero-duration '
     'event in assdec.c (mpv #18532 / #18856): measured on the CI legs that '
@@ -38,6 +38,12 @@ const _p7Ffmpeg9Reason =
     'libavformat 63.16.100 and sub-text "" at t=1.0, while the Linux leg on '
     'libavformat 60.16.100 reads "First line"). This guard pins that known '
     'upstream behaviour; red here means FFmpeg or mpv changed it';
+const _p7Ffmpeg9FinalReason =
+    'on FFmpeg >= 9 the first line is dropped by assdec.c but the final line '
+    'stays (native-verify run 52925929781: "Final line" at t=2.5 on macOS '
+    'arm64, Windows x64 and Windows arm64). This assertion is what tells a '
+    'dropped first line apart from a track that cannot be read at all '
+    '(review WR-05)';
 
 const _firstLine = 'First line';
 const _finalLine = 'Final line';
@@ -137,14 +143,15 @@ void main() {
         't': 2.5,
         'subText': last,
         'expectedContains': _finalLine,
-        // Not asserted on FFmpeg >= 9: the first expect aborted before this
-        // point on both FFmpeg 9 legs of run 52920857502, so the final
-        // line's behaviour there is unmeasured; the row records it.
-        'asserted': !dropsFirstLine,
       });
-      if (!dropsFirstLine) {
-        expect(last, contains(_finalLine), reason: _p7Reason);
-      }
+      // Asserted on BOTH branches (review WR-05): with only the negative
+      // "first line is gone" assertion on FFmpeg >= 9, a track that cannot be
+      // read at all would pass too. The final line is what separates the two.
+      expect(
+        last,
+        contains(_finalLine),
+        reason: dropsFirstLine ? _p7Ffmpeg9FinalReason : _p7Reason,
+      );
     }, timeout: _caseTimeout);
   }, skip: skip);
 }
