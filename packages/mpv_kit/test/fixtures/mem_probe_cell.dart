@@ -398,6 +398,17 @@ Future<void> main(List<String> args) async {
     await stderr.flush();
     exit(77);
   }
+  // Windows-only by design (DirectWrite + PowerShell Get-Process sampling):
+  // on any other host a ProcessException would exit 1, which this cell's
+  // convention reads as "measurement failed" rather than "not applicable"
+  // (review IN-05).
+  if (!Platform.isWindows) {
+    stderr.writeln(
+      'mem-cell is Windows-only (PowerShell Get-Process sampling)',
+    );
+    await stderr.flush();
+    exit(77);
+  }
   try {
     final skip = realBundleRequired();
     if (skip != null) {
