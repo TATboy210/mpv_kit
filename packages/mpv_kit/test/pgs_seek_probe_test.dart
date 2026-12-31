@@ -217,6 +217,10 @@ void main() {
         'sidBefore': sidBefore,
         'sidAfter': p.mpv.getProperty('sid'),
         'restored': restored1,
+        // Stream errors would otherwise vanish from the evidence (review
+        // IN-06): "the observer never got established" and "sub-start stayed
+        // unavailable" would look the same.
+        'observeErrors': [for (final e in w1.errors) e.toString()],
       });
 
       // Second half of the recipe: seek elsewhere (reseek), then reload
@@ -252,6 +256,7 @@ void main() {
         'start': againSe?.start,
         'timePos': p.mpv.getProperty('time-pos'),
         'restored': restored2,
+        'observeErrors': [for (final e in w2.errors) e.toString()],
       });
     }, timeout: _caseTimeout);
   }, skip: skip);
