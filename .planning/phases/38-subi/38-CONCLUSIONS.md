@@ -1,16 +1,16 @@
 # Phase 38 结论表（SUBI-01…08）
 
-生成：2026-12-29，计划 38-05 任务 3。处置路线 = 用户本人 2026-12-29 裁定 `ladder-default`（严格阶梯默认路线；原话与日期见 `38-05-SUMMARY.md`「处置路线裁定」）。本表是 Phase 39 / 40 / 41 直接引用的唯一来源；每一行结论带标签、带运行环境、带阶梯落点。
+生成：2026-12-29，计划 38-05 任务 3。处置路线 = 用户本人 2026-12-29 裁定 `ladder-default`（严格阶梯默认路线；原话与日期见 `38-05-SUMMARY.md`「处置路线裁定」）。本表是 Phase 39 / 40 / 41 直接引用的唯一来源；每一行结论带标签、带运行环境、带阶梯落点。**2026-12-31 编排者补充第 2–4 轮 CI 归档与守卫修订后的状态**（用户 2026-12-31 的三次裁定：修注释并推送重跑 / 守卫按 FFmpeg 版本分流 / 全修审查发现并再跑一轮；可否决）。
 
 ## 标注约定
 
 - **VERIFIED** = 本仓库探针或本机命令实测（探针文件、提交号、证据行原文）。
 - **CLAIMED** = 上游 issue / PR 或他方陈述，本仓库未实测（写明来源与日期）。
-- **UNVERIFIED** = 因环境没跑（CI 已派发尚未归档 / 无样本 / 无 sanitizer 工具链 / 裁定不做）。
+- **UNVERIFIED** = 因环境没跑（无样本 / 无 sanitizer 工具链 / 裁定不做 / macOS(libSystem) 与 Windows(UCRT) 无记录点）。2026-12-31 起 CI 腿已归档，「CI 已派发尚未归档」不再是理由。
 
 ## 运行环境约定（F5）
 
-证据列以 `本机 pin bundle:` 或 `CI 腿:` 开头，两者绝不混写。本机 pin bundle = `.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.10/windows-x64/lib/libmpv-2.dll`（mpv v0.42.0，FFmpeg 8.1.3，Windows x64 真机）。CI 腿没跑的（已派发、尚未归档）写 `CI 腿: UNVERIFIED-因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709 / flutter-plugin run 52370771033，均在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）`——用户 2026-12-29 裁定 U-B「先推送git到github」后编排者已推送并派发，归档前不写任何结论词。
+证据列以 `本机 pin bundle:` 或 `CI 腿:` 开头，两者绝不混写。本机 pin bundle = `.dart_tool/hooks_runner/shared/mpv_kit_libs/build/v0.1.10/windows-x64/lib/libmpv-2.dll`（mpv v0.42.0，FFmpeg 8.1.3，Windows x64 真机）。CI 腿共跑了四轮（head `89d9f8d` / `b4ce5c2` / `c0e67ab` / `56ee9be`），逐腿归档行与处理见「CI 腿结论」小节；**第 4 轮是最终态**。
 
 ## 主表
 
@@ -20,15 +20,15 @@
 | #19050 | 不复现 VERIFIED（外挂，暂停态）；播放中变体与内嵌变体未探（UNVERIFIED） | 本机 pin bundle: sub_redecode_probe_test.dart（38-02，提交 5825345）B 组 4 行 3 → 3（sub-ass no / yes、sub-ass-style-overrides 写入 / 清空，均为暂停态）、A 1 行 3 → 3、D 3 行 3 → 3；上游 #19050 称外挂同样触发（CLAIMED，本机未复现）；PR #19054 只关联 #19050（Fixes #19050，不关联 #19022），未合并、按裁定 ⑩ 不携带 | sub/sd_ass.c:1101-1106 → player/command.c:8461-8462 → sub/dec_sub.c:413、sub/dec_sub.c:327（报告的根因链；本机外挂未复现） | ① Dart 规避（随 #19022：只写变化项、重建字幕轨的选项先写、样式尽量在加载前设）+ ② 文档 | Phase 40 |
 | #16580 | 命中 VERIFIED（sub-reload 重载主轨会换 sid；重载次轨会把它提升为主轨并清空 secondary-sid；内嵌轨上 sub-reload 报错） | 本机 pin bundle: sub_reload_probe_test.dart（38-02，提交 2736422）step 2 `"sid":3,"secondarySid":2`（主轨 1 → 3）；step 3 `"sid":4,"secondarySid":false`（次轨提升为主轨）；step 4 无参重载 tid 复用 4 → 4；step 5 内嵌轨 `"reloadError":"MpvException(command @ command_async): error running command"`；上游无修复 PR（CLAIMED，ADVISORY-patch-ladder.md:35） | player/command.c:6841（只重载 is_external 轨）、player/command.c:6871（新轨切为主轨）、player/loadfile.c:498-507（find_new_tid）、player/loadfile.c:903-914（mp_deselect_track） | ① Dart 规避（Phase 39 reloadSubtitle：重载后恢复两条选择；内嵌轨上 sub-reload 不可用，不照搬） | Phase 39 |
 | #18676 | 命中 VERIFIED（外挂 PGS，暂停态 seek 到 4.0 s 读空）；文档配方「每次 seek 后 sub-reload」两半成立 VERIFIED；样本 DTS 全 0，不能评判 PR #18911 对真实 .sup 是否有效 | 本机 pin bundle: pgs_seek_probe_test.dart（38-03，提交 f46616f）seek `"at":4.0,"start":null,"hit":true`；sequential 对照 start 2.0 / end 6.0；reload `"start":2.0,"restored":true`；reseek `"at":14.5,"start":null`；reload-again `"start":14.0,"restored":true`；fixture `"bytes":1683,"segments":24,"dtsAllZero":true`；PR #18911 未合并（CLAIMED，编排者 2026-12-29 gh 复核），按裁定 ⑩ 不携带 | demux/demux_lavf.c:1934（AVSEEK_FLAG_BACKWARD）、demux/demux_lavf.c:1983（av_seek_frame）、sub/sd_lavc.c:613（get_times 观测点）；demux/demux_lavf.c:171-222 format_hacks 无 sup 条目（CLAIMED，38-RESEARCH Q6） | ② 文档配方「每次 seek 后 sub-reload」（再重载能恢复 = 配方成立；不带未合并 PR #18911） | 无（配方随 Phase 39 reloadSubtitle 落地一并写进文档） |
-| #19053 | 已规避 VERIFIED（本库不暴露 sub-lines，手写 packages/*/lib 零处引用）；空轨读 sub-lines 的 UBSan 行为 UNVERIFIED（探针 tools/sub_lines_probe.c 已入库，等 CI 归档） | CI 腿: failed run=52370763709（native-verify.yml/sanitizers）— Linux-sanitizers(glibc) 保持 UNVERIFIED：探针未运行，无输出行（日志里既没有 `SUBLINES-PROBE exit=` 行，也没有探针自己打出的 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>` 行；记录步骤在 `echo` 之前中止，失败步骤原文与平台标注原文见「CI 腿结论」小节；不写「无 sanitizer 报告」）；macOS(libSystem) UNVERIFIED（U7，本选项无记录点）；Windows(UCRT) UNVERIFIED（U7，本选项无记录点） | sub/dec_sub.c:628、sub/dec_sub.c:632（空轨时 res->entries 为 NULL 仍传给 qsort——UBSan 报 null pointer passed as argument 1 的方位；上游修复 PR #19057 未合并） | ① 已规避（不暴露 sub-lines；未合并 PR #19057 不携带） | 无（sanitizer 结论由 38-06 归档后回填本行） |
+| #19053 | 已规避 VERIFIED（本库不暴露 sub-lines，手写 packages/*/lib 零处引用）；**空轨读 sub-lines 的 UBSan 行为 VERIFIED（Linux-sanitizers，命中）**：探针跑到空轨读路径，UBSan 报空指针并中止 | CI 腿: green run=52928217507（native-verify.yml/sanitizers，第 4 轮；第 2 / 3 轮 run=52920857502 / 52925929781 同样命中）— Linux-sanitizers(glibc) 原文：`SUBLINES-STEP read sub-lines` → `../native/mpv/sub/dec_sub.c:628:9: runtime error: null pointer passed as argument 1, which is declared to never be null`（栈：`mp_property_sub_lines` `player/command.c:3582` → `sub_get_lines` `sub/dec_sub.c:628` → `mpv_get_property` `player/client.c:1501` → `probe` `tools/sub_lines_probe.c`）→ `SUBLINES-PROBE exit=1`（`UBSAN_OPTIONS=halt_on_error=1` 下探针被中止，**没有**打出自己的 `SUBLINES-PROBE count=` 行——按 38-04 的读法记「探针自行中止，无输出行」，不是「无 sanitizer 报告」）；macOS(libSystem) UNVERIFIED（U7，本选项无记录点）；Windows(UCRT) UNVERIFIED（U7，本选项无记录点） | sub/dec_sub.c:628、sub/dec_sub.c:632（空轨时 res->entries 为 NULL 仍传给 qsort——UBSan 实测报 null pointer passed as argument 1；上游修复 PR #19057 未合并） | ① 已规避（不暴露 sub-lines；未合并 PR #19057 不携带） | 无（结论只用于文档；本里程碑不暴露 sub-lines getter） |
 | #15172 | 不复现 VERIFIED（外挂 + 内嵌 WebVTT，文本级）；样式级 UNVERIFIED（阶段末真实窗口人工项）；上游称可能已不可复现（CLAIMED，2026-05-26 维护者评论） | 本机 pin bundle: sub_webvtt_probe_test.dart（38-03，提交 de1de73）external t=1.0 / 2.5 `"exact":true,"metadataLeaked":false`；embedded t=3.0 sid 1 → 2 → 1 三行 `"exact":true,"metadataLeaked":false`（38-01 入库 embedded_vtt.mkv，102,278 B）；bundle `-Dsubrandr=disabled`，SRV3 不可用，只测 VTT | 无源码方位（本仓库探针文本级不复现，无缺陷方位可定位；解码路径经 sub/sd_lavc.c，行号未核实） | ② 文档化已知限制（外挂 + 内嵌文本级记录；样式级留人工项） | 无（样式级 = 阶段末真实窗口人工项） |
 | #18286 | 不是待修缺陷 VERIFIED（默认 SDR 路径：target-colorspace-hint 两边读回 auto，本库从不设置）；HDR 路径未探（UNVERIFIED，裁定不做） | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p6-raw `"value":"auto"`、p6-player `"value":"auto"`；手写 packages/*/lib 零处引用该选项（38-03 门 11 exit 0）；报告者 2026-08-03 自行撤回（CLAIMED） | video/out/vo_gpu_next.c:262（选项表 auto = -1）、video/out/vo_gpu_next.c:275（.target_hint = -1）、video/out/vo_gpu_next.c:1495-1501（libmpv 下从不应用该提示）、DOCS/man/options.rst:7406-7415 | ② 文档化（只做默认路径回归确认，不作为待修缺陷） | 无 |
-| 模糊内存 | 量级 VERIFIED（160x90 下界量级；headless vo=null）；两条设计局限：(1) 160x90 下载幕按帧尺寸栅格化，量级远低于 1080p 播放；(2) strip 与 yes 同进程先后运行，delta 混有进程级增长——ws_max_delta 7,016,448 B / pb_max_delta 3,682,304 B，对比无字幕对照进程（首测 de9b63e，因 sub-file 别名陷阱全程无字幕）的 ws 6,381,568 B / pb 8,212,480 B；真实尺寸数值 UNVERIFIED；libass 模糊临时内存「瞬态、按字形」与分配公式 VERIFIED（38-RESEARCH Q8） | 本机 pin bundle: mem_probe_cell.dart（38-05，提交 89d9f8d）`blur 20`：画面载体 embedded_srt.mkv 160x90 + 外挂 blur_heavy.ass，40/40 行 subText 非空、外挂轨自检 2/2 通过；strip summary `"ws_max":286023680,"pb_max":273620992,"pb_slope_bps":-235519.388`；yes summary `"ws_max":293040128,"pb_max":277303296,"pb_slope_bps":47205.977`；delta `"ws_max_delta":7016448,"pb_max_delta":3682304`；self `"proc":"dartvm","video":"160x90"`；前两测无效（de9b63e 无字幕轨；第二测 lavfi 不可 seek、37/40 行停在片尾），无效数字见 38-05-SUMMARY | ass_blur.c:192（tmp = ass_aligned_alloc(2 * stripe_width, 4 * size, false)）、ass_blur.c:238（ass_aligned_free(tmp)）——libass 0.17.5 本地副本，不在 vendored 树；mpv 侧只有旋钮 native/mpv/options/options.c:390-396 | ⑤ 文档配方（sub-blur / sub-gauss 保持默认 0；配方只进文档，不进 Player 默认值；跟踪 libass 0.17.6） | Phase 41（≥720p/1080p 载体 + 两段分进程重测；MEM-03） |
-| DirectWrite | 只记录 VERIFIED（私有内存不涨：pb 250.1 → 250.4 MiB，斜率 +44,642 B/次）；句柄 185 → 242（+1.982/次）是观察、未判定；上游报告的泄漏 CLAIMED（本仓库未判定） | 本机 pin bundle: mem_probe_cell.dart（38-05，提交 89d9f8d）`directwrite 30`：每次迭代完整 Player 生灭、30/30 次外挂轨自检通过；summary `"pb_first":262238208,"pb_last":262520832,"pb_min":256999424,"pb_max":264572928,"pb_slope_b_per_iter":44642.299,"handles_first":185,"handles_last":242,"handles_slope_per_iter":1.982,"ws_first":268320768,"ws_last":291422208`；self `"proc":"dartvm","video":"160x90"`；首测（无字幕轨、未建 ASS 库）的 handles 181 → 182 / pb_slope +649,035.12 无效 | 无源码方位（DirectWrite provider 编入 libass-9.dll，本仓库不 vendor libass；本计划只做进程级采样，未定位到源码行） | ⑤ 文档（维持文档路线） | Phase 41（句柄随访：≥100 次迭代 + 按句柄类型看差值 + 强制 GC 对照） |
+| 模糊内存 | 量级 VERIFIED（160x90 下界量级；headless vo=null）；两条设计局限：(1) 160x90 下载幕按帧尺寸栅格化，量级远低于 1080p 播放；(2) strip 与 yes 同进程先后运行，delta 混有进程级增长——ws_max_delta 7,016,448 B / pb_max_delta 3,682,304 B，对比无字幕对照进程（首测 de9b63e，因 sub-file 别名陷阱全程无字幕）的 ws 6,381,568 B / pb 8,212,480 B；真实尺寸数值 UNVERIFIED；libass 模糊临时内存「瞬态、按字形」与分配公式 VERIFIED（38-RESEARCH Q8）；证据文件 `evidence/mem-blur.txt` 对应 `89d9f8d` 版 cell（IN-05 `b8467b7` 的非 Windows 守卫在 Windows 上是空操作，之后两道计时门未重跑） | 本机 pin bundle: mem_probe_cell.dart（38-05，提交 89d9f8d）`blur 20`：画面载体 embedded_srt.mkv 160x90 + 外挂 blur_heavy.ass，40/40 行 subText 非空、外挂轨自检 2/2 通过；strip summary `"ws_max":286023680,"pb_max":273620992,"pb_slope_bps":-235519.388`；yes summary `"ws_max":293040128,"pb_max":277303296,"pb_slope_bps":47205.977`；delta `"ws_max_delta":7016448,"pb_max_delta":3682304`；self `"proc":"dartvm","video":"160x90"`；前两测无效（de9b63e 无字幕轨；第二测 lavfi 不可 seek、37/40 行停在片尾），无效数字见 38-05-SUMMARY | ass_blur.c:192（tmp = ass_aligned_alloc(2 * stripe_width, 4 * size, false)）、ass_blur.c:238（ass_aligned_free(tmp)）——libass 0.17.5 本地副本，不在 vendored 树；mpv 侧只有旋钮 native/mpv/options/options.c:390-396 | ⑤ 文档配方（sub-blur / sub-gauss 保持默认 0；配方只进文档，不进 Player 默认值；跟踪 libass 0.17.6） | Phase 41（≥720p/1080p 载体 + 两段分进程重测；MEM-03） |
+| DirectWrite | 只记录 VERIFIED（私有内存不涨：pb 250.1 → 250.4 MiB，斜率 +44,642 B/次）；句柄 185 → 242（+1.982/次）是观察、未判定；上游报告的泄漏 CLAIMED（本仓库未判定）；证据文件 `evidence/mem-directwrite.txt` 同样对应 `89d9f8d` 版 cell | 本机 pin bundle: mem_probe_cell.dart（38-05，提交 89d9f8d）`directwrite 30`：每次迭代完整 Player 生灭、30/30 次外挂轨自检通过；summary `"pb_first":262238208,"pb_last":262520832,"pb_min":256999424,"pb_max":264572928,"pb_slope_b_per_iter":44642.299,"handles_first":185,"handles_last":242,"handles_slope_per_iter":1.982,"ws_first":268320768,"ws_last":291422208`；self `"proc":"dartvm","video":"160x90"`；首测（无字幕轨、未建 ASS 库）的 handles 181 → 182 / pb_slope +649,035.12 无效 | 无源码方位（DirectWrite provider 编入 libass-9.dll，本仓库不 vendor libass；本计划只做进程级采样，未定位到源码行） | ⑤ 文档（维持文档路线） | Phase 41（句柄随访：≥100 次迭代 + 按句柄类型看差值 + 强制 GC 对照） |
 | #19009 | 只记录不处置 VERIFIED（本仓库探针 vo=null 结构上不覆盖；issue 自述 --vo=null 下不复现，CLAIMED） | 本机 pin bundle: 未探（38-RESEARCH Q8：内嵌 PGS + 反向 seek + --cache=yes 才触发；issue 自述 with --vo=null they all are [shown]）；issue OPEN（编排者 2026-12-29 gh 复核） | 无源码方位（未定位；issue 标题指向 sub/sd_lavc.c 的渲染 PTS 处理，行号未核实） | ② 只记录不处置 | 无 |
-| #18532 | 守卫 VERIFIED（零时长 ASS 标记不丢首句 / 末句，FFmpeg 8.1.3）；CI 腿发行版 FFmpeg 上的读数 UNVERIFIED | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p7-first t=1.0 `"subText":"First line"`、p7-final t=2.5 `"subText":"Final line"`；守卫 reason 写明 FFmpeg 9 assdec.c 零时长事件会丢首句，升级 FFmpeg 时在此变红 | 无源码方位（缺陷在 FFmpeg assdec.c，本仓库不 vendor FFmpeg；守卫 = packages/mpv_kit/test/sub_regression_guard_test.dart 的 P7） | 守卫 | 无（REL 升级 FFmpeg 时若变红先查版本） |
-| #18856 | 守卫 VERIFIED（外挂 ASS 零时长 Dialogue 事件不丢首行，FFmpeg 8.1.3）；CI 腿发行版 FFmpeg 上的读数 UNVERIFIED | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）同一 P7 用例：p7-first t=1.0 `"subText":"First line"`、p7-final t=2.5 `"subText":"Final line"` | 无源码方位（缺陷在 FFmpeg assdec.c，本仓库不 vendor FFmpeg；守卫 = packages/mpv_kit/test/sub_regression_guard_test.dart 的 P7） | 守卫 | 无（REL 升级 FFmpeg 时若变红先查版本） |
-| #18286（守卫 P6） | 守卫 VERIFIED（P6：target-colorspace-hint 钉 mpv 0.42.0 默认 auto，本库不设置；CI 腿上的读数 UNVERIFIED） | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p6-raw / p6-player `"value":"auto"`；expect 断言具体值并带 reason，mpv 升级翻转默认时在此变红 | video/out/vo_gpu_next.c:262、video/out/vo_gpu_next.c:275、DOCS/man/options.rst:7406-7415 | 守卫 | 无 |
+| #18532 | 守卫 VERIFIED，**按 FFmpeg 版本分流**（用户 2026-12-31 裁定）：FFmpeg < 9 首句 / 末句都在；**FFmpeg ≥ 9 首句被 assdec.c 丢掉、末句仍在**（CI 实测） | 本机 pin bundle: sub_regression_guard_test.dart（38-03 `e99337a` → `d15e6d3` 版本分流 → `e8d27c2` 两个分支都断言末句）p7-first t=1.0 `"subText":"First line"`、p7-final t=2.5 `"subText":"Final line"`（FFmpeg 8.1.3）。CI 腿: 第 4 轮 run=52928217507 —— `linux_ubuntu-24.04`（libavformat 60.16.100 = FFmpeg 7）首句在；`macos_macos-15` / `windows_windows-2025_CLANG64_x64` / `windows_windows-11-arm_CLANGARM64_arm64`（FFmpeg 9.1）`"ffmpeg":"9.1","ffmpegMajor":9,"dropsFirstLine":true`，p7-first `"subText":""`（断言「不在」）、p7-final `"subText":"Final line"`（断言「在」）——三条腿 371 通过 / 0 失败 | 无源码方位（缺陷在 FFmpeg assdec.c，本仓库不 vendor FFmpeg；守卫 = packages/mpv_kit/test/sub_regression_guard_test.dart 的 P7） | 守卫（两种行为都钉住） | Phase 40 / 43（文档化已知限制：FFmpeg ≥ 9 上零时长标记会丢首句；库层改不了 FFmpeg 的 assdec） |
+| #18856 | 守卫 VERIFIED，按 FFmpeg 版本分流（同 #18532 行）：FFmpeg < 9 不丢首句；FFmpeg ≥ 9 丢首句、末句仍在（CI 实测） | 本机 pin bundle: sub_regression_guard_test.dart 同一 P7 用例（提交同 #18532 行）：p7-first `"subText":"First line"`、p7-final `"subText":"Final line"`（FFmpeg 8.1.3）。CI 腿: 第 4 轮 run=52928217507 的三条 FFmpeg 9.1 腿 p7-first `"subText":""`、p7-final `"subText":"Final line"` | 无源码方位（缺陷在 FFmpeg assdec.c，本仓库不 vendor FFmpeg；守卫 = packages/mpv_kit/test/sub_regression_guard_test.dart 的 P7） | 守卫（两种行为都钉住） | Phase 40 / 43（同 #18532 行） |
+| #18286（守卫 P6） | 守卫 VERIFIED（P6：target-colorspace-hint 钉 mpv 0.42.0 默认 auto，本库不设置；CI 腿上同样读回 auto） | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p6-raw / p6-player `"value":"auto"`；CI 腿: 第 4 轮 run=52928217507 的 macOS / Windows x64 / Windows arm64 三条腿 p6-raw / p6-player 均 `"value":"auto"`；expect 断言具体值并带 reason，mpv 升级翻转默认时在此变红 | video/out/vo_gpu_next.c:262、video/out/vo_gpu_next.c:275、DOCS/man/options.rst:7406-7415 | 守卫 | 无 |
 
 ## CI 腿结论
 
@@ -124,6 +124,90 @@ already exists. You may want to remove it:
 
 - **`SUBLINES-PROBE exit=<rc>` 行**：本轮归档里**没有**这一行（`sanitizers` 腿在打印这一行之前就失败，见上）；归档文件不得凭步骤退出码补写这一行。探针自己打出的 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>` 行同样不存在。#19053 行的 Linux-sanitizers(glibc) 段照 38-04 的读法记「探针未运行，无输出行」并保持 UNVERIFIED，**不写**「无 sanitizer 报告」；macOS(libSystem) / Windows(UCRT) 两段保持 UNVERIFIED（U7，本选项无记录点）。
 - **平台级提示（不是失败）**：`native-verify.yml` 多条腿带 GitHub 的 Node.js 20 弃用警告原文 `Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/`（`actions/download-artifact@v4` 同理）——平台对 action 版本的提示，与本仓库代码无关。
+
+### 第 2–4 轮（2026-12-31 编排者补充归档；第 4 轮为最终态）
+
+四轮一览（每一轮都由用户 2026-12-31 的裁定触发；推送与派发由编排者执行，不强推、不推 tag、不建 PR、不切分支）：
+
+| 轮次 | head | native-verify | flutter-plugin | 触发原因 | 结果 |
+|---|---|---|---|---|---|
+| 1 | `89d9f8d` | 52370763709 | 52370771033 | U-B = push（2026-12-29） | 12 绿 / 4 非绿（见上） |
+| 2 | `b4ce5c2` | 52920857502 | 52920862264 | 探针两处缺陷修复（注释续行 + `sub-file` 别名） | `sanitizers` 绿、#19053 命中；macOS 腿红在 P7（FFmpeg 9 丢首句）；Windows 腿假绿 |
+| 3 | `c0e67ab` | 52925929781 | 52925934458 | 审查修订九个提交 + P7 版本分流 + Windows 步骤改 `bash -e` | 除 Windows arm64 缩略图 H1 偶发失败与被跳过的 `integration-test` 外全绿 |
+| 4 | `56ee9be` | 52928217507 | 52928222332 | 复审修订五个提交（WR-05 末句断言 / IN-11 `timeout -k` 等） | **除 Intel 腿外全绿** |
+
+归档文件（不入库）：`evidence/ci-runs-round2.txt`、`evidence/ci-runs-round3.txt`、`evidence/ci-runs-round4.txt`——编码与 `evidence/ci-runs.txt` 相同（UTF-8 / LF、三种行形状）；`macos_macos-15-intel_true` 腿在归档时仍在运行，结束后补行。
+
+**第二轮**（head `b4ce5c2`）逐字归档：
+
+```text
+native-verify.yml/patch-drift: run=52920857502 conclusion=green
+native-verify.yml/linux_ubuntu-24.04: run=52920857502 conclusion=green
+native-verify.yml/linux_ubuntu-24.04-arm: run=52920857502 conclusion=green
+native-verify.yml/flutter-video-coverage: run=52920857502 conclusion=green
+native-verify.yml/hwdec-samples: run=52920857502 conclusion=green
+native-verify.yml/sanitizers: run=52920857502 conclusion=green
+native-verify.yml/macos_macos-15: run=52920857502 conclusion=failed
+native-verify.yml/windows_windows-2025_CLANG64_x64: run=52920857502 conclusion=green
+native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64: run=52920857502 conclusion=green
+native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2: run=52920857502 conclusion=green
+native-verify.yml/integration-test_windows-2025_windows_libmpv-verify-CLANG64_libmpv-2.dll: run=52920857502 conclusion=green
+native-verify.yml/integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib_true: run=52920857502 conclusion=failed
+SUBLINES-PROBE exit=1
+CHANNEL-SUITE linux: run=52920862264 conclusion=green
+CHANNEL-SUITE windows: run=52920862264 conclusion=green
+CHANNEL-SUITE macos: run=52920862264 conclusion=green
+```
+
+处理：`sanitizers` 腿 green —— 探针跑到空轨读路径，UBSan 报 `dec_sub.c:628:9` 空指针并中止，`SUBLINES-PROBE exit=1`（#19053 命中，详见主表该行）。`macos_macos-15` failed —— P7 守卫红：macOS 腿的 libmpv 链的是 libavformat 63.16.100（FFmpeg 9），`p7-first` 读到 `subText:""`；同一轮 `linux_ubuntu-24.04`（libavformat 60.16.100）读到 `First line`。`integration-test` macOS 腿 failed —— 连带：上游 macOS 构建腿失败、没有上传产物。**Windows x64 / arm 两条腿的 green 是假绿**：该步骤跑在 `pwsh` 下，只有最后一条命令的退出码算数，日志里是 `370 tests passed, 1 failed`（同一个 P7 失败）——已由 `a3c4ee3` 改成 `shell: bash`。`CHANNEL-SUITE` 三平台 green。
+
+**第三轮**（head `c0e67ab`）逐字归档：
+
+```text
+native-verify.yml/patch-drift: run=52925929781 conclusion=green
+native-verify.yml/linux_ubuntu-24.04: run=52925929781 conclusion=green
+native-verify.yml/linux_ubuntu-24.04-arm: run=52925929781 conclusion=green
+native-verify.yml/flutter-video-coverage: run=52925929781 conclusion=green
+native-verify.yml/hwdec-samples: run=52925929781 conclusion=green
+native-verify.yml/sanitizers: run=52925929781 conclusion=green
+native-verify.yml/macos_macos-15: run=52925929781 conclusion=green
+native-verify.yml/windows_windows-2025_CLANG64_x64: run=52925929781 conclusion=green
+native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64: run=52925929781 conclusion=failed
+native-verify.yml/integration-test: run=52925929781 conclusion=skipped
+SUBLINES-PROBE exit=1
+CHANNEL-SUITE linux: run=52925934458 conclusion=green
+CHANNEL-SUITE windows: run=52925934458 conclusion=green
+CHANNEL-SUITE macos: run=52925934458 conclusion=green
+```
+
+处理：`sanitizers` green（同样 `SUBLINES-PROBE exit=1`）；`macos_macos-15` green（P7 版本分流后按 FFmpeg 9 断言「首句被丢」）；`windows_windows-2025_CLANG64_x64` green（`bash -e` 之后是真绿）；`windows_windows-11-arm_CLANGARM64_arm64` failed —— **与字幕无关**：`thumbnail_test.dart:1716` 的缩略图 H1 用例（4K lavfi 源探测报 `video track reported duration 0 (D9)`），第 1 / 2 / 4 轮该用例通过；`integration-test` 整作业 skipped —— `needs: [linux, windows, hwdec-samples]` 里 windows 矩阵有一条腿失败，依赖作业被整体跳过。
+
+**第四轮**（head `56ee9be`，最终态）逐字归档：
+
+```text
+native-verify.yml/patch-drift: run=52928217507 conclusion=green
+native-verify.yml/linux_ubuntu-24.04: run=52928217507 conclusion=green
+native-verify.yml/linux_ubuntu-24.04-arm: run=52928217507 conclusion=green
+native-verify.yml/flutter-video-coverage: run=52928217507 conclusion=green
+native-verify.yml/hwdec-samples: run=52928217507 conclusion=green
+native-verify.yml/sanitizers: run=52928217507 conclusion=green
+native-verify.yml/macos_macos-15: run=52928217507 conclusion=green
+native-verify.yml/windows_windows-2025_CLANG64_x64: run=52928217507 conclusion=green
+native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64: run=52928217507 conclusion=green
+native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2: run=52928217507 conclusion=green
+native-verify.yml/integration-test_windows-2025_windows_libmpv-verify-CLANG64_libmpv-2.dll: run=52928217507 conclusion=green
+native-verify.yml/integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib_true: run=52928217507 conclusion=green
+SUBLINES-PROBE exit=1
+CHANNEL-SUITE linux: run=52928222332 conclusion=green
+CHANNEL-SUITE windows: run=52928222332 conclusion=green
+CHANNEL-SUITE macos: run=52928222332 conclusion=green
+```
+
+处理：**除 Intel 腿外 16 条全绿**。`sanitizers` green —— 步骤带 `timeout -k 10 120`，探针照常留下 `SUBLINES-PROBE exit=1`（IN-11 生效）；P7 的末句断言在三条 FFmpeg 9.1 腿（macOS arm64 / Windows x64 / Windows arm64）上执行并通过（`p7-final "subText":"Final line"`，三条腿各 371 通过 / 0 失败）；Windows arm64 这次通过 → 第三轮的缩略图 H1 失败记为偶发；`integration-test` 三条腿（Linux / macOS / Windows）与 `CHANNEL-SUITE` 三平台全部 green。
+
+**Intel 腿（`macos_macos-15-intel_true`，record-only）**：第 1 轮红在 Homebrew 装依赖（见上）；第 2–4 轮在归档时仍在运行（每轮约 1 小时 45 分），结束后补行。用户 2026-12-31 裁定：不改工作流、如实记录。
+
+**与第 1 轮的关系**：上面第一轮的 `sanitizers failed` / `macos cancelled` / `CHANNEL-SUITE macos cancelled` 是历史事实，保留不改；第 2 轮起这些腿的结果以本节为准。
 
 ## 停点 (a)
 
