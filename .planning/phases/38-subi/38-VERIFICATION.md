@@ -1,6 +1,6 @@
 ---
 phase: 38-subi
-verified: 2026-12-31T10:37:01Z
+verified: 2026-12-31T10:42:39Z
 status: human_needed
 score: 35/36 must-haves verified
 covered_files:
@@ -37,7 +37,7 @@ covered_files:
   - "packages/mpv_kit_video/lib/src/video_controller.dart"
   - "tools/check_patches.sh"
   - "tools/sub_lines_probe.c"
-covered_digest: "v4:sha256:81cf64e70b042893386a317e09105135553b01cec8ac1f8c3e69e5ddc2431f14"
+covered_digest: "v4:sha256:cdbdd8121a928eb961409fcada1c8abb719dbf35f4ac57ffe1343cc9bdc957fa"
 behavior_unverified: 1
 overrides_applied: 0
 re_verification:
@@ -87,7 +87,7 @@ human_verification:
 
 **Phase Goal:** 社区报告的每一个字幕问题都在真实 v0.42.0 bundle 上先验证、命中才修：每项有「命中 / 不复现 + 证据 + file:line」结论，处置按严格补丁阶梯执行并留证；第一个落地的改动是两份保护面文件的独立纯格式化提交，先于任何 `lib/` 功能改动。本阶段的探针结论直接决定 Phase 39 的 `reloadSubtitle` 形态与 Phase 40 的样式应用策略。
 
-**Verified:** 2026-12-31T10:37:01Z
+**Verified:** 2026-12-31T10:42:39Z
 **Status:** human_needed
 **Re-verification:** Yes — 增量复核（delta re-verification）：基线 = 本文件初验版（`verified: 2026-12-31T10:16:20Z`，`status: human_needed`，35/36）；本轮只复核提交 `94f1b1b` 改动的三份文档（`38-CONCLUSIONS.md` / `38-SECURITY.md` / `ROADMAP.md`），未重跑任何探针、门禁或扫描器
 
@@ -122,15 +122,15 @@ human_verification:
 
 | # | 修正（编排者编号） | 本报告对应观察 | 判定 | 证据（本轮独立复核） |
 |---|---|---|---|---|
-| 1 | 第 4 轮计数「除 Intel 腿外 16 条全绿」→「16 条腿里 15 条绿」 | F6 | ✓ 接受（括号构成有歧义，见 F14） | `evidence/ci-runs-round4.txt` 17 行 = 13 条 `native-verify.yml/` job 腿（12 green + Intel failed）+ 3 条 `CHANNEL-SUITE`（green）+ 1 条 `SUBLINES-PROBE exit=1` 记录行；`grep -c 'conclusion=green'` = **15**；`ci-intel/jobs-52928217507.json` 共 **13** 个 job（12 `completed/success` + `macos (macos-15-intel, true)` `completed/failure`）；`ROADMAP.md:875` 同步改为「16 条腿里 15 条绿」 |
+| 1 | 第 4 轮计数「除 Intel 腿外 16 条全绿」→「16 条腿里 15 条绿」 | F6 | ✓ 接受（括号歧义已由 `5065772` 消除） | `evidence/ci-runs-round4.txt` 17 行 = 13 条 `native-verify.yml/` job 腿（12 green + Intel failed）+ 3 条 `CHANNEL-SUITE`（green）+ 1 条 `SUBLINES-PROBE exit=1` 记录行；`grep -c 'conclusion=green'` = **15**；`ci-intel/jobs-52928217507.json` 共 **13** 个 job（12 `completed/success` + `macos (macos-15-intel, true)` `completed/failure`）；`ROADMAP.md:875` 同步改为「16 条腿里 15 条绿」 |
 | 2 | run 级结论改为实测 + 第 2–4 轮 Intel 腿日志归档 | F7 / U5 / U7 | ✓ 接受 | `ci-intel/run-52928217507.json` = `"status":"completed","conclusion":"success"`（`headSha 56ee9be`）；`run-52920857502.json` / `run-52925929781.json` = `completed/failure`；`ci-intel.txt` 末行 `18:05:16 iter=99 pending=0 52920857502=[completed failure] 52925929781=[completed failure] 52928217507=[completed success]`；另五个快照 `ci-watch/run-52370763709.txt`（`failure`）、`ci-watch/run-52370771033.txt`（`failure`）、`ci-watch2/run-52920862264.txt`（`success`）、`ci-watch3/run-52925934458.txt`（`success`）、`ci-watch4/run-52928222332.txt`（`success`）→ 文档里 8 个 run 级结论全部与保存的快照一致。三条 Intel 日志均含 `##[error]The `brew link` step did not complete successfully` 与 `The formula built, but is not symlinked into /usr/local`；round-4 Intel job 的 steps = `Install dependencies=failure`，`Build libmpv` / `ABI audit` / `Dart tests (mpv_kit, mpv_kit_libs)` 等全部 `skipped`；三段耗时 2h37m / 2h19m / 1h47m 与 `startedAt`→`completedAt` 一致 |
 | 3 | 第 4 轮 Linux 腿 FFmpeg 版本更正（libavformat 60.16.100 = FFmpeg 6.x，不是 7） | U6 | ✓ 接受（更正正确，日志已补齐） | `ci-watch4/log4-linux.txt:3220` `SUBI-PROBE {"schema":"subi-guard-1","probe":"p7-first","t":1.0,"subText":"First line","expectedContains":"First line","ffmpeg":"6.1.1-3ubuntu5","ffmpegMajor":6,"dropsFirstLine":false,"os":"linux"}`；`:3221` `p7-final` `"subText":"Final line"`；`:1353` `Run-time dependency libavformat found: YES 60.16.100`；apt 行 `libavformat60 amd64 7:6.1.1-3ubuntu5`（Debian epoch `7:` + upstream 6.1.1）；`:3244` `🎉 371 tests passed, 2 skipped.` |
-| 4 | `38-SECURITY.md` 新增「范围补充」+ 第二条审计行 | F9 | ✓ 接受（范围缺口已补），但其中一条 L1 表述过宽（见下） | `38-SECURITY.md:85-95` + `:104`；本轮复算：`git rev-list --count 046eb69..a054c06` = 26（15 实现 + 11 文档）；非 `.planning` 改动文件恰 **9** 个（`native-verify.yml`、`tools/sub_lines_probe.c`、`tools/check_patches.sh`、`packages/mpv_kit/test/` 下 6 个）；`git ls-files 'native/patches/0013-*'` = 0；`git diff --name-only 046eb69 HEAD -- native` = 0；宿主文件 / evidence 提交 0；`git tag --points-at HEAD` = 0；手写 `packages/*/lib` 零处 `sub-lines`、零处内存旋钮；`pubspec.yaml` ×3 / `dart_test.yaml` / `analysis_options.yaml` / `.gitignore` 零改动；`threats_open` 仍是 0 |
+| 4 | `38-SECURITY.md` 新增「范围补充」+ 第二条审计行 | F9 | ✓ 接受（范围缺口已补；L1 表述已由 `5065772` 精确化） | `38-SECURITY.md:85-95` + `:104`；本轮复算：`git rev-list --count 046eb69..a054c06` = 26（15 实现 + 11 文档）；非 `.planning` 改动文件恰 **9** 个（`native-verify.yml`、`tools/sub_lines_probe.c`、`tools/check_patches.sh`、`packages/mpv_kit/test/` 下 6 个）；`git ls-files 'native/patches/0013-*'` = 0；`git diff --name-only 046eb69 HEAD -- native` = 0；宿主文件 / evidence 提交 0；`git tag --points-at HEAD` = 0；手写 `packages/*/lib` 零处 `sub-lines`、零处内存旋钮；`pubspec.yaml` ×3 / `dart_test.yaml` / `analysis_options.yaml` / `.gitignore` 零改动；`threats_open` 仍是 0 |
 
-**修正里需要指出的两点（不推翻修正，只要求措辞精确）**
+**上一轮指出的两处措辞问题（`5065772` 已修，本轮确认关闭）**
 
-1. `38-SECURITY.md:92` 的「全部 `.dart`（含未跟踪）零处带引号的 `sub-lines`」**不成立**：本轮 `grep -rn --include=*.dart -e "'sub-lines'" -e '"sub-lines"' .` = **1 处** —— `packages/mpv_kit/lib/src/generated/catalog.dart:474` 的 `MpvCatalogEntry('sub-lines', 'The list of subtitle lines in memory.', writable: false)`（generated 文档条目，本阶段零改动；`:479` / `:480` 是 `secondary-sub-lines` 及其描述）。这与本报告 F11 / 02-P2 / 04-P4 的既有判定一致（generated 条目不是 getter、不是读路径）；成立的是该条前半句「手写 `packages/*/lib` 零处 `sub-lines`」与「仓库内唯一读者仍是 `tools/sub_lines_probe.c`」（非 vendored 命中只有 `.github/workflows/native-verify.yml` 的步骤名、`tools/sub_lines_probe.c`、generated `catalog.dart` 的文档条目）。
-2. `38-CONCLUSIONS.md:211` 的括号「12 条 native-verify job 腿 + 3 条 `CHANNEL-SUITE`」按**绿腿构成**读成立（12 + 3 = 15）；按**总构成**读应为 13 + 3 = 16（归档里 native-verify job 腿是 13 条，含 Intel 腿）。本报告按绿腿构成接受该措辞并记为 F14（ℹ️ Info）。
+1. `38-SECURITY.md:92`：原文「全部 `.dart`（含未跟踪）零处带引号的 `sub-lines`」已改为「全部 `.dart`（含未跟踪，**排除 `generated/`**）零处带引号的 `sub-lines`（`packages/mpv_kit/lib/src/generated/catalog.dart` 的选项目录条目是生成代码、不是手写引用；38-04 门 11 的内容段本来就是这么排除的）；仓库内唯一**手写**读者仍是 `tools/sub_lines_probe.c`」。**本轮复核成立**：`grep -rn --include=*.dart -e 'sub-lines' -e "sub-lines" .` = **1 处**（`packages/mpv_kit/lib/src/generated/catalog.dart:474` 的 `MpvCatalogEntry('sub-lines', 'The list of subtitle lines in memory.', writable: false)`，generated 文档条目、本阶段零改动；`:479` / `:480` 是 `secondary-sub-lines` 及其描述），排除 `generated/` 后 = **0 处**；代码目录（`packages` / `tools` / `.github` / `example`）内读 `sub-lines` 的手写代码仍只有 `tools/sub_lines_probe.c`（`:239` `mpv_get_property(mpv, "sub-lines", MPV_FORMAT_NODE, &node)`），`.github/workflows/native-verify.yml:742` 只是步骤名、`packages/mpv_kit/CHANGELOG.md:191` 是变更日志文字。这与本报告 F11 / 02-P2 / 04-P4 的既有判定一致（generated 条目不是 getter、不是读路径）。
+2. `38-CONCLUSIONS.md:211`：原括号「12 条 native-verify job 腿 + 3 条 `CHANNEL-SUITE`」已改为「13 条 native-verify job 腿里 12 条绿 + 3 条 `CHANNEL-SUITE` 全绿；第 13 条 job 腿就是 record-only 的 Intel 腿」。**本轮复核成立**：`evidence/ci-runs-round4.txt` 17 行 = **13** 条 `native-verify.yml/` job 腿（其中 **12** 条 `conclusion=green`，第 8 行 `macos_macos-15-intel_true` = `conclusion=failed`）+ 1 条 `SUBLINES-PROBE exit=1` 记录行 + **3** 条 `CHANNEL-SUITE`（全 green）；`grep -c 'conclusion=green'` = **15**。总构成（16 条腿）与绿腿构成（15 条绿）两种读法现在一致，F14 关闭。
 
 **本轮顺带更正的本报告自身错误**：SUBI-06 行原写「第 2 轮 Linux FFmpeg 7」——第 2 轮 Linux 腿同样是 `libavformat 60.16.100`（`ci-watch2/log-linux__ubuntu_24_04__.txt:1353` `Run-time dependency libavformat found: YES 60.16.100`；其 p7 行没有 `ffmpeg` 字段，因为版本分流是 `d15e6d3` 才加的），即 FFmpeg 6.1，与被 `94f1b1b` 更正的结论表同源错误；该行已改为「第 2 轮 Linux 腿 FFmpeg 6.1（libavformat 60.16.100）+ 第 4 轮 Linux 腿 FFmpeg 6.1（`ffmpeg-version` = `6.1.1-3ubuntu5`）」。两个 FFmpeg 分支的运行期证据都在，truth 判定不变。
 
@@ -138,9 +138,13 @@ human_verification:
 
 - 声明清单 = 初验的 19 个实现文件 **+ 本轮实际复核的两份被改文档**（`.planning/phases/38-subi/38-CONCLUSIONS.md`、`.planning/phases/38-subi/38-SECURITY.md`）。`.planning/ROADMAP.md` 按 #4623 是 repo-wide 规划文档（`.planning` 的直接子文件），**不进入摘要**，故不列入；CLI 自动并入 12 份 `*-PLAN.md` / `*-SUMMARY.md`，报告自身被过滤。
 - 对照运行（仅 19 个实现文件 = 初验同一输入）：`covered_files` **31** 条、`covered_digest` = `v4:sha256:4374b8130bb98d352f9501784d534022344e9d8220376a7a5963e41ed4048d8f` —— **与初验逐字相同**，覆盖输入零漂移。
-- 本报告采用（19 + 2）：`covered_files` **33** 条、`covered_digest` = `v4:sha256:81cf64e70b042893386a317e09105135553b01cec8ac1f8c3e69e5ddc2431f14`（已写入 frontmatter）。
+- 本报告采用（19 + 2）：`covered_files` **33** 条、`covered_digest` = `v4:sha256:cdbdd8121a928eb961409fcada1c8abb719dbf35f4ac57ffe1343cc9bdc957fa`（已写入 frontmatter）。
 
 **未变的判定**：`status` 仍是 `human_needed`（5 条真实窗口人工项 + 11 条判断层禁令的执行器行为面 + 1 条 behavior-unverified 真理 T-02-4 条款 c 全部未变）；`score` 仍是 35/36；22 个 artifact、17 条 key link、8 条 SUBI 需求、36 条禁令的判定不受文档修正影响。
+
+**第二次增量复核（2026-12-31，提交 `5065772`）**：本轮只复核该提交改动的两份文档各一行——`38-SECURITY.md:92` 与 `38-CONCLUSIONS.md:211` 的措辞修正，两处均与上一轮核实的事实一致（带引号 `sub-lines` 的 `.dart` 命中：全部 = 1 处 `packages/mpv_kit/lib/src/generated/catalog.dart:474`、排除 `generated/` = 0 处；`evidence/ci-runs-round4.txt` = 13 条 `native-verify.yml/` job 腿（12 green + Intel failed）+ 3 条 `CHANNEL-SUITE`（3 green）+ 1 条 `SUBLINES-PROBE exit=1` 记录行），故本报告不再把这两条列为未决观察（SECURITY 过宽表述与 F14 均已关闭）；覆盖输入指纹经 CLI 重算：`covered_files` **33** 条、`covered_digest` = `v4:sha256:cdbdd8121a928eb961409fcada1c8abb719dbf35f4ac57ffe1343cc9bdc957fa`（19 个实现文件对照运行仍为 `v4:sha256:4374b8130bb98d352f9501784d534022344e9d8220376a7a5963e41ed4048d8f` / 31 条，覆盖输入零漂移），`status` 仍是 `human_needed`、`human_verification` 清单逐字未变。
+
+**编排者对本报告的一处措辞修订（2026-12-31，第二次增量复核之后）**：观察 F13 原写死「`90d1bf8`、`f9564aa`、`047425d`、`a054c06`、`94f1b1b` 五个纯文档提交未推送……`= 0 5`」，而未推送提交的数量随每次提交变化（写死即过时），故改为自述式（以 `git log --oneline origin/feat/mpv-master-upgrade..HEAD` 为准），文末结论段的对应表述同步改写。**只改这两处措辞**，其余内容逐字未动；`status`、`human_verification` 清单、`covered_files` / `covered_digest` 均未变（本次编辑只动本报告自身，不属于覆盖输入）。
 
 ---
 
@@ -404,12 +408,12 @@ exit=0
 | F6 | `38-CONCLUSIONS.md` | 211（原 209） | **已解决（`94f1b1b`）**：原文「除 Intel 腿外 16 条全绿」已改为「**16 条腿里 15 条绿**（12 条 native-verify job 腿 + 3 条 `CHANNEL-SUITE`）」；`ROADMAP.md:875` 同步改为「16 条腿里 15 条绿」 | ✓ RESOLVED | 本轮复算：`evidence/ci-runs-round4.txt` 17 行 = 13 条 `native-verify.yml/` job 腿（12 green + Intel failed）+ 3 条 `CHANNEL-SUITE`（green）+ 1 条 `SUBLINES-PROBE exit=1` 记录行；`grep -c 'conclusion=green'` = **15**；`ci-intel/jobs-52928217507.json` 共 **13** 个 job（12 `completed/success` + `macos (macos-15-intel, true)` `completed/failure`）。括号构成歧义见 F14 |
 | F7 | `38-CONCLUSIONS.md` | 211（原 209） | **已解决（`94f1b1b`）**：run 级结论由推导改为观测，并新增「run 级结论（2026-12-31 18:05 观测，`gh run view --json status,conclusion`）」一段 | ✓ RESOLVED | 本轮独立复核保存的快照：`ci-intel/run-52928217507.json` = `"status":"completed","conclusion":"success"`（`headSha 56ee9be`）；`ci-intel/run-52920857502.json` / `run-52925929781.json` = `completed/failure`；`ci-intel.txt` 末行 `18:05:16 iter=99 pending=0 52920857502=[completed failure] 52925929781=[completed failure] 52928217507=[completed success]`。文档里 8 个 run 级结论（native-verify 4 个 + flutter-plugin 4 个）与 3 个 ci-intel JSON + 5 个 `ci-watch*/run-*.txt` 快照全部一致。初验 F7 指出的「运行中快照」是 16:14 / 16:28 的旧快照，现已被 18:04–18:05 的完成态快照取代 |
 | F8 | `evidence/ci-runs*.txt`（3 条 `CHANNEL-SUITE` 行） | — | 归档 token 未按 38-06 规定的机械编码（`<workflow 文件名>/<job id>_<矩阵值>`）：实际写成 `CHANNEL-SUITE linux`（无 workflow 前缀、语义标签）；`ci-watch.txt` 的 candidate 行是 `flutter-plugin.yml/build_ubuntu-24.04_linux` | ℹ️ Info | 3 条腿无法机械回溯到 job id；但 run id 与结论词可核（`jobs-52928222332.txt` / `ci-watch.txt` 三 job 全 `success`）。结论表已在第 1 轮小节写明「13 条 native-verify.yml job 腿 + 3 条 CHANNEL-SUITE」 |
-| F9 | `38-SECURITY.md` | 85-95 / 104（原 15） | **已解决（`94f1b1b`）**：新增「范围补充（2026-12-31，编排者）」一节（覆盖 `046eb69..a054c06` 的 15 个实现提交）+ 第二条审计行 | ✓ RESOLVED（附 1 处措辞修正建议） | 本轮独立复算该节全部 L1 断言：`git rev-list --count 046eb69..a054c06` = 26（15 实现 + 11 文档）；非 `.planning` 改动文件恰 **9** 个且全在测试 / 工具 / 工作流；`git ls-files 'native/patches/0013-*'` = 0；`git diff --name-only 046eb69 HEAD -- native` = 0；宿主文件 / evidence 提交 0；`git tag --points-at HEAD` = 0；手写 `packages/*/lib` 零处 `sub-lines`、零处内存旋钮；`pubspec.yaml` ×3 / `dart_test.yaml` / `analysis_options.yaml` / `.gitignore` 零改动；`threats_open` 仍是 0。**但该节「全部 `.dart`（含未跟踪）零处带引号的 `sub-lines`」不成立**（generated `catalog.dart:474` 有一处文档条目）——见「增量复核」小节；不影响任何威胁处置 |
+| F9 | `38-SECURITY.md` | 85-95 / 104（原 15） | **已解决（`94f1b1b`）**：新增「范围补充（2026-12-31，编排者）」一节（覆盖 `046eb69..a054c06` 的 15 个实现提交）+ 第二条审计行 | ✓ RESOLVED | 本轮独立复算该节全部 L1 断言：`git rev-list --count 046eb69..a054c06` = 26（15 实现 + 11 文档）；非 `.planning` 改动文件恰 **9** 个且全在测试 / 工具 / 工作流；`git ls-files 'native/patches/0013-*'` = 0；`git diff --name-only 046eb69 HEAD -- native` = 0；宿主文件 / evidence 提交 0；`git tag --points-at HEAD` = 0；手写 `packages/*/lib` 零处 `sub-lines`、零处内存旋钮；`pubspec.yaml` ×3 / `dart_test.yaml` / `analysis_options.yaml` / `.gitignore` 零改动；`threats_open` 仍是 0。**上一轮指出的「全部 `.dart`（含未跟踪）零处带引号的 `sub-lines`」过宽表述已由 `5065772` 修正**（改为排除 `generated/`），本轮复核成立：全部 `.dart` = 1 处（`generated/catalog.dart:474` 文档条目）、排除 `generated/` = 0 处；不影响任何威胁处置 |
 | F10 | `38-CONCLUSIONS.md` | 26 / 27 | 内存两行如实标注「证据文件对应 `89d9f8d` 版 cell（IN-05 `b8467b7` 的非 Windows 守卫在 Windows 上是空操作，之后两道计时门未重跑）」（覆盖审计 G4） | ℹ️ Info | 本轮核实 `b8467b7` 的改动是 `if (!Platform.isWindows) { … exit(77); }`，插在 `realBundleRequired()` 之前 → 在测量所用的 Windows 宿主上确为空操作，记录的数值对当前 cell 仍然适用 |
 | F11 | `packages/mpv_kit/lib/src/generated/catalog.dart` | 474 / 479 / 480 | `MpvCatalogEntry('sub-lines', …, writable: false)` 被动文档条目 | ℹ️ Info | 不是 getter、不是读路径（`options.dart` 无 `subLines` 常量；手写 lib 零引用）；两个 generated 文件本阶段零改动。裁定 ①「不暴露 `sub-lines` getter」成立 |
 | F12 | 工作树 | — | `M .planning/state.json`、`M example/.claude/state/last-session-id.json`、`M packages/*/.claude/state/runtime-reactive.jsonl` + 若干未跟踪宿主目录（`.claude/`、`.mimosa/`、`CLAUDE.md`、`.mcp.json`、`evidence/` 等） | ℹ️ Info | GSD 宿主状态文件，非本轮验证产生（本轮只跑只读命令与 `dart analyze`）；它们未被提交，符合宿主文件零提交守护 |
-| F13 | 本地未推送的提交 | — | `90d1bf8`、`f9564aa`、`047425d`、`a054c06`、`94f1b1b` 五个纯文档提交未推送；远端 head 仍是 `d294bd1`（`git rev-list --left-right --count origin/feat/mpv-master-upgrade...HEAD` = `0 5`，初验时为 `0 4`） | ℹ️ Info | 不影响目标达成判断；如实记录。**本轮未推送、未提交任何东西**（只写本报告） |
-| F14 | `38-CONCLUSIONS.md` | 211 | （本轮新增）新措辞「16 条腿里 15 条绿（12 条 native-verify job 腿 + 3 条 `CHANNEL-SUITE`）」的括号有歧义：按**绿腿构成**读 = 12 + 3 = 15 成立；按**总构成**读应为 13 + 3 = 16（归档里 native-verify job 腿是 13 条，含 Intel 腿） | ℹ️ Info | 结论本身（16 条腿 / 15 绿 / 唯一非绿是 record-only Intel 腿）与归档及 `jobs-52928217507.json`（13 个 job）一致；建议下一版把括号写成「12 条绿 job 腿 + 3 条 `CHANNEL-SUITE`（共 16 条腿）」以消除歧义 |
+| F13 | 本地未推送的提交 | — | 本地有若干**纯文档**提交未推送；数量与哈希以 `git log --oneline origin/feat/mpv-master-upgrade..HEAD` 为准（数量随每次提交变化，报告里不再写死）。初验时远端 head 为 `d294bd1`，本轮复核时远端 head 未变 | ℹ️ Info | 不影响目标达成判断；如实记录。**本轮未推送、未提交任何东西**（只写本报告） |
+| F14 | `38-CONCLUSIONS.md` | 211 | **已解决（`5065772`）**：原括号「12 条 native-verify job 腿 + 3 条 `CHANNEL-SUITE`」的构成歧义已消除，现措辞为「13 条 native-verify job 腿里 12 条绿 + 3 条 `CHANNEL-SUITE` 全绿；第 13 条 job 腿就是 record-only 的 Intel 腿」 | ✓ RESOLVED | 本轮复核：`evidence/ci-runs-round4.txt` = 13 条 `native-verify.yml/` job 腿（12 green + 第 8 行 Intel `conclusion=failed`）+ 1 条 `SUBLINES-PROBE exit=1` 记录行 + 3 条 `CHANNEL-SUITE`（全 green）；`grep -c 'conclusion=green'` = 15。总构成与绿腿构成两种读法现在一致；结论本身与 `jobs-52928217507.json`（13 个 job）一致 |
 
 **无 🛑 Blocker。**
 
@@ -449,10 +453,10 @@ exit=0
 
 **无缺口（`gaps` 为空）。** 36 条 must-have truths 中 35 条 VERIFIED、1 条 PRESENT_BEHAVIOR_UNVERIFIED（38-02 零掩盖条款 c：缺库 + `MPV_KIT_REQUIRE_LIBMPV=1` → 失败而不是跳过——代码与接线都在、从未被执行过，用户裁定由下一次 CI 验证）；22 个 artifact 全部三级通过；17 条 key link 全部 WIRED；8 条 SUBI 需求全部 SATISFIED；无债务标记、无 STUB、无 ORPHANED、无未合并 PR 补丁、零 vendored 改动。
 
-状态为 `human_needed` 而非 `passed`，原因有三：(1) 阶段末真实窗口里「用眼睛看」的 5 项（特效保真 / WebVTT `::cue` 样式级 / `\blur` 模糊观感 / PGS 真实显示 / #19022 内嵌命中与 Dart 规避的观感）按设计是人工验收项——所有探针都在 `vo=null` 下跑，只拿到属性值，没有任何画面证据；(2) 11 条判断层禁令的执行器行为面无法从仓库观察，按 ADR-550 D4 打 `unverified-prohibition — human review recommended` 标记；(3) 1 条 behavior-unverified 真理（T-02-4 条款 c / 覆盖审计缺口 G1）需人工或下一次 CI 确认。初验的 2 条 ⚠️ Warning 级观察（run 级 `success` 结论在本机归档中无据；「16 条全绿」计数应为 15 条绿腿）已由提交 `94f1b1b` 的修正 + 本轮增量复核**解决**（F6 / F7 / U5 / U6 / U7）；仍需编排者知悉的只剩 1 条「已修、未由 CI 验证」（G1）与 2 条新的 ℹ️ Info（F13 未推送提交数 4 → 5；F14 新计数措辞的括号歧义）。
+状态为 `human_needed` 而非 `passed`，原因有三：(1) 阶段末真实窗口里「用眼睛看」的 5 项（特效保真 / WebVTT `::cue` 样式级 / `\blur` 模糊观感 / PGS 真实显示 / #19022 内嵌命中与 Dart 规避的观感）按设计是人工验收项——所有探针都在 `vo=null` 下跑，只拿到属性值，没有任何画面证据；(2) 11 条判断层禁令的执行器行为面无法从仓库观察，按 ADR-550 D4 打 `unverified-prohibition — human review recommended` 标记；(3) 1 条 behavior-unverified 真理（T-02-4 条款 c / 覆盖审计缺口 G1）需人工或下一次 CI 确认。初验的 2 条 ⚠️ Warning 级观察（run 级 `success` 结论在本机归档中无据；「16 条全绿」计数应为 15 条绿腿）已由提交 `94f1b1b` 的修正 + 本轮增量复核**解决**（F6 / F7 / U5 / U6 / U7）；仍需编排者知悉的只剩 1 条「已修、未由 CI 验证」（G1）与 1 条 ℹ️ Info（F13：本地有未推送的纯文档提交，数量以 `git log --oneline origin/feat/mpv-master-upgrade..HEAD` 为准）。
 
 ---
 
-_Verified: 2026-12-31T10:37:01Z_
+_Verified: 2026-12-31T10:42:39Z_
 _Verifier: Claude (gsd-verifier)_
 _本报告未提交；提交由编排者负责。_
