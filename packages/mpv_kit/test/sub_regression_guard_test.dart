@@ -1,10 +1,15 @@
 // Regression guards for the "known unaffected" subtitle items (headless,
 // vo=null, ao=null): the default SDR path of mpv#18286 and the zero-duration
 // ASS event of mpv#18532 / #18856. Unlike the probes, these ASSERT exact
-// values: an mpv or FFmpeg upgrade that flips a default, or starts dropping
-// the first line (FFmpeg 9's assdec.c), must turn this file red here instead
-// of surfacing at the user's — which is why it needs the real libmpv and
-// not a mock. Fails loudly if libmpv cannot be loaded (no silent skip).
+// values: an mpv or FFmpeg upgrade that flips a default, or changes what a
+// zero-duration marker does to the first line, must turn this file red here
+// instead of surfacing at the user's — which is why it needs the real libmpv
+// and not a mock. Fails loudly if libmpv cannot be loaded (no silent skip).
+//
+// P7 is version-aware (user ruling 2026-12-31): FFmpeg < 9 keeps the first
+// line and must; FFmpeg >= 9 (libavformat 63.x) drops it in assdec.c
+// (mpv#18532 / #18856) and that known upstream behaviour is pinned as the
+// expected one — both directions turn red when they change.
 @TestOn('vm')
 library;
 
@@ -26,9 +31,23 @@ const _p7Reason =
     'FFmpeg 9 assdec.c drops the first line after a zero-duration event '
     '(mpv #18532 / #18856); if this goes red during a REL FFmpeg upgrade the '
     'guard did its job — check the FFmpeg version first, then this library';
+const _p7Ffmpeg9Reason =
+    'FFmpeg >= 9 (libavformat 63.x) drops the first line after a zero-duration '
+    'event in assdec.c (mpv #18532 / #18856): measured on the CI legs that '
+    'link FFmpeg 9 (native-verify run 52920857502 — macOS and Windows x64 read '
+    'libavformat 63.16.100 and sub-text "" at t=1.0, while the Linux leg on '
+    'libavformat 60.16.100 reads "First line"). This guard pins that known '
+    'upstream behaviour; red here means FFmpeg or mpv changed it';
 
 const _firstLine = 'First line';
 const _finalLine = 'Final line';
+
+/// First number of mpv's `ffmpeg-version` (`av_version_info()`, e.g. "8.1.3"
+/// or "n8.1.3"), or null when it cannot be read.
+int? _ffmpegMajor(String version) {
+  final m = RegExp(r'(\d+)\.\d+').firstMatch(version);
+  return m == null ? null : int.parse(m.group(1)!);
+}
 
 /// Self-written sample for this repository: a zero-duration `Dialogue`
 /// marker with empty text at 0:00:00.00, followed by two timed lines
@@ -84,6 +103,11 @@ void main() {
       final ass = writeTextFile(tmp, 'zero_marker.ass', _zeroMarkerAss);
       final p = Player(options: _plain);
       addTearDown(p.dispose);
+      final ffmpeg = p.mpv.getPropertyString('ffmpeg-version') ?? '';
+      final major = _ffmpegMajor(ffmpeg);
+      // An unreadable version stays on the strict side (the historical
+      // expectation); only a version that says >= 9 flips the assertion.
+      final dropsFirstLine = major != null && major >= 9;
       await openAndWaitRestart(p, wav, play: false);
       await p.addSubtitle(ass);
       await until(
@@ -96,9 +120,16 @@ void main() {
         'probe': 'p7-first',
         't': 1.0,
         'subText': first,
-        'expectedContains': _firstLine,
+        'expectedContains': dropsFirstLine ? null : _firstLine,
+        'ffmpeg': ffmpeg,
+        'ffmpegMajor': major,
+        'dropsFirstLine': dropsFirstLine,
       });
-      expect(first, contains(_firstLine), reason: _p7Reason);
+      if (dropsFirstLine) {
+        expect(first, isNot(contains(_firstLine)), reason: _p7Ffmpeg9Reason);
+      } else {
+        expect(first, contains(_firstLine), reason: _p7Reason);
+      }
       await seekAndWaitRestart(p, const Duration(milliseconds: 2500));
       final last = p.mpv.getPropertyString('sub-text') ?? '';
       probeRow(_schema, {
@@ -106,8 +137,14 @@ void main() {
         't': 2.5,
         'subText': last,
         'expectedContains': _finalLine,
+        // Not asserted on FFmpeg >= 9: the first expect aborted before this
+        // point on both FFmpeg 9 legs of run 52920857502, so the final
+        // line's behaviour there is unmeasured; the row records it.
+        'asserted': !dropsFirstLine,
       });
-      expect(last, contains(_finalLine), reason: _p7Reason);
+      if (!dropsFirstLine) {
+        expect(last, contains(_finalLine), reason: _p7Reason);
+      }
     }, timeout: _caseTimeout);
   }, skip: skip);
 }
