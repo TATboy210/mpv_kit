@@ -37,7 +37,10 @@
 //       the probe's input files could not be written, or no directory was
 //       given. 77 means "no data"; it never means "no sanitizer report".
 //   1   the probe itself could not run: mpv_create, mpv_initialize or loadfile
-//       failed, or MPV_EVENT_PLAYBACK_RESTART did not arrive within 10 s.
+//       failed, any option write was rejected (vo / ao / ao-null-untimed /
+//       idle / keep-open / sub-files), the core shut down before
+//       MPV_EVENT_PLAYBACK_RESTART, or the event did not arrive within 10 s.
+//       A sanitizer abort (UBSan halt_on_error) also ends here.
 //
 // keep-open=yes is required. The carrier is only 2 s and under
 // ao-null-untimed=yes the null audio output drains its buffer immediately
