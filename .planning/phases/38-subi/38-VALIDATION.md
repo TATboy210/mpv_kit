@@ -3,9 +3,9 @@ phase: "38"
 slug: "subi"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
+status: validated
 nyquist_compliant: false
-wave_0_complete: false
+wave_0_complete: true
 created: "2026-12-28"
 ---
 
@@ -77,16 +77,37 @@ created: "2026-12-28"
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
+**执行后状态（2026-12-31，validate-phase 覆盖审计）。** 上表的 ⬜ 是规划期快照，按「不回填历史」的规矩保留；执行后的真实状态如下：
+
+| Task ID | 状态 | 证据 |
+|---|---|---|
+| `38-01 / T1` | ✅ green | `42a061a`；PROOF-A/B 四个退出码 0、numstat 7/6 与 3/3、golden 13 行 `rc=0` + 冻结清单 15 行 OK、通道套件 107 通过（38-01-SUMMARY） |
+| `38-01 / T2` | ✅ green | `47acce0`；`PATCH-DRIFT OK base=b0841e8c… patches=7`（IN-08 `96a4fac` / IN-12 `edfd87d` 之后复跑仍绿） |
+| `38-01 / T3` | ✅ green | `ca4bb57`；四个样本 sha256 / 字节数复核一致；`git ls-files '*make-sup.py*'` 与 `'*.exe' '*.dll'` 均为空 |
+| `38-02 / T1` | ✅ green | `94e88f0`；P0 4 例（`subi-p0-1` 4 行） |
+| `38-02 / T2` | ✅ green | `5825345`；P1 26 行（`subi-19022-1`） |
+| `38-02 / T3` | ✅ green | `2736422`；P2 5 行（`subi-16580-1`，含 `5-embedded`） |
+| `38-03 / T1` | ✅ green | `f46616f`；P3 6 行（`subi-18676-1`） |
+| `38-03 / T2` | ✅ green | `de1de73`；P5 5 行（`subi-15172-1`） |
+| `38-03 / T3` | ✅ green | `e99337a` → `d15e6d3`（按 FFmpeg 版本分流）→ `e8d27c2`（两个分支都断言末句）；本机 pin bundle 2 例通过；CI：Linux 腿（FFmpeg 7）首句在，FFmpeg 9.1 腿首句被丢而末句在（第 3 轮量到，第 4 轮起成为断言） |
+| `38-04 / T1` | ✅ 裁定已记录 | U-A = A′（用户 2026-12-28），38-04-SUMMARY 三个锚点 |
+| `38-04 / T2` | ✅ green | `623fd6f` → `b4ce5c2`（`-Wcomment` + `sub-file` 别名）→ `a74f693`（WR-01）→ `ea603d4`（IN-10）；本机 MSVC `/W4 /WX /Zs` 门 + 工作流锚点门；CI `sanitizers` 腿第 2 / 3 / 4 轮绿 |
+| `38-05 / T1` | ✅ green | `de9b63e`（无效）→ `89d9f8d`（有效，40/40 行 `subText` 非空）；IN-05 `b8467b7` 之后两道计时门未重跑（该改动在 Windows 上是空操作），证据文件仍对应 `89d9f8d` 版 cell |
+| `38-05 / T2` | ✅ 裁定已记录 | 用户 2026-12-29 `ladder-default`；停点 (a) 未触发 |
+| `38-05 / T3` | ✅ green | `7db6f6b`；任务 3 的 11 道门（编排者独立复跑全局门 10–20 全绿） |
+| `38-06 / T1` | ✅ 裁定已记录 | 用户 2026-12-29 `push`（「先推送git到github」） |
+| `38-06 / T2` | ✅ green | `2e344f1`；11 道可运行门全绿（编排者独立复跑）；第 2–4 轮归档见 `38-CONCLUSIONS.md` 的 2026-12-31 更新 |
+
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `packages/mpv_kit/test/fixtures/subtitle_probe.dart` — 共享助手（订阅先行的 `PlaybackRestartEvent`、缺库即失败头、WAV / ASS 写出、`subTextLines`、`trackRows`）— 38-02 任务 1
-- [ ] `packages/mpv_kit/test/fixtures/pgs/sub.sup` + `README.md` — 合成 PGS 样本（1,683 B，sha256 `f621317a…`，DTS 全 0 的局限写明）— 38-01 任务 3；样本已在本机 `.planning/tmp/p38/sub.sup`，2026-12-28 复核 sha256 一致
-- [ ] `packages/mpv_kit/test/fixtures/subtitles/{embedded_ass,embedded_srt,embedded_vtt}.mkv` + `README.md` — 三个内嵌字幕样本（U-C 已裁定方案 (4)：仓库之外的便携版 ffmpeg 生成，只入库三个 MKV，逐个 sha256 / 字节数比对）— 38-01 任务 3；三个文件已在本机 `.planning/tmp/p38/fixtures/`，sha256 与 PLAN 清单一致
-- [ ] P0 前提钉死测试 `test/sub_probe_precondition_test.dart`（`mpv-version` 含 0.42.0、`keep-open-pause` 的运行期效果、`vo=null` 下 `sub-text` 拉取有效）— 38-02 任务 1。预实测已钉（`38-RESEARCH.md` (C) U1 / U2：EOF 后 `pause` 延迟 388 ms 才置位 → 必须轮询；默认 `keep-open-pause=yes` 下 seek 回退不续播、设 `no` 则直接续播）；入库测试仍要跑一遍
-- [ ] `tools/sub_lines_probe.c` + `.github/workflows/native-verify.yml` sanitizers job 新增一步（U-A 已裁定方案 A′）— 38-04 任务 2
-- [ ] CI 推送 / 派发（编排者）— **U-B 仍未裁定**（等用户一个字；未裁定 = no-push 分支，CI 项保持 MISSING）
+- [x] `packages/mpv_kit/test/fixtures/subtitle_probe.dart` — 共享助手（订阅先行的 `PlaybackRestartEvent`、缺库即失败头、WAV / ASS 写出、`subTextLines`、`trackRows`）— 38-02 任务 1（`94e88f0`；WR-03 / IN-09 修订 `aeaad10`）
+- [x] `packages/mpv_kit/test/fixtures/pgs/sub.sup` + `README.md` — 合成 PGS 样本（1,683 B，sha256 `f621317a…`，DTS 全 0 的局限写明）— 38-01 任务 3（`ca4bb57`；审计复核 sha256 / 字节数一致）
+- [x] `packages/mpv_kit/test/fixtures/subtitles/{embedded_ass,embedded_srt,embedded_vtt}.mkv` + `README.md` — 三个内嵌字幕样本（U-C 已裁定方案 (4)：仓库之外的便携版 ffmpeg 生成，只入库三个 MKV，逐个 sha256 / 字节数比对）— 38-01 任务 3（`ca4bb57`）
+- [x] P0 前提钉死测试 `test/sub_probe_precondition_test.dart`（`mpv-version` 含 0.42.0、`keep-open-pause` 的运行期效果、`vo=null` 下 `sub-text` 拉取有效）— 38-02 任务 1（`94e88f0`；4 例通过）
+- [x] `tools/sub_lines_probe.c` + `.github/workflows/native-verify.yml` sanitizers job 新增一步（U-A 已裁定方案 A′）— 38-04 任务 2（`623fd6f`；后续修订见上表）
+- [x] CI 推送 / 派发（编排者）— 用户 2026-12-29 裁定 U-B = `push`；四轮 run：52370763709 / 52370771033、52920857502 / 52920862264、52925929781 / 52925934458、52928217507 / 52928222332（归档见 `38-CONCLUSIONS.md`）
 
 *现有基础设施不能覆盖全部需求：仓库现有字幕相关 Dart 测试只碰 `sub-delay` / `sub-visibility`，没有任何字幕内容断言（`38-RESEARCH.md` Q2）。*
 
@@ -94,12 +115,24 @@ created: "2026-12-28"
 
 ## Manual-Only Verifications
 
+> 2026-12-31 更新：下表前两行原先「只能 CI / 需要推送」，现已由第 2–4 轮 CI 覆盖（归档见 `38-CONCLUSIONS.md`）；后两行已在本机 Windows 真机跑过（只记录）。仍然只能人工 / 后续阶段的项列在表后的「仍然人工」清单。
+
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| #19053 在 Linux sanitizers 上的行为 | SUBI-03 | 只能 CI：sanitizers job 当前只跑 `native/tests`（0 个字幕测试）；探针落点已裁定为方案 A′（U-A），需推送后才能派发 | 推送后由编排者派发，归档 sanitizer 日志原文；命中 = UBSan 报 `null pointer passed as argument 1`（`sub/dec_sub.c:628` / `:632`）并中止 |
-| 三平台通道套件与六条 CI Dart 腿的结论 | SUBI-01 | 需要推送；U-B 仍未裁定（常设约束：没有用户明确决定不推送） | 用户裁定推送后编排者派发 `flutter-plugin.yml` / `native-verify.yml`，归档 run id 与各腿结论；未推送则记「因环境没跑（未推送）」 |
-| DirectWrite 引用泄漏（Private Bytes 斜率） | SUBI-04 | 只能本机 Windows 真机取可靠数字（DirectWrite provider 只在 Windows bundle）；CI 腿不跑 | 38-05 任务 1 的 cell 打印自身 `dartvm.exe` PID → PowerShell `Get-Process -Id <pid>` 采样，N 次 create/dispose 为 X 轴；只记录是否线性增长 |
-| libass 模糊临时内存量级 | SUBI-04 | 同上 | 38-05 任务 1 的 cell 在 `\blur` 重型 `.ass` 场景下采样 Working Set / Private Bytes；只记录量级，旋钮 `sub-blur` / `sub-gauss` 默认 0 不落地（裁定 ⑦） |
+| #19053 在 Linux sanitizers 上的行为 | SUBI-03 | 只能 CI：sanitizers job 只跑 `native/tests`（0 个字幕测试）；探针落点为方案 A′（U-A） | ✅ 已覆盖：第 2 / 3 / 4 轮 `sanitizers` 腿绿，探针跑到空轨读路径，UBSan 报 `dec_sub.c:628:9: null pointer passed as argument 1` 并中止（`SUBLINES-PROBE exit=1`）。macOS(libSystem) / Windows(UCRT) 两段按设计无记录点（U7） |
+| 三平台通道套件与六条 CI Dart 腿的结论 | SUBI-01 | 需要推送 | ✅ 已覆盖：`flutter-plugin.yml` 第 2 / 3 / 4 轮三平台全绿；`native-verify.yml` 各 Dart 腿见 `38-CONCLUSIONS.md`（第 3 轮 Windows arm64 腿的缩略图 H1 失败与字幕无关，第 4 轮通过） |
+| DirectWrite 引用泄漏（Private Bytes 斜率） | SUBI-04 | 只能本机 Windows 真机取可靠数字（DirectWrite provider 只在 Windows bundle）；CI 腿不跑 | ✅ 已跑（只记录）：`89d9f8d` 的 cell `directwrite 30` → pb 平、句柄 185 → 242 是观察未判定；句柄随访归 Phase 41 |
+| libass 模糊临时内存量级 | SUBI-04 | 同上 | ✅ 已跑（只记录）：`89d9f8d` 的 cell `blur 20`（160x90 下界量级）；真实尺寸重测归 Phase 41 |
+
+**仍然人工 / 后续阶段的项**（2026-12-31 覆盖审计）：
+
+- #15172 样式级（`::cue` 着色 / 字体）——`sub-text` 看不见样式 → 阶段末真实窗口人工验收。
+- 真实窗口下「用眼睛看」的字幕特效保真 / 模糊观感——探针在 `vo=null` 下运行 → 阶段末人工验收。
+- #19050 播放中变体 / 内嵌变体——未探（结论表标 UNVERIFIED）→ Phase 40。
+- P8 真实尺寸（≥720p/1080p）与 DirectWrite 句柄随访——Phase 41（MEM-03）。
+- golden 全量——只有本机 Windows MSVC 一条路径，CI 无 golden 腿；任何触碰 `packages/mpv_kit_video/src` / `native/tests` 的改动后需本机重跑。
+- SUBI-05 的阶梯落点 / 标签 / PR 关联是否正确——只能人读；下游 Phase 39/40/41 引用结论表前。
+- P8 / P9 证据新鲜度：`evidence/mem-*.txt` 对应 `89d9f8d` 版 cell（IN-05 之后未重跑计时门）——已在结论表标注。
 
 > 原「内嵌 ASS 轨的 MKV、内嵌 VTT 的 MKV 变体」一行已移出本表：U-C 已裁定方案 (4)，内嵌变体改为入库探针（`sub_redecode_probe_test` 的 `E-A` / `E-S`、`sub_webvtt_probe_test` 的 embedded variant），在本机与六条 CI Dart 腿上运行，不再是只能人工 / CI 的项。
 
@@ -124,11 +157,43 @@ created: "2026-12-28"
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
 - [ ] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** validated（PARTIAL）2026-12-31 —— 自动化覆盖见「覆盖审计」；未打勾的一项是 `nyquist_compliant`（本阶段含只能人工 / 后续阶段验证的项，按 GSD 口径保持 `false`）。
+
+---
+
+## 覆盖审计（2026-12-31，validate-phase）
+
+需求级覆盖（审计员只读核对；本节由编排者写入）：
+
+| 需求 | 状态 | 自动化验证 |
+|---|---|---|
+| SUBI-01 | PARTIAL → 归档后 COVERED | 38-01 的 11 道本机门（格式化 / PROOF / golden / 通道套件 / 提交形状）+ 四轮 CI（`38-CONCLUSIONS.md`）；golden 只有本机一条路径 |
+| SUBI-02 | COVERED | P0 / P1 / P2 / P3 四个探针测试（本机 pin bundle + CI 三平台腿） |
+| SUBI-03 | PARTIAL → 归档后 COVERED | C 探针 + `sanitizers` 腿（第 2 / 3 / 4 轮）；macOS / Windows 两段按设计无记录点 |
+| SUBI-04 | PARTIAL | P5 / P6 / P1(#19050) + 内存 cell（只记录）；样式级、播放中变体、真实尺寸归人工 / 后续阶段 |
+| SUBI-05 | PARTIAL | 结论表形状门 + 零补丁 / 零 vendored 改动守护；阶梯落点只能人读 |
+| SUBI-06 | PARTIAL → 第 4 轮后 COVERED | P6 / P7 守卫（本机 + CI 各腿；FFmpeg ≥ 9 分支的末句断言自第 4 轮起生效） |
+| SUBI-07 | COVERED | 样本完整性测试（不依赖 libmpv）+ 38-01 的 12 道门 |
+| SUBI-08 | COVERED | `tools/check_patches.sh` 本身（本机 + CI `patch-drift` 腿） |
+
+审计发现的缺口与处置：
+
+- **G1**（CI 三条 Dart 测试步骤缺 `MPV_KIT_REQUIRE_LIBMPV` → 库加载失败时探针 / 守卫整体跳过而腿仍绿）：用户 2026-12-31 裁定「加上并推送，不单独跑轮」→ `d294bd1`；绿路径由下一次 CI 验证。
+- **G2**（P7 的 FFmpeg ≥ 9 末句断言尚未在 FFmpeg ≥ 9 上执行过）：第 4 轮（run 52928217507，head `56ee9be`）的 macOS / Windows 腿验证；结果写进 `38-CONCLUSIONS.md`。
+- **G3**（阶段归档停在第 1 轮）：本文件与 `38-CONCLUSIONS.md` 的 2026-12-31 更新即为处置。
+- **G4**（`mem_probe_cell.dart` 改动后两道计时门未重跑）：在 `38-CONCLUSIONS.md` 的模糊内存 / DirectWrite 两行标注证据对应 `89d9f8d` 版 cell。
+
+## Validation Audit 2026-12-31
+
+| Metric | Count |
+|---|---|
+| Gaps found | 4 |
+| Resolved | 2 |
+| Escalated | 2 |
