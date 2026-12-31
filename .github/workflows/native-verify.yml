@@ -117,6 +117,11 @@ jobs:
       - name: Dart tests (mpv_kit, mpv_kit_libs)
         env:
           MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}/prefix/lib/libmpv.so.2
+          # Fail loudly when libmpv cannot be loaded: without this the probe /
+          # guard tests skip as a group and `dart test` still exits 0, so the
+          # leg would stay green with no subtitle coverage (validate-phase
+          # 2026-12-31, gap G1; user ruling: add, no dedicated CI round).
+          MPV_KIT_REQUIRE_LIBMPV: '1'
           # libmpv.so dlopens the deps.sh-built libplacebo/dav1d at load time.
           LD_LIBRARY_PATH: ${{ github.workspace }}/prefix/lib:${{ github.workspace }}/deps/lib
         run: |
@@ -823,6 +828,9 @@ jobs:
       - name: Dart tests (mpv_kit, mpv_kit_libs)
         env:
           MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}/prefix/lib/libmpv.2.dylib
+          # See the linux step: fail loudly instead of skipping when libmpv
+          # cannot be loaded (validate-phase gap G1).
+          MPV_KIT_REQUIRE_LIBMPV: '1'
         run: |
           # Dart-only resolve: drop Flutter members (no Flutter SDK on every runner).
           sed -i.bak -e "/mpv_kit_video/d" -e "/example/d" pubspec.yaml && rm -rf example packages/mpv_kit_video
@@ -981,6 +989,9 @@ jobs:
         shell: bash
         env:
           MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}\stage\libmpv-2.dll
+          # See the linux step: fail loudly instead of skipping when libmpv
+          # cannot be loaded (validate-phase gap G1).
+          MPV_KIT_REQUIRE_LIBMPV: '1'
         run: |
           export PATH="$(cygpath -u '${{ github.workspace }}')/stage:$PATH"
           # Dart-only resolve: drop Flutter members (no Flutter SDK on every runner).
