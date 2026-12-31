@@ -735,6 +735,7 @@ jobs:
           meson setup tests-out native/tests --buildtype=debug             -Db_sanitize=address,undefined -Db_lundef=false
           meson test -C tests-out --print-errorlogs --verbose --timeout-multiplier 3             || { cat tests-out/meson-logs/testlog.txt; exit 1; }
       - name: Record sub-lines probe under sanitizers (record-only)
+        timeout-minutes: 15
         env:
           PKG_CONFIG_PATH: ${{ github.workspace }}/prefix/lib/pkgconfig:${{ github.workspace }}/deps/lib/pkgconfig
           LD_LIBRARY_PATH: ${{ github.workspace }}/prefix/lib:${{ github.workspace }}/deps/lib
@@ -743,8 +744,11 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/subi"
           cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I native/mpv/include tools/sub_lines_probe.c $(pkg-config --libs mpv) -o "$PWD/sub_lines_probe"
+          # Bounded (review WR-02): a hung core would otherwise never reach the
+          # echo below. 124 = killed by timeout = no data, never a result;
+          # 0 = data read; 77 = not covered; 1 = probe failed or sanitizer abort.
           set +e
-          "$PWD/sub_lines_probe" "$RUNNER_TEMP/subi"
+          timeout 120 "$PWD/sub_lines_probe" "$RUNNER_TEMP/subi"
           rc=$?
           set -e
           echo "SUBLINES-PROBE exit=$rc"
@@ -967,14 +971,19 @@ jobs:
           retention-days: 14
       - uses: dart-lang/setup-dart@v1
       - name: Dart tests (mpv_kit, mpv_kit_libs)
-        shell: pwsh
+        # bash -e, not pwsh: under pwsh only the LAST command's exit code
+        # counted, so a failing `dart test` in packages/mpv_kit was masked by
+        # the mpv_kit_libs run that follows (CI run 52920857502 reported
+        # "370 tests passed, 1 failed" on a green job). Same fix as
+        # flutter-plugin.yml's analyze step.
+        shell: bash
         env:
           MPV_KIT_LIBMPV_PATH: ${{ github.workspace }}\stage\libmpv-2.dll
         run: |
-          $env:PATH = "${{ github.workspace }}\stage;$env:PATH"
+          export PATH="$(cygpath -u '${{ github.workspace }}')/stage:$PATH"
           # Dart-only resolve: drop Flutter members (no Flutter SDK on every runner).
           sed -i.bak -e "/mpv_kit_video/d" -e "/example/d" pubspec.yaml
-          Remove-Item -Recurse -Force example, packages/mpv_kit_video
+          rm -rf example packages/mpv_kit_video
           dart pub get
           cd packages/mpv_kit
           dart analyze --fatal-infos
