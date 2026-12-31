@@ -744,11 +744,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/subi"
           cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I native/mpv/include tools/sub_lines_probe.c $(pkg-config --libs mpv) -o "$PWD/sub_lines_probe"
-          # Bounded (review WR-02): a hung core would otherwise never reach the
-          # echo below. 124 = killed by timeout = no data, never a result;
-          # 0 = data read; 77 = not covered; 1 = probe failed or sanitizer abort.
+          # Bounded (review WR-02 / IN-11): a hung core would otherwise never
+          # reach the echo below; -k 10 sends SIGKILL 10 s after SIGTERM, so a
+          # hang that ignores SIGTERM still ends. 124 / 137 = killed by timeout
+          # = no data, never a result; 0 = data read; 77 = not covered;
+          # 1 = probe failed or sanitizer abort.
           set +e
-          timeout 120 "$PWD/sub_lines_probe" "$RUNNER_TEMP/subi"
+          timeout -k 10 120 "$PWD/sub_lines_probe" "$RUNNER_TEMP/subi"
           rc=$?
           set -e
           echo "SUBLINES-PROBE exit=$rc"
