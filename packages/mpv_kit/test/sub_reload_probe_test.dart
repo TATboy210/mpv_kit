@@ -31,8 +31,11 @@ const _options = <String, String>{
 };
 
 /// Observation window for a reload whose track list is not expected to
-/// change (steps 4 and 5). Running out of it is a recorded observation
-/// ("unchanged"), never a failure.
+/// change (steps 4 and 5). Running out of it is recorded as
+/// `windowTimedOut` — never a failure — and the final comparison with the
+/// baseline is recorded next to it as `finalSameAsBefore`, because the
+/// window alone cannot tell "unchanged" from "changed, then quiet" (review
+/// WR-04).
 const _changeWindow = Duration(seconds: 5);
 
 late Directory _tmp;
@@ -155,7 +158,11 @@ void main() {
         final settled = p.tracks.stream
             .firstWhere((l) => _sameAs(l, before4))
             .timeout(_changeWindow);
+        // A non-MpvException from the reload must not leave `settled` to
+        // complete unhandled 5 s later and bury the real error (review WR-03).
+        settled.ignore();
         String? error4;
+        var windowTimedOut4 = false;
         try {
           await p.mpv.commandAsync(['sub-reload']).result;
         } on MpvException catch (e) {
@@ -164,7 +171,9 @@ void main() {
         try {
           await settled;
         } on TimeoutException {
-          // Unchanged within the window; recorded below as such.
+          // Recorded as windowTimedOut below; whether the list ended up the
+          // same is recorded next to it (review WR-04).
+          windowTimedOut4 = true;
         }
         final s4 = _snapshot(p);
         final mainBefore = before4.sid is int
@@ -180,7 +189,12 @@ void main() {
               mainAfter.selected &&
               mainAfter.externalBasename == mainBefore.externalBasename &&
               s4.secondarySid == before4.secondarySid,
-          extra: {'trackIdsBefore': before4.trackIds, 'reloadError': error4},
+          extra: {
+            'trackIdsBefore': before4.trackIds,
+            'reloadError': error4,
+            'windowTimedOut': windowTimedOut4,
+            'finalSameAsBefore': _sameAs(p.tracks.value, before4),
+          },
         );
       },
       timeout: _caseTimeout,
@@ -203,7 +217,9 @@ void main() {
         final changed = p.tracks.stream
             .firstWhere((l) => !_sameAs(l, before))
             .timeout(_changeWindow);
+        changed.ignore(); // review WR-03, see step 4
         String? reloadError;
+        var windowTimedOut5 = false;
         try {
           await p.mpv.commandAsync(['sub-reload', '1']).result;
         } on MpvException catch (e) {
@@ -212,7 +228,8 @@ void main() {
         try {
           await changed;
         } on TimeoutException {
-          // Unchanged within the window; recorded below as such.
+          // No change inside the window; recorded below.
+          windowTimedOut5 = true;
         }
         _row16580(
           step: '5-embedded',
@@ -221,6 +238,8 @@ void main() {
           extra: {
             'reloadError': reloadError,
             'trackIdsBefore': before.trackIds,
+            'windowTimedOut': windowTimedOut5,
+            'finalSameAsBefore': _sameAs(p.tracks.value, before),
           },
         );
       },
