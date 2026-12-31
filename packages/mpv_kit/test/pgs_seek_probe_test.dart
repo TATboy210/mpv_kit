@@ -206,6 +206,16 @@ void main() {
         } on TimeoutException {
           restored1 = false;
         }
+      } on Object catch (err) {
+        // The normal row is printed only on the success path; without this a
+        // failure here (initial push timed out, precondition failed) would
+        // leave the stream errors nowhere in the evidence (review IN-13).
+        probeRow('subi-18676-1', {
+          'probe': 'reload',
+          'error': err.toString(),
+          'observeErrors': [for (final e in w1.errors) e.toString()],
+        });
+        rethrow;
       } finally {
         await w1.cancel();
       }
@@ -246,6 +256,13 @@ void main() {
         } on TimeoutException {
           restored2 = false;
         }
+      } on Object catch (err) {
+        probeRow('subi-18676-1', {
+          'probe': 'reload-again',
+          'error': err.toString(),
+          'observeErrors': [for (final e in w2.errors) e.toString()],
+        });
+        rethrow;
       } finally {
         await w2.cancel();
       }
