@@ -80,7 +80,7 @@ find "$tmp/mpv" -name '*.orig' -o -name '*.rej' | while read -r f; do rm -f "$f"
 # would be silently excluded from the comparison.
 tracked_mimosa="$(git -C "$root" ls-files -- native/mpv | while IFS= read -r f; do
   case "$f" in
-    native/mpv/.mimosa/*|*/.mimosa/*) printf '%s\n' "$f" ;;
+    native/mpv/.mimosa|*/.mimosa|native/mpv/.mimosa/*|*/.mimosa/*) printf '%s\n' "$f" ;;
   esac
 done)"
 if [[ -n "$tracked_mimosa" ]]; then
