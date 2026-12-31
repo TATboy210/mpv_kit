@@ -44,8 +44,8 @@
 // (native/mpv/audio/out/ao_null.c), so without keep-open the file finishes
 // within milliseconds; mpv goes idle and uninit_demuxer()
 // (native/mpv/player/loadfile.c) tears every track down, after which sub-lines
-// is merely "unavailable" and the probe would have measured nothing while
-// still exiting 0. With keep-open the file stops at its end and the tracks
+// is merely "unavailable" and the probe would measure nothing and return 77
+// (not covered). With keep-open the file stops at its end and the tracks
 // stay, so a read after MPV_EVENT_PLAYBACK_RESTART (before or after EOF - a
 // timing nobody has measured) still finds the empty track.
 //
@@ -153,7 +153,8 @@ static int write_file(const char *path, const void *data, size_t size)
 
 // --- mpv helpers ------------------------------------------------------------
 // Waits (bounded) for MPV_EVENT_PLAYBACK_RESTART and echoes log messages.
-// Returns 0 when the event arrived; -1 on shutdown or when the deadline passed.
+// Returns 0 when the event arrived; -1 when the deadline passed; -2 when the
+// core shut down first (reported separately, review IN-03).
 static int wait_playback_restart(mpv_handle *mpv, double timeout_s)
 {
     const int64_t deadline = mpv_get_time_us(mpv) + (int64_t)(timeout_s * 1e6);
@@ -165,7 +166,7 @@ static int wait_playback_restart(mpv_handle *mpv, double timeout_s)
         } else if (ev->event_id == MPV_EVENT_PLAYBACK_RESTART) {
             return 0;
         } else if (ev->event_id == MPV_EVENT_SHUTDOWN) {
-            return -1;
+            return -2;
         } else if (ev->event_id == MPV_EVENT_END_FILE) {
             // Recorded only: under keep-open the carrier should not end
             // before PLAYBACK_RESTART; if it does, the reason is the data.
@@ -181,11 +182,22 @@ static int wait_playback_restart(mpv_handle *mpv, double timeout_s)
 // output line. Returns the exit code; never judges what libmpv returned.
 static int probe(mpv_handle *mpv)
 {
-    mpv_set_option_string(mpv, "vo", "null");
-    mpv_set_option_string(mpv, "ao", "null");
-    mpv_set_option_string(mpv, "ao-null-untimed", "yes");
-    mpv_set_option_string(mpv, "idle", "yes");
-    mpv_set_option_string(mpv, "keep-open", "yes");   // required, see header
+    // Every option write is checked (review WR-01): the header calls
+    // keep-open=yes required, and a silently rejected option would make
+    // "measured under the documented configuration" indistinguishable from
+    // "the configuration never took effect" in the one output line.
+    static const struct { const char *name; const char *value; } opts[] = {
+        { "vo", "null" },
+        { "ao", "null" },
+        { "ao-null-untimed", "yes" },
+        { "idle", "yes" },
+        { "keep-open", "yes" },   // required, see header
+    };
+    for (size_t i = 0; i < sizeof opts / sizeof opts[0]; i++) {
+        int e = mpv_set_option_string(mpv, opts[i].name, opts[i].value);
+        if (e < 0)
+            FAIL("%s: %s", opts[i].name, mpv_error_string(e));
+    }
     // Runtime option name on purpose: "sub-file" is a CLI-only alias
     // (options.c:730, m_option.h:788-791, m_config_frontend.c:361-364) that
     // mpv_set_option_string reports as "option not found" (client.c:1058).
@@ -201,7 +213,10 @@ static int probe(mpv_handle *mpv)
     err = mpv_command(mpv, cmd);
     if (err < 0)
         FAIL("loadfile: %s", mpv_error_string(err));
-    if (wait_playback_restart(mpv, 10.0) < 0)
+    int waited = wait_playback_restart(mpv, 10.0);
+    if (waited == -2)
+        FAIL("mpv shut down before MPV_EVENT_PLAYBACK_RESTART");
+    if (waited < 0)
         FAIL("timeout waiting for MPV_EVENT_PLAYBACK_RESTART");
 
     // The empty subtitle track must still be the selected one at this point.
@@ -226,7 +241,11 @@ static int probe(mpv_handle *mpv)
     }
     // An empty track comes back as MPV_FORMAT_NODE_ARRAY with num == 0. The
     // union member is only read for list formats (client.h contract); anything
-    // else is reported as count=-1 and never guessed.
+    // else is reported as count=-1 and never guessed. The MAP arm and the
+    // NULL-list fallback are defensive only: mpv's mp_property_sub_lines always
+    // builds a NODE_ARRAY with a non-NULL list (player/command.c,
+    // misc/node.c:19-30), so on the vendored tree only the ARRAY arm runs
+    // (review IN-01).
     int count = -1;
     if (node.format == MPV_FORMAT_NODE_ARRAY || node.format == MPV_FORMAT_NODE_MAP)
         count = node.u.list ? node.u.list->num : -1;
