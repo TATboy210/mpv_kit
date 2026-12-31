@@ -20,7 +20,7 @@
 | #19050 | 不复现 VERIFIED（外挂，暂停态）；播放中变体与内嵌变体未探（UNVERIFIED） | 本机 pin bundle: sub_redecode_probe_test.dart（38-02，提交 5825345）B 组 4 行 3 → 3（sub-ass no / yes、sub-ass-style-overrides 写入 / 清空，均为暂停态）、A 1 行 3 → 3、D 3 行 3 → 3；上游 #19050 称外挂同样触发（CLAIMED，本机未复现）；PR #19054 只关联 #19050（Fixes #19050，不关联 #19022），未合并、按裁定 ⑩ 不携带 | sub/sd_ass.c:1101-1106 → player/command.c:8461-8462 → sub/dec_sub.c:413、sub/dec_sub.c:327（报告的根因链；本机外挂未复现） | ① Dart 规避（随 #19022：只写变化项、重建字幕轨的选项先写、样式尽量在加载前设）+ ② 文档 | Phase 40 |
 | #16580 | 命中 VERIFIED（sub-reload 重载主轨会换 sid；重载次轨会把它提升为主轨并清空 secondary-sid；内嵌轨上 sub-reload 报错） | 本机 pin bundle: sub_reload_probe_test.dart（38-02，提交 2736422）step 2 `"sid":3,"secondarySid":2`（主轨 1 → 3）；step 3 `"sid":4,"secondarySid":false`（次轨提升为主轨）；step 4 无参重载 tid 复用 4 → 4；step 5 内嵌轨 `"reloadError":"MpvException(command @ command_async): error running command"`；上游无修复 PR（CLAIMED，ADVISORY-patch-ladder.md:35） | player/command.c:6841（只重载 is_external 轨）、player/command.c:6871（新轨切为主轨）、player/loadfile.c:498-507（find_new_tid）、player/loadfile.c:903-914（mp_deselect_track） | ① Dart 规避（Phase 39 reloadSubtitle：重载后恢复两条选择；内嵌轨上 sub-reload 不可用，不照搬） | Phase 39 |
 | #18676 | 命中 VERIFIED（外挂 PGS，暂停态 seek 到 4.0 s 读空）；文档配方「每次 seek 后 sub-reload」两半成立 VERIFIED；样本 DTS 全 0，不能评判 PR #18911 对真实 .sup 是否有效 | 本机 pin bundle: pgs_seek_probe_test.dart（38-03，提交 f46616f）seek `"at":4.0,"start":null,"hit":true`；sequential 对照 start 2.0 / end 6.0；reload `"start":2.0,"restored":true`；reseek `"at":14.5,"start":null`；reload-again `"start":14.0,"restored":true`；fixture `"bytes":1683,"segments":24,"dtsAllZero":true`；PR #18911 未合并（CLAIMED，编排者 2026-12-29 gh 复核），按裁定 ⑩ 不携带 | demux/demux_lavf.c:1934（AVSEEK_FLAG_BACKWARD）、demux/demux_lavf.c:1983（av_seek_frame）、sub/sd_lavc.c:613（get_times 观测点）；demux/demux_lavf.c:171-222 format_hacks 无 sup 条目（CLAIMED，38-RESEARCH Q6） | ② 文档配方「每次 seek 后 sub-reload」（再重载能恢复 = 配方成立；不带未合并 PR #18911） | 无（配方随 Phase 39 reloadSubtitle 落地一并写进文档） |
-| #19053 | 已规避 VERIFIED（本库不暴露 sub-lines，手写 packages/*/lib 零处引用）；空轨读 sub-lines 的 UBSan 行为 UNVERIFIED（探针 tools/sub_lines_probe.c 已入库，等 CI 归档） | CI 腿: Linux-sanitizers(glibc) UNVERIFIED-因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709 / flutter-plugin run 52370771033，均在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）；macOS(libSystem) UNVERIFIED（U7，本选项无记录点）；Windows(UCRT) UNVERIFIED（U7，本选项无记录点） | sub/dec_sub.c:628、sub/dec_sub.c:632（空轨时 res->entries 为 NULL 仍传给 qsort——UBSan 报 null pointer passed as argument 1 的方位；上游修复 PR #19057 未合并） | ① 已规避（不暴露 sub-lines；未合并 PR #19057 不携带） | 无（sanitizer 结论由 38-06 归档后回填本行） |
+| #19053 | 已规避 VERIFIED（本库不暴露 sub-lines，手写 packages/*/lib 零处引用）；空轨读 sub-lines 的 UBSan 行为 UNVERIFIED（探针 tools/sub_lines_probe.c 已入库，等 CI 归档） | CI 腿: failed run=52370763709（native-verify.yml/sanitizers）— Linux-sanitizers(glibc) 保持 UNVERIFIED：探针未运行，无输出行（日志里既没有 `SUBLINES-PROBE exit=` 行，也没有探针自己打出的 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>` 行；记录步骤在 `echo` 之前中止，失败步骤原文与平台标注原文见「CI 腿结论」小节；不写「无 sanitizer 报告」）；macOS(libSystem) UNVERIFIED（U7，本选项无记录点）；Windows(UCRT) UNVERIFIED（U7，本选项无记录点） | sub/dec_sub.c:628、sub/dec_sub.c:632（空轨时 res->entries 为 NULL 仍传给 qsort——UBSan 报 null pointer passed as argument 1 的方位；上游修复 PR #19057 未合并） | ① 已规避（不暴露 sub-lines；未合并 PR #19057 不携带） | 无（sanitizer 结论由 38-06 归档后回填本行） |
 | #15172 | 不复现 VERIFIED（外挂 + 内嵌 WebVTT，文本级）；样式级 UNVERIFIED（阶段末真实窗口人工项）；上游称可能已不可复现（CLAIMED，2026-05-26 维护者评论） | 本机 pin bundle: sub_webvtt_probe_test.dart（38-03，提交 de1de73）external t=1.0 / 2.5 `"exact":true,"metadataLeaked":false`；embedded t=3.0 sid 1 → 2 → 1 三行 `"exact":true,"metadataLeaked":false`（38-01 入库 embedded_vtt.mkv，102,278 B）；bundle `-Dsubrandr=disabled`，SRV3 不可用，只测 VTT | 无源码方位（本仓库探针文本级不复现，无缺陷方位可定位；解码路径经 sub/sd_lavc.c，行号未核实） | ② 文档化已知限制（外挂 + 内嵌文本级记录；样式级留人工项） | 无（样式级 = 阶段末真实窗口人工项） |
 | #18286 | 不是待修缺陷 VERIFIED（默认 SDR 路径：target-colorspace-hint 两边读回 auto，本库从不设置）；HDR 路径未探（UNVERIFIED，裁定不做） | 本机 pin bundle: sub_regression_guard_test.dart（38-03，提交 e99337a）p6-raw `"value":"auto"`、p6-player `"value":"auto"`；手写 packages/*/lib 零处引用该选项（38-03 门 11 exit 0）；报告者 2026-08-03 自行撤回（CLAIMED） | video/out/vo_gpu_next.c:262（选项表 auto = -1）、video/out/vo_gpu_next.c:275（.target_hint = -1）、video/out/vo_gpu_next.c:1495-1501（libmpv 下从不应用该提示）、DOCS/man/options.rst:7406-7415 | ② 文档化（只做默认路径回归确认，不作为待修缺陷） | 无 |
 | 模糊内存 | 量级 VERIFIED（160x90 下界量级；headless vo=null）；两条设计局限：(1) 160x90 下载幕按帧尺寸栅格化，量级远低于 1080p 播放；(2) strip 与 yes 同进程先后运行，delta 混有进程级增长——ws_max_delta 7,016,448 B / pb_max_delta 3,682,304 B，对比无字幕对照进程（首测 de9b63e，因 sub-file 别名陷阱全程无字幕）的 ws 6,381,568 B / pb 8,212,480 B；真实尺寸数值 UNVERIFIED；libass 模糊临时内存「瞬态、按字形」与分配公式 VERIFIED（38-RESEARCH Q8） | 本机 pin bundle: mem_probe_cell.dart（38-05，提交 89d9f8d）`blur 20`：画面载体 embedded_srt.mkv 160x90 + 外挂 blur_heavy.ass，40/40 行 subText 非空、外挂轨自检 2/2 通过；strip summary `"ws_max":286023680,"pb_max":273620992,"pb_slope_bps":-235519.388`；yes summary `"ws_max":293040128,"pb_max":277303296,"pb_slope_bps":47205.977`；delta `"ws_max_delta":7016448,"pb_max_delta":3682304`；self `"proc":"dartvm","video":"160x90"`；前两测无效（de9b63e 无字幕轨；第二测 lavfi 不可 seek、37/40 行停在片尾），无效数字见 38-05-SUMMARY | ass_blur.c:192（tmp = ass_aligned_alloc(2 * stripe_width, 4 * size, false)）、ass_blur.c:238（ass_aligned_free(tmp)）——libass 0.17.5 本地副本，不在 vendored 树；mpv 侧只有旋钮 native/mpv/options/options.c:390-396 | ⑤ 文档配方（sub-blur / sub-gauss 保持默认 0；配方只进文档，不进 Player 默认值；跟踪 libass 0.17.6） | Phase 41（≥720p/1080p 载体 + 两段分进程重测；MEM-03） |
@@ -32,24 +32,98 @@
 
 ## CI 腿结论
 
-U-B 已由用户 2026-12-29 裁定「先推送git到github」；编排者 2026-12-29 03:38:56 +0800 推送 `a5ad2ce..89d9f8d`（57 提交，无 tag、无 force），03:40 派发两条工作流（均在 `89d9f8d`）：`native-verify.yml` run **52370763709**、`flutter-plugin.yml` run **52370771033**。写本表时两条都**已派发、尚未归档**——每腿一律因环境没跑，不写任何结论词；待 38-06 归档 `evidence/ci-runs.txt` 后逐行改写为 `<workflow>/<归档 token>: run=<id> conclusion=<结论词>`（腿名以归档 token 为准；下列占位腿名只是示形，取自 38-06 任务 2 的样例表）。
+U-B = `push`（用户 2026-12-29 原话「先推送git到github」，无范围限制；记录见 `38-06-SUMMARY.md`「U-B 裁定」）。编排者 2026-12-29 03:38:56 +0800 推送 `a5ad2ce..89d9f8d`（57 个提交，不强推、不推 tag、不建 PR、不切分支），03:40 +0800 派发两条工作流（head 均为 `89d9f8d`）：`native-verify.yml` run **52370763709**、`flutter-plugin.yml` run **52370771033**；两条 run 均已结束（status `completed`，conclusion `failure`）。下列每腿一行、**逐字照抄**本机归档 `.planning/phases/38-subi/evidence/ci-runs.txt`（16 行，UTF-8 / LF，不入库；13 条 `native-verify.yml` job 腿 + 3 条 `CHANNEL-SUITE`；**没有** `SUBLINES-PROBE exit=` 行——见下）：
 
-- `native-verify.yml/patch-drift`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/linux_ubuntu-24.04`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/linux_ubuntu-24.04-arm`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/flutter-video-coverage`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/hwdec-samples`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/sanitizers`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）；A′ 记录步骤的 `SUBLINES-PROBE exit=<rc>` 原文与探针自己打出的 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>` 行尚未归档，归档后抄入本行与主表 #19053 行的 Linux 段（读法照 38-04：只有 `exit=0` 且 `count=0` 才写「无 sanitizer 报告」；`exit=77` / `rc` 为负 / `count=-1` / `exit=1` = 探针未到达空轨读路径，保持 UNVERIFIED）
-- `native-verify.yml/macos_macos-15`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/macos_macos-15-intel`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写；record-only 腿，归档后 neutral 不得写成绿）
-- `native-verify.yml/windows_windows-2025_CLANG64_x64`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/integration-test_windows-2025_windows_libmpv-verify-CLANG64_libmpv-2.dll`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `native-verify.yml/integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib`：因环境没跑（CI 已派发、尚未归档：native-verify run 52370763709，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写；continue-on-error 腿）
-- `CHANNEL-SUITE linux`：因环境没跑（CI 已派发、尚未归档：flutter-plugin run 52370771033，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `CHANNEL-SUITE windows`：因环境没跑（CI 已派发、尚未归档：flutter-plugin run 52370771033，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
-- `CHANNEL-SUITE macos`：因环境没跑（CI 已派发、尚未归档：flutter-plugin run 52370771033，在 89d9f8d；待 38-06 归档 ci-runs.txt 后改写）
+```text
+native-verify.yml/patch-drift: run=52370763709 conclusion=green
+native-verify.yml/linux_ubuntu-24.04: run=52370763709 conclusion=green
+native-verify.yml/linux_ubuntu-24.04-arm: run=52370763709 conclusion=green
+native-verify.yml/flutter-video-coverage: run=52370763709 conclusion=green
+native-verify.yml/hwdec-samples: run=52370763709 conclusion=green
+native-verify.yml/sanitizers: run=52370763709 conclusion=failed
+native-verify.yml/macos_macos-15: run=52370763709 conclusion=cancelled
+native-verify.yml/macos_macos-15-intel_true: run=52370763709 conclusion=failed
+native-verify.yml/windows_windows-2025_CLANG64_x64: run=52370763709 conclusion=green
+native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64: run=52370763709 conclusion=green
+native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2: run=52370763709 conclusion=green
+native-verify.yml/integration-test_windows-2025_windows_libmpv-verify-CLANG64_libmpv-2.dll: run=52370763709 conclusion=green
+native-verify.yml/integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib_true: run=52370763709 conclusion=failed
+CHANNEL-SUITE linux: run=52370771033 conclusion=green
+CHANNEL-SUITE windows: run=52370771033 conclusion=green
+CHANNEL-SUITE macos: run=52370771033 conclusion=cancelled
+```
+
+**腿名以归档 token 为准**（38-05 的占位腿名按归档改写）：`macos_macos-15-intel` → `macos_macos-15-intel_true`（`include` 追加键 `record_only` 的值 `true`）、`integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib` → `integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib_true`（`include` 追加键 `continue-on-error` 的值 `true`）；其余 11 条 job 腿的 token 与计划样例行一致（patch-drift 1、linux 2、flutter-video-coverage 1、hwdec-samples 1、sanitizers 1、macos 2、windows 2、integration-test 3 = 13 条 job 腿）。
+
+**结论词 → 处理**（F5：CI 腿与本机 pin bundle 分开记；红的腿只记录上报，本阶段不改任何代码去让它变绿；`cancelled` / `skipped` / `neutral` 等没有判定的值不得写成绿）：
+
+- **VERIFIED（编排者归档 run id）** — 11 条 `green`：`native-verify.yml/patch-drift` run=52370763709、`native-verify.yml/linux_ubuntu-24.04` run=52370763709、`native-verify.yml/linux_ubuntu-24.04-arm` run=52370763709、`native-verify.yml/flutter-video-coverage` run=52370763709、`native-verify.yml/hwdec-samples` run=52370763709、`native-verify.yml/windows_windows-2025_CLANG64_x64` run=52370763709、`native-verify.yml/windows_windows-11-arm_CLANGARM64_arm64` run=52370763709、`native-verify.yml/integration-test_ubuntu-24.04_linux_libmpv-verify-linux-ubuntu-24.04_lib-libmpv.so.2` run=52370763709、`native-verify.yml/integration-test_windows-2025_windows_libmpv-verify-CLANG64_libmpv-2.dll` run=52370763709、`CHANNEL-SUITE linux` run=52370771033、`CHANNEL-SUITE windows` run=52370771033。
+- **红：上报编排者，本阶段不修** — `native-verify.yml/sanitizers: run=52370763709 conclusion=failed`（job 161986107795）。记录探针的那一步（工作流 `native-verify.yml:737` 起的 `Record sub-lines probe under sanitizers (record-only)`）失败，脚本在 `echo "SUBLINES-PROBE exit=$rc"` 之前中止——日志里既没有 `SUBLINES-PROBE exit=` 行，也没有探针自己打出的 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>` 行。作业日志原文（`log-sanitizers.txt:2491-2509`）：
+
+```text
+cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I native/mpv/include tools/sub_lines_probe.c $(pkg-config --libs mpv) -o "$PWD/sub_lines_probe"
+…
+tools/sub_lines_probe.c:54:1: error: multi-line comment [-Werror=comment]
+   54 | //   cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+      | ^
+cc1: all warnings being treated as errors
+##[error]Process completed with exit code 1.
+```
+
+  平台标注原文（`annot-sanitizers.json`）：
+
+```text
+{"path":".github","start_line":21,"annotation_level":"failure","message":"Process completed with exit code 1."}
+```
+
+- **红：上报编排者，本阶段不修** — `native-verify.yml/macos_macos-15-intel_true: run=52370763709 conclusion=failed`（job 161986107974；**分到了跑机器**，红在第 3 步 `Install dependencies`，后续 `Build libmpv` / `ABI audit` / `Vulkan loader diagnostics` / `render_vk smoke test` / `Dart tests (mpv_kit, mpv_kit_libs)` 等全部 `skipped`——没有任何一步编译或运行本仓库的代码）。作业日志原文（`log-macos-intel.txt:515-541`，节选）：
+
+```text
+The formula built, but is not symlinked into /usr/local
+##[error]The `brew link` step did not complete successfully
+Could not symlink bin/idle3.15
+Target /usr/local/bin/idle3.15
+already exists. You may want to remove it:
+  rm '/usr/local/bin/idle3.15'
+…
+/usr/local/bin/python3 -> /usr/local/Cellar/python@3.14/3.14.7/bin/python3
+…
+🍺  /usr/local/Cellar/python@3.15/3.15.3: 10,626 files, 261.8MB, built in 11 minutes
+```
+
+  平台标注原文（`annot-macos-intel.json`）：
+
+```text
+{"start_line":653,"annotation_level":"failure","message":"Process completed with exit code 1."}
+{"start_line":403,"annotation_level":"failure","message":"The `brew link` step did not complete successfully"}
+{"start_line":429,"annotation_level":"warning","message":"These files were overwritten during the `brew link` step:"}
+{"start_line":343,"annotation_level":"warning","message":"These files were overwritten during the `brew link` step:"}
+{"start_line":613,"annotation_level":"warning","message":"You are using macOS on Intel x86_64.\nWe do not provide support for this platform (as-of September 2026, announced August 2025).\n\nApple have dropped Intel x86_64 support in macOS Golden Gate (27).\nGitHub Actions are dropping macOS Intel x86_64 runners in 2027.\nHomebrew is a non-profit project run entirely by volunteers, not employees.\nIf the biggest companies in the world cannot support macOS Intel x86_64\nany longer, sadly neither can we.\n\nHomebrew no longer builds bottles for this configuration.\nConsider MacPorts, which provides binary packages for this macOS version:\n  https://www.macports.org"}
+```
+
+- **红：上报编排者，本阶段不修** — `native-verify.yml/integration-test_macos-15_macos_libmpv-verify-macos-macos-15_libmpv.2.dylib_true: run=52370763709 conclusion=failed`（job 161990570073；连带失败：上游 `macos (macos-15)` 构建腿被平台取消、没有上传任何产物）。平台标注原文（`annot-it-macos.json`）：
+
+```text
+{"start_line":14,"annotation_level":"failure","message":"Unable to download artifact(s): Artifact not found for name: libmpv-verify-macos-macos-15\n        Please ensure that your artifact is not expired and the artifact was uploaded using a compatible version of toolkit/upload-artifact.\n        For more information, visit the GitHub Artifacts FAQ: https://github.com/actions/toolkit/blob/main/packages/artifact/docs/faq.md"}
+{"start_line":1,"annotation_level":"notice","message":"Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."}
+```
+
+- **GitHub: cancelled（没有判定，不写成绿）** — `native-verify.yml/macos_macos-15: run=52370763709 conclusion=cancelled`（job 161986108186；作业记录 `"status":"completed","conclusion":"cancelled","steps":[],"runner_id":0,"runner_name":""`——一步都没有执行）。平台标注原文（`annot-native-macos.json`）：
+
+```text
+{"annotation_level":"failure","message":"The job was not acquired by Runner of type hosted even after multiple attempts"}
+{"annotation_level":"notice","message":"Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."}
+```
+
+- **GitHub: cancelled（没有判定，不写成绿）** — `CHANNEL-SUITE macos: run=52370771033 conclusion=cancelled`（job 161986123637；作业记录 `"conclusion":"cancelled","steps":[],"runner_id":0,"runner_name":""`——一步都没有执行）。平台标注原文（`annot-macos.json`）：
+
+```text
+{"annotation_level":"failure","message":"The job was not acquired by Runner of type hosted even after multiple attempts"}
+{"annotation_level":"notice","message":"Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."}
+```
+
+- **`SUBLINES-PROBE exit=<rc>` 行**：本轮归档里**没有**这一行（`sanitizers` 腿在打印这一行之前就失败，见上）；归档文件不得凭步骤退出码补写这一行。探针自己打出的 `SUBLINES-PROBE count=<n> sid=<v> rc=<mpv_status>` 行同样不存在。#19053 行的 Linux-sanitizers(glibc) 段照 38-04 的读法记「探针未运行，无输出行」并保持 UNVERIFIED，**不写**「无 sanitizer 报告」；macOS(libSystem) / Windows(UCRT) 两段保持 UNVERIFIED（U7，本选项无记录点）。
+- **平台级提示（不是失败）**：`native-verify.yml` 多条腿带 GitHub 的 Node.js 20 弃用警告原文 `Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/`（`actions/download-artifact@v4` 同理）——平台对 action 版本的提示，与本仓库代码无关。
 
 ## 停点 (a)
 
