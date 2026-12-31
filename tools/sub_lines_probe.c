@@ -50,10 +50,11 @@
 // timing nobody has measured) still finds the empty track.
 //
 // Build (CI sanitizers job; the same -fsanitize flags as the instrumented
-// libmpv it probes, so probe and library share one sanitizer runtime):
-//   cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
-//      -I native/mpv/include tools/sub_lines_probe.c $(pkg-config --libs mpv) \
-//      -o sub_lines_probe
+// libmpv it probes, so probe and library share one sanitizer runtime). One
+// line on purpose: a // comment that ends with a backslash is a multi-line
+// comment to GCC (-Wcomment), which -Werror turns into a compile error
+// (MSVC /W4 /WX does not warn; CI run 52370763709 failed on exactly that).
+//   cc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -I native/mpv/include tools/sub_lines_probe.c $(pkg-config --libs mpv) -o sub_lines_probe
 // Build (local, MSVC syntax check only - /Zs emits no object file):
 //   cl -nologo -std:c11 -W4 -WX -Zs -Inative\mpv\include tools\sub_lines_probe.c
 // Run:
@@ -185,9 +186,12 @@ static int probe(mpv_handle *mpv)
     mpv_set_option_string(mpv, "ao-null-untimed", "yes");
     mpv_set_option_string(mpv, "idle", "yes");
     mpv_set_option_string(mpv, "keep-open", "yes");   // required, see header
-    int err = mpv_set_option_string(mpv, "sub-file", sub_path);
+    // Runtime option name on purpose: "sub-file" is a CLI-only alias
+    // (options.c:730, m_option.h:788-791, m_config_frontend.c:361-364) that
+    // mpv_set_option_string reports as "option not found" (client.c:1058).
+    int err = mpv_set_option_string(mpv, "sub-files", sub_path);
     if (err < 0)
-        FAIL("sub-file: %s", mpv_error_string(err));
+        FAIL("sub-files: %s", mpv_error_string(err));
     if (mpv_initialize(mpv) < 0)
         FAIL("mpv_initialize");
     mpv_request_log_messages(mpv, "warn");
