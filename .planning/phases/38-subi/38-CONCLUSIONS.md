@@ -208,7 +208,7 @@ CHANNEL-SUITE windows: run=52928222332 conclusion=green
 CHANNEL-SUITE macos: run=52928222332 conclusion=green
 ```
 
-处理：**16 条腿里 15 条绿**（12 条 native-verify job 腿 + 3 条 `CHANNEL-SUITE`），唯一非绿的是 record-only 的 Intel 腿；native-verify 整个 run 的结论是 `success`（Intel 腿 `continue-on-error: ${{ matrix.record_only == true }}`，它红在 Homebrew 装依赖、不让 run 变红）。`sanitizers` green —— 步骤带 `timeout -k 10 120`，探针照常留下 `SUBLINES-PROBE exit=1`（IN-11 生效）；P7 的末句断言在三条 FFmpeg 9.1 腿（macOS arm64 / Windows x64 / Windows arm64）上执行并通过（`p7-final "subText":"Final line"`，三条腿各 371 通过 / 0 失败）；Windows arm64 这次通过 → 第三轮的缩略图 H1 失败记为偶发；`integration-test` 三条腿（Linux / macOS / Windows）与 `CHANNEL-SUITE` 三平台全部 green。
+处理：**16 条腿里 15 条绿**（13 条 native-verify job 腿里 12 条绿 + 3 条 `CHANNEL-SUITE` 全绿；第 13 条 job 腿就是 record-only 的 Intel 腿），native-verify 整个 run 的结论是 `success`（Intel 腿 `continue-on-error: ${{ matrix.record_only == true }}`，它红在 Homebrew 装依赖、不让 run 变红）。`sanitizers` green —— 步骤带 `timeout -k 10 120`，探针照常留下 `SUBLINES-PROBE exit=1`（IN-11 生效）；P7 的末句断言在三条 FFmpeg 9.1 腿（macOS arm64 / Windows x64 / Windows arm64）上执行并通过（`p7-final "subText":"Final line"`，三条腿各 371 通过 / 0 失败）；Windows arm64 这次通过 → 第三轮的缩略图 H1 失败记为偶发；`integration-test` 三条腿（Linux / macOS / Windows）与 `CHANNEL-SUITE` 三平台全部 green。
 
 **Intel 腿（`macos_macos-15-intel_true`，record-only）**：第 1 / 2 / 3 / 4 轮均 `failed`，红在第 3 步 `Install dependencies`（Homebrew 在 Intel x86_64 跑机器上不再提供预编译包，`brew link python@3.15` 失败；后续 `Build libmpv` / `Dart tests` 全部 skipped——没有编译或运行本仓库的代码；第 2–4 轮分别耗时 2 小时 37 分 / 2 小时 19 分 / 1 小时 47 分）。三轮的作业日志原文都是 `##[error]The \`brew link\` step did not complete successfully` / `The formula built, but is not symlinked into /usr/local`（日志在 `.planning/tmp/p38/ci-intel/log-intel-<run>.txt`，不入库）。用户 2026-12-31 裁定：不改工作流、如实记录。
 

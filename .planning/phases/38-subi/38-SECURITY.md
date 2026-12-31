@@ -89,7 +89,7 @@ created: "2026-12-31"
 - 改动文件恰 9 个，全在测试 / 工具 / 工作流内：`.github/workflows/native-verify.yml`、`tools/sub_lines_probe.c`、`tools/check_patches.sh`、`packages/mpv_kit/test/` 下 6 个文件。
 - `git ls-files 'native/patches/0013-*'` = 0；`git diff --name-only 046eb69 HEAD -- native` = 0（零补丁、零 vendored 改动）。
 - 宿主文件提交 0、证据目录提交 0、HEAD 无 tag。
-- 手写 `packages/*/lib` 零处 `sub-lines`；全部 `.dart`（含未跟踪）零处带引号的 `sub-lines`；仓库内唯一读者仍是 `tools/sub_lines_probe.c`。
+- 手写 `packages/*/lib` 零处 `sub-lines`；全部 `.dart`（含未跟踪，**排除 `generated/`**）零处带引号的 `sub-lines`（`packages/mpv_kit/lib/src/generated/catalog.dart` 的选项目录条目是生成代码、不是手写引用；38-04 门 11 的内容段本来就是这么排除的）；仓库内唯一**手写**读者仍是 `tools/sub_lines_probe.c`。
 - 手写 lib 零处内存旋钮（`sub-blur` / `sub-gauss` / `subBlur` / `subGauss`）；三个 `pubspec.yaml` + `dart_test.yaml` + `analysis_options.yaml` + `.gitignore` 零改动。
 - 受影响的登记威胁：T-38-10（守卫：P7 改为按 FFmpeg 版本分流——用户 2026-12-31 裁定，两个分支都仍是断言，见 `38-REVIEW-FIX.md` WR-05 / IN-14）、T-38-13 / T-38-14（工作流：探针步骤 `timeout -k 10 120`、Windows `Dart tests` 步骤改 `shell: bash`、三条步骤加 `MPV_KIT_REQUIRE_LIBMPV=1`——均经用户裁定，四个锚点不变，38-04 门 6 / 7 exit 0）、T-38-16（sanitizer 读法补 `exit=124` / `137` = 超时被杀 = 无数据）、T-38-05（每个提交只含一个文件，走 `query commit … --files`）、T-38-21（每次推送都由用户明确裁定）。**没有新增登记威胁，`threats_open` 仍是 0。**
 - 这 15 个提交本身经过了第二轮代码审查（`38-REVIEW.md` 提交 `7962b89`，`38-REVIEW-DISPOSITION.md` open 0）。本节仍是 L1 核对，**不是**对项目整体安全的结论。
