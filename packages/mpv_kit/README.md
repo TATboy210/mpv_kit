@@ -205,6 +205,98 @@ visible — observe `playlist` / `playlistEvents` for the actual state.
 property reply (queued behind your earlier un-awaited writes), mpv's
 acceptance of the removal and the post-removal live verification.
 
+## Subtitles
+
+### Loading and managing tracks
+
+After playback starts, add an external track with a native path or URL.
+
+```dart
+await player.addSubtitle(path, title: 'English', lang: 'eng',
+    mode: MpvSubtitleAddMode.cached);
+await player.rescanExternalFiles(); // Keep the user's manual selection.
+```
+
+| Mode | Effect |
+| --- | --- |
+| `select` (default) | Load and select a new track, even for a repeated path. |
+| `auto` | Add without forcing a switch. Equivalent to `select: false`. |
+| `cached` | Select an existing external track for the same path or load and select on a miss. A hit ignores title, language and disk changes. |
+
+An explicit `mode` takes precedence over the existing `select` argument.
+Adding a subtitle returns no track ID. For add, reload and rescan, a command
+reply can precede Dart state updates. Check the current `tracks` and
+`subtitleTrack` values and watch for changes before highlighting a track.
+A cache hit or an unchanged ID may produce no new event.
+
+* `player.removeSubtitle(id)` removes an external track synchronously.
+* `await player.reloadSubtitle(id)` (omit the argument for the primary
+  subtitle) rereads an external file. mpv removes the old track and can
+  promote the replacement to primary. The wrapper restores both selection
+  slots and returns the replacement ID, which may be unchanged. It uses the
+  last matching external filename for duplicate paths. A custom title may
+  be lost. Serialize reloads with track and file changes. Removing or
+  reloading an embedded track throws `StateError`.
+* Rescan passes `keep-selection` by default. Use `keepSelection: false`
+  to let mpv reselect tracks.
+
+For [missing external PGS cues after seeking](https://github.com/mpv-player/mpv/issues/18676),
+wait for playback to restart after **each** seek, then call
+`await player.reloadSubtitle()` for the selected PGS track. The pinned
+build does not include upstream PR #18911.
+
+`MpvTrack.forced` identifies forced tracks. `image` denotes a still image.
+Identify PGS subtitles by `codec == 'hdmv_pgs_subtitle'`. Treat
+`externalFilename` as private. It can expose an absolute path, URL or
+the entire memory payload. Keep it out of logs and uploads.
+
+### In-memory subtitles
+
+For **trusted input** use `await player.addSubtitle('memory://$srt', title: 'Notes')`.
+Pass the raw UTF-8 text. The pinned Windows build detected SRT without a
+file extension and preserved Chinese text, emoji and literal percent escapes
+such as `%20`. Use `hex://` for hex-encoded binary data. The stream copies
+the payload. Apply an application-specific budget before loading data.
+Samples of 1, 64 and 256 KiB and 1, 4 and 16 MiB exposed the track and
+first cue marker. The API imposes no size cap. Larger payloads are untested.
+The native track list already contained the track at command reply in the
+probe. Dart observers update independently.
+
+### Timing, navigation and text
+
+Positive `setSubtitleDelay` values show subtitles later. Read back
+`subtitleDelay` or reset it with `Duration.zero`. A +500 ms delay persisted
+across opening file A, then B, then A again on the same player.
+
+* `await player.seekToSubtitle(1)` moves playback to the next cue with a
+  small mpv offset. Use -1 for the previous cue and 0 for the current cue.
+  Embedded cues may be unavailable until decoded. Enabling
+  `sub-ass-prune-delay` can prevent navigation to discarded cues.
+* `await player.stepSubtitle(1)` changes `sub-delay` to bring the next cue
+  to the current position, leaving the picture in place.
+
+Both take a signed mpv integer. The wrapper sends no command for
+`MpvSubtitleNavigationResult.noPlaybackTime` or `noSubtitleTrack`.
+`requested` confirms dispatch only. mpv can silently skip an unavailable
+cue or decoder. Inspect position or delay to confirm movement.
+
+Use `subtitleText.value` or its stream for copying or app-side translation.
+`subtitleAssText` reads the current ASS event on demand, returning null
+in a gap. It has no continuous observer and does not expose a full script.
+
+### CLI-only aliases
+
+At player creation use the runtime list options `scripts`, `script-opts`,
+`sub-files`, `audio-files`, `cover-art-files` and `external-files`.
+Their singular CLI aliases (`script`, `script-opt`, `sub-file`, `audio-file`,
+`cover-art-file`, `external-file`) are ignored during libmpv initialization.
+`Player` logs a hint containing option names only and continues as before.
+For a per-file subtitle use `player.open(url, options: {'sub-file': path})`,
+which uses mpv's CLI option parser.
+
+See `.planning/phases/38-subi/38-CONCLUSIONS.md` and
+`.planning/phases/39-subt/` in the repository for evidence and limitations.
+
 ## Loading libmpv
 
 `MpvLibrary.open()` resolves libmpv from an explicit `libraryPath`, then
