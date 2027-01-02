@@ -13,6 +13,35 @@ import 'package:test/test.dart';
 
 void main() {
   group('MpvTrack.fromNode', () {
+    test('reads forced, image and external-filename from the same node', () {
+      final node = <String, Object?>{
+        'id': 3,
+        'type': 'sub',
+        'forced': true,
+        'image': true,
+        'external-filename': '/tmp/a b/字幕.srt',
+      };
+      final t = MpvTrack.fromNode(node);
+      expect(t.forced, isTrue);
+      expect(t.image, isTrue);
+      expect(t.externalFilename, '/tmp/a b/字幕.srt');
+      expect(t.raw, same(node));
+    });
+
+    test('subtitle fields can be absent', () {
+      final t = MpvTrack.fromNode({'type': 'sub'});
+      expect(t.forced, isFalse);
+      expect(t.image, isFalse);
+      expect(t.externalFilename, isNull);
+    });
+
+    test('const tracks keep their defaults', () {
+      const t = MpvTrack(id: 1, type: MpvTrackType.sub);
+      expect(t.forced, isFalse);
+      expect(t.image, isFalse);
+      expect(t.externalFilename, isNull);
+    });
+
     test('parses every documented field', () {
       final node = <String, Object?>{
         'id': 2,
