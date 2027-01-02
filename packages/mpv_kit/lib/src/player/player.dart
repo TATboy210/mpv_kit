@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io' show Platform;
 import 'dart:math' show min;
 
@@ -53,6 +54,17 @@ final class MpvState<T> {
 /// are thin, documented wrappers over mpv properties and commands, so the
 /// behaviour is mpv's own (see `mpv(1)` for each property).
 final class Player {
+  // OPT_CLI_ALIAS resolves append actions only in mpv's CLI parser. At
+  // creation libmpv needs the actual list option, without "-append".
+  static const _cliOnlyAliases = {
+    'script': 'scripts',
+    'script-opt': 'script-opts',
+    'sub-file': 'sub-files',
+    'audio-file': 'audio-files',
+    'cover-art-file': 'cover-art-files',
+    'external-file': 'external-files',
+  };
+
   /// 创建播放器。[options] 在 `mpv_initialize` 前生效（如 `hwdec`、`vo`）。
   ///
   /// Defaults: `vo=libmpv` (rendered by mpv_kit_video), a per-platform
@@ -116,6 +128,17 @@ final class Player {
     // [options], so an explicit raw option of the same name still wins.
     MpvResumeOptions? resume,
   }) {
+    for (final name in options.keys) {
+      final option = _cliOnlyAliases[name];
+      if (option != null) {
+        developer.log(
+          'Player ignores the CLI-only alias "$name". '
+          'Use "$option" at creation instead.',
+          name: 'mpv_kit',
+          level: 900,
+        );
+      }
+    }
     final mpv = Mpv.create(
       libraryPath: libraryPath,
       options: {
@@ -1262,6 +1285,9 @@ final class Player {
 
   /// 加载外挂字幕。默认选中，传 `select: false` 只添加（auto）。
   ///
+  /// 显式 [mode] 优先于 [select]，不组合 auto+cached。
+  /// [MpvSubtitleAddMode.cached] 命中时复用已有轨，忽略新标题和语言。
+  /// memory:// 后接受信任的原始文本，无需 URL 编码，载荷会复制进内存。
   /// 仅传 [lang] 时以空串占位，保留 mpv 从文件名等信息推断的标题。
   /// 命令回复不返回轨道 id，界面应等待 [tracks] 更新后再高亮新轨。
   Future<void> addSubtitle(
@@ -1269,13 +1295,145 @@ final class Player {
     bool select = true,
     String? title,
     String? lang,
-  }) => mpv.commandAsync([
-    'sub-add',
-    url,
-    select ? 'select' : 'auto',
-    if (title != null || lang != null) title ?? '',
-    if (lang != null) lang,
-  ]).result;
+    MpvSubtitleAddMode? mode,
+  }) {
+    final flags =
+        mode ?? (select ? MpvSubtitleAddMode.select : MpvSubtitleAddMode.auto);
+    return mpv.commandAsync([
+      'sub-add',
+      url,
+      flags.value,
+      if (title != null || lang != null) title ?? '',
+      ?lang,
+    ]).result;
+  }
+
+  /// 移除外挂字幕。轨道不存在、是内嵌轨或已调用 [dispose] 时抛出 [StateError]。
+  ///
+  /// 同步命令返回后，[subtitleTrack] 与 [tracks] 要到属性通知时才会更新。
+  void removeSubtitle(int id) {
+    _externalSubtitle(id, 'sub-remove');
+    mpv.command(['sub-remove', id]);
+  }
+
+  // 直接取实时轨道，避免上一条命令的 track-list 通知还没送达。
+  Iterable<Map<String, Object?>> _subtitleRows() =>
+      _maps(mpv.getProperty('track-list')).where((t) => t['type'] == 'sub');
+
+  Map<String, Object?> _externalSubtitle(int id, String command) {
+    final track = _subtitleRows().where((t) => t['id'] == id).firstOrNull;
+    if (track == null) throw StateError('no subtitle track with id $id');
+    if (track['external'] != true) {
+      throw StateError(
+        'subtitle track $id is not external; '
+        '$command only works on external subtitle files',
+      );
+    }
+    return track;
+  }
+
+  /// 重载指定外挂字幕，省略 [id] 时重载当前主字幕。无选中轨且未传 id、
+  /// 轨道不存在或不是外挂时抛出 [StateError]。
+  ///
+  /// mpv 先卸载再重新读盘添加，文件内容可变，原来传给 [addSubtitle] 的
+  /// title 不会保留。用返回的轨道 id 更新界面，id 可能改变也可能复用。
+  /// 同一文件多次加载时，取外部文件名相同的最后一条轨。
+  /// 重载期间请勿同时切换文件或选择字幕。
+  Future<int> reloadSubtitle([int? id]) async {
+    final entry = _playingEntryForReload();
+    final primary = mpv.getProperty('sid');
+    final target = id ?? _trackId(primary);
+    if (target == null) throw StateError('no subtitle track selected');
+    final track = _externalSubtitle(target, 'sub-reload');
+    final filename = track['external-filename'];
+    if (filename is! String || filename.isEmpty) {
+      throw StateError('subtitle track $target has no external filename');
+    }
+    final secondary = mpv.getProperty('secondary-sid');
+
+    void checkEntry() {
+      if (entry == null || _playingEntryForReload() != entry) {
+        throw StateError('playback changed during subtitle reload');
+      }
+    }
+
+    checkEntry();
+    await mpv.commandAsync(['sub-reload', target]).result;
+    checkEntry();
+
+    // 同 id 重载可能根本没有 track-list 通知，优先读取当前值。
+    int? claim(Iterable<Map<String, Object?>> rows) => nodeInt(
+      rows
+          .where(
+            (t) => t['external'] == true && t['external-filename'] == filename,
+          )
+          .lastOrNull?['id'],
+    );
+    var rows = _subtitleRows();
+    var replacement = claim(rows);
+    if (replacement == null) {
+      try {
+        await tracks.stream
+            .where(
+              (ts) => ts.any(
+                (t) =>
+                    t.type == MpvTrackType.sub &&
+                    t.external &&
+                    t.externalFilename == filename,
+              ),
+            )
+            .timeout(const Duration(seconds: 10))
+            .first;
+      } on TimeoutException {
+        throw StateError('timed out waiting for subtitle track $target');
+      }
+      checkEntry();
+      rows = _subtitleRows();
+      replacement = claim(rows);
+    }
+    if (replacement == null) {
+      throw StateError(
+        'reloaded subtitle track could not be claimed '
+        'by external filename (track $target)',
+      );
+    }
+
+    // mpv #16580 会把重载的次轨提升成主轨。先恢复主轨，再恢复次轨，
+    // 两个槽都用重载后的 id；不要把旧文件的选择写到下一项。
+    void restore(String property, Object? previous) {
+      final wanted = previous == target ? replacement : previous;
+      if (wanted is int && !rows.any((t) => t['id'] == wanted)) return;
+      final current = mpv.getProperty(property);
+      // sub-reload 切换实际轨道但不一定更新 options/sid。直接写回
+      // 未变化的选项不会触发切轨，先把选项与实际轨道对齐。
+      final option = mpv.getProperty('options/$property');
+      if (current == wanted && option == wanted) return;
+      checkEntry();
+      if (current != wanted && option == wanted) {
+        mpv.setProperty(property, current == false ? 'no' : current);
+      }
+      mpv.setProperty(property, wanted == false ? 'no' : wanted);
+      if (mpv.getProperty(property) != wanted) {
+        throw StateError('could not restore $property after subtitle reload');
+      }
+    }
+
+    restore('sid', primary);
+    restore('secondary-sid', secondary);
+    return replacement;
+  }
+
+  int? _playingEntryForReload() {
+    final pos = nodeInt(mpv.tryGetProperty('playlist-playing-pos'));
+    return pos == null || pos < 0 ? null : _tryReadPlaylistId(pos);
+  }
+
+  /// 重新扫描外挂文件，默认保留手选轨道。传 false 允许 mpv 重新选轨。
+  Future<void> rescanExternalFiles({bool keepSelection = true}) =>
+      mpv.commandAsync([
+        'rescan-external-files',
+        keepSelection ? 'keep-selection' : 'reselect',
+      ]).result;
 
   /// Shows or hides subtitles without deselecting the track.
   void setSubtitlesVisible(bool visible) =>
@@ -1283,6 +1441,39 @@ final class Player {
 
   /// Positive values show subtitles later.
   void setSubtitleDelay(Duration d) => mpv.setProperty('sub-delay', _sec(d));
+
+  /// 按需读取当前字幕事件的 ASS 文本，非完整脚本。无字幕时返回 null。
+  String? get subtitleAssText {
+    final text = mpv.getPropertyString('sub-text/ass');
+    return text == null || text.isEmpty ? null : text;
+  }
+
+  /// 按字幕事件跳转播放位置（sub-seek）。1 为下一句，-1 为上一句，
+  /// 0 回到当前句。落点有小幅偏移，精确定位请用 [seek]。
+  /// 内嵌字幕尚未读入或启用 sub-ass-prune-delay 时可能无法跳转。
+  /// 越界行为由 mpv 决定，requested 只表示已请求。
+  Future<MpvSubtitleNavigationResult> seekToSubtitle(int count) =>
+      _navigateSubtitle('sub-seek', count);
+
+  /// 调整 sub-delay 让目标字幕对齐当前画面（sub-step），播放位置不变。
+  /// [count] 可为负数。越界行为与 [seekToSubtitle] 一样由 mpv 决定。
+  Future<MpvSubtitleNavigationResult> stepSubtitle(int count) =>
+      _navigateSubtitle('sub-step', count);
+
+  Future<MpvSubtitleNavigationResult> _navigateSubtitle(
+    String command,
+    int count,
+  ) async {
+    // Idle mpv reports sid=auto even though there is no playback timeline.
+    if (mpv.tryGetProperty('time-pos') == null) {
+      return MpvSubtitleNavigationResult.noPlaybackTime;
+    }
+    if (mpv.getProperty('sid') is! int) {
+      return MpvSubtitleNavigationResult.noSubtitleTrack;
+    }
+    await mpv.commandAsync([command, count]).result;
+    return MpvSubtitleNavigationResult.requested;
+  }
 
   // --- Video -------------------------------------------------------------
 

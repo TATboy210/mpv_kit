@@ -204,9 +204,7 @@ int subTextLines(Player player) =>
   return (start: secondsStart, end: secondsEnd);
 }
 
-/// Raw `track-list` maps in track order. `MpvTrack` has no named
-/// `external-filename` / `main-selection` fields, so probes read those keys
-/// from `.raw` (models.dart:100-101) instead of casting the property.
+/// Raw `track-list` maps in track order, for comparison with typed fields.
 List<Map<String, Object?>> trackRows(Player player) =>
     player.tracks.value.map((t) => t.raw).toList(growable: false);
 

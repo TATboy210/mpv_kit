@@ -19,6 +19,36 @@ enum MpvTrackType {
   unknown,
 }
 
+/// mpv 的 sub-add 加载模式，三者互斥。
+enum MpvSubtitleAddMode {
+  /// 加载并立即选中，即使同一文件已经加载。
+  select('select'),
+
+  /// 只添加，不强制切轨，交给 mpv 的默认选择机制。
+  auto('auto'),
+
+  /// 匹配到相同外挂路径就选中已有轨，否则加载并选中。
+  /// 复用时不会重读文件，也不会更新标题或语言。
+  cached('cached');
+
+  const MpvSubtitleAddMode(this.value);
+
+  /// sub-add 命令的 flags 参数。
+  final String value;
+}
+
+/// 字幕导航请求的处理结果。
+enum MpvSubtitleNavigationResult {
+  /// mpv 已接收命令。字幕尚未解码或目标事件不可用时可能没有移动。
+  requested,
+
+  /// 未选中主字幕轨，未发命令。
+  noSubtitleTrack,
+
+  /// 尚无播放时间（例如未打开媒体），未发命令。
+  noPlaybackTime,
+}
+
 /// 一条音/视/字幕轨道（`track-list/N`）。
 final class MpvTrack {
   /// Creates a track description.
