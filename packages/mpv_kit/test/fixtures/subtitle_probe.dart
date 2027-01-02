@@ -225,3 +225,31 @@ void probeRow(String schema, Map<String, Object?> row) {
   };
   print('SUBI-PROBE ${jsonEncode(full)}');
 }
+
+/// Four disjoint cues for exact seeks and subtitle stepping.
+String writeSequentialSrt(Directory dir, String name) =>
+    writeTextFile(dir, name, '''
+1
+00:00:00,500 --> 00:00:01,500
+one
+
+2
+00:00:02,000 --> 00:00:03,000
+two
+
+3
+00:00:03,500 --> 00:00:04,500
+three
+
+4
+00:00:05,000 --> 00:00:06,000
+four
+''');
+
+/// mpv's memory stream consumes the literal bytes after the prefix.
+String memorySubtitleUrl(String srt) => 'memory://$srt';
+
+/// Owned by the caller, along with [parent].
+Directory createAwkwardPathDir(Directory parent) =>
+    Directory('${parent.path}${Platform.pathSeparator}带 空格 %25 目录')
+      ..createSync();
