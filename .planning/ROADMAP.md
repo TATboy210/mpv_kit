@@ -769,7 +769,7 @@ Plans:
 **Phases:**
 - [x] **Phase 37: ROUT GSD 任务路由 Skill** - 项目内任务路由 Skill（任务类型 → skill + agent + 工具 + 执行者），内置「关键技术细节必须提问」与「先验证再修」两道门；Phase 38 起每个阶段经它路由 (completed 2026-12-28)
 - [x] **Phase 38: SUBI 社区字幕问题验证与根治** - 两份保护面文件独立纯格式化提交先行；mpv#19022 / #16580 / #18676 等逐项真实 bundle 探针，命中才修，处置按严格补丁阶梯（2027-01-02 完成）
-- [ ] **Phase 39: SUBT 轨道管理与同步导航** - `MpvTrack` 补 forced / image / externalFilename；`addSubtitle` 带 title / lang / `cached`（含 `memory://`）；sub-remove / sub-reload / rescan；sub-delay / sub-seek / sub-step / sub-text/ass；CLEAN 结案
+- [x] **Phase 39: SUBT 轨道管理与同步导航** - `MpvTrack` 补 forced / image / externalFilename；`addSubtitle` 带 title / lang / `cached`（含 `memory://`）；sub-remove / sub-reload / rescan；sub-delay / sub-seek / sub-step / sub-text/ass；CLEAN 结案
 - [ ] **Phase 40: SUBY 样式 + 加载策略** - 零逻辑 `SubtitleStyle` + `sub-ass-override` 档位；启动期枚举配置（`sub-auto=fuzzy`、按系统语言带别名的 `slang`）；界面 8 种语言的字幕语言表；特效字幕保真验证
 - [ ] **Phase 41: MEM 250 MiB 字幕开启硬门** - 先测不可约地板，再按序评估 mpv 原生旋钮并入副作用表；1080p + SRT / ASS 双指标 < 250 MiB；不达标或副作用不可接受 → 停下交副作用表
 - [ ] **Phase 42: SPM macOS SwiftPM 可行性验证** - 托管 macOS runner 上做可行性验证（`--research-phase`），全绿才采用，否则回到 150 分；CocoaPods 与 SwiftPM 双通道可用
@@ -887,7 +887,7 @@ Plans:
 
 **Success Criteria** (what must be TRUE):
   1. `MpvTrack` 新增 `forced` / `image` / `externalFilename` 三个可选字段（命名参数、默认 `false` / `null`、构造保持 `const`、`fromNode` 缺键不抛）；真实 bundle 上内嵌轨与外挂轨的标志位与外挂文件名读回正确。
-  2. `addSubtitle(url, {select, title, lang, …})` 只增命名参数且现有调用零变化；flags 采用 mpv 原生三档 `select` / `auto` / `cached`——同名外挂已加载时 `cached` 直接选中、不重复加载；`memory://` 内存字幕可用，载荷上限 / 无扩展名时的内容探测 / 非 ASCII 字节 / 命令回复时序由 spike 钉死并固化为测试 + 文档（标注为受信输入）。
+  2. `addSubtitle(url, {select, title, lang, …})` 只增命名参数且现有调用零变化；flags 采用 mpv 原生三档 `select` / `auto` / `cached`——同名外挂已加载时 `cached` 直接选中、不重复加载；`memory://` 内存字幕可用，实测载荷范围 / 无扩展名时的内容探测 / 非 ASCII 字节 / 命令回复时序由 spike 钉死并固化为测试 + 文档（标注为受信输入）。
   3. `removeSubtitle(id)` 移除后 `subtitleTrack` 等状态一致；`reloadSubtitle([id])` 按 `externalFilename` 认领重载后的新轨并恢复原选中状态（#16580 守卫，形态由 SUBI-02 结论定）；`rescanExternalFiles({keepSelection = true})` 恒传 `keep-selection`，不切走用户手选的轨。
   4. 同步与导航可用：`sub-delay` 符号约定与「延迟跨 `open()` 是否自动保持」有实测结论并写入文档；`seekToSubtitle(count)`（`sub-seek`，跳到第 N 条起点）与 `stepSubtitle(count)`（`sub-step`，只挪字幕时间、画面不动）在无字幕轨或无 PTS 时返回明确结果而不是静默无操作；`sub-text/ass` 按需 getter（不绑定）可取当前字幕的 ASS 原文，`subtitleText` 供复制与 App 侧翻译接入的用法写入文档。
   5. 新成员登记 `api_freeze_test` 基线（只增不删不改），`MpvTrack` 变更过 `models_test` / `api_surface_test`；真实 bundle 测试覆盖含空格 / 中文 / `%` 的外挂路径（可 seek 的 WAV + `memory://` SRT，固定时间点 exact seek + 等 playback-restart 后断言属性值），三平台 CI 实测，dispose / `open()` 过渡期调用不崩溃；CLEAN 结案报告落盘——两个已证伪候选的证据加 `addSubtitle` flags 简化前后对照，零公共成员删除。
@@ -905,13 +905,21 @@ Plans:
 - `sub-text/ass` 只做按需 getter、永不绑定（已绑定的 TICK 属性总数 ≤ 5）。
 - CLEAN（用户裁定 ③，不重开）：两个原候选前提已被研究证伪——4 个别名（`subAssForceStyle` / `subAssHinting` / `subAssLineSpacing` / `subAssShaper`）是 mpv 仍生效的 `OPT_REPLACED` 别名且位于生成文件（公共 API，只增不破）；`selectTrack` 的 unknown→sid 映射（`player.dart:1260`）被 `api_surface_test.dart:184-186` 钉住。剩余 = `addSubtitle` 的 flags 一行简化（`player.dart:1264-1265`，与签名扩展是同一处代码）+ 结案报告。
 - 测试 fixture：可 seek 的 WAV + `memory://` SRT（lavfi 不可精确 seek）；keep-open 规避先实测钉死；字幕断言用属性值不用 golden。
-- 阶段级待裁定：`seekToSubtitle` / `stepSubtitle` 的名称与返回形态；`memory://` 的载荷上限定多少写进文档。
+- 裁定结果：mode 采用互斥枚举，保留 select。导航返回三态枚举。受信内存字幕只记录 1 KiB 至 16 MiB 实测范围，不限制 API。
 - **Phase 38 结论表输入（2026-12-29 用户裁定；证据 `.planning/phases/38-subi/38-CONCLUSIONS.md`、38-05-SUMMARY「后续阶段输入」）——`sub-file` 陷阱 → 文档 + 创建时提醒**：经 libmpv 创建时设置 CLI 专用别名只会 `option not found`，并被 `Mpv.create` 记进 `ignoredOptionsForTesting` 后继续（静默失效；38-05 首测因此全程无字幕轨）。清单 = `native/mpv/options/options.c` 里全部 6 个 `OPT_CLI_ALIAS`：`script`（:561）/ `script-opt`（:563）/ `sub-file`（:730）/ `audio-file`（:732）/ `cover-art-file`（:734）/ `external-file`（:740）。提醒 = 只打日志提示，不报错、不中断、不改行为；文档写明创建时用运行时选项名（`sub-files` / `audio-files` 等）或 `open(url, options: …)`（走 CLI 解析）。同时把 #18676 的文档配方「每次 seek 后 `sub-reload`」随本阶段 `reloadSubtitle` 的文档一并落地（编排者采纳执行器建议，可否决）。
 - 路由：本阶段经 Phase 37 Skill，计划文档含「路由」行；`player.dart` / `models.dart` 改动前跑一次 code-review-graph 影响面查询并留痕。
 
 **被依赖（硬 / 软）**: Phase 40（硬——`MpvTrack.externalFilename` / `forced` / `image` 与 `cached` 原语供 SUBY-11 / 12 / 14）、Phase 41（硬——MEM 测的是本阶段定型的 API 路径）。
 
-**Plans**: TBD
+**Plans**: 7/7 已执行，详见 [验证记录](phases/39-subt/39-VERIFICATION.md)。
+
+- [x] 39-01 轨道字段和外挂元数据
+- [x] 39-02 路径、内存和延迟探针
+- [x] 39-03 移除、重载和重新扫描
+- [x] 39-04 内存与特殊路径回归
+- [x] 39-05 cached 复用模式
+- [x] 39-06 导航与按需 ASS 文本
+- [x] 39-07 创建选项提醒与 CLEAN 报告
 
 ### Phase 40: SUBY 样式 + 加载策略
 
@@ -1082,7 +1090,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
 | 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | Complete    | 2026-12-28 |
 | 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 6/6 | Complete | 2027-01-02 |
-| 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
+| 39. SUBT 轨道管理与同步导航 | v0.1.11 | 7/7 | Complete | 2027-01-02 |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
 | 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |
 | 42. SPM macOS SwiftPM 可行性验证 | v0.1.11 | 0/0 | Not started | - |

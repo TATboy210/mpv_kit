@@ -190,15 +190,15 @@
 
 ### SUBT 轨道管理（含 CLEAN）
 
-- [ ] **SUBT-01**: `MpvTrack` 补 `forced` / `image` / `externalFilename` 三个可选字段（命名参数、默认 `false` / `null`、构造保持 `const`、`fromNode` 缺键不抛）；`mainSelection` 不做（双字幕未纳入）
-- [ ] **SUBT-02**: `addSubtitle` 只增命名参数 `title` / `lang`（现有参数保持兼容），并简化同一行的 flags 组装（CLEAN 并入项）；不删除任何公共成员。flags 采用 mpv 原生三档 `select` / `auto` / `cached`——`cached` = 同名外挂已加载则直接选中、不重复加载（`DOCS/man/input.rst:687-705`），是面板「一点即切换、不产生重复轨」的原语；现有 `select:` 参数保持兼容
-- [ ] **SUBT-03**: `memory://` 内存字幕可用（`addSubtitle('memory://…', title:, lang:)`）；首个 spike 钉死载荷上限、无扩展名时的内容探测、非 ASCII 字节、命令回复时序，结论固化为测试 + 文档（标注为受信输入）
-- [ ] **SUBT-04**: `removeSubtitle(id)`（`sub-remove`）；移除当前字幕后 `subtitleTrack` 等状态一致
-- [ ] **SUBT-05**: `reloadSubtitle([id])`（`sub-reload`）：按 `externalFilename` 认领重载后的新轨并恢复原选中状态（#16580 守卫，形态由 SUBI-02 结论定）
-- [ ] **SUBT-06**: `rescanExternalFiles({keepSelection = true})`（mpv 默认 `reselect` 会切走用户手选的轨，API 默认恒传 `keep-selection`）
-- [ ] **SUBT-07**: 新成员登记 `api_freeze_test` 基线（只增不删不改）；`MpvTrack` 变更过 `models_test` / `api_surface_test`
-- [ ] **SUBT-08**: CLEAN 结案报告：两个已证伪候选（4 个 `OPT_REPLACED` 别名是公共 API；`selectTrack` unknown→sid 被测试钉住）的证据，加 `addSubtitle` flags 简化前后对照
-- [ ] **SUBT-09**: 真实 bundle 测试覆盖含空格 / 中文 / `%` 的外挂路径；三平台 CI 实测；dispose / `open()` 过渡期调用不崩溃
+- [x] **SUBT-01**: `MpvTrack` 补 `forced` / `image` / `externalFilename` 三个可选字段（命名参数、默认 `false` / `null`、构造保持 `const`、`fromNode` 缺键不抛）；`mainSelection` 不做（双字幕未纳入）
+- [x] **SUBT-02**: `addSubtitle` 只增命名参数 `title` / `lang`（现有参数保持兼容），并简化同一行的 flags 组装（CLEAN 并入项）；不删除任何公共成员。flags 采用 mpv 原生三档 `select` / `auto` / `cached`——`cached` = 同名外挂已加载则直接选中、不重复加载（`DOCS/man/input.rst:687-705`），是面板「一点即切换、不产生重复轨」的原语；现有 `select:` 参数保持兼容
+- [x] **SUBT-03**: `memory://` 内存字幕可用（`addSubtitle('memory://…', title:, lang:)`）；按用户裁定仅记录实测载荷范围，不加硬上限。首个 spike 核验无扩展名时的内容探测、非 ASCII 字节、命令回复时序，结论固化为测试 + 文档（标注为受信输入）
+- [x] **SUBT-04**: `removeSubtitle(id)`（`sub-remove`）；移除当前字幕后 `subtitleTrack` 等状态一致
+- [x] **SUBT-05**: `reloadSubtitle([id])`（`sub-reload`）：按 `externalFilename` 认领重载后的新轨并恢复原选中状态（#16580 守卫，形态由 SUBI-02 结论定）
+- [x] **SUBT-06**: `rescanExternalFiles({keepSelection = true})`（mpv 默认 `reselect` 会切走用户手选的轨，API 默认恒传 `keep-selection`）
+- [x] **SUBT-07**: 新成员登记 `api_freeze_test` 基线（只增不删不改）；`MpvTrack` 变更过 `models_test` / `api_surface_test`
+- [x] **SUBT-08**: CLEAN 结案报告：两个已证伪候选（4 个 `OPT_REPLACED` 别名是公共 API；`selectTrack` unknown→sid 被测试钉住）的证据，加 `addSubtitle` flags 简化前后对照
+- [x] **SUBT-09**: 真实 bundle 测试覆盖含空格 / 中文 / `%` 的外挂路径；三平台 CI 实测；dispose / `open()` 过渡期调用不崩溃
 
 **第三方外挂字幕支持——2026-12-27 源码核实事实（`native/mpv` = 0.42.0；用户追问「要支持好外挂字幕该做好哪些」后逐条核实，路径均相对 `native/mpv/`）**
 
@@ -227,10 +227,10 @@
 
 ### SUBS 同步与导航（Tier 1）
 
-- [ ] **SUBS-01**: 延迟：复核既有 `subtitleDelay` / `setSubtitleDelay` 并写明 `sub-delay` 符号约定；实测并文档化延迟跨 `open()` 是否自动保持
-- [ ] **SUBS-02**: 逐条导航：`seekToSubtitle(count)`（`sub-seek`，跳到第 N 条字幕的起点）与 `stepSubtitle(count)`（`sub-step`，只挪字幕时间、画面不动）；无字幕轨或无 PTS 时 mpv 静默无操作，API 先检查并返回明确结果（名称与返回形态阶段内定）
-- [ ] **SUBS-03**: `sub-text/ass` 按需 getter（当前字幕的 ASS 原文，不绑定）；文本输出文档（既有 `subtitleText`）供复制与 App 侧翻译接入
-- [ ] **SUBS-04**: 测试：可 seek 的 WAV + `memory://` SRT（lavfi 不可精确 seek）；固定时间点 exact seek + 等 playback-restart 后断言属性值
+- [x] **SUBS-01**: 延迟：复核既有 `subtitleDelay` / `setSubtitleDelay` 并写明 `sub-delay` 符号约定；实测并文档化延迟跨 `open()` 是否自动保持
+- [x] **SUBS-02**: 逐条导航：`seekToSubtitle(count)`（`sub-seek`，跳到第 N 条字幕的起点）与 `stepSubtitle(count)`（`sub-step`，只挪字幕时间、画面不动）；无字幕轨或无 PTS 时 mpv 静默无操作，API 先检查并返回明确结果（名称与返回形态阶段内定）
+- [x] **SUBS-03**: `sub-text/ass` 按需 getter（当前字幕的 ASS 原文，不绑定）；文本输出文档（既有 `subtitleText`）供复制与 App 侧翻译接入
+- [x] **SUBS-04**: 测试：可 seek 的 WAV + `memory://` SRT（lavfi 不可精确 seek）；固定时间点 exact seek + 等 playback-restart 后断言属性值
 
 ### SUBY 样式 + 加载策略
 
@@ -425,19 +425,19 @@
 | SUBI-06 | Phase 38 | Complete |
 | SUBI-07 | Phase 38 | Complete |
 | SUBI-08 | Phase 38 | Complete |
-| SUBT-01 | Phase 39 | Pending |
-| SUBT-02 | Phase 39 | Pending |
-| SUBT-03 | Phase 39 | Pending |
-| SUBT-04 | Phase 39 | Pending |
-| SUBT-05 | Phase 39 | Pending |
-| SUBT-06 | Phase 39 | Pending |
-| SUBT-07 | Phase 39 | Pending |
-| SUBT-08 | Phase 39 | Pending |
-| SUBT-09 | Phase 39 | Pending |
-| SUBS-01 | Phase 39 | Pending |
-| SUBS-02 | Phase 39 | Pending |
-| SUBS-03 | Phase 39 | Pending |
-| SUBS-04 | Phase 39 | Pending |
+| SUBT-01 | Phase 39 | Complete |
+| SUBT-02 | Phase 39 | Complete |
+| SUBT-03 | Phase 39 | Complete |
+| SUBT-04 | Phase 39 | Complete |
+| SUBT-05 | Phase 39 | Complete |
+| SUBT-06 | Phase 39 | Complete |
+| SUBT-07 | Phase 39 | Complete |
+| SUBT-08 | Phase 39 | Complete |
+| SUBT-09 | Phase 39 | Complete |
+| SUBS-01 | Phase 39 | Complete |
+| SUBS-02 | Phase 39 | Complete |
+| SUBS-03 | Phase 39 | Complete |
+| SUBS-04 | Phase 39 | Complete |
 | SUBY-01 | Phase 40 | Pending |
 | SUBY-02 | Phase 40 | Pending |
 | SUBY-03 | Phase 40 | Pending |
