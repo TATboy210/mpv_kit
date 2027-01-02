@@ -31,6 +31,9 @@ final class MpvTrack {
     this.selected = false,
     this.isDefault = false,
     this.external = false,
+    this.forced = false,
+    this.image = false,
+    this.externalFilename,
     this.width,
     this.height,
     this.channels,
@@ -53,6 +56,9 @@ final class MpvTrack {
     selected: m['selected'] == true,
     isDefault: m['default'] == true,
     external: m['external'] == true,
+    forced: m['forced'] == true,
+    image: m['image'] == true,
+    externalFilename: m['external-filename'] as String?,
     width: _int(m['demux-w']),
     height: _int(m['demux-h']),
     channels: _int(m['demux-channel-count']),
@@ -83,6 +89,16 @@ final class MpvTrack {
 
   /// Whether the track comes from an external file.
   final bool external;
+
+  /// mpv 的 forced_track 标记，例如只翻译外语对白的强制字幕。
+  final bool forced;
+
+  /// 静图轨标记。识别 PGS 位图字幕请看 [codec]（hdmv_pgs_subtitle）。
+  final bool image;
+
+  /// track-list 的 external-filename 原值。无外挂文件名时该键缺席。
+  /// 对 memory:// 轨道可能包含完整的字幕内容。
+  final String? externalFilename;
 
   /// Width in pixels, if known.
   final int? width;

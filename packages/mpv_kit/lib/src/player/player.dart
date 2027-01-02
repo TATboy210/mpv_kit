@@ -1260,9 +1260,22 @@ final class Player {
         MpvTrackType.sub || MpvTrackType.unknown => 'sid',
       }, id ?? 'no');
 
-  /// 加载外挂字幕。
-  Future<void> addSubtitle(String url, {bool select = true}) =>
-      mpv.commandAsync(['sub-add', url, select ? 'select' : 'auto']).result;
+  /// 加载外挂字幕。默认选中，传 `select: false` 只添加（auto）。
+  ///
+  /// 仅传 [lang] 时以空串占位，保留 mpv 从文件名等信息推断的标题。
+  /// 命令回复不返回轨道 id，界面应等待 [tracks] 更新后再高亮新轨。
+  Future<void> addSubtitle(
+    String url, {
+    bool select = true,
+    String? title,
+    String? lang,
+  }) => mpv.commandAsync([
+    'sub-add',
+    url,
+    select ? 'select' : 'auto',
+    if (title != null || lang != null) title ?? '',
+    if (lang != null) lang,
+  ]).result;
 
   /// Shows or hides subtitles without deselecting the track.
   void setSubtitlesVisible(bool visible) =>
@@ -1308,8 +1321,7 @@ final class Player {
 
   /// Clears `glsl-shaders` by writing an empty `MPV_FORMAT_NODE` array
   /// (whole-list replace, without action-string commands).
-  void clearAnime4kChain() =>
-      mpv.setProperty('glsl-shaders', const <String>[]);
+  void clearAnime4kChain() => mpv.setProperty('glsl-shaders', const <String>[]);
 
   /// Current frame as raw pixels (`screenshot-raw`). With
   /// [includeSubtitles] the subtitles are drawn in (video resolution).
