@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v0.1.11
 milestone_name: 字幕系统：净室规格驱动的薄拼接 API、社区问题根治与 250MB 预算
-current_phase: 38
-current_phase_name: SUBI 社区字幕问题验证与根治
-status: executing
-stopped_at: Phase 37 complete, ready to execute Phase 38
-last_updated: "2026-12-28T13:05:48.951Z"
-last_activity: 2026-12-28
-last_activity_desc: Phase 38 execution started
-state_head: ded7e412c696ea6120168e342df25dad9a2c0b25
+current_phase: 39
+current_phase_name: SUBT 轨道管理与同步导航
+status: ready_to_execute
+stopped_at: Phase 38 accepted and closed, Phase 39 not started
+last_updated: "2027-01-02T10:15:34Z"
+last_activity: 2027-01-02
+last_activity_desc: Phase 38 verified with accepted limitations (7/7 UAT)
+state_head: 4ad7dbbedb945ce9b658da33237b6c124b6ac7f6
 progress:
   total_phases: 7
-  completed_phases: 1
-  total_plans: 7
-  completed_plans: 1
-  percent: 14
+  completed_phases: 2
+  total_plans: 14
+  completed_plans: 7
+  percent: 29
 ---
 
 # Project State
@@ -25,19 +25,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-27)
 
 **Core value:** 以尽可能小的源码改动，换取可验证的稳定性与 4K/8K UHD 长时间满帧播放能力——不崩溃、不泄漏、不积压。
-**Current focus:** Phase 38 — SUBI 社区字幕问题验证与根治
+**Current focus:** Phase 39 — SUBT 轨道管理与同步导航（待启动）
 
 ## Current Position
 
-Phase: 38 (SUBI 社区字幕问题验证与根治) — EXECUTING
-Plan: 1 of 6
-Status: Executing Phase 38
-Last activity: 2026-12-28 — Phase 38 execution started
+Phase: 39 (SUBT 轨道管理与同步导航) — NOT STARTED
+Plan: 0 of 7 (local drafts, untracked)
+Status: Phase 38 complete. Review the seven local Phase 39 plans before execution.
+Last activity: 2027-01-02 — Phase 38 验证 36/36，验收 7/7，用户接受已知限制。里程碑已完成 2/7 个阶段，计划数含本地 Phase 39 草案。
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 110
+- Total plans completed: 116
 - Average duration: ~15 min
 - Total execution time: ~7 hours
 
@@ -71,6 +71,7 @@ Last activity: 2026-12-28 — Phase 38 execution started
 | 35 | 4 | - | - |
 | 36 | 3 | - | - |
 | 37 | 1 | - | - |
+| 38 | 6 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: 95 min, 35 min, 58 min (34-01), 58 min (34-04), 46 min (34-05)
@@ -537,16 +538,16 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-27T12:00:46.000Z
-Stopped at: Phase 37 complete, ready to execute Phase 38
-Resume file: None
+Last session: 2027-01-02T10:15:34Z
+Stopped at: Phase 38 complete, Phase 39 not started
+Resume file: .planning/phases/39-subt/39-01-PLAN.md
 
 Archive: .planning/milestones/v2.0-ROADMAP.md · v2.0-REQUIREMENTS.md · v2.0-phases/
 
 ## Operator Next Steps
 
 
-- **v0.1.11 路线图已获用户批准（2026-12-27，Phase 37–43，60/60 需求映射，commit `37a8279`）**；下一步：`/gsd-discuss-phase 37`（ROUT 任务路由 Skill；标准模式，无需 `--research-phase`；Skill 名称在阶段内定稿）
+- **Phase 38 已于 2027-01-02 收尾**。下一步核对本地 `39-subt/39-01…07-PLAN.md` 草案与 `38-CONCLUSIONS.md` 末节，再启动 Phase 39。PGS 要在每次跳转后重载，回跳未恢复。Phase 40 保留 WebVTT 颜色和内嵌字幕恢复后行序差异。`d294bd1` 后的 CI 接线由下轮工作流验证。
 - 规划时需要 `--research-phase`：Phase 38（SUBI 复现方法学 / #19053 平台行为 / PGS 样本 / 上游状态复核）、Phase 41（MEM 地板与旋钮零实测）、Phase 42（SPM-01 强制）；Phase 39 / 40 / 43 为标准模式
 - 硬顺序提醒：Phase 38 首项任务 = SUBI-01 独立纯格式化提交（先于任何 `lib/` 功能改动）；Phase 39 硬依赖 Phase 38 的 #16580 探针结论，Phase 40 硬依赖 #19022 结论；Phase 41 的 MEM-07 不达标则 Phase 42 / 43 不启动；Phase 43 的发布链启动前停下要用户 go
 - 以下为 v0.1.10 时期（Phase 31–36）的后续步骤记录，已随 2026-12-19 发布完成而取代，保留为历史

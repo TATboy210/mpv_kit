@@ -768,7 +768,7 @@ Plans:
 
 **Phases:**
 - [x] **Phase 37: ROUT GSD 任务路由 Skill** - 项目内任务路由 Skill（任务类型 → skill + agent + 工具 + 执行者），内置「关键技术细节必须提问」与「先验证再修」两道门；Phase 38 起每个阶段经它路由 (completed 2026-12-28)
-- [ ] **Phase 38: SUBI 社区字幕问题验证与根治** - 两份保护面文件独立纯格式化提交先行；mpv#19022 / #16580 / #18676 等逐项真实 bundle 探针，命中才修，处置按严格补丁阶梯
+- [x] **Phase 38: SUBI 社区字幕问题验证与根治** - 两份保护面文件独立纯格式化提交先行；mpv#19022 / #16580 / #18676 等逐项真实 bundle 探针，命中才修，处置按严格补丁阶梯（2027-01-02 完成）
 - [ ] **Phase 39: SUBT 轨道管理与同步导航** - `MpvTrack` 补 forced / image / externalFilename；`addSubtitle` 带 title / lang / `cached`（含 `memory://`）；sub-remove / sub-reload / rescan；sub-delay / sub-seek / sub-step / sub-text/ass；CLEAN 结案
 - [ ] **Phase 40: SUBY 样式 + 加载策略** - 零逻辑 `SubtitleStyle` + `sub-ass-override` 档位；启动期枚举配置（`sub-auto=fuzzy`、按系统语言带别名的 `slang`）；界面 8 种语言的字幕语言表；特效字幕保真验证
 - [ ] **Phase 41: MEM 250 MiB 字幕开启硬门** - 先测不可约地板，再按序评估 mpv 原生旋钮并入副作用表；1080p + SRT / ASS 双指标 < 250 MiB；不达标或副作用不可接受 → 停下交副作用表
@@ -875,7 +875,7 @@ Plans:
 - 第 4 轮（最终态）：**16 条腿里 15 条绿**（含三条 `integration-test` 与三平台通道套件；唯一非绿的是 record-only 的 Intel 腿，native-verify 整个 run 的结论是 `success`）；P7 的末句断言在三条 FFmpeg 9.1 腿上执行并通过；`timeout -k` 生效。
 - Intel 腿（record-only）：第 1–4 轮均 `failed`（红在 Homebrew 装依赖，与本仓库代码无关；第 4 轮 native-verify 整个 run 仍是 `success`）；用户裁定不改工作流、如实记录。
 - 代码审查两轮共 19 条（18 fixed / 1 skipped / open 0，`38-REVIEW-DISPOSITION.md`）；安全审计 `threats_open: 0`（`38-SECURITY.md`——不是「项目安全」的结论）；覆盖审计 `38-VALIDATION.md`（validated / PARTIAL）。CI 缺库门 `MPV_KIT_REQUIRE_LIBMPV=1` 已加（`d294bd1`，未单独跑轮，绿路径由下次 CI 验证）。
-- 剩余：验证（verifier）与阶段末验收（`38-UAT`，真实窗口项归用户）。
+- **2027-01-02 验收完成**：36/36 验证项、7/7 UAT 结案，四组本机 Dart 测试 18/18 通过。用户接受 WebVTT 颜色偏差及 PGS 跳转后需重载的限制，确认执行记录。内嵌字幕恢复后行序可能变化。详见 `38-UAT.md` 与 `38-CONCLUSIONS.md` 末节。缺库门的 CI 接线待下一轮在线验证。
 
 ### Phase 39: SUBT 轨道管理与同步导航
 
@@ -1081,7 +1081,7 @@ v0.1.11: 37 → 38 → 39 → 40 → 41 → 42 → 43（进行中；38 硬依赖
 | 35. PERF 死代码清理与实测效率 | v0.1.10 | 4/4 | Complete    | 2026-12-18 |
 | 36. REL v0.1.10 自动发布 | v0.1.10 | 3/3 | Complete（36-02 发布门首判 **GATE: RED**，红项经用户裁定与 T0 / intel 加固后转绿；36-03 发布链完成） | 2026-12-19 |
 | 37. ROUT GSD 任务路由 Skill | v0.1.11 | 1/1 | Complete    | 2026-12-28 |
-| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 6/6 | In Progress | - |
+| 38. SUBI 社区字幕问题验证与根治 | v0.1.11 | 6/6 | Complete | 2027-01-02 |
 | 39. SUBT 轨道管理与同步导航 | v0.1.11 | 0/0 | Not started | - |
 | 40. SUBY 样式 + 加载策略 | v0.1.11 | 0/0 | Not started | - |
 | 41. MEM 250 MiB 字幕开启硬门 | v0.1.11 | 0/0 | Not started | - |

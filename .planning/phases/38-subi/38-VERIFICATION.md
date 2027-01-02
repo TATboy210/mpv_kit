@@ -1,8 +1,8 @@
 ---
 phase: 38-subi
-verified: 2026-12-31T10:42:39Z
-status: human_needed
-score: 35/36 must-haves verified
+verified: 2027-01-02T10:15:34Z
+status: passed
+score: 36/36 must-haves verified
 covered_files:
   - ".github/workflows/native-verify.yml"
   - ".planning/phases/38-subi/38-01-PLAN.md"
@@ -19,6 +19,7 @@ covered_files:
   - ".planning/phases/38-subi/38-06-SUMMARY.md"
   - ".planning/phases/38-subi/38-CONCLUSIONS.md"
   - ".planning/phases/38-subi/38-SECURITY.md"
+  - ".planning/phases/38-subi/38-UAT.md"
   - "packages/mpv_kit/lib/src/core/mpv.dart"
   - "packages/mpv_kit/test/fixtures/mem_probe_cell.dart"
   - "packages/mpv_kit/test/fixtures/pgs/README.md"
@@ -37,10 +38,28 @@ covered_files:
   - "packages/mpv_kit_video/lib/src/video_controller.dart"
   - "tools/check_patches.sh"
   - "tools/sub_lines_probe.c"
-covered_digest: "v4:sha256:cdbdd8121a928eb961409fcada1c8abb719dbf35f4ac57ffe1343cc9bdc957fa"
-behavior_unverified: 1
-overrides_applied: 0
+covered_digest: "v4:sha256:6956a8d2018272166706d11745fa25c6c3b200660e636fa6d3b53f7550b1a7a2"
+behavior_unverified: 0
+behavior_unverified_items: []
+human_verification: []
+overrides_applied: 2
+overrides:
+  - must_have: "UAT 2 · WebVTT 样式"
+    reason: "正文正确且未泄漏元数据，指定颜色未呈现。保留为已知限制。"
+    accepted_by: "用户（接受实测结果及已知限制，收尾）"
+    accepted_at: "2027-01-02T10:14:00Z"
+  - must_have: "UAT 4 · PGS 回跳恢复"
+    reason: "回到 2 s 未恢复。4 s 和 14.5 s 的 sub-reload 均在窗口恢复位图。"
+    accepted_by: "用户（接受实测结果及已知限制，收尾）"
+    accepted_at: "2027-01-02T10:14:00Z"
 re_verification:
+  previous_status: human_needed
+  previous_score: "35/36 must-haves verified"
+  previous_verified: "2026-12-31T10:42:39Z"
+  gaps_closed: ["T-02-4 c", "UAT 1–7"]
+  gaps_remaining: []
+  regressions: []
+previous_delta:
   previous_status: human_needed
   previous_score: "35/36 must-haves verified"
   previous_verified: "2026-12-31T10:16:20Z"
@@ -54,44 +73,22 @@ re_verification:
     - "F9（安全审计范围补到 a054c06）"
     - "U6（第 4 轮 Linux 腿日志归档；FFmpeg 版本更正为 6.1）"
     - "U7（第 2–4 轮 Intel 腿原始日志归档）"
-behavior_unverified_items:
-  - truth: "38-02 零掩盖（条款 c）：缺库且 MPV_KIT_REQUIRE_LIBMPV=1 时测试失败而不是跳过"
-    test: "在一个 MPV_KIT_LIBMPV_PATH 指向不存在路径（或删掉 bundle lib）的环境里，设 MPV_KIT_REQUIRE_LIBMPV=1 后跑 packages/mpv_kit/test/sub_probe_precondition_test.dart（或任一探针 / 守卫文件）"
-    expected: "realBundleRequired() 在 MpvLibraryNotFound 分支上抛 StateError（'libmpv is required by CI (MPV_KIT_REQUIRE_LIBMPV) but could not be loaded'），dart test 以非零退出码失败；同一环境下不设该变量时整组 skip 且 dart test 仍退出 0（对照组）"
-    why_human: "代码与接线都在（subtitle_probe.dart:25-38 抛 StateError；native-verify.yml 的 linux / macos / windows 三条 Dart 测试步骤已加 MPV_KIT_REQUIRE_LIBMPV: '1'，提交 d294bd1），但这条路径从未被执行过：本机 pin bundle 始终能加载 libmpv（走 return null 分支），而第 4 轮 CI 的 head 56ee9be 早于 d294bd1——三轮 CI 腿都是「设了变量但库加载成功」，throw 分支零覆盖。grep 只能证明符号存在与 env 已注入，无法证明「缺库时真的失败而不是跳过」。用户 2026-12-31 裁定不单独跑轮，绿路径由下一次 CI 验证。"
-human_verification:
-  - test: "真实窗口（带 vo 的 GUI 播放）下检查 ASS 特效字幕的保真度：播一份含 \\blur / \\be / 渐变 / 边框等特效的外挂 .ass，逐条对照脚本作者预期的画面"
-    expected: "特效与无特效字幕在真实窗口里一致渲染；本阶段所有探针都在 vo=null 下跑，只拿到属性值（sub-text / sub-start），没有任何一条自动化证据覆盖画面"
-    why_human: "vo=null 不渲染；自动化只能读属性，画面保真度只能人看。fixtures/subtitles/README.md:79-81 明写「vo=null shows no rendering, so nothing here verifies styling」"
-  - test: "真实窗口下检查 embedded_vtt.mkv 两条内嵌 WebVTT 轨的 ::cue 样式级表现：切 sid 1（T1，::cue(.t1) 黄色衬线）与 sid 2（T2，::cue(.t2) 青色等宽），看颜色 / 字体是否按 STYLE 块生效，以及 NOTE / STYLE 块与 cue id 是否漏进画面"
-    expected: "颜色与字体按 ::cue 生效；画面只有 cue 正文，没有元数据。P5 只在文本级核实过（5 行 exact:true / metadataLeaked:false）"
-    why_human: "sub-text 是纯文本属性，读不到样式；38-03 计划与 38-CONCLUSIONS.md 的 #15172 行都把样式级标为「阶段末真实窗口人工项」"
-  - test: "真实窗口下检查重模糊 ASS（\\blur）的观感，以及文档配方里 sub-blur / sub-gauss 旋钮若被 App 打开时的可见副作用"
-    expected: "模糊观感符合预期；旋钮的可见副作用可接受（裁定 ⑦：旋钮只进文档配方、不进 Player 默认值，副作用表要交人判断）"
-    why_human: "P8 只在 160x90 headless 载体上量了进程级 Working Set / Private Bytes 量级（mem-blur.txt 44 行），没有任何画面证据；真实尺寸与观感都未测"
-  - test: "真实窗口下确认 #18676 的现象与配方：播外挂 PGS sub.sup，暂停后拖动到字幕档期内（4.0 s）→ 画面上当前字幕是否消失；再执行一次 sub-reload → 是否恢复；再拖到别处（14.5 s）→ 是否又消失；再 sub-reload → 是否恢复"
-    expected: "与 P3 的属性级读数一致（seek 读空 / reload 恢复 / reseek 读空 / reload-again 恢复）。P3 读的是 sub-start（get_times，sd_lavc.c:613），不是画面"
-    why_human: "位图字幕没有文本，sub-text 恒空；探针只能读 sub-start / sub-end，画面是否真的不显示只能人看"
-  - test: "真实窗口下确认 #19022 内嵌变体的命中与 Dart 规避的观感：播内嵌 ASS / SRT 轨（embedded_ass.mkv / embedded_srt.mkv），暂停在 3.0 s，改 sub-ass-override → 同屏 3 行是否只剩 1 行；再轻推 seek（3.01 → 3.0）或同位置单次 seek → 3 行是否回来"
-    expected: "与 P1 的属性级读数一致（E-A / E-S before:3 → after:1 hit:true；R / R2 afterRecover:3）。这条观感决定 Phase 40 的样式应用策略（SUBY-03）"
-    why_human: "P1 在 vo=null 下用 subTextLines() 数行，行数回来了不等于画面正确；规避配方（只写变化项、重建字幕轨的选项先写）的可见效果要人确认"
-  - test: "人工复核 11 条判断层禁令中「执行器行为面」无法从仓库观察的部分（清单见正文「Prohibitions（must-NOT）判定」小节的 ⚠️ 行）"
-    expected: "确认执行器在执行期没有运行 gh / curl / code-review-graph / Mimosa、没有运行 ffmpeg / ffprobe、没有自行 push 或派发工作流、没有自行编辑 ROADMAP.md / REQUIREMENTS.md / STATE.md、没有对 PotPlayer 二进制做逆向"
-    why_human: "这些禁令断言的是「某个 agent 当时没做某事」，仓库里不留可观察痕迹；git 只能证明结果（分支未变、零 tag、零宿主文件提交、样本未改写），不能证明过程。本轮验证是自治运行，LLM 判定不具权威性，按 ADR-550 D4 标 unverified-prohibition — human review recommended"
-  - test: "（⚠️ PRESENT_BEHAVIOR_UNVERIFIED 真理 T-02-4 条款 c）在一个 MPV_KIT_LIBMPV_PATH 指向不存在路径的环境里，设 MPV_KIT_REQUIRE_LIBMPV=1 后跑任一探针 / 守卫文件；并做一次不设该变量的对照"
-    expected: "设了变量 → realBundleRequired() 抛 StateError、dart test 非零退出；不设变量 → 整组 skip 且 dart test 仍退出 0（这正是覆盖审计缺口 G1 要堵的「静默跳过」）。当前状态下这条不变量零执行覆盖"
-    why_human: "代码存在且已接线（subtitle_probe.dart:25-38 + native-verify.yml 三条 Dart 步骤的 MPV_KIT_REQUIRE_LIBMPV: '1'，提交 d294bd1），但从未被执行：本机 libmpv 恒可加载、第 4 轮 CI 的 head 56ee9be 早于 d294bd1。符号存在 + env 注入 ≠ 「缺库时真的失败而不是跳过」。用户 2026-12-31 裁定不单独跑轮 → 记为「已修、未由 CI 验证」"
 ---
 
 # Phase 38: SUBI 社区字幕问题验证与根治 — Verification Report
 
 **Phase Goal:** 社区报告的每一个字幕问题都在真实 v0.42.0 bundle 上先验证、命中才修：每项有「命中 / 不复现 + 证据 + file:line」结论，处置按严格补丁阶梯执行并留证；第一个落地的改动是两份保护面文件的独立纯格式化提交，先于任何 `lib/` 功能改动。本阶段的探针结论直接决定 Phase 39 的 `reloadSubtitle` 形态与 Phase 40 的样式应用策略。
 
-**Verified:** 2026-12-31T10:42:39Z
-**Status:** human_needed
-**Re-verification:** Yes — 增量复核（delta re-verification）：基线 = 本文件初验版（`verified: 2026-12-31T10:16:20Z`，`status: human_needed`，35/36）；本轮只复核提交 `94f1b1b` 改动的三份文档（`38-CONCLUSIONS.md` / `38-SECURITY.md` / `ROADMAP.md`），未重跑任何探针、门禁或扫描器
+**Verified:** 2027-01-02T10:15:34Z
+**Status:** passed
+**Re-verification:** 2027-01-02 · Windows 窗口验收及缺库对照复核
 
-## 验证范围与方法（ disclosed adaptation ）
+- 已核对原报告 33 个文件的 GSD v4 摘要。此次将 38-UAT.md 纳入覆盖范围，并复核 38-CONCLUSIONS.md 的窗口补充。基线为 `4ad7dbb`。
+- 38-UAT.md:23–63 记录窗口输出与流程确认。用户接受实测结果及限制，确认第 6 项通过。第 2、4 项原预期偏差见 overrides。第 5 项已实测重建前后与恢复后的画面，保留行序差异。
+- 38-UAT.md:65–74 及两份原始日志确认 T-02-4 c。Windows 固定包设置 `MPV_KIT_REQUIRE_LIBMPV=1`，直接用 Dart SDK 跑 P0、WebVTT、PGS、字幕重建四组测试，18/18 通过（本机 `build/p38-uat/dart-sdk.txt:80`）。此前 dart.bat 卡在启动器，未进入测试，已清理。未派发新 CI。
+- 以下 2026-12-31 初验与增量复核按当时范围保留。历史上的人工待验、行为未覆盖及只读限制以本次复核和末尾汇总为准。
+
+## 验证范围与方法（2026-12-31 初验）
 
 本轮按编排者派发边界执行：**只写本报告，不提交，不修改任何其它文件**；不运行 `gh`、不运行 ffmpeg / ffprobe、不运行真实 bundle 的 `dart test` / `dart run`。执行的只读检查：
 
@@ -199,10 +196,10 @@ exit=0
 | T-02-1 | 探针地基：`subtitle_probe.dart`（不导入测试框架）+ `sub_probe_precondition_test.dart` 存在；`dart analyze --fatal-infos` 零告警；P0 钉死四项（`mpv-version` 含 0.42.0；默认 options 下 EOF 后 `pause` 读回 `yes`；`keep-open-pause: no` 读回 `no`；`vo=null` + 暂停 + 精确 seek + 等 restart 后 `sub-text` 行数 ≥ 1；证据行 `subi-p0-1` ≥ 4 行） | ✓ VERIFIED | 助手 227 行、只 import `dart:async/convert/io/typed_data` + `package:mpv_kit`（无 `package:test`）；`dart analyze --fatal-infos`（本轮在 HEAD 跑）= `No issues found!`；`evidence/p0-verify3.txt` 4 行原文：`{"probe":"mpv-version","version":"mpv v0.42.0"}` / `{"probe":"keep-open-default","keepOpenPause":"yes","pauseAtEof":"yes"}` / `{"probe":"keep-open-no","keepOpenPause":"no","pauseAtEof":"no"}` / `{"probe":"vo-null-subtext","lines":3}`，末行 `00:04 +4: All tests passed!` |
 | T-02-2 | P1（#19022 / #19050 家族）：`sub_redecode_probe_test.dart` 在真实 bundle 上跑通并打出 ≥ 10 行 `subi-19022-1`，十个 probe 键各至少一行；命中判据 = HARD 变化前 3 行 → 变化后 < 3 行且 `time-pos` 仍在目标点；每行观测值原样进 SUMMARY；与编排者预实测不一致即停下报告 | ✓ VERIFIED | `evidence/p1-verify2.txt` 26 行、十个键齐（`A`/`N`/`B`×4/`C`×12/`D`×3/`S`/`E-A`/`R`/`E-S`/`R2`）；`hit:true` 恰 4 行（E-A / R / E-S / R2，全为内嵌变体）；外挂 A/B/C/D/S 共 15 行全 `3 → 3`；结论表 #19022 行引用的 E-A `"before":3,"after":1,"hit":true`、E-S 同、R `"value":"3.01,3.0","afterRecover":3`、R2 `"value":"3.0","afterRecover":3` 与原始行逐字一致。与预实测的一致性判定见 38-02-SUMMARY:245（预实测 28 条 / 8-8 vs 执行 15 行 / 4 行 hit——按「外挂不复现、内嵌命中、轻推回位有效」的实质判定为情形 (i) 一致；行数差异源于探针形状不同，见 F5） |
 | T-02-3 | P2（#16580）：`sub_reload_probe_test.dart` 跑通并打出 ≥ 4 行 `subi-16580-1`（步骤 1 基线、2 重载主轨、3 重载次轨、5 内嵌轨上的 `sub-reload`；步骤 4 无参可选）；重载前后 `sid` / `secondary-sid` 与 `track-list` 明细进 SUMMARY；步骤 2/3 只记录不判定；步骤 5 与预实测不一致才停下 | ✓ VERIFIED | `evidence/p2-verify2-rerun-authorized.txt` 5 行原文：step 1 `"sid":1,"secondarySid":2`；step 2 `"sid":3,"secondarySid":2`；step 3 `"sid":4,"secondarySid":false`；step 4 `trackIds` 前后相同、`"reloadError":null`；step 5 `"reloadError":"MpvException(command @ command_async): error running command"`；末行 `00:05 +2: All tests passed!`。结论表 #16580 行引用与原始行逐字一致 |
-| T-02-4 | 零掩盖：零分析器抑制注释、零延时等待（等待一律订阅先行 + 有界）；`dart_test.yaml` 未加任何 tag；缺库且 `MPV_KIT_REQUIRE_LIBMPV=1` 时测试失败而不是跳过；CI 六条 Dart 腿在推送前一律 UNVERIFIED | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | 条款 a/b/d ✓（`grep -e '// *ignore' -e ignore_for_file` 零命中；`grep -e 'Future\.delayed' -e 'sleep(' -e 'Timer(' -e retry` 在 8 个探针/助手文件里零命中；`git diff --name-only 37d7f15..HEAD -- packages/mpv_kit/dart_test.yaml` 为空；CI 腿已归档）。**条款 c 未被任何运行覆盖**：`subtitle_probe.dart:25-38` 的 throw 分支存在、`native-verify.yml` 三条 Dart 步骤已注入 `MPV_KIT_REQUIRE_LIBMPV: '1'`（d294bd1），但本机 libmpv 恒可加载、第 4 轮 head `56ee9be` 早于 `d294bd1` → 该不变量零执行覆盖。详见 frontmatter `behavior_unverified_items` 与 `human_verification` 第 7 项 |
+| T-02-4 | 零掩盖：零分析器抑制注释、零延时等待（等待一律订阅先行 + 有界）；`dart_test.yaml` 未加任何 tag；缺库且 `MPV_KIT_REQUIRE_LIBMPV=1` 时测试失败而不是跳过；CI 六条 Dart 腿在推送前一律 UNVERIFIED | ✓ VERIFIED | 条款 a/b/d ✓（`grep -e '// *ignore' -e ignore_for_file` 零命中；`grep -e 'Future\.delayed' -e 'sleep(' -e 'Timer(' -e retry` 在 8 个探针/助手文件里零命中；`git diff --name-only 37d7f15..HEAD -- packages/mpv_kit/dart_test.yaml` 为空；CI 腿已归档）。条款 c 经缺库对照确认，见 38-UAT.md:65–74。强制加载时 StateError / exit 1，对照组 4 skipped / exit 0。 |
 | T-02-5 | 阶梯边界：探针只记录、不改任何产品代码；仓库零 `native/patches/0013-*`；停点 (a) 的判定在 38-05；U-C 已裁定；`test/fixtures/` 下样本零改动 | ✓ VERIFIED | 38-02 的三次提交（`94e88f0` / `5825345` / `2736422`）只新增 `packages/mpv_kit/test/**` 四个文件；`git ls-files -- 'native/patches/0013-*'` 为空；`git diff --name-only 37d7f15..HEAD -- packages/mpv_kit/test/fixtures` 只含 38-01 入库的 6 个样本文件（38-02 之后零改动）；停点 (a) 判定在 38-05 留证 |
 | T-03-1 | P3（#18676 / SUBI-07）：先做样本完整性断言（1,683 字节、`PG` 魔数、24 段逐段走通且消费字节数 = 文件大小、DTS 全 0），再在真实 bundle 上打 ≥ 6 行 `subi-18676-1`，六键各至少一行；顺播对照 `sub-start` 2.0；seek 命中判据（暂停态 seek 到 4.0 s 等 restart 后 `sub-start` 为 null）；配方两半（reload / reseek / reload-again） | ✓ VERIFIED | 完整性断言在 `pgs_seek_probe_test.dart:60-127`（`expect(bytes.length, 1683)`、`expect(offset, bytes.length)`、`expect(segments, 24)`、`expect(typeCounts, {0x16:6,0x17:6,0x14:3,0x15:3,0x80:6})`、`expect(ptsMs, {2000,6000,8000,12000,14000,18000})`，DTS 只记录不断言）；`evidence/p3-verify2.txt` 6 行原文：`fixture "bytes":1683,"segments":24,"dtsAllZero":true` / `sequential "start":2.0,"end":6.0` / `seek "at":4.0,"start":null,"hit":true` / `reload "start":2.0,"restored":true` / `reseek "at":14.5,"start":null` / `reload-again "start":14.0,"restored":true`；末行 `00:03 +3: All tests passed!` |
-| T-03-2 | P5（#15172）：外挂 VTT（1.0 s / 2.5 s）+ 内嵌 `embedded_vtt.mkv`（3.0 s 切 sid 1→2→1）共 ≥ 4 行 `subi-15172-1`；只记录；样式级留给阶段末真实窗口人工项 | ✓ VERIFIED | `evidence/p5-verify6.txt` 5 行原文：external t=1.0 / 2.5 `"exact":true,"metadataLeaked":false`；embedded t=3.0 sid 1 / 2 / 1 三行 `"exact":true,"metadataLeaked":false`；末行 `00:00 +2: All tests passed!`。样式级按设计转人工项（human_verification #2） |
+| T-03-2 | P5（#15172）：外挂 VTT（1.0 s / 2.5 s）+ 内嵌 `embedded_vtt.mkv`（3.0 s 切 sid 1→2→1）共 ≥ 4 行 `subi-15172-1`；只记录；样式级留给阶段末真实窗口人工项 | ✓ VERIFIED | `evidence/p5-verify6.txt` 5 行原文：external t=1.0 / 2.5 `"exact":true,"metadataLeaked":false`；embedded t=3.0 sid 1 / 2 / 1 三行 `"exact":true,"metadataLeaked":false`；末行 `00:00 +2: All tests passed!`。样式级见 38-UAT.md:30–35，用户已接受颜色限制 |
 | T-03-3 | P6 / P7（SUBI-06）：断言型回归守卫——两边 `target-colorspace-hint` 默认都读回 `auto`，且手写 `lib/` 零处引用该选项；零时长 `Dialogue` 标记 + 两条定时行的外挂 ASS 在 1.0 s / 2.5 s 的 `sub-text` 分别含 `First line` / `Final line`；≥ 4 行 `subi-guard-1` | ✓ VERIFIED | `sub_regression_guard_test.dart:97,103` `expect(rawValue, 'auto')` / `expect(playerValue, 'auto')`（具体值 + `reason:`）；P7 分流 `:116` `dropsFirstLine = major != null && major >= 9`，`:134-138` 两分支分别断言「不在」/「在」，`:150-154` **两分支都断言末句存在**；手写 `packages/*/lib` 零处 `target-colorspace-hint`（只有 generated `options.dart` / `catalog.dart` 的文档条目，且这两个文件本阶段零改动）；`evidence/guard-verify9b.txt` 4 行原文 `p6-raw "value":"auto"` / `p6-player "value":"auto"` / `p7-first t=1.0 "subText":"First line"` / `p7-final t=2.5 "subText":"Final line"`，末行 `All tests passed!` |
 | T-03-4 | 零掩盖与零依赖：三份测试文件零抑制注释、零延时等待；`dart_test.yaml` / `pubspec.yaml` / `analysis_options.yaml` 相对 37d7f15 零改动；本机 pin bundle 与 CI 六腿结论分开记录 | ✓ VERIFIED | 三个配置文件 `git diff --name-only 37d7f15..HEAD` 全部为空；零抑制 / 零延时见 T-02-4；结论表 13 行的证据列前缀全部是 `本机 pin bundle:` 或 `CI 腿:`（见「结论表结构核对」） |
 | T-04-1 | U-A 已由用户 2026-12-28 裁定 = a-prime；裁定原文（选项 id + 用户原话 + 日期）记进 SUMMARY「U-A 裁定」小节；执行器只走 A′ 分支 | ✓ VERIFIED | `38-04-SUMMARY.md:88-92`：「裁定日期：2026-12-28」「选项 id：`a-prime`」「用户原话（一字不改…）：`三个决定：U-A、U-B、U-C  这部分按照你推荐的来吧，要求更加简洁更加高效`」；产物只有 `tools/sub_lines_probe.c` + `native-verify.yml` 一步，无六腿 Dart 探针 |
@@ -221,11 +218,11 @@ exit=0
 | T-06-4 | `no-push` 分支：每一处 CI 结论保持「因环境没跑（未推送）」 | ✓ VERIFIED（不适用） | U-B = `push`，该分支未进入；结论表保留第 1 轮历史事实并声明「第 2 轮起这些腿的结果以本节为准」 |
 | T-06-5 | 收尾守护全部成立：当前分支仍是 `feat/mpv-master-upgrade`、HEAD 上没有 tag、Phase 38 的提交范围只含允许清单内的文件、`.claude/` / `.mimosa/` / `CLAUDE.md` / `.mcp.json` / `evidence/` 零提交 | ✓ VERIFIED | `git rev-parse --abbrev-ref HEAD` = `feat/mpv-master-upgrade`；`git tag --points-at HEAD` 为空、范围内逐提交查 tag 为空；`git diff --name-only 37d7f15..HEAD -- packages native .github tools` = 19 个文件，全部在允许清单内（两份纯格式化文件、`packages/mpv_kit/test/**`、`tools/check_patches.sh`、`tools/sub_lines_probe.c`、`.github/workflows/native-verify.yml`）；宿主文件 / evidence 零提交（见 T-01-7） |
 
-**Score（truths 部分）:** 30/31 verified + 1 present-behavior-unverified
+**Score（truths 部分）:** 31/31 verified
 
 ### 汇总
 
-**Score:** 35/36 truths verified（5/5 roadmap SC + 30/31 plan truths），1 present-behavior-unverified
+**Score:** 36/36 truths verified（5/5 roadmap SC + 31/31 plan truths）。
 
 ---
 
@@ -339,7 +336,7 @@ exit=0
 | SUBI-01 | 38-01, 38-06 | 独立纯格式化提交（两份保护面文件、零语义、先于任何 `lib/` 功能改动；golden 全量 + 三平台 CI 复验；提交信息注明「纯格式化」） | ✓ SATISFIED | SC1 / T-01-1..3 / T-06-3；`42a061a` + PROOF 复算 + golden 三份证据 + 第 4 轮 `CHANNEL-SUITE` 三平台 green。`REQUIREMENTS.md:182` 已勾选 |
 | SUBI-02 | 38-02, 38-03, 38-06 | 探针先行三项（#19022 / #16580 / #18676），各一个真实 bundle 复现探针，结论表「命中 / 不复现 + 证据 + file:line」 | ✓ SATISFIED | SC2 / T-02-2 / T-02-3 / T-03-1；结论表第 19 / 21 / 22 行 |
 | SUBI-03 | 38-04, 38-06 | #19053 在 Linux CI sanitizers 上探针并记录各平台行为；结论只用于文档、不阻塞 | ✓ SATISFIED | SC3 / T-04-2..5；第 4 轮 UBSan 原文 + `SUBLINES-PROBE exit=1`；macOS / Windows 两段如实 UNVERIFIED（U7）；`sub-lines` getter 未暴露 |
-| SUBI-04 | 38-02, 38-03, 38-05, 38-06 | 其余项逐项探针（#15172、#18286、libass 模糊临时内存、DirectWrite 泄漏；#19050 随 #19022；#19009 只记录；#18991 只在实测命中时 backport） | ✓ SATISFIED（含如实标注的 UNVERIFIED 子范围） | SC3 / T-02-2 / T-03-2 / T-03-3 / T-05-1..2；结论表第 20 / 24 / 25 / 26 / 27 / 28 行。子范围：#15172 样式级 → 人工项；#19050 播放中变体与内嵌变体未探（UNVERIFIED）；模糊内存真实尺寸 UNVERIFIED（→ Phase 41）；DirectWrite 句柄增长「观察、未判定」（→ Phase 41）；#18991 未命中故不 backport |
+| SUBI-04 | 38-02, 38-03, 38-05, 38-06 | 其余项逐项探针（#15172、#18286、libass 模糊临时内存、DirectWrite 泄漏；#19050 随 #19022；#19009 只记录；#18991 只在实测命中时 backport） | ✓ SATISFIED（含如实标注的 UNVERIFIED 子范围） | SC3 / T-02-2 / T-03-2 / T-03-3 / T-05-1..2；结论表第 20 / 24 / 25 / 26 / 27 / 28 行。子范围：#15172 样式级颜色差异已记录并接受；#19050 播放中变体与内嵌变体未探（UNVERIFIED）；模糊内存真实尺寸 UNVERIFIED（→ Phase 41）；DirectWrite 句柄增长「观察、未判定」（→ Phase 41）；#18991 未命中故不 backport |
 | SUBI-05 | 38-05 | 每项处置按严格阶梯执行并留证（Dart 规避 → 文档化 → 已合并 backport 为 `0013-*.patch` → 未合并 PR 停下呈报 → libass 旋钮 + 文档） | ✓ SATISFIED | SC4 / T-05-4 / T-05-5；13 行阶梯落点列；零 `0013-*`、零 vendored 改动；停点 (a) 未触发并留证；`ladder-default` 用户裁定留档 |
 | SUBI-06 | 38-03 | 已知不受影响项留回归守卫（#18532 / #18856 仅 FFmpeg 9、#18286 默认 SDR 路径） | ✓ SATISFIED | SC5 / T-03-3；P6 / P7 断言型守卫，两个 FFmpeg 分支都有运行期证据（本机 FFmpeg 8.1.3 + 第 2 轮 Linux 腿 FFmpeg 6.1（libavformat 60.16.100）+ 第 4 轮 Linux 腿 FFmpeg 6.1（`ffmpeg-version` = `6.1.1-3ubuntu5`） + 第 4 轮三条 FFmpeg 9.1 腿）。P7 按用户 2026-12-31 裁定分流——这是对 38-03 禁令「不得为让守卫通过而改判据」的一次**用户裁定的修正**，两个方向都仍是断言（不是弱判据） |
 | SUBI-07 | 38-01, 38-03 | PGS 位图字幕样本（裁定 A）：人工审查 `make-sup.py` 后在独立空目录 `python -I` 运行；脚本不入库；合成 `.sup` 作为 fixture 入库 | ✓ SATISFIED | SC5 / T-01-5 / T-03-1；1,683 B / sha256 / `PG` / 24 段 / DTS 全 0；与编排者副本 `cmp` IDENTICAL；零 `make-sup.py`；README 记来源 / 审查日期 / 局限 |
@@ -392,7 +389,7 @@ exit=0
 | 06-P4 | 不得把 `.claude/`（含 `.claude/skills/`）、`.mimosa/`、`CLAUDE.md`、`.mcp.json`、`evidence/` 带进任何提交；不得编辑 ROADMAP / REQUIREMENTS / STATE | ⚠️ 部分不可核实 | 提交内容 ✓；编辑归属同 05-P5 → 标记 |
 | 06-P5 | PotPlayer 禁止逆向；Mimosa 结论不完整时不得宣称项目安全 | ✓ 未违反（后半）/ ⚠️（前半） | `38-SECURITY.md:15` 明确写「**不是全量漏洞扫描，不对「项目整体安全」下结论**…Mimosa 的 pre-push 扫描两次都没有得到完整结论（`scanner_enobufs`…），因此本文件不写「项目安全」」✓；PotPlayer 逆向不可观察 → 标记 |
 
-**汇总：25 条判定为「未违反」（有仓库 / git / grep 证据）；11 条含 `unverified-prohibition — human review recommended` 标记（01-P4、01-P5、02-P5、02-P7、03-P5、03-P6、04-P5、05-P5、06-P1、06-P4、06-P5）。** 这 11 条已并入 frontmatter `human_verification` 的第 6 项。
+**汇总：25 条判定为「未违反」（有仓库 / git / grep 证据）；11 条含 `unverified-prohibition — human review recommended` 标记（01-P4、01-P5、02-P5、02-P7、03-P5、03-P6、04-P5、05-P5、06-P1、06-P4、06-P5）。** 这 11 条已由用户接受记录并确认通过，见 38-UAT.md:58–63。
 
 ---
 
@@ -430,8 +427,8 @@ exit=0
 | U5 | native-verify run 52928217507 的 **run 级** `conclusion=success` | **已解决**：`ci-intel/run-52928217507.json`（18:05 快照）= `"status":"completed","conclusion":"success"` | 不再是「推导」：run 级结论已观测，并与 `ci-intel.txt` 末行、13 个 job（12 success + Intel record-only failure）一致 |
 | U6 | 第 4 轮 **Linux 腿**的 P7 读数（本行原写「FFmpeg 7」，本轮更正为 FFmpeg 6.1） | **已解决**：`ci-watch4/log4-linux.txt` 已归档 | `:3220` p7-first `"subText":"First line"`（`"ffmpeg":"6.1.1-3ubuntu5","ffmpegMajor":6,"dropsFirstLine":false`）、`:3221` p7-final `"subText":"Final line"`、`:1353` `Run-time dependency libavformat found: YES 60.16.100`、`:3244` `🎉 371 tests passed, 2 skipped.`；FFmpeg < 9 分支现有本机 8.1.3 + 第 2 轮 Linux 6.1 + 第 4 轮 Linux 6.1 三处运行期证据 |
 | U7 | 第 4 轮 **Intel 腿**的 `conclusion=failed` 原始日志 | **已解决**：`ci-intel/log-intel-{52920857502,52925929781,52928217507}.txt` 已归档（不入库） | 三份日志均含 `##[error]The `brew link` step did not complete successfully` 与 `The formula built, but is not symlinked into /usr/local`；round-4 Intel job 的 steps = `Install dependencies=failure`，`Build libmpv` / `ABI audit` / `Dart tests (mpv_kit, mpv_kit_libs)` 等全部 `skipped`；耗时 2h37m / 2h19m / 1h47m 与 `startedAt`→`completedAt` 一致。**注意**：本表的 U7 指 Intel 腿日志；`38-CONCLUSIONS.md` 的 #19053 行写的「（U7，本选项无记录点）」是 38-04 自己的 U7 编号（macOS / Windows 无记录点），两者不是同一项，后者仍为 UNVERIFIED |
-| U8 | 11 条判断层禁令的执行器行为面 | 仓库不留痕迹（见 Prohibitions 表 ⚠️ 行） | 已打 `unverified-prohibition — human review recommended` 标记并进 `human_verification` 第 6 项 |
-| U9 | G1（`MPV_KIT_REQUIRE_LIBMPV=1`）的绿路径 / throw 路径 | 用户 2026-12-31 裁定「加上并推送，不单独跑轮」；`d294bd1` 晚于第 4 轮 head `56ee9be` | 记为「**已修、未由 CI 验证**」（不是「已验证」）；作为 T-02-4 的 behavior-unverified 项 + `human_verification` 第 7 项 |
+| U8 | 11 条判断层禁令的执行器行为面 | 仓库无法证明每条历史命令 | 2027-01-02 用户接受现有记录，见 38-UAT.md:58–63。 |
+| U9 | G1（`MPV_KIT_REQUIRE_LIBMPV=1`）的 CI 绿路径 | `d294bd1` 晚于第 4 轮 head `56ee9be` | 缺库两分支与固定包正常路径已在本机核实。按既定裁定不单独派发，三平台工作流待下次 CI。 |
 | U10 | 上游 issue / PR 的当前状态（#19009 OPEN、#19054 / #19057 / #18911 未合并、#18991 已合并） | 边界禁止运行 `gh` | 全部以 CLAIMED 标注（结论表已如实标注），本轮不复核 |
 
 **已知事实（按派发说明，不作为缺口重复报告）**：Intel 腿四轮均 failed 于第 3 步 `Install dependencies`（Homebrew 在 Intel 跑机器上不再提供预编译包；后续步骤全部 skipped，没有编译或运行本仓库代码）；第 3 轮 Windows arm64 缩略图 H1（`thumbnail_test.dart:1716`，`video track reported duration 0 (D9)`）与字幕无关、第 1/2/4 轮通过，记为偶发；`#19053` 在 Linux sanitizers 上 VERIFIED、macOS(libSystem) / Windows(UCRT) 按设计无记录点（U7）；P7 守卫按 FFmpeg 版本分流是用户 2026-12-31 裁定；覆盖审计 `status: validated` / `nyquist_compliant: false`（PARTIAL）；安全审计 `threats_open: 0` 且明确不是「项目安全」的结论；`evidence/` 按设计不入库。
@@ -451,12 +448,8 @@ exit=0
 
 ## Gaps Summary
 
-**无缺口（`gaps` 为空）。** 36 条 must-have truths 中 35 条 VERIFIED、1 条 PRESENT_BEHAVIOR_UNVERIFIED（38-02 零掩盖条款 c：缺库 + `MPV_KIT_REQUIRE_LIBMPV=1` → 失败而不是跳过——代码与接线都在、从未被执行过，用户裁定由下一次 CI 验证）；22 个 artifact 全部三级通过；17 条 key link 全部 WIRED；8 条 SUBI 需求全部 SATISFIED；无债务标记、无 STUB、无 ORPHANED、无未合并 PR 补丁、零 vendored 改动。
+36/36 验证项、8/8 SUBI 需求、7/7 UAT 已结案。第 2、4 项由用户接受已知限制，未改动播放器、依赖或原生补丁。窗口复核详见 38-UAT.md，后续阶段输入见 38-CONCLUSIONS.md:242–248。无待裁定项。
 
-状态为 `human_needed` 而非 `passed`，原因有三：(1) 阶段末真实窗口里「用眼睛看」的 5 项（特效保真 / WebVTT `::cue` 样式级 / `\blur` 模糊观感 / PGS 真实显示 / #19022 内嵌命中与 Dart 规避的观感）按设计是人工验收项——所有探针都在 `vo=null` 下跑，只拿到属性值，没有任何画面证据；(2) 11 条判断层禁令的执行器行为面无法从仓库观察，按 ADR-550 D4 打 `unverified-prohibition — human review recommended` 标记；(3) 1 条 behavior-unverified 真理（T-02-4 条款 c / 覆盖审计缺口 G1）需人工或下一次 CI 确认。初验的 2 条 ⚠️ Warning 级观察（run 级 `success` 结论在本机归档中无据；「16 条全绿」计数应为 15 条绿腿）已由提交 `94f1b1b` 的修正 + 本轮增量复核**解决**（F6 / F7 / U5 / U6 / U7）；仍需编排者知悉的只剩 1 条「已修、未由 CI 验证」（G1）与 1 条 ℹ️ Info（F13：本地有未推送的纯文档提交，数量以 `git log --oneline origin/feat/mpv-master-upgrade..HEAD` 为准）。
+第 4 轮 CI 为 15/16 绿，Intel macOS 记录项仍因 Homebrew 安装依赖失败。缺库门接线由下次 CI 复验。Phase 40 保留 #19050 未测变体，Phase 41 跟进内存与 DirectWrite 句柄。
 
----
-
-_Verified: 2026-12-31T10:42:39Z_
-_Verifier: Claude (gsd-verifier)_
-_本报告未提交；提交由编排者负责。_
+_2026-12-31 初验及增量复核由 Claude (gsd-verifier) 完成。2027-01-02 窗口检查及收尾复核由 Codex 完成，人工裁定见 38-UAT.md:9。_
